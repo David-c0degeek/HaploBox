@@ -989,23 +989,32 @@ local function mapWithButtons(n, secret)
 end
 
 -- the menu as rows: "Town services > Innkeeper" for a submenu's; on: its tick shown;
--- set and click: a click on the row
+-- set and click: a click on the row. The submenus share one frame, so a submenu's row
+-- is looked up again, with its submenu opened, each time it is used.
 local function openMenu(button)
 	button.HasAnySecretAspect = function() return false end   -- as every game frame
 	button.scripts.OnClick(button, "RightButton")
 	local menu = HB.UI.OpenMenu()
 	local rows, byText = {}, {}
-	local function add(m, prefix)
+	local function add(m, prefix, parent)
 		for _, r in ipairs(m.rows) do
 			if r:IsShown() and r.item.text then
-				local e = { text = prefix .. r.item.text, row = r, on = function() return r.box.tick:IsShown() end,
-					set = function() r.scripts.OnClick(r) end }
+				local text = r.item.text
+				local function row()
+					if not parent then return r end
+					parent.scripts.OnEnter(parent)
+					for _, s in ipairs(menu.sub.rows) do
+						if s:IsShown() and s.item.text == text then return s end
+					end
+				end
+				local e = { text = prefix .. text, row = r, on = function() return row().box.tick:IsShown() end,
+					set = function() local x = row() x.scripts.OnClick(x) end }
 				e.click = e.set
 				rows[#rows + 1] = e
 				byText[e.text] = e
 				if r.item.submenu then
 					r.scripts.OnEnter(r)
-					add(menu.sub, prefix .. r.item.text .. " > ")
+					add(menu.sub, prefix .. text .. " > ", r)
 				end
 			end
 		end
@@ -1047,7 +1056,7 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	local rows, menu = openMenu(b)
 	local names = {}
 	for _, r in ipairs(rows) do if not r.text:find(" > ", 1, true) then names[#names + 1] = r.text end end
-	eq(table.concat(names, ","), "Objectives,Turn-ins,Quests to take,Low-level quests,Repeatable quests,Town services,Minimap pins,World map pins,Settings", "the rows")
+	eq(table.concat(names, ","), "Objectives,Turn-ins,Quests to take,Low-level quests,Repeatable quests,Town services,Profession trainers,Minimap pins,World map pins,Settings", "the rows")
 	eq(menu["Objectives"].on(), true, "ticked as the setting")
 	menu["Objectives"].set()
 	eq(HB.db.questPinObjectives, false, "unticked: off")
@@ -1061,6 +1070,9 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	eq(HB.db.questPinBanker, true, "switched on from the submenu")
 	menu["Town services > Riding trainer"].set()
 	eq(HB.db.questPinRidingTrainer, true, "every town kind is in it, riding trainers too")
+	eq(menu["Town services > Alchemy"], nil, "no profession under the town services")
+	menu["Profession trainers > First Aid"].set()
+	eq(HB.db.questPinTrainerFirstAid, true, "each profession in its own submenu")
 	HB.SetOption("questPinObjectives", true)
 	eq(#shown() > 0, true, "pins on the minimap")
 	menu["Minimap pins"].set()
@@ -1087,6 +1099,7 @@ test("the world map button and its menu are HaploBox's: a kit button, the menu l
 	eq(menu:GetName(), "HaploBoxMenu", "HaploBox's menu")
 	eq(menu.point[1] .. ">" .. menu.point[3], "TOPRIGHT>TOPLEFT", "left of the button")
 	eq(menu.point[2], b)
+	rows["Town services"].row.scripts.OnEnter(rows["Town services"].row)
 	eq(menu.sub.point[1] .. ">" .. menu.sub.point[3], "TOPRIGHT>TOPLEFT", "the submenu opens to the left")
 	eq(menu.sub.point[2], rows["Town services"].row)
 	eq(menu.rows[1].item.title, "Quest pins", "a title row")

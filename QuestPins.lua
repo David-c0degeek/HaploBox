@@ -17,10 +17,26 @@ local HB = HaploBox
 local function inYards(v) return v .. " yd" end
 local function percent(v) return math.floor(v * 100 + 0.5) .. "%" end
 
+-- one town kind per profession (HB.TownServices.Professions): kind, switch, what the
+-- tooltip calls it
+local TRAINERS = {}
+for _, p in ipairs(HB.TownServices.Professions()) do
+	TRAINERS[#TRAINERS + 1] = { "trainer:" .. p, "questPinTrainer" .. (p:gsub(" ", "")), p .. " trainer", profession = p }
+end
+local function withTrainers(defaults)
+	for _, t in ipairs(TRAINERS) do defaults[t[2]] = false end
+	return defaults
+end
+local trainerOptions = {}
+for _, t in ipairs(TRAINERS) do
+	trainerOptions[#trainerOptions + 1] = { t[2], "toggle", t.profession,
+		help = "On an English game client only: QuestieDB names them in the client's language." }
+end
+
 local M = HB.NewModule("questpins", {
 	title = "Quest pins on the minimap and world map",
 	help = "Your quests' mobs, objects, turn-ins, the givers of quests you can take and town services show on the minimap and, switched on, the world map.",
-	defaults = {
+	defaults = withTrainers({
 		questPinObjectives = true,
 		questPinTurnIns = true,
 		questPinGivers = true,
@@ -46,7 +62,6 @@ local M = HB.NewModule("questpins", {
 		questPinBattlemaster = false,
 		questPinSpiritHealer = false,
 		questPinClassTrainer = false,
-		questPinProfessionTrainer = false,
 		questPinWeaponMaster = false,
 		questPinPortalTrainer = false,
 		questPinRidingTrainer = false,
@@ -59,6 +74,7 @@ local M = HB.NewModule("questpins", {
 		questPinTradeGoods = false,
 		questPinBags = false,
 		questPinPotions = false,
+		questPinGeneralGoods = false,
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
@@ -71,7 +87,7 @@ local M = HB.NewModule("questpins", {
 		questPinMapTownScale = 1,
 		questPinMinimap = true,
 		questPinMapButton = true,
-	},
+	}),
 	options = {
 		quests = {
 			{ "questPinObjectives", "toggle", "Objectives (mobs, objects, item drops, places)" },
@@ -88,30 +104,6 @@ local M = HB.NewModule("questpins", {
 			{ "questPinPvP", "toggle", "PvP quests", help = "Left out only when the game says a quest is one." },
 			{ "questPinDungeon", "toggle", "Dungeon quests", help = "Left out only when the game says a quest is one." },
 			{ "questPinRaid", "toggle", "Raid quests", help = "Left out only when the game says a quest is one." },
-			{ "questPinInnkeeper", "toggle", "Town: innkeepers" },
-			{ "questPinFlightMaster", "toggle", "Town: flight masters" },
-			{ "questPinMailbox", "toggle", "Town: mailboxes", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinMeetingStone", "toggle", "Town: meeting stones", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinBanker", "toggle", "Town: bankers" },
-			{ "questPinAuctioneer", "toggle", "Town: auctioneers" },
-			{ "questPinRepair", "toggle", "Town: repairs" },
-			{ "questPinStableMaster", "toggle", "Town: stable masters" },
-			{ "questPinBattlemaster", "toggle", "Town: battlemasters" },
-			{ "questPinSpiritHealer", "toggle", "Town: spirit healers" },
-			{ "questPinClassTrainer", "toggle", "Town: your class trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinProfessionTrainer", "toggle", "Town: profession trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinWeaponMaster", "toggle", "Town: weapon masters", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinPortalTrainer", "toggle", "Town: portal trainers (Mages)", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinRidingTrainer", "toggle", "Town: riding trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinFood", "toggle", "Town: food vendors", help = "What your level can eat." },
-			{ "questPinDrink", "toggle", "Town: drink vendors", help = "What your level can drink." },
-			{ "questPinPetFood", "toggle", "Town: pet food vendors", help = "What your pet eats, for your level. Needs a pet out." },
-			{ "questPinAmmo", "toggle", "Town: ammo vendors", help = "Arrows and bullets your level can use." },
-			{ "questPinReagents", "toggle", "Town: reagent vendors", help = "Vendors of any reagent, not only your class's." },
-			{ "questPinPoisons", "toggle", "Town: poison vendors", help = "On an English game client only: QuestieDB names them in the client's language." },
-			{ "questPinTradeGoods", "toggle", "Town: trade goods vendors" },
-			{ "questPinBags", "toggle", "Town: bag vendors" },
-			{ "questPinPotions", "toggle", "Town: potion vendors" },
 			{ "questPinEdge", "toggle", "Pins beyond the minimap float on its edge" },
 			{ "questPinFadeFar", "toggle", "Fade pins far away", help = "As Questie: from the distance below, gone 100 yards later." },
 			{ "questPinFadeFrom", "slider", "Fade from", range = { 100, 1000 }, step = 10, format = inYards },
@@ -130,6 +122,33 @@ local M = HB.NewModule("questpins", {
 			{ "questPinTeam", "toggle", "Which toons still need each objective", who = "leader",
 				help = "An objective you finished stays, dimmed, while a toon still needs it or its progress is not known." },
 		},
+		town = {
+			{ "questPinInnkeeper", "toggle", "Innkeepers" },
+			{ "questPinFlightMaster", "toggle", "Flight masters" },
+			{ "questPinMailbox", "toggle", "Mailboxes", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinMeetingStone", "toggle", "Meeting stones", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinBanker", "toggle", "Bankers" },
+			{ "questPinAuctioneer", "toggle", "Auctioneers" },
+			{ "questPinRepair", "toggle", "Repairs" },
+			{ "questPinStableMaster", "toggle", "Stable masters" },
+			{ "questPinBattlemaster", "toggle", "Battlemasters" },
+			{ "questPinSpiritHealer", "toggle", "Spirit healers" },
+			{ "questPinClassTrainer", "toggle", "Your class trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinWeaponMaster", "toggle", "Weapon masters", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinPortalTrainer", "toggle", "Portal trainers (Mages)", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinRidingTrainer", "toggle", "Riding trainers", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinFood", "toggle", "Food vendors", help = "What your level can eat." },
+			{ "questPinDrink", "toggle", "Drink vendors", help = "What your level can drink." },
+			{ "questPinPetFood", "toggle", "Pet food vendors", help = "What your pet eats, for your level. Needs a pet out." },
+			{ "questPinAmmo", "toggle", "Ammo vendors", help = "Arrows and bullets your level can use." },
+			{ "questPinReagents", "toggle", "Reagent vendors", help = "Vendors of any reagent, not only your class's." },
+			{ "questPinPoisons", "toggle", "Poison vendors", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinTradeGoods", "toggle", "Trade goods vendors" },
+			{ "questPinBags", "toggle", "Bag vendors" },
+			{ "questPinPotions", "toggle", "Potion vendors" },
+			{ "questPinGeneralGoods", "toggle", "General goods vendors", help = "On an English game client only: QuestieDB names them in the client's language." },
+		},
+		trainers = trainerOptions,
 	},
 })
 
@@ -162,7 +181,6 @@ local LOOKS = {
 	battlemaster = { texture = "Interface\\Icons\\INV_BannerPVP_01" },
 	spiritHealer = { texture = "Interface\\Icons\\Spell_Holy_GuardianSpirit" },
 	classTrainer = { texture = "Interface\\Cursor\\Trainer" },
-	professionTrainer = { texture = "Interface\\Cursor\\Trainer" },
 	weaponMaster = { texture = "Interface\\Icons\\INV_Sword_04" },
 	portalTrainer = { texture = "Interface\\Icons\\Spell_Arcane_PortalStormwind" },
 	ridingTrainer = { texture = "Interface\\Icons\\Spell_Nature_Swiftness" },
@@ -175,7 +193,15 @@ local LOOKS = {
 	tradeGoods = { texture = "Interface\\Icons\\INV_Fabric_Linen_01" },
 	bags = { texture = "Interface\\Icons\\INV_Misc_Bag_09" },
 	potions = { texture = "Interface\\Icons\\INV_Potion_51" },
+	generalGoods = { texture = "Interface\\Cursor\\Buy" },
 }
+local PROFESSION_ICON = { Alchemy = "Trade_Alchemy", Blacksmithing = "Trade_BlackSmithing", Cooking = "INV_Misc_Food_15",
+	Enchanting = "Trade_Engraving", Engineering = "Trade_Engineering", ["First Aid"] = "Spell_Holy_SealOfSacrifice",
+	Fishing = "Trade_Fishing", Herbalism = "Trade_Herbalism", Leatherworking = "Trade_LeatherWorking", Mining = "Trade_Mining",
+	Skinning = "INV_Misc_Pelt_Wolf_01", Tailoring = "Trade_Tailoring" }
+for _, t in ipairs(TRAINERS) do
+	LOOKS[t[1]] = { texture = "Interface\\Icons\\" .. PROFESSION_ICON[t.profession] }
+end
 -- the town services (HB.TownServices): kind, switch, what the tooltip calls it; the
 -- kind is the look
 local TOWN = {
@@ -185,7 +211,6 @@ local TOWN = {
 	{ "repair", "questPinRepair", "Repairs" }, { "stableMaster", "questPinStableMaster", "Stable master" },
 	{ "battlemaster", "questPinBattlemaster", "Battlemaster" }, { "spiritHealer", "questPinSpiritHealer", "Spirit healer" },
 	{ "classTrainer", "questPinClassTrainer", "Class trainer" },
-	{ "professionTrainer", "questPinProfessionTrainer", "Profession trainer" },
 	{ "weaponMaster", "questPinWeaponMaster", "Weapon master" },
 	{ "portalTrainer", "questPinPortalTrainer", "Portal trainer" },
 	{ "ridingTrainer", "questPinRidingTrainer", "Riding trainer" },
@@ -198,6 +223,7 @@ local TOWN = {
 	{ "tradeGoods", "questPinTradeGoods", "Trade goods" },
 	{ "bags", "questPinBags", "Bag vendor" },
 	{ "potions", "questPinPotions", "Potion vendor" },
+	{ "generalGoods", "questPinGeneralGoods", "General goods" },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up
@@ -354,9 +380,11 @@ local function build()
 			end
 		end
 	end
-	for _, t in ipairs(TOWN) do
-		if HB.db[t[2]] then
-			for _, p in ipairs(HB.TownServices.Places(t[1], build) or {}) do add(p, "town", t[1], nil, t[3], nil, nil, p.name) end
+	for _, list in ipairs({ TOWN, TRAINERS }) do
+		for _, t in ipairs(list) do
+			if HB.db[t[2]] then
+				for _, p in ipairs(HB.TownServices.Places(t[1], build) or {}) do add(p, "town", t[1], nil, t[3], nil, nil, p.name) end
+			end
 		end
 	end
 	points, any = new, found
@@ -830,8 +858,9 @@ local function menu(owner)
 	local function check(text, key)
 		return { text = text, checked = function() return HB.db[key] == true end, toggle = function() flip(key) end }
 	end
-	local town = {}
+	local town, trainers = {}, {}
 	for _, t in ipairs(TOWN) do town[#town + 1] = check(t[3], t[2]) end
+	for _, t in ipairs(TRAINERS) do trainers[#trainers + 1] = check(t.profession, t[2]) end
 	HB.UI.ShowMenu(owner, {
 		{ title = "Quest pins" },
 		check("Objectives", "questPinObjectives"),
@@ -842,6 +871,7 @@ local function menu(owner)
 		end },
 		check("Repeatable quests", "questPinRepeatable"),
 		{ text = "Town services", submenu = town },
+		{ text = "Profession trainers", submenu = trainers },
 		{ divider = true },
 		check("Minimap pins", "questPinMinimap"),
 		check("World map pins", "questPinWorldMap"),

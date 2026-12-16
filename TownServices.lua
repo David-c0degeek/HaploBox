@@ -1,6 +1,7 @@
 -- Town services as Questie's townsfolk: where innkeepers, flight masters, mailboxes and
 -- the like stand, from the installed QuestieDB. Most come from QuestieDB's NPC flags;
--- the ones only a name tells (mailboxes, meeting stones, trainers, poison vendors) only on
+-- the ones only a name tells (mailboxes, meeting stones, trainers, poison and general goods
+-- vendors) only on
 -- an English game client, where QuestieDB's names are English. Vendors of a kind of goods
 -- (food, drink, pet food, ammo, reagents, trade goods, bags, potions) come from what
 -- QuestieDB's items say about who sells them: their class and subclass, the level they
@@ -18,10 +19,23 @@ local FLAG = { innkeeper = "INNKEEPER", flightMaster = "FLIGHT_MASTER", banker =
 	repair = "REPAIR", stableMaster = "STABLEMASTER", battlemaster = "BATTLEMASTER", spiritHealer = "SPIRIT_HEALER" }
 -- the objects found by their English name
 local OBJECT = { mailbox = "Mailbox", meetingStone = "Meeting Stone" }
--- the professions whose trainers count ("Master Alchemy Trainer" too); pet, portal,
--- riding and other trainers do not
-local PROFESSIONS = { "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "First Aid", "Fishing",
-	"Herbalism", "Inscription", "Jewelcrafting", "Leatherworking", "Mining", "Skinning", "Tailoring" }
+-- the professions and the titles their trainers go by, the whole title or its last words
+-- ("Artisan Alchemist", "Superior Cook"); the client's titles are mostly the trade's
+-- practitioner, not "<profession> Trainer"
+local PROFESSIONS = {
+	{ "Alchemy", { "Alchemist", "Alchemy Trainer", "Alchemist Trainer" } },
+	{ "Blacksmithing", { "Blacksmith", "Blacksmithing Trainer", "Armorsmith", "Weaponsmith", "Armor Crafter", "Weapon Crafter" } },
+	{ "Cooking", { "Cooking Trainer", "Cook", "Butcher" } },
+	{ "Enchanting", { "Enchanter", "Enchanting Trainer" } },
+	{ "Engineering", { "Engineer", "Engineering Trainer" } },
+	{ "First Aid", { "First Aid Trainer", "Physician", "Trauma Surgeon" } },
+	{ "Fishing", { "Fishing Trainer", "Fishing Trainer & Supplies", "Fisherman" } },
+	{ "Herbalism", { "Herbalism Trainer", "Herbalist" } },
+	{ "Leatherworking", { "Leatherworker", "Leathercrafter", "Leatherworking Trainer" } },
+	{ "Mining", { "Mining Trainer", "Miner" } },
+	{ "Skinning", { "Skinning Trainer", "Skinner" } },
+	{ "Tailoring", { "Tailor", "Tailoring Trainer" } },
+}
 -- goods by QuestieDB's item class (and subclass): sold whatever the toon's level
 local GOODS = { [1] = "bags", [5] = "reagents", [7] = "tradeGoods" }
 local CONSUMABLE, POTION, FOOD_OR_DRINK, AMMO = 0, 3, 0, 6
@@ -42,11 +56,28 @@ local function english()
 	return ok and (l == "enUS" or l == "enGB")
 end
 
-local function profession(what)
+-- the profession a trainer's title names, or nil
+local function profession(sub)
 	for _, p in ipairs(PROFESSIONS) do
-		if what == p or what:sub(-(#p + 1)) == " " .. p then return true end
+		for _, title in ipairs(p[2]) do
+			if sub == title or sub:sub(-(#title + 1)) == " " .. title then return p[1] end
+		end
 	end
-	return false
+end
+
+-- The professions whose trainers are a kind of their own ("trainer:<profession>"), in order
+function S.Professions()
+	local out = {}
+	for i, p in ipairs(PROFESSIONS) do out[i] = p[1] end
+	return out
+end
+
+-- a general goods vendor's title: "General Goods", "General Goods Merchant", "General
+-- Supplies", "Engineering & General Goods Supplier", "General & Trade Supplies"; the
+-- trade goods vendors ("General Trade Goods Vendor") are not
+local function generalGoods(sub)
+	return sub:find("General Goods", 1, true) ~= nil or sub:find("General Supplies", 1, true) ~= nil
+		or sub == "General & Trade Supplies"
 end
 
 -- fn added to list once
@@ -71,17 +102,18 @@ local function sortNpc(id, w, into)
 	for kind, name in pairs(FLAG) do
 		if w.bits[name] and Q.HasBit(flags, w.bits[name]) then add(into, kind, id) end
 	end
-	if w.english and sub and w.bits.VENDOR and Q.HasBit(flags, w.bits.VENDOR) and sub:find("Poison", 1, true) then
-		add(into, "poisons", id)
+	if w.english and sub and w.bits.VENDOR and Q.HasBit(flags, w.bits.VENDOR) then
+		if sub:find("Poison", 1, true) then add(into, "poisons", id) end
+		if generalGoods(sub) then add(into, "generalGoods", id) end
 	end
 	if w.english and sub and w.bits.TRAINER and Q.HasBit(flags, w.bits.TRAINER) then
-		local what = sub:match("^(.-) Trainer$")
+		local trade = profession(sub)
 		if sub == w.classTrainer then add(into, "classTrainer", id)
 		elseif sub == "Weapon Master" then add(into, "weaponMaster", id)
 		elseif sub == "Portal Trainer" then
 			if w.mage then add(into, "portalTrainer", id) end
 		elseif sub:match(" Riding Instructor$") or sub:match(" Riding Trainer$") then add(into, "ridingTrainer", id)
-		elseif what and profession(what) then add(into, "professionTrainer", id) end
+		elseif trade then add(into, "trainer:" .. trade, id) end
 	end
 end
 
@@ -256,9 +288,9 @@ local BY_LEVEL = { food = true, drink = true, petFood = true, ammo = true }
 -- while QuestieDB's NPCs or items are still being looked through (whenReady then runs
 -- once they are). Kinds: innkeeper, flightMaster, banker, auctioneer, repair, stableMaster,
 -- battlemaster, spiritHealer (NPC flags; none before QuestieDB contract 4), mailbox,
--- meetingStone, classTrainer (this toon's class), professionTrainer, weaponMaster,
--- portalTrainer (a Mage only), ridingTrainer, poisons (by name: an English client only;
--- else none), and the vendors of bags, reagents (any reagent, not only this toon's
+-- meetingStone, classTrainer (this toon's class), "trainer:<profession>" (S.Professions),
+-- weaponMaster, portalTrainer (a Mage only), ridingTrainer, poisons and generalGoods (by
+-- name: an English client only; else none), and the vendors of bags, reagents (any reagent, not only this toon's
 -- class's), tradeGoods, potions, food, drink, petFood (what this toon's pet eats) and ammo
 -- (the last four for what the toon's level can use; food and drink fill in as the game
 -- loads the items, and whenReady runs again then). NPCs friendly only to the other

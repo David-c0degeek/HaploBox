@@ -116,10 +116,50 @@ test("town services: without QuestieDB's faction templates every mailbox stays",
 	finish()
 end)
 
-test("town services: trainers of my class and of professions; another class's, portal and pet trainers are neither", function()
-	setUp()
+test("town services: trainers of my class and of each profession by its title; another class's, portal and pet trainers are neither", function()
+	setUp({ npcs = {
+		[14] = npc("Ghak", FLAGS.TRAINER, "Artisan Alchemist"),
+		[15] = npc("Slagg", FLAGS.TRAINER, "Superior Butcher"),
+		[16] = npc("Brikk", FLAGS.TRAINER, "Special Weapon Crafter"),
+		[17] = npc("Stew", FLAGS.VENDOR, "Cook"),   -- a vendor, no trainer
+		[18] = npc("Doc", FLAGS.TRAINER, "Trauma Surgeon"),
+	} })
 	eq(ids("classTrainer"), "10", "the Mage trainer for a Mage")
-	eq(ids("professionTrainer"), "12,13", "Master Alchemy and Mining trainers; Warrior, Portal and Pet trainers are not")
+	eq(ids("trainer:Alchemy"), "12,14", "Master Alchemy Trainer and Artisan Alchemist")
+	eq(ids("trainer:Mining"), "13", "Mining Trainer")
+	eq(ids("trainer:Cooking"), "15", "a butcher teaches cooking; a cook who only sells does not")
+	eq(ids("trainer:Blacksmithing"), "16", "a weapon crafter teaches blacksmithing")
+	eq(ids("trainer:First Aid"), "18", "a trauma surgeon teaches first aid")
+	eq(table.concat(HB.TownServices.Professions(), ","), "Alchemy,Blacksmithing,Cooking,Enchanting,Engineering,First Aid,Fishing,Herbalism,Leatherworking,Mining,Skinning,Tailoring", "the professions")
+	finish()
+end)
+
+test("town services: general goods vendors by their title; trade goods vendors and non-vendors are not", function()
+	setUp({ npcs = {
+		[20] = npc("Trak'gen", FLAGS.VENDOR, "General Goods Merchant"),
+		[21] = npc("Brog", FLAGS.VENDOR, "General Supplies"),
+		[22] = npc("Tharynn", FLAGS.VENDOR, "General Trade Goods Vendor"),
+		[23] = npc("Idle", 0, "General Goods"),
+		[24] = npc("Eastvale", FLAGS.VENDOR, "General & Trade Supplies"),
+		[25] = npc("Menethil", FLAGS.VENDOR, "Engineering & General Goods Supplier"),
+	} })
+	eq(ids("generalGoods"), "20,21,24,25", "General Goods, General Supplies and the mixed ones")
+	finish()
+end)
+
+test("town services: the settings: town services and each profession's trainers under their own headings", function()
+	setUp()
+	local _, townSection = HB.Test.FindSetting("questPinInnkeeper")
+	eq(townSection.title, "Town services", "the town services' heading")
+	local _, trainers = HB.Test.FindSetting("questPinTrainerAlchemy")
+	eq(trainers.title, "Profession trainers", "the profession trainers' heading")
+	eq(select(2, HB.Test.FindSetting("questPinGeneralGoods")).title, "Town services", "general goods with the town services")
+	eq(HB.db.questPinTrainerAlchemy, false, "off by default")
+	HB.SetOption("questPinTrainerMining", true)
+	advance(1)
+	local looks = {}
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do looks[p.questPoint.look] = true end
+	eq(looks["trainer:Mining"] == true and looks["trainer:Alchemy"] == nil, true, "only the trainers switched on show")
 	finish()
 end)
 
@@ -143,9 +183,9 @@ end)
 test("town services: on a German client the kinds only a name tells are empty", function()
 	W.locale = "deDE"
 	setUp()
-	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("professionTrainer")
-		.. "|" .. ids("weaponMaster") .. "|" .. ids("portalTrainer") .. "|" .. ids("ridingTrainer"),
-		"||||||", "mailbox, meeting stone and trainers")
+	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("trainer:Alchemy")
+		.. "|" .. ids("weaponMaster") .. "|" .. ids("portalTrainer") .. "|" .. ids("ridingTrainer") .. "|" .. ids("generalGoods"),
+		"|||||||", "mailbox, meeting stone, trainers and general goods")
 	eq(ids("innkeeper"), "1", "flag kinds still show")
 	W.locale = nil
 	finish()

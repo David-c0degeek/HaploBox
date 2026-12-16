@@ -60,6 +60,8 @@ local SECTIONS = {
 	{ id = "vendor", title = "Vendor & trainer" },
 	{ id = "system", title = "Interface & camera" },
 	{ id = "quests", title = "Quests & travel" },
+	{ id = "town", title = "Town services" },
+	{ id = "trainers", title = "Profession trainers" },
 	{ id = "whispers", title = "Whispers" },
 	{ id = "sounds", title = "Sounds", sounds = {
 		{ "followOn", "Follow started (this character)" },
