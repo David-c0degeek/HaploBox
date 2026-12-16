@@ -971,6 +971,34 @@ internal static class SelfTest
         simulatedPointer.X++; manager.Hover.MouseTick();
         Check(manager.Hover.MouseDecision != "Stationary after swap" && manager.Hover.MouseDecision != "Paused", "First mouse movement resumes hover without a 350 ms delay");
         results.Add($"INFO: First movement handled after {movement.Elapsed.TotalMilliseconds:F2} ms (mock windows).");
+        {
+            // A client that moves the cursor while the swap's windows move, with no mouse input.
+            var moves = new List<Native.Point>(); var moveCursor = manager.Swaps.MoveCursor;
+            var traces = new List<string>(); var trace = manager.Swaps.Trace;
+            manager.Swaps.MoveCursor = moves.Add;
+            manager.Swaps.Trace = traces.Add;
+            var jumped = point with { X = point.X - 193 };
+            manager.ResetLayout(); Pump(); simulatedPointer = point;
+            manager.Swaps.Request(2);
+            simulatedPointer = jumped;
+            manager.Swaps.Process(); manager.Swaps.Process();
+            Check(moves.Count == 2 && moves.All(p => p.X == point.X && p.Y == point.Y), "A cursor a client moves during a swap is put back where it stood");
+            Check(traces.Count(t => t.Contains("put back", StringComparison.Ordinal)) == 1, "A cursor put back is logged once per position");
+            Pump(200); moves.Clear(); simulatedPointer = point;
+            manager.Swaps.Request(1);
+            manager.Hover.PointerMoved(point with { X = point.X + 3 });
+            simulatedPointer = jumped;
+            manager.Swaps.Process();
+            Check(moves.Count == 0, "A cursor the user moved during a swap stays where it is");
+            Pump(200); simulatedPointer = point;
+            manager.Swaps.SettleTimeoutMs = 0;
+            manager.Swaps.Request(2);
+            simulatedPointer = jumped;
+            manager.Swaps.Process();
+            Check(moves.Count == 0, "A cursor is not put back once hover focus no longer waits for the swap");
+            manager.Swaps.SettleTimeoutMs = 1000; Pump(200);
+            manager.Swaps.MoveCursor = moveCursor; manager.Swaps.Trace = trace; simulatedPointer = point;
+        }
         manager.ResetLayout(); Pump();
         Unexpose(first);
         using (var blocker = new Form { Text = "Non-game overlap", StartPosition = FormStartPosition.Manual, Bounds = imported.Current.Slots[0].Bounds, TopMost = true, ShowInTaskbar = false })

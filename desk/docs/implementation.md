@@ -390,7 +390,7 @@ Observed by user: pressing F5 to make the hunter main left focus on the old main
 which ended up in the hunter's small bottom-right slot.
 
 Ruled out [probe on live clients]: WoW does not drag the cursor when its active
-window is moved or resized, and the app never moves it. A mock-window swap with
+window is moved or resized (but see "Cursor put back after a swap"), and the app never moves it. A mock-window swap with
 real Windows tracking also kept focus correctly, so this is not Windows re-checking
 a stationary pointer by itself.
 
@@ -408,6 +408,21 @@ report those bounds (or 1 s passes), the mouse hook keeps Windows tracking off a
 the focus worker makes no hover decisions. Tracking also stays held off after a
 swap until the pointer actually moves. Tests cover jitter during the resize, resume
 after settling, the timeout, and a live swap with real tracking.
+
+## Cursor put back after a swap
+
+Observed in app.log (2026-12-16 12:16:40): swap #104 moved account 1 from a small slot
+to the main slot and account 2 the other way. 24 ms later the cursor stood 193 pixels
+from where it was, with no mouse input since the swap started. The app moves no cursor,
+so a client moved it while its window moved. This qualifies the v1.0.7 finding above:
+WoW does not usually drag the cursor, but it can.
+
+Fix: a swap records the cursor position and the hook's mouse-move count at its start,
+the count read first. While its moves are observed, and for at most 1 s (the hover
+wait, so hover focus never acts on the cursor at the same time), the swap scheduler
+puts the cursor back when it is elsewhere and the count is unchanged. A real mouse move
+ends it. SetCursorPos does not pass through the low-level hook, so a restore never
+counts as input. Each position put back is logged once per swap.
 
 ## Mouse focus via Windows active window tracking (v1.0.6), PM-2 reversed
 

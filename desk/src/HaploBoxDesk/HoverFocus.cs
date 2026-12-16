@@ -18,6 +18,11 @@ internal sealed class HoverFocus(WindowManager owner)
     /// <summary>Written under trackingLock; read without it by the focus worker (grace period).</summary>
     private volatile bool trackingOn;
 
+    // ---- Mouse input count: written by the hook thread, read by any thread (Interlocked) ----
+    private long inputCount;
+    /// <summary>Mouse moves the hook has seen; a cursor moved by a client or by SetCursorPos does not count.</summary>
+    internal long InputCount => Interlocked.Read(ref inputCount);
+
     // ---- Hover decisions: guarded by focusLock (focus worker; UI thread in StartSwap) ----
     private readonly object focusLock = new();
     private long hoverSince;
@@ -56,8 +61,7 @@ internal sealed class HoverFocus(WindowManager owner)
     /// </summary>
     internal void PointerMoved(Native.Point point)
     {
-        Volatile.Write(ref probeHook, ((long)point.X << 32) | (uint)point.Y);
-        Volatile.Write(ref probeHookAt, Environment.TickCount64);
+        Interlocked.Increment(ref inputCount);
         if (SystemTracking is not { } setTracking) return;
         var state = owner.Input;
         var settlingNow = owner.Swaps.LayoutSettling();
@@ -106,7 +110,6 @@ internal sealed class HoverFocus(WindowManager owner)
         // Do not transfer a held mouse button to another game window mid-drag.
         if (owner.MouseInputHeld()) { MouseDecision = "Held input"; return; }
         if (ReadPointer() is not { } point) { MouseDecision = "No cursor"; return; }
-        ProbeJump(point);
         if (owner.Swaps.LayoutSettling()) { MouseDecision = "Layout settling"; return; }
         nint target;
         bool focused;
@@ -117,8 +120,7 @@ internal sealed class HoverFocus(WindowManager owner)
             target = owner.HoverTarget(point);
             if (target == 0) { MouseDecision = "Outside"; lastHover = 0; return; }
             focused = Native.GetForegroundWindow() == target;
-            if (target != lastHover) { hoverSince = Environment.TickCount64; probePending = focused ? 0 : target; }
-            else if (focused && probePending == target) { probeSwitched = (target, Environment.TickCount64 - hoverSince); probePending = 0; }
+            if (target != lastHover) hoverSince = Environment.TickCount64;
             if (focused) MouseDecision = "Already focused";
             // Windows' tracking normally activates the window first; step in only if it did not.
             else if (trackingOn && Environment.TickCount64 - hoverSince < TrackingGraceMs) { MouseDecision = "Windows tracking"; lastHover = target; return; }
@@ -130,18 +132,9 @@ internal sealed class HoverFocus(WindowManager owner)
             }
             lastHover = target;
         }
-        if (probeSwitched is { } switched)
-        {
-            probeSwitched = null;
-            Program.LogLine($"PROBE foreground became {ProbeDescribe(switched.Window)} {switched.Ms} ms after entering, without Desk activating it (tracking {(trackingOn ? "on" : "off")})");
-        }
         if (focused) { SetFocusRefused(false); return; }
         if (trackingOn) Program.LogLine($"Windows tracking did not activate account {(owner.Input.Numbers.TryGetValue(target, out var n) ? n : 0)} within {TrackingGraceMs} ms; activating directly.");
-        var before = ProbeBefore(target, point);
         Activate(target);
-        var foregroundAfter = Native.GetForegroundWindow();
-        Program.LogLine($"PROBE direct activation of {ProbeDescribe(target)}, {Environment.TickCount64 - hoverSince} ms after entering: {before}; foreground after {ProbeDescribe(foregroundAfter)}{(foregroundAfter == target ? "" : " (not switched)")}");
-        probePending = 0;
     }
     /// <summary>
     /// Focus worker: runs an activation queued by <see cref="RequestActivation"/>. Revalidates the
@@ -177,37 +170,6 @@ internal sealed class HoverFocus(WindowManager owner)
             Program.LogLine($"Focus {(activated ? "took" : "failed after")} {timer.ElapsedMilliseconds} ms: {account}, PID {pid}, \"{Native.Title(target)}\"");
         }
         SetFocusRefused(!activated);
-    }
-    // ---- PROBE: diagnostics for the cursor jump after hover focus; removed with the fix ----
-    private long probeHook, probeHookAt;
-    private nint probePending;
-    private (nint Window, long Ms)? probeSwitched;
-    private Native.Point? probeJumpLogged;
-    private string ProbeDescribe(nint window) =>
-        window == 0 ? "none" : owner.Input.Numbers.TryGetValue(window, out var n) ? $"account {n}" : $"other \"{Native.Title(window)}\"";
-    /// <summary>Focus worker: the cursor stands where no mouse input put it (a client moved it).</summary>
-    private void ProbeJump(Native.Point point)
-    {
-        var at = Volatile.Read(ref probeHookAt);
-        if (at == 0) return;
-        var packed = Volatile.Read(ref probeHook);
-        int x = (int)(packed >> 32), y = (int)packed;
-        if (x == point.X && y == point.Y) { probeJumpLogged = null; return; }
-        var quiet = Environment.TickCount64 - at;
-        if (quiet < 30 || probeJumpLogged is { } logged && logged.X == point.X && logged.Y == point.Y) return;
-        probeJumpLogged = point;
-        Program.LogLine($"PROBE cursor at ({point.X},{point.Y}) without mouse input; last input ({x},{y}) {quiet} ms ago; foreground {ProbeDescribe(Native.GetForegroundWindow())}; under cursor {ProbeDescribe(Native.RootAt(point))}");
-    }
-    /// <summary>Focus worker: what held the foreground before a direct activation; no I/O.</summary>
-    private string ProbeBefore(nint target, Native.Point point)
-    {
-        var foreground = Native.GetForegroundWindow();
-        var info = new Native.GuiThreadInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Native.GuiThreadInfo>() };
-        var thread = Native.GetWindowThreadProcessId(foreground, out _);
-        var read = thread != 0 && Native.GetGUIThreadInfo(thread, ref info);
-        return $"pointer ({point.X},{point.Y}), foreground before {ProbeDescribe(foreground)}, " +
-            (read ? $"its capture {ProbeDescribe(info.Capture)}, flags 0x{info.Flags:X}" : "its thread info unreadable") +
-            $", tracking {(trackingOn ? "on" : "off")}, target maximized {Native.IsZoomed(target)}";
     }
     private void SetFocusRefused(bool refused)
     {

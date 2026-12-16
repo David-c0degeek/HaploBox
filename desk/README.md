@@ -156,7 +156,9 @@ so a small mouse movement during the swap cannot hand focus back to the previous
 main. That wait is capped at 1 second, so a client that never applies its resize
 cannot block hover focus; a client still moving after 1 second can receive hover
 focus again. A stationary pointer then leaves the chosen account active; the first mouse
-movement resumes hover focus. Mouse transitions are event-driven, with a periodic
+movement resumes hover focus. If a client moves the cursor while the swap's windows move
+(within that same second) and the mouse has not moved, the app puts the cursor back
+where it stood. Mouse transitions are event-driven, with a periodic
 fallback for windows appearing beneath a stationary pointer.
 
 Automatic layout enforcement has been removed: repeatedly correcting a client's

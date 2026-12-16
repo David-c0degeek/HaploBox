@@ -8,11 +8,16 @@ namespace HaploBoxDesk;
 internal sealed class SwapScheduler(WindowManager owner)
 {
     private sealed record SwapRequest(long Id, int Account, ManagedWindow Window, long RequestedAt, bool RequireGameForeground);
-    private sealed class SwapTransition(SwapRequest request, long startedAt, (nint Handle, Rectangle Bounds)[] targets)
+    private sealed class SwapTransition(SwapRequest request, long startedAt, (nint Handle, Rectangle Bounds)[] targets, Native.Point? anchor, long inputAtStart)
     {
         internal readonly SwapRequest Request = request;
         internal readonly long StartedAt = startedAt;
         internal readonly (nint Handle, Rectangle Bounds)[] Targets = targets;
+        /// <summary>Where the cursor stood at the start; null once it is no longer put back there.</summary>
+        internal Native.Point? Anchor = anchor;
+        internal readonly long InputAtStart = inputAtStart;
+        /// <summary>The last cursor position put back, logged once.</summary>
+        internal Native.Point? Restored;
         internal readonly Dictionary<nint, Rectangle?> Observed = [];
         internal long? AtTargetSince;
         internal bool TimedOut;
@@ -41,6 +46,7 @@ internal sealed class SwapScheduler(WindowManager owner)
     internal Func<nint> ReadForeground = Native.GetForegroundWindow;
     internal Action<nint, Rectangle> PositionWindow = static (h, b) => Native.Position(h, b, frameChanged: false, asynchronous: true);
     internal Action<string> Trace = Program.LogLine;
+    internal Action<Native.Point> MoveCursor = static p => _ = Native.SetCursorPos(p.X, p.Y);
 
     /// <summary>Lock-free: a swap has published its settling state. Reads no windows, so it is safe under trackingLock.</summary>
     internal bool Published => settling != null;
@@ -75,6 +81,8 @@ internal sealed class SwapScheduler(WindowManager owner)
         if (!RequestValid(request)) { Trace($"Swap #{request.Id} cancelled: target unavailable or management suspended."); return; }
         var startedAt = Clock();
         Trace($"Swap #{request.Id} starting: main {owner.MainAccount} -> {request.Account}, queued {startedAt - request.RequestedAt} ms.");
+        // The input count is read before the pointer, so a real move between the two reads counts as input.
+        var input = owner.Hover.InputCount;
         var anchor = owner.Hover.AnchorForSwap();
         // Activating the new main reorders windows, and Windows then re-checks the window under the
         // stationary pointer: still the old main. With tracking on it would take focus straight back,
@@ -88,7 +96,7 @@ internal sealed class SwapScheduler(WindowManager owner)
             owner.Hover.Hold(anchor);
             owner.Hover.ActivateForSwap(request.Window.Handle);
             var targets = owner.MoveForSwap(request.Account, request.Id);
-            activeSwap = targets.Length == 0 ? null : new SwapTransition(request, startedAt, targets);
+            activeSwap = targets.Length == 0 ? null : new SwapTransition(request, startedAt, targets, anchor, input);
             swapWaiting = activeSwap != null;
             settling = new Settling(Environment.TickCount64 + SettleTimeoutMs, targets);
             Trace($"Swap #{request.Id} issued: {targets.Length} moves, main {owner.MainAccount}, {Clock() - startedAt} ms since start.");
@@ -106,6 +114,7 @@ internal sealed class SwapScheduler(WindowManager owner)
     {
         if (activeSwap is not { } active) return;
         var now = Clock();
+        RestoreCursor(active, now);
         var allAtTarget = true;
         foreach (var target in active.Targets)
         {
@@ -147,6 +156,25 @@ internal sealed class SwapScheduler(WindowManager owner)
             Trace($"Swap #{active.Request.Id} timed out after {now - active.StartedAt} ms; blocking new swaps until its geometry settles. No resize retry.");
             owner.Changed?.Invoke();
         }
+    }
+    /// <summary>
+    /// A client can move the cursor while its window moves (seen 24 ms into a swap): put it back where
+    /// it stood at the swap's start, unless the mouse moved since. Only within SettleTimeoutMs, while
+    /// hover focus still waits for the layout, so the two never act on the cursor at once.
+    /// </summary>
+    private void RestoreCursor(SwapTransition active, long now)
+    {
+        if (active.Anchor is not { } anchor) return;
+        if (active.TimedOut || now - active.StartedAt >= SettleTimeoutMs || owner.Hover.InputCount != active.InputAtStart)
+        {
+            active.Anchor = null;
+            return;
+        }
+        if (owner.Hover.ReadPointer() is not { } point || point.X == anchor.X && point.Y == anchor.Y) return;
+        MoveCursor(anchor);
+        if (active.Restored is { } logged && logged.X == point.X && logged.Y == point.Y) return;
+        active.Restored = point;
+        Trace($"Swap #{active.Request.Id}: cursor moved to ({point.X},{point.Y}) without mouse input; put back at ({anchor.X},{anchor.Y}).");
     }
     internal void CancelQueued(string reason)
     {
