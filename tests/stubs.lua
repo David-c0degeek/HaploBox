@@ -175,6 +175,10 @@ end
 -- W.questFromNpc: the quest giver ("questnpc") is an NPC; W.units.npc with W.gossipFromNpc:
 -- the one talked to ("npc") is an NPC
 function UnitIsPlayer(u) return not ((u == "questnpc" and W.questFromNpc) or (u == "npc" and W.gossipFromNpc)) end
+-- W.enemies[token]: an enemy of the player; W.guilds[token]: its guild; W.zone: the zone's name
+function UnitIsEnemy(_, u) return (W.enemies or {})[u] == true end
+function GetGuildInfo(u) return W.guilds and W.guilds[u] end
+function GetZoneText() return W.zone or "Duskwood" end
 -- the soft-interact target: W.softInteract names its token; W.softSecret makes the answer secret
 function UnitIsUnit(a, b)
 	if b == "softinteract" then
@@ -214,6 +218,7 @@ local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5,
 	WARLOCK = 9, MONK = 10, DRUID = 11 }
 function UnitClass(u)
 	if u == "player" and W.class then return W.class, W.class, CLASS_IDS[W.class] end
+	if W.classes and W.classes[u] then return W.classes[u], W.classes[u], CLASS_IDS[W.classes[u]] end
 	return "Mage", "MAGE", 8
 end
 -- levels under the player's minus this are grey (trivial) quests

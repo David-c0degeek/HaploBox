@@ -14,7 +14,7 @@ ignore = {
 -- HaploBox's own globals: the addon table and the SavedVariables, read anywhere; a field is
 -- written only by the file that owns it
 read_globals = {
-	"C_VignetteInfo",
+	"C_VignetteInfo", "GetGuildInfo", "GetZoneText", "UnitIsEnemy",
 	HaploBox = { other_fields = true },
 	HaploBoxDB = { other_fields = true },
 	HaploBoxCharDB = { other_fields = true },
@@ -142,6 +142,7 @@ files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
 files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_GUIDE_ARROW", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
+files["EnemyPlayers.lua"] = { globals = { "HaploBoxDB.enemyIgnore" } }
 files["Errors.lua"] = { globals = { "HaploBoxDB.errors" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["GuideArrow.lua"] = { globals = { "HaploBoxDB.guideCrossings", "HaploBoxDB.guidePaths" } }

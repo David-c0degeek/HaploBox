@@ -102,6 +102,7 @@ SpellMacros.lua
 Nodes.lua
 Nodes.xml
 Rares.lua
+EnemyPlayers.lua
 Heals.lua
 Tooltips.lua
 Options.lua

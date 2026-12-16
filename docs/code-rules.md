@@ -46,6 +46,7 @@ checks the ones a tool can check; the review checks the rest.
 | The leader asks the team toons in its group one fresh question and collects their answers (epoch, seq, freshness, once per ask, a window) | `HB.TeamAsk(kind, def)` | TeamAsk.lua |
 | A whole number read from addon message text (at most 10 digits), else nil | `HB.WireNumber(s)` | Core.lua |
 | A group message from this toon's stored leader, in the group, while this toon does not lead (a question to answer) | `HB.LeaderAsks(sender, channel)` | Core.lua |
+| A follower's addon whispers to the team's leader, queued and spaced, dropped when the leader changes | `HB.LeaderQueue(name, waiting, gap)` | Core.lua |
 | The NPC or object ID in a readable GUID of the kinds in a set (`{ Creature = true, Vehicle = true }`) | `HB.NpcIDFromGUID(guid, kinds)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |
 | A unit's full name | `HB.UnitIdent(unit)` | Core.lua |

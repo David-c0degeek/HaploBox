@@ -9524,6 +9524,8 @@ function GetUnitName(unit, showSurname)
 end
 === GetXPExhaustion ===
 {Name="GetXPExhaustion",Returns={1={Name="result",Nilable=true,Type="number"}},Type="Function"}
+=== GetZoneText ===
+{Name="GetZoneText",Returns={1={Name="text",Nilable=false,Type="cstring"}},Type="Function"}
 === GroupLootFrame1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
@@ -32464,6 +32466,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsDead",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsDeadOrGhost ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsDeadOrGhost",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitIsEnemy ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="target",Nilable=false,Type="UnitToken"}},Name="UnitIsEnemy",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGameObject ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitIsGameObject",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGhost ===
@@ -33783,6 +33787,8 @@ end
 {LiteralName="UPDATE_FLOATING_CHAT_WINDOWS",Name="UpdateFloatingChatWindows",SynchronousEvent=true,Type="Event"}
 === event UPDATE_INVENTORY_DURABILITY ===
 {LiteralName="UPDATE_INVENTORY_DURABILITY",Name="UpdateInventoryDurability",SynchronousEvent=true,Type="Event"}
+=== event UPDATE_MOUSEOVER_UNIT ===
+{LiteralName="UPDATE_MOUSEOVER_UNIT",Name="UpdateMouseoverUnit",SynchronousEvent=true,Type="Event"}
 === event UPDATE_MULTI_CAST_ACTIONBAR ===
 {LiteralName="UPDATE_MULTI_CAST_ACTIONBAR",Name="UpdateMultiCastActionbar",Type="Event",UniqueEvent=true}
 === event UPDATE_SHAPESHIFT_COOLDOWN ===

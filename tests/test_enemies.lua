@@ -1,0 +1,311 @@
+-- Enemy players: sightings from nameplates, target, focus, mouseover and casts, a nearby
+-- and a last-hour list in memory, a saved ignore list, and a follower's sightings sent to
+-- the leader. The part is off by default; these tests switch it on.
+
+local function start(db)
+	db = db or {}
+	db.modules = db.modules or { enemies = true }
+	login(db, standardTeam("Haplo"))
+end
+
+local function seen() return select(2, HB.Test.Enemies()) end
+local function entry(name) return seen()[HB.Norm(name)] end
+local function count()
+	local n = 0
+	for _ in pairs(seen()) do n = n + 1 end
+	return n
+end
+
+-- an enemy player on a unit token
+local function enemy(u, name, extra)
+	W.units[u] = name
+	W.enemies = W.enemies or {}
+	W.enemies[u] = true
+	for k, v in pairs(extra or {}) do
+		W[k] = W[k] or {}
+		W[k][u] = v
+	end
+end
+
+local function plate(u, name, extra)
+	enemy(u, name, extra)
+	fire("NAME_PLATE_UNIT_ADDED", u)
+end
+
+local function openWin()
+	SlashCmdList.HAPLOBOX("enemies")
+	local win = HB.Test.Enemies()
+	win.scripts.OnShow(win)
+	return win
+end
+
+local function shownRows(win)
+	local out = {}
+	for _, r in ipairs(win.rows) do if r.entry and r.shown ~= false then out[#out + 1] = r end end
+	return out
+end
+
+local function tab(win, id)
+	for _, b in ipairs(win.tabs) do if b.id == id then b.scripts.OnClick(b) end end
+end
+
+test("an enemy player on a nameplate is listed with its level, class, guild and zone", function()
+	start()
+	W.zone = "Stranglethorn Vale"
+	plate("nameplate1", "Gank", { levels = 58, classes = "ROGUE", guilds = "Reds" })
+	local e = entry("Gank")
+	eq(e.name, "Gank", "the name")
+	eq(e.level, 58, "the level")
+	eq(e.class, "ROGUE", "the class file")
+	eq(e.guild, "Reds", "the guild")
+	eq(e.zone, "Stranglethorn Vale", "the zone")
+	eq(e.by, nil, "seen by this toon")
+	W.units.nameplate2 = "Friendly Paladin"
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+	eq(entry("Friendly Paladin"), nil, "not an enemy: not listed")
+	W.questFromNpc, W.questnpc = true, "Raider"
+	W.enemies.questnpc = true
+	fire("NAME_PLATE_UNIT_ADDED", "questnpc")
+	eq(entry("Raider"), nil, "an enemy NPC: not listed")
+end)
+
+test("target, focus, mouseover and a cast on a plate or those tokens are read", function()
+	start()
+	enemy("target", "Ata")
+	fire("PLAYER_TARGET_CHANGED")
+	enemy("focus", "Bea")
+	fire("PLAYER_FOCUS_CHANGED")
+	enemy("mouseover", "Cid")
+	fire("UPDATE_MOUSEOVER_UNIT")
+	eq(count(), 3, "the three tokens")
+	enemy("nameplate4", "Dee")
+	fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate4", "Cast-1", 133)
+	eq(entry("Dee"), nil, "a plate not shown is not read")
+	fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+	enemy("party1", "Eve")
+	fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "Cast-1", 133)
+	eq(entry("Eve"), nil, "a group token is not read")
+	plate("nameplate5", "Fay")
+	W.now = W.now + 10
+	fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate5", "Cast-1", 133)
+	eq(entry("Fay").at, W.now, "a cast on a shown plate counts as a sighting")
+end)
+
+test("a skull and an unreadable level, and a field not read keep what was read before", function()
+	start()
+	plate("nameplate1", "Gank", { levels = -1, guilds = "Reds" })
+	eq(entry("Gank").level, -1, "a skull")
+	W.levels.nameplate1 = 0
+	W.guilds.nameplate1 = nil
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(entry("Gank").level, -1, "unknown this time: the earlier level stays")
+	eq(entry("Gank").guild, "Reds", "no guild read this time: the earlier one stays")
+end)
+
+test("a secret name is skipped and taken after combat; a secret guild is unknown", function()
+	start()
+	W.secrets = { Gank = true, Reds = true }
+	plate("nameplate1", "Gank")
+	eq(entry("Gank"), nil, "a secret name: skipped")
+	plate("nameplate2", "Hex", { guilds = "Reds" })
+	eq(entry("Hex").guild, nil, "a secret guild: unknown, never the secret")
+	W.secrets = {}
+	fire("PLAYER_REGEN_ENABLED")
+	eq(entry("Gank").name, "Gank", "read again after combat")
+end)
+
+test("the plates, target and focus are read again every 15 seconds", function()
+	start()
+	local ticker
+	for _, t in ipairs(W.tickers or {}) do if t.every == 15 then ticker = t end end
+	assert(ticker, "a 15 second ticker")
+	enemy("target", "Ata")
+	fire("PLAYER_TARGET_CHANGED")
+	W.now = W.now + 50
+	ticker.fn()
+	eq(entry("Ata").at, W.now, "a target standing there stays fresh")
+end)
+
+test("a team member is never listed, even as an enemy", function()
+	start()
+	plate("nameplate1", "Elya")
+	eq(entry("Elya"), nil, "a mind-controlled team member")
+end)
+
+test("nearby is the last minute, the last hour list the last hour; older and past 200 are dropped", function()
+	start()
+	local win = openWin()
+	plate("nameplate1", "Old")
+	W.now = W.now + 61
+	plate("nameplate2", "New")
+	advance(0)
+	eq(#shownRows(win), 1, "nearby: the last minute only")
+	eq(shownRows(win)[1].entry.name, "New", "the new one")
+	tab(win, "hour")
+	eq(#shownRows(win), 2, "the last hour: both")
+	eq(shownRows(win)[1].entry.name, "New", "newest first")
+	assert(shownRows(win)[2].info:GetText():find("Duskwood"), "the zone on the row")
+	W.now = W.now + 3600
+	plate("nameplate3", "Later")
+	eq(entry("Old"), nil, "past an hour: dropped")
+	for i = 1, 205 do
+		W.now = W.now + 1
+		plate("nameplate" .. (10 + i), "Foe" .. i)
+	end
+	eq(count(), 200, "at most 200")
+	eq(entry("Foe5"), nil, "the oldest dropped")
+	eq(entry("Foe205").name, "Foe205", "the newest kept")
+end)
+
+test("the window redraws every 5 seconds while shown, in one loop however often it opens", function()
+	start()
+	local win = openWin()
+	SlashCmdList.HAPLOBOX("enemies")
+	eq(win:IsShown(), false, "closed")
+	openWin()
+	local loops = 0
+	for _, t in ipairs(W.timers) do if t.at == W.now + 5 then loops = loops + 1 end end
+	eq(loops, 1, "one redraw loop")
+	plate("nameplate1", "Gank")
+	W.now = W.now + 1
+	advance(5)
+	assert(shownRows(win)[1].info:GetText():find("0:0[56] ago"), "the age redrawn")
+end)
+
+test("ignore from a row: gone from the lists at once, saved, not listed again; stop ignoring", function()
+	local db = { modules = { enemies = true } }
+	start(db)
+	local win = openWin()
+	plate("nameplate1", "Gank Smith")
+	advance(0)
+	local r = shownRows(win)[1]
+	r.scripts.OnClick(r)
+	local menu = HB.UI.OpenMenu()
+	eq(menu.rows[1].label:GetText(), "Ignore", "the row's menu")
+	menu.rows[1].scripts.OnClick(menu.rows[1])
+	advance(0)
+	eq(entry("Gank Smith"), nil, "gone from the lists")
+	eq(#shownRows(win), 0, "and from the window")
+	eq(db.enemyIgnore["gank smith"], "Gank Smith", "saved")
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(entry("Gank Smith"), nil, "not listed again")
+	tab(win, "ignored")
+	r = shownRows(win)[1]
+	eq(r.entry.name, "Gank Smith", "on the ignored tab")
+	r.scripts.OnClick(r)
+	menu = HB.UI.OpenMenu()
+	eq(menu.rows[1].label:GetText(), "Stop ignoring", "its menu")
+	menu.rows[1].scripts.OnClick(menu.rows[1])
+	eq(db.enemyIgnore["gank smith"], nil, "off the list")
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(entry("Gank Smith").name, "Gank Smith", "listed again")
+end)
+
+test("the saved ignore list is checked at load and holds at most 500", function()
+	local saved = { ["ann"] = "Ann", ["bad"] = "Other", ["num"] = 5 }
+	for i = 1, 600 do saved["foe" .. i] = "Foe" .. i end
+	local db = { modules = { enemies = true }, enemyIgnore = saved }
+	start(db)
+	eq(db.enemyIgnore.bad, nil, "a name that does not match its key")
+	eq(db.enemyIgnore.num, nil, "not a name")
+	local n = 0
+	for _ in pairs(db.enemyIgnore) do n = n + 1 end
+	eq(n, 500, "at most 500 kept")
+end)
+
+-- team: Elya follows Haplo
+local function asFollower()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	start()
+end
+local function reports() return sentMatching("^Ep|") end
+
+test("a follower sends a new sighting to the leader by whisper, again only after 30 seconds", function()
+	asFollower()
+	plate("nameplate1", "Gank", { levels = -1, classes = "ROGUE", guilds = "Reds" })
+	advance(0.1)
+	local r = reports()
+	eq(#r, 1, "one report")
+	eq(r[1].channel, "WHISPER", "a whisper")
+	eq(r[1].target, "Haplo", "to the leader")
+	eq(r[1].msg, "Ep|Gank|-1|ROGUE|Reds|Duskwood", "name, level, class, guild, zone")
+	advance(10)
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	advance(3)
+	eq(#reports(), 1, "seen again within 30 seconds: not sent")
+	advance(25)
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	advance(3)
+	eq(#reports(), 2, "after 30 seconds: sent again")
+	eq(entry("Gank").name, "Gank", "the follower lists it too")
+end)
+
+test("an unknown level and guild go as empty fields; an ignored player is not sent", function()
+	asFollower()
+	W.levels = { nameplate1 = 0 }
+	plate("nameplate1", "Ata")
+	advance(0.1)
+	eq(reports()[1].msg, "Ep|Ata||MAGE||Duskwood", "empty level and guild")
+	HaploBoxDB.enemyIgnore["bea"] = "Bea"
+	plate("nameplate2", "Bea")
+	advance(3)
+	eq(#reports(), 1, "ignored: not sent")
+end)
+
+test("the leader sends nothing; a follower sends nothing with the leader away", function()
+	start()
+	plate("nameplate1", "Gank")
+	advance(3)
+	eq(#reports(), 0, "the leader")
+	W.me = "Elya"
+	party("Nyra")
+	start()
+	plate("nameplate1", "Gank")
+	advance(3)
+	eq(#reports(), 0, "the leader not in the group")
+end)
+
+test("the leader lists a follower's sighting under the follower's name", function()
+	party("Elya", "Nyra")
+	start()
+	addon("Elya", "Ep|Gank Smith|-1|ROGUE|Reds|Duskwood", "WHISPER")
+	local e = entry("Gank Smith")
+	eq(e.level, -1, "a skull")
+	eq(e.class, "ROGUE", "the class")
+	eq(e.guild, "Reds", "the guild")
+	eq(e.by, "Elya", "seen by the follower")
+	addon("Nyra", "Ep|Ata|||||", "WHISPER")
+	eq(entry("Ata"), nil, "a message with a field too many")
+	addon("Nyra", "Ep|Ata||||", "WHISPER")
+	eq(entry("Ata").level, nil, "empty fields: unknown")
+end)
+
+test("the leader drops a sighting from outside the team, on the group channel, or malformed", function()
+	party("Elya", "Nyra")
+	start()
+	addon("Stranger", "Ep|A1|10|MAGE|G|Z", "WHISPER")
+	addon("Elya", "Ep|A2|10|MAGE|G|Z", "PARTY")
+	addon("Elya", "Ep|A3|81|MAGE|G|Z", "WHISPER")
+	addon("Elya", "Ep|A4|0|MAGE|G|Z", "WHISPER")
+	addon("Elya", "Ep|A5|x|MAGE|G|Z", "WHISPER")
+	addon("Elya", "Ep|A6|10|mage|G|Z", "WHISPER")
+	addon("Elya", "Ep|" .. string.rep("a", 65) .. "|10|MAGE|G|Z", "WHISPER")
+	addon("Elya", "Ep|A7|10|MAGE|" .. string.rep("g", 65) .. "|Z", "WHISPER")
+	addon("Elya", "Ep|A8|10|MAGE|G\nx|Z", "WHISPER")
+	addon("Elya", "Ep|Nyra|10|MAGE|G|Z", "WHISPER")
+	eq(count(), 0, "none listed")
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	start()
+	addon("Haplo", "Ep|A1|10|MAGE|G|Z", "WHISPER")
+	eq(count(), 0, "a follower takes no sightings")
+end)
+
+test("with Spy loaded the part stays off", function()
+	W.addonsLoaded = { Spy = true }
+	start()
+	eq(HB.Test.Enemies(), nil, "no window")
+	plate("nameplate1", "Gank")
+	eq(entry("Gank"), nil, "no sightings")
+end)

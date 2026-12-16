@@ -26,7 +26,7 @@ local win, shown, allSessions, redrawQueued, drawing   -- the window, the entry 
 local counter
 local fresh, firstFresh, noticeAt, noticeQueued = 0, nil, nil, false   -- new errors not yet told in chat
 local nested = 0   -- errors raised while one was being recorded: counted, never recorded
-local relayQueue, relaying = {}, false
+local toLeader
 
 local function plain(v, max)
 	if v == nil then return nil end
@@ -138,35 +138,9 @@ local function placeOf(stack)
 	return field(addon), field(file .. ":" .. n)
 end
 
-local function relayTarget()
-	if not HB.IsTeamName(HB.UnitIdent("player")) or HB.IAmLeader() then return nil end
-	local leader = HB.Leader()
-	if not leader or not HB.TeamMemberHere(leader) then return nil end
-	return leader
-end
-
-local function drainRelay()
-	local item = table.remove(relayQueue, 1)
-	if not item then relaying = false return end
-	local leader = relayTarget()
-	if leader then
-		HB.Whisper(leader, item, nil, nil, function() return HB.Norm(relayTarget() or "") == HB.Norm(leader) end)
-	end
-	C_Timer.After(RELAY_GAP, drainRelay)
-end
-
 -- Sent from the next frame on, never inside the error handler.
 local function relay(kind, addon, place)
-	if not relayTarget() then return end
-	if #relayQueue >= RELAY_WAITING then
-		HB.debug("errors: a report to the leader dropped, " .. RELAY_WAITING .. " already waiting")
-		return
-	end
-	relayQueue[#relayQueue + 1] = "Er|" .. kind .. "|" .. addon .. "|" .. place
-	if not relaying then
-		relaying = true
-		C_Timer.After(0, drainRelay)
-	end
+	toLeader("Er|" .. kind .. "|" .. addon .. "|" .. place)
 end
 
 local function onReport(sender, msg)
@@ -373,6 +347,7 @@ function M:OnEnable()
 	db.session = (tonumber(db.session) or 0) + 1
 	byKey, keyOf = {}, {}
 	prune()
+	toLeader = HB.LeaderQueue("errors", RELAY_WAITING, RELAY_GAP)
 	self:RegisterEvent("ADDON_ACTION_BLOCKED", onBlocked("blocked"))
 	self:RegisterEvent("ADDON_ACTION_FORBIDDEN", onBlocked("forbidden"))
 	self:RegisterEvent("LUA_WARNING", onWarning)

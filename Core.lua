@@ -411,6 +411,44 @@ local function whisper(target, msg, onFail, onOk, check)
 end
 HB.Whisper = whisper
 
+-- the team's leader, when this toon follows it in the team and the leader is in the group
+local function leaderToTell()
+	if not HB.IsTeamName(HB.UnitIdent("player")) or HB.IAmLeader() then return nil end
+	local leader = HB.Leader()
+	if not leader or not HB.TeamMemberHere(leader) then return nil end
+	return leader
+end
+
+-- A follower's addon whispers to the team's leader: add(msg) queues one, sent from the next
+-- frame on and gap seconds apart, and returns true; false while this toon has no leader to
+-- tell, or waiting messages are queued already. One still waiting when the leader changes
+-- or leaves the group is not sent. name: the part, for the debug line of a dropped message.
+function HB.LeaderQueue(name, waiting, gap)
+	local queue, draining = {}, false
+	local function drain()
+		local msg = table.remove(queue, 1)
+		if not msg then draining = false return end
+		local leader = leaderToTell()
+		if leader then
+			whisper(leader, msg, nil, nil, function() return HB.Norm(leaderToTell() or "") == HB.Norm(leader) end)
+		end
+		C_Timer.After(gap, drain)
+	end
+	return function(msg)
+		if not leaderToTell() then return false end
+		if #queue >= waiting then
+			debug(name .. ": a message to the leader dropped, " .. waiting .. " already waiting")
+			return false
+		end
+		queue[#queue + 1] = msg
+		if not draining then
+			draining = true
+			C_Timer.After(0, drain)
+		end
+		return true
+	end
+end
+
 local function leaderAlert(text, color)
 	if RaidNotice_AddMessage and RaidWarningFrame then
 		RaidNotice_AddMessage(RaidWarningFrame, text, color or ChatTypeInfo["RAID_WARNING"])
@@ -1512,18 +1550,19 @@ end
 --   J     leader -> group      J|?|<epoch>|<seq>|<questID>|<time>; toon -> leader J|<epoch>|<seq>|<questID>|<state>[|<id>] (Escorts.lua)   team
 --   V     leader -> group      V|?|<epoch>|<seq>|<kind>|<questIDs>|<time>; toon -> leader V|<epoch>|<seq>|done|cannot|behind|unknown (Guide.lua)   team
 --   O     leader -> group      O|<epoch>|<seq>|<kind>|<questIDs>|<map>|<x>|<y>|<placeKind>|<placeId> or O|<epoch>|<seq>|none; follower -> group O|? (Guide.lua)   team
+--   Ep    follower -> leader   Ep|<name>|<level>|<class>|<guild>|<zone> (EnemyPlayers.lua)   team, whisper only
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J, V); W, Y, K, B, N, G, A, X and L never
--- on the group channel. S and M go by whisper when the group has someone outside the team.
+-- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J, V, Er, Np, Ep); W, Y, K, B, N, G, A, X, L,
+-- Er, Np and Ep never on the group channel. S and M go by whisper when the group has someone outside the team.
 -- Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team",
+	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- true for a group message from this toon's stored leader, in the group, while this toon
