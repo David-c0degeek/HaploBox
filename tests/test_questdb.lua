@@ -168,3 +168,28 @@ test("a quest's log index: there, not there, or not known", function()
 	C_QuestLog.GetLogIndexForQuestID = function() error("not now") end
 	eq(T.LogIndex(QUEST), nil, "an error: not known")
 end)
+
+test("quest facts are read once while the same QuestieDB stays loaded", function()
+	login({}, standardTeam("Haplo"))
+	db({ questLevel = 9, startedBy = { { 100 } } }, { keys = { questLevel = 5 }, Item = { [300] = { npcDrops = { 102 } } } })
+	local reads = 0
+	local get = LibQuestieDB.Quest.Get
+	LibQuestieDB.Quest.Get = function(...) reads = reads + 1 return get(...) end
+	local itemGet = LibQuestieDB.Item.Get
+	LibQuestieDB.Item.Get = function(...) reads = reads + 1 return itemGet(...) end
+	local b, g = Q().Basics(QUEST), Q().Gates(QUEST)
+	Q().Givers(QUEST)
+	Q().ItemSources(300)
+	eq(b ~= nil and g ~= nil and reads > 0, true, "read the first time")
+	local first = reads
+	eq(Q().Basics(QUEST), b, "basics kept")
+	eq(Q().Gates(QUEST), g, "gates kept")
+	Q().Givers(QUEST)
+	Q().ItemSources(300)
+	eq(reads, first, "no QuestieDB read the second time")
+	eq(Q().Basics(999), nil, "no record")
+	eq(Q().Basics(nil), nil, "no ID")
+	eq(Q().Gates(0 / 0), nil, "not a number")
+	db({ questLevel = 12 }, { keys = { questLevel = 5 } })
+	eq(Q().Basics(QUEST).questLevel, 12, "another QuestieDB: read again")
+end)

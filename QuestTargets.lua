@@ -291,11 +291,11 @@ local function workOutGivers(style)
 		local active = inLog
 		local w = windowOf(style, c)
 		for _, id in ipairs(ids) do
-			if HB.QuestDB.IsID(id) and not active[id] and doneState(id) == false then
+			if HB.QuestDB.IsID(id) and not active[id] then
 				local b = Q.Basics(id)
 				local g = b and basicsAllow(b, c) and Q.Gates(id)
 				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
-				local by = g and gatesAllow(g, active) and Q.Givers(id)
+				local by = g and doneState(id) == false and gatesAllow(g, active) and Q.Givers(id)
 				if by then
 					local found = placesFor(Q.ForMyFaction("npc", by.npcs), Q.ForMyFaction("object", by.objects), {})
 					for _, item in ipairs(by.items) do

@@ -2,7 +2,10 @@
 -- GPL). QuestieDB is an optional dependency: missing, of a contract this file was not
 -- written for, or without a record for the quest, every answer is nil ("not known").
 -- It is looked up on every read, never kept from file load: with QuestieDB enabled it
--- loads first (OptionalDeps), and a nil is never taken for good.
+-- loads first (OptionalDeps), and a nil is never taken for good. The quest facts a scan
+-- of every quest reads (basics, gates, givers, item sources) are kept per ID while the
+-- same QuestieDB table stays loaded: they are static data, and reading them again for
+-- thousands of quests on every turn-in stalls the game.
 local HB = HaploBox
 
 local Q = {}
@@ -55,6 +58,26 @@ local function ids(v)
 		out[i] = v[i]
 	end
 	return out
+end
+
+-- read(id) with each known (non-nil) answer kept until another QuestieDB table loads;
+-- callers treat the answers as read-only
+local kept, keptOf = {}, nil
+local function memo(read)
+	local name = {}
+	return function(id)
+		if not whole(id) then return nil end
+		local lib = rawget(_G, "LibQuestieDB")
+		if lib ~= keptOf then kept, keptOf = {}, lib end
+		local store = kept[name]
+		if not store then store = {} kept[name] = store end
+		local v = store[id]
+		if v == nil then
+			v = read(id)
+			if v ~= nil then store[id] = v end
+		end
+		return v
+	end
 end
 
 -- the reader of that kind when it has a record for the ID, else nil
@@ -362,7 +385,7 @@ local function people(questID, key, slots)
 	end
 	return out
 end
-function Q.Givers(questID) return people(questID, "startedBy", { "npcs", "objects", "items" }) end
+Q.Givers = memo(function(questID) return people(questID, "startedBy", { "npcs", "objects", "items" }) end)
 function Q.TurnIns(questID) return people(questID, "finishedBy", { "npcs", "objects" }) end
 
 -- ---------------------------------------------------------------- town services
@@ -495,9 +518,9 @@ end
 
 -- Who may take a quest at all, the cheap first look: { requiredLevel, questLevel,
 -- requiredMaxLevel, requiredRaces, requiredClasses } (0: none); nil when not known.
-function Q.Basics(questID)
+Q.Basics = memo(function(questID)
 	return numbers(questID, { "requiredLevel", "questLevel", "requiredMaxLevel", "requiredRaces", "requiredClasses" })
-end
+end)
 
 -- the quest's own level, nil when QuestieDB does not give one above 0
 function Q.Level(questID)
@@ -517,7 +540,7 @@ local UNCHECKED = { "requiredSkill", "requiredRanks", "requiredMinRep", "require
 -- category below), all / any (preQuestGroup /
 -- preQuestSingle), exclusiveTo, and unchecked = true when a gate from UNCHECKED is set;
 -- nil when not known.
-function Q.Gates(questID)
+Q.Gates = memo(function(questID)
 	local out = numbers(questID, { "availableStartingWith", "availableUntilCompleted", "disabledByQuest",
 		"nextQuestInChain", "parentQuest", "breadcrumbForQuestId", "specialFlags", "zoneOrSort" })
 	if not out then return nil end
@@ -534,7 +557,7 @@ function Q.Gates(questID)
 	if not (pre and out.exclusiveTo) then return nil end
 	out.all, out.any = pre.all, pre.any
 	return out
-end
+end)
 
 -- What a quest's tooltip shows with Shift (Questie's map tooltip): { text = the objective
 -- text lines (objectivesText), reputation = { { faction, value } } (reputationReward),
@@ -574,7 +597,7 @@ function Q.RaceMask(raceID)
 end
 
 -- The NPCs and objects an item drops from: { npcs, objects }; nil when not known.
-function Q.ItemSources(itemID)
+Q.ItemSources = memo(function(itemID)
 	local reader = record(itemID, "Item")
 	if not reader then return nil end
 	local okN, npcs = field(reader, itemID, "npcDrops")
@@ -582,7 +605,7 @@ function Q.ItemSources(itemID)
 	npcs, objects = okN and ids(npcs), okO and ids(objects)
 	if not (npcs and objects) then return nil end
 	return { npcs = npcs, objects = objects }
-end
+end)
 
 local KINDS = { [1] = "creature", [2] = "object", [3] = "item" }
 local REFERENCES = { monster = "npc", item = "item", object = "object" }
