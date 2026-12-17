@@ -156,7 +156,8 @@ test("tools: no fade, arrow keys, not sticky, each switched back to the game's",
 	start(nil, { altArrows = false })
 	eq(real(ChatFrame1).fade, false, "no fade")
 	eq(real(real(ChatFrame1).editBox).altArrows, false, "arrow keys without Alt")
-	eq(ChatTypeInfo.WHISPER.sticky, 0, "whispers not sticky")
+	eq(ChatTypeInfo.WHISPER.sticky, 1, "whispers stay sticky")
+	eq(ChatTypeInfo.BN_WHISPER.sticky, 1, "Battle.net whispers too")
 	eq(ChatTypeInfo.CHANNEL.sticky, 0, "channels not sticky")
 	eq(ChatTypeInfo.SAY.sticky, 1, "say left alone")
 	HB.SetOption("chatNoFade", false)
@@ -164,7 +165,7 @@ test("tools: no fade, arrow keys, not sticky, each switched back to the game's",
 	HB.SetOption("chatNoSticky", false)
 	eq(real(ChatFrame1).fade, true, "fades again")
 	eq(real(real(ChatFrame1).editBox).altArrows, false, "the game's own mode back (it was off)")
-	eq(ChatTypeInfo.WHISPER.sticky, 1, "sticky again")
+	eq(ChatTypeInfo.CHANNEL.sticky, 1, "sticky again")
 end)
 
 test("the chat box above the window, and back under it", function()

@@ -31,7 +31,7 @@ read_globals = {
 	"C_Reputation", "C_RestrictedActions", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
 	"C_SuperTrack", "C_TaxiMap", "C_Timer", "C_Trainer", "C_Traits", "C_UnitAuras", "CANCEL",
 	"CanExitVehicle", "CanGuildBankRepair", "CanMerchantRepair", "CHAT_FRAME_TEXTURES", "CHAT_FRAMES", "FCFTab_UpdateColors", "PET", "PlayerSpellsUtil", "PlayerSpellsFrame_LoadUI", "HandleModifiedItemClick", "GetText", "CharacterFrame", "AddonList", "ToggleTimeManager",
-	"ChatEdit_InsertLink", "ChatFrame1", "ChatTypeInfo", "CLASS_ICON_TCOORDS", "ClearCursor",
+	"ChatEdit_InsertLink", "ChatFrame1", "ChatFrameUtil", "ChatTypeInfo", "CLASS_ICON_TCOORDS", "ClearCursor",
 	"ClearItemButtonOverlay", "ClearOverrideBindings", "ClickTradeButton", "CloseAllBags",
 	"ComboFrame", "CompactRaidFrameContainer", "CompactUnitFrame_SetUnit", "CompleteLFGRoleCheck",
 	"CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot", "Constants",

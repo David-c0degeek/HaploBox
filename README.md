@@ -208,12 +208,12 @@ Followers also send their cast errors (out of range, no line of sight, out of ma
 Someone whispers your warlock while you play the druid. HaploBox puts the whisper in the leader's chat, with the name of the character that got it. This covers character whispers; Battle.net whispers are not forwarded.
 
 ```
-[Haplina Darkheart] Bob whispers: are you selling that cloth?
+[Haplina Darkheart] [Bob] whispers: are you selling that cloth?
 ```
 
 Answer in one of two ways:
 
-- `/hb r sure, 2g a stack` sends the reply through the character that got the last whisper.
+- `/hb r sure, 2g a stack` sends the reply through the character that got the last whisper. Clicking Bob's name in the forwarded line opens the chat box on `/hb rl <line>`, which answers that line through the character that got it, even after newer whispers.
 - Or whisper that character directly (`/w Haplina Darkheart sure, 2g a stack`). For 5 minutes after Bob's last whisper, it passes your whispers on to Bob. Replying does not extend that time; after it, use `/hb r`.
 
 You get a confirmation: `reply passed to Haplina Darkheart for Bob`. The game does not confirm that a whisper arrived. When the game reports within a second that Bob is offline, you get `Haplina Darkheart could not whisper Bob` instead; a missing warning does not prove the whisper arrived. Whispers between your own characters are never forwarded, and GM whispers are marked `<GM>`.
@@ -391,6 +391,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | Command | What it does |
 |---|---|
 | `/hb r <text>` | Leader: reply to the last forwarded whisper (also `/hb reply`). |
+| `/hb rl <line> <text>` | Leader: reply to one forwarded whisper; a click on the whisperer's name types it. |
 | `/hb lead` | Take over as leader; the team keeps its order and roles. |
 | `/hb controls` | What the Follow leader, Assist leader and Follow healer keys do now. |
 | `/hb cast [on\|off]` | Assisted casting: `/click HaploBoxAssist <spell>` and `/click HaploBoxHelp <spell>` cast for the leader. |

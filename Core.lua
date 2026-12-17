@@ -723,7 +723,7 @@ HB.RefreshTeam = refreshTeam
 local function setLeader(name)
 	if HB.Norm(name) ~= HB.Norm(HaploBoxTeam.leader) then
 		if HaploBoxTeam.leader then dropQueued(false, true, HaploBoxTeam.leader) end
-		HB.lastRelay = nil
+		HB.relays = nil
 	end
 	HaploBoxTeam.leader = name
 end

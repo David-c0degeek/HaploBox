@@ -28,6 +28,14 @@ local M = HB.NewModule("whispers", {
 })
 
 local RELAY_WINDOW = 300
+-- The leader's forwarded lines by number (HB.relays: n -> { toon, who }, .seq the newest),
+-- the last ROUTES_KEPT of them; a leader change drops them (Core.lua) and numbers are never
+-- used twice in a login. The whisperer's name on a line links to <login epoch>-<n> (lines
+-- shown again after a /reload carry an older epoch and open nothing); a click types
+-- "/hb rl <epoch>-<n> ", which answers that line whatever came after it.
+local ROUTES_KEPT = 50
+local REPLY_LINK = "addon:HaploBox:reply:"
+local routeEpoch, routeCount = 0, 0
 
 local lastWhisperer, lastWhisperAt, forwardedTo = nil, 0, nil
 local forwardSeq, armedSeq = 0, 0  -- forwards started / the newest one that reached the leader
@@ -97,11 +105,16 @@ local function onWhisperForward(sender, msg)
 	if not who or who == "" then return end
 	local text = pieces:Add("W" .. sender, i, n, piece)
 	if not text then return end
-	HB.lastRelay = { toon = sender, who = who }
+	routeCount = routeCount + 1
+	local relays = HB.relays or {}
+	HB.relays = relays
+	relays.seq = routeCount
+	relays[routeCount], relays[routeCount - ROUTES_KEPT] = { toon = sender, who = who }, nil
 	local gm = flags:find("GM") and "|cff00ccff<GM>|r " or ""
 	local body = flags:find("H") and "|cff999999(the game hid the text)|r" or text
 	local c = (ChatTypeInfo and ChatTypeInfo.WHISPER) or { r = 1, g = 0.5, b = 1 }
-	DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff[" .. HB.ShortName(sender) .. "]|r " .. gm .. HB.ShortName(who)
+	local name = "|H" .. REPLY_LINK .. routeEpoch .. "-" .. routeCount .. "|h[" .. HB.ShortName(who) .. "]|h"
+	DEFAULT_CHAT_FRAME:AddMessage("|cff33ccff[" .. HB.ShortName(sender) .. "]|r " .. gm .. name
 		.. " whispers: " .. body, c.r, c.g, c.b)
 	HB.PlaySound("whisperIn")
 end
@@ -130,8 +143,9 @@ local function onRelayResult(sender, msg)
 	end
 end
 
-local function Reply(text)
-	local lr = HB.lastRelay
+-- route: a kept line { toon, who }, or nil for the newest
+local function replyVia(lr, text)
+	lr = lr or (HB.relays and HB.relays[HB.relays.seq])
 	if not lr then HB.print("no forwarded whisper to reply to") return end
 	if not text or text == "" then
 		HB.print("/hb r <text> replies to " .. HB.ShortName(lr.who) .. " via " .. HB.ShortName(lr.toon))
@@ -142,6 +156,26 @@ local function Reply(text)
 	end)
 end
 
+local function Reply(text) replyVia(nil, text) end
+
+-- "/hb rl <epoch>-<n> <text>", the draft a click on a line's name opens: that line's route
+local function ReplyLine(arg)
+	local epoch, id, text = (arg or ""):match("^(%d+)%-(%d+)%s+(.*)$")
+	local lr = tonumber(epoch) == routeEpoch and HB.relays and HB.relays[tonumber(id)]
+	if not lr then HB.print("that forwarded whisper is too old; use /hb r") return end
+	replyVia(lr, text)
+end
+
+-- blizzard: error-chat-link
+-- blizzard: chat-open
+local function onLink(_, link)
+	if type(link) ~= "string" or not HB.IAmLeader() then return end
+	local epoch, id = link:match("^" .. REPLY_LINK .. "(%d+)%-(%d+)$")
+	id = tonumber(id)
+	if tonumber(epoch) ~= routeEpoch or not (HB.relays and HB.relays[id]) then return end
+	ChatFrameUtil.OpenChat("/hb rl " .. epoch .. "-" .. id .. " ")
+end
+
 -- CHAT_MSG_SYSTEM: only the "not online" answer to a relayed reply matters here.
 local function onSystem(msg)
 	if HB.secret(msg) or type(msg) ~= "string" then return end
@@ -149,13 +183,16 @@ local function onSystem(msg)
 end
 
 function M:OnEnable()
+	routeEpoch = HB.LoginEpoch("whisperRouteEpoch")
 	-- whisper messages carry free text (which may contain "|"), so they are matched whole
 	self:RegisterComm("W", function(sender, msg) onWhisperForward(sender, msg) end)
 	self:RegisterComm("Y", function(sender, msg) onReplyRequest(sender, msg) end)
 	self:RegisterComm("K", function(sender, msg) onRelayResult(sender, msg) end)
 	self:RegisterSlash("r", Reply, "<text> - leader: reply to the last forwarded whisper, through the toon that got it")
 	self:RegisterSlash("reply", Reply)
+	self:RegisterSlash("rl", ReplyLine, "<line> <text> - leader: reply to one forwarded whisper (a click on its name types this)")
 	self:RegisterEvent("CHAT_MSG_WHISPER", onWhisper)
 	self:RegisterEvent("CHAT_MSG_SYSTEM", onSystem)
+	EventRegistry:RegisterCallback("SetItemRef", onLink, M)
 	if type(ERR_CHAT_PLAYER_NOT_FOUND_S) == "string" then notFoundPattern = HB.formatToPattern(ERR_CHAT_PLAYER_NOT_FOUND_S) end
 end

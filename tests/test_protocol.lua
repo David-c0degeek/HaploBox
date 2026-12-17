@@ -295,7 +295,7 @@ test("forwarded whispers, replies and their results are dropped on the group cha
 	party("Elya")
 	login({}, standardTeam("Haplo"))
 	addon("Elya", "W||Bob|1|1|hello", "PARTY")
-	eq(printedMatching("Bob whispers: hello"), 0, "W| not shown")
+	eq(printedMatching("%[Bob%]|h whispers: hello"), 0, "W| not shown")
 	addon("Elya", "K|Bob|ok", "PARTY")
 	eq(printedMatching("reply passed"), 0, "K| not shown")
 	W.me = "Elya"

@@ -104,12 +104,21 @@ function S.Font(kind)
 	return set and (set[kind or "normal"] or set.normal) or nil
 end
 
--- the size of one screen pixel in frame's coordinates (UIParent when nil)
+-- frame -> its scale relative to UIParent's when last read
+local known = setmetatable({}, { __mode = "k" })
+
+-- the size of one screen pixel in frame's coordinates (UIParent when nil). A frame whose
+-- scale the game hides (in combat) is taken at its scale relative to UIParent when last read.
 local function pixel(frame)
 	local _, h = GetPhysicalScreenSize()
 	local target = frame or UIParent
-	local scale = HB.Call(target.GetEffectiveScale, target)
-	if not h or h <= 0 or type(scale) ~= "number" or scale <= 0 then return 1 end
+	local scale = HB.Read("number", target.GetEffectiveScale, target)
+	local base = HB.Read("number", UIParent.GetEffectiveScale, UIParent)
+	if frame and base and base > 0 then
+		if scale and scale > 0 then known[frame] = scale / base
+		elseif known[frame] then scale = base * known[frame] end
+	end
+	if not h or h <= 0 or not scale or scale <= 0 then return 1 end
 	return 768 / h / scale
 end
 
@@ -333,18 +342,17 @@ end
 -- follow at once, in combat too. PixelsChanged waits for the end of combat, since its
 -- listeners move frames inside secure unit frames; the whole pass then runs again.
 
--- In combat the game may refuse to lay out or read a forbidden frame, one with a secret
--- aspect, or one whose scale is secret: such a frame waits for the pass after combat.
+-- In combat a forbidden frame, and one whose scale is hidden and was never read, waits for
+-- the pass after combat. A frame with a secret aspect is sized at once: its border's
+-- textures are not secret, and a refusal leaves it for that pass.
 local function touchable(frame)
-	for _, method in ipairs({ "IsForbidden", "HasAnySecretAspect" }) do
-		local fn = frame[method]
-		if fn ~= nil then
-			local ok, v = HB.PCall(fn, frame)
-			if not ok or HB.secret(v) or v == true then return false end
-		end
+	if frame.IsForbidden ~= nil then
+		local ok, v = HB.PCall(frame.IsForbidden, frame)
+		if not ok or HB.secret(v) or v == true then return false end
 	end
-	local ok, scale = HB.PCall(frame.GetEffectiveScale, frame)
-	return ok and HB.Readable(scale, "number") ~= nil and scale > 0
+	if known[frame] then return true end
+	local scale = HB.Read("number", frame.GetEffectiveScale, frame)
+	return scale ~= nil and scale > 0
 end
 
 local function borderAgain(frame, guard)

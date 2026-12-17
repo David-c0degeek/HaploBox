@@ -112,33 +112,42 @@ test("a thick border drawn fainter on a small window is solid again as a plain b
 	W.screenH = nil
 end)
 
-test("in combat borders, shadows and insets follow a window size change at once; a frame the game may refuse, and PixelsChanged, wait for the end of combat", function()
+test("in combat borders, shadows and insets follow a window size change at once, a hidden scale as last read; a frame never read, and PixelsChanged, wait for the end of combat", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440
 	local plain, aspect, scaled = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
+	local unread = CreateFrame("Frame", nil, UIParent)
 	aspect.HasAnySecretAspect = function() return true end
+	scaled.scale = 0.77
 	for _, f in ipairs({ plain, aspect, scaled }) do HB.Style.Border(f) end
 	HB.Style.Shadow(plain, 4)
 	local icon = plain:CreateTexture()
 	HB.Style.Inset(icon, plain)
 	local heard = 0
 	HB.GetModule("unitframes"):RegisterCallback("PixelsChanged", function() heard = heard + 1 end)
-	scaled.scale = 0.77
-	W.secrets = { [0.77] = true }
+	W.secrets = { [0.77] = true, [0.66] = true }
+	unread.scale = 0.66
+	HB.Style.Border(unread)
 	W.screenH = 720
 	W.combat = true
+	UIParent.scale = 0.5
+	scaled.scale = 0.385   -- its effective scale follows UIParent's
+	W.secrets = { [0.385] = true, [0.66] = true }
 	fire("DISPLAY_SIZE_CHANGED")
 	near(plain.hbBorder.top.height, 768 / 720, "a plain border at once")
 	near(plain.hbShadow[1].top.height, 768 / 720, "its shadow at once")
 	near(icon.point[5], 768 / 720, "its inset at once")
-	near(aspect.hbBorder.top.height, 768 / 1440, "a frame with a secret aspect waits")
-	near(scaled.hbBorder.top.height, 768 / 1440, "a frame with a secret scale waits")
+	near(aspect.hbBorder.top.height, 768 / 720, "a frame with a secret aspect at once")
+	near(scaled.hbBorder.top.height, 768 / 720 / 0.385, "a secret scale: its share of UIParent's as last read")
+	local before = unread.hbBorder.top.height
+	near(before, 1, "a scale never read: a plain unit until it can be read")
 	eq(heard, 0, "PixelsChanged waits")
 	W.secrets = {}
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	near(aspect.hbBorder.top.height, 768 / 720, "after combat: sized")
-	near(scaled.hbBorder.top.height, 768 / 720 / 0.77, "after combat: sized at its scale")
+	near(scaled.hbBorder.top.height, 768 / 720 / 0.385, "after combat: the same, read again")
+	UIParent.scale = nil
+	near(unread.hbBorder.top.height, 768 / 720 / 0.66, "after combat: the one never read sized at its scale")
 	eq(heard, 1, "PixelsChanged once after combat")
 	W.screenH = nil
 end)

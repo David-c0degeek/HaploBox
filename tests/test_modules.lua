@@ -114,6 +114,69 @@ test("a moved feature (whisper forwarding) is reached through the registry and i
 	assert(printedMatch("replies to Bob"), "on: /hb r belongs to the module")
 end)
 
+-- the reply link on the newest printed line that has one (followed by rest)
+local function lastLink(rest)
+	for i = #W.printed, 1, -1 do
+		local l = W.printed[i]:match("|H(addon:HaploBox:reply:%d+%-%d+)|h" .. rest)
+		if l then return l end
+	end
+end
+
+test("the whisperer's name on a forwarded whisper starts /hb r through the toon that got it", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam())
+	addon("Elya", "W||Bob|1|1|hello", "WHISPER")
+	local link = lastLink("%[Bob%]|h whispers: hello")
+	assert(link, "the name links to its line")
+	W.chatOpened = nil
+	fireRegistry("SetItemRef", link, "[Bob]", "LeftButton")
+	eq(W.chatOpened, "/hb rl " .. link:match("(%d+%-1)$") .. " ", "the chat box opens on /hb rl for that line")
+	addon("Nyra", "W||Ann|1|1|hi", "WHISPER")   -- a newer whisper while the leader types
+	SlashCmdList.HAPLOBOX(W.chatOpened:sub(5) .. "sure")
+	eq(#sentMatching("^Y|Elya|Bob|"), 1, "the reply goes to Bob through Elya")
+	eq(#sentMatching("^Y|Nyra|Ann|"), 0, "not to the newer whisperer")
+	SlashCmdList.HAPLOBOX("r ok")
+	eq(#sentMatching("^Y|Nyra|Ann|"), 1, "a typed /hb r answers the newest")
+	SlashCmdList.HAPLOBOX("r #1st choice")
+	SlashCmdList.HAPLOBOX("r #1 choice")
+	eq(#sentMatching("^Y|Nyra|Ann|%d+|%d+|#1st choice$"), 1, "#1st in a typed reply is text, to the newest")
+	eq(#sentMatching("^Y|Nyra|Ann|%d+|%d+|#1 choice$"), 1, "so is #1")
+	eq(#sentMatching("^Y|Elya|Bob|"), 1, "nothing more to Bob")
+	SlashCmdList.HAPLOBOX("rl " .. link:match("(%d+)%-1$") .. "-9 hi")
+	assert(printedMatch("too old"), "a line not shown is refused")
+	W.chatOpened = nil
+	fireRegistry("SetItemRef", link:gsub("%-1$", "-9"), "[x]", "LeftButton")
+	fireRegistry("SetItemRef", "addon:HaploBox:errors", "[x]", "LeftButton")
+	eq(W.chatOpened, nil, "a line not shown, and another link, are left alone")
+end)
+
+test("a forwarded line's link and draft open nothing after a leader change or a /reload; a new line works", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam())
+	addon("Elya", "W||Bob|1|1|hello", "WHISPER")
+	local old = lastLink("")
+	HB.SetLeaderRaw("Elya")
+	HB.SetLeaderRaw(UnitName("player"))
+	addon("Nyra", "W||Ann|1|1|hi", "WHISPER")
+	SlashCmdList.HAPLOBOX("rl " .. old:match("(%d+%-%d+)$") .. " sure")
+	eq(#sentMatching("^Y|"), 0, "the old draft answers nobody")
+	assert(printedMatch("too old"), "and says so")
+	W.chatOpened = nil
+	fireRegistry("SetItemRef", old, "[Bob]", "LeftButton")
+	eq(W.chatOpened, nil, "the old line opens nothing")
+	local new = lastLink("")
+	reloadUI()
+	addon("Elya", "W||Cid|1|1|yo", "WHISPER")
+	fireRegistry("SetItemRef", new, "[Ann]", "LeftButton")
+	fireRegistry("SetItemRef", old, "[Bob]", "LeftButton")   -- the same number as Cid's line
+	eq(W.chatOpened, nil, "a line from before the reload opens nothing")
+	SlashCmdList.HAPLOBOX("rl " .. old:match("(%d+%-%d+)$") .. " late")
+	eq(#sentMatching("^Y|Elya|Cid|"), 0, "a draft of the old login's number 1 does not reach Cid's line")
+	fireRegistry("SetItemRef", lastLink(""), "[Cid]", "LeftButton")
+	SlashCmdList.HAPLOBOX(W.chatOpened:sub(5) .. "ok")
+	eq(#sentMatching("^Y|Elya|Cid|"), 1, "a new line works")
+end)
+
 test("whisper forwarding switched off: no forwards, no handling of W, no /hb r", function()
 	party("Elya", "Nyra")
 	login({ modules = { whispers = false } }, standardTeam())

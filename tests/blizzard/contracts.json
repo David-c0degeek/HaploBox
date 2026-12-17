@@ -1165,6 +1165,12 @@
     "Enum.UIMapType"
    ]
   },
+  "chat-open": {
+   "why": "A click on a forwarded whisper's name opens the chat box with /hb r typed in: ChatFrameUtil.OpenChat(text) focuses the edit box and sets its text.",
+   "symbols": [
+    "ChatFrameUtil.OpenChat"
+   ]
+  },
   "error-chat-link": {
    "why": "The error catcher's chat line carries an addon link (|Haddon:HaploBox:errors|h); a click on it runs the game's handler for LinkTypes.AddOn, which triggers the EventRegistry event SetItemRef (link, text, button, frame) for local links only; our callback opens the error window for that link alone.",
    "symbols": [

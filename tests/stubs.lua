@@ -420,6 +420,7 @@ LE_PARTY_CATEGORY_INSTANCE = 2
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) W.printed[#W.printed + 1] = m end }
 UIErrorsFrame = { AddMessage = function() end, RegisterEvent = function() end, UnregisterEvent = function() end }
 ChatTypeInfo = { RAID_WARNING = {}, WHISPER = { r = 1, g = 1, b = 1 } }
+ChatFrameUtil = { OpenChat = function(text) W.chatOpened = text end }
 function printedMatching(pattern)
 	local n = 0
 	for _, m in ipairs(W.printed) do if m:find(pattern) then n = n + 1 end end
@@ -1509,6 +1510,7 @@ end
 -- /reload: frames made before it never get another event
 function clearEvents()
 	for e in pairs(events) do events[e] = nil end
+	for e in pairs(registry) do registry[e] = nil end
 end
 
 function fire(e, ...)

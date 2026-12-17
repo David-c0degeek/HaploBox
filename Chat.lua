@@ -27,7 +27,7 @@ local M = HB.NewModule("chat", {
 				help = "How solid the HaploBox chat background is; lower lets more of the world through. The edge line stays." },
 			{ "chatButtons", "toggle", "Hide the chat buttons", help = "The chat menu, voice, social and minimize buttons beside the chat. The chat menu is still on a right click of a tab." },
 			{ "chatNoFade", "toggle", "Chat never fades", help = "Lines stay in the window instead of fading out after a while." },
-			{ "chatNoSticky", "toggle", "Whispers and channels not sticky", help = "Opening the chat box starts in say (or the last party, raid or guild chat) instead of the last whisper or channel." },
+			{ "chatNoSticky", "toggle", "Channels not sticky", help = "Opening the chat box starts in say (or the last party, raid or guild chat) instead of the last channel. Whispers stay sticky: Enter answers the same player again." },
 			{ "chatArrows", "toggle", "Arrow keys move in the chat box", help = "Left and right move the cursor without holding Alt; up and down still go through what you typed before." },
 			{ "chatEditTop", "toggle", "Chat box above the chat window", help = "The box you type in sits above the tabs instead of under the window." },
 			{ "chatCopy", "toggle", "Copy button on the chat windows", help = "Opens the window's lines as text you can search, select and copy." },
@@ -38,7 +38,7 @@ local M = HB.NewModule("chat", {
 
 local KEEP = 256
 local SEPARATOR = "|cff999999-- chat from before the /reload --|r"
-local STICKY = { "WHISPER", "BN_WHISPER", "CHANNEL" }   -- the only sticky values that are safe to change
+local STICKY = { "CHANNEL" }   -- the only sticky value that is safe to change; whispers stay sticky
 local BUTTONS = { "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton" }  -- blizzard: chat-frames
 local TAB_TEXTURES = { "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
 	"HighlightLeft", "HighlightMiddle", "HighlightRight" }
