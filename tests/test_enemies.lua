@@ -16,6 +16,8 @@ local function listed(list, key)
 	return e and (e.off and "off" or e.name) or nil
 end
 -- a saved list entry, as the lists keep them
+-- which list a player is on as the part sees it ("i" or "k"), its name or nil
+local function onList(id, key) return select(6, HB.Test.Enemies())(id, key) end
 local function E(name, at, off) return { name = name, at = at or 1, off = off } end
 local function count()
 	local n = 0
@@ -483,7 +485,7 @@ test("a follower sends its counts to the leader", function()
 	advance(3)
 	local sent = sentMatching("^Es|")
 	eq(#sent, 1, "one report")
-	eq(sent[1].msg, "Es|Gank|1|0", "name, wins, losses")
+	assert(sent[1].msg:match("^Es|Gank|1|0|%d+$"), "name, wins, losses, when: " .. sent[1].msg)
 	eq(sent[1].target, "Haplo", "to the leader")
 end)
 
@@ -501,7 +503,7 @@ test("a follower whose counts are full sends its whole counts for a new enemy, a
 	local text = {}
 	for _, p in ipairs(pieces) do text[#text + 1] = p.msg:match("^Ea|%d+|%d+|(.*)$") end
 	text = table.concat(text)
-	assert(text:find("New Foe,1,0", 1, true) and not text:find("Foe1,", 1, true), "the new enemy in, the oldest out")
+	assert(text:find(";New Foe,1,0,", 1, true) and not text:find(";Foe1,", 1, true), "the new enemy in, the oldest out")
 end)
 
 test("the leader's rows show the team's sums: its own counts and each follower's last report", function()
@@ -510,12 +512,13 @@ test("the leader's rows show the team's sums: its own counts and each follower's
 	start()
 	local win = openWin()
 	plate("nameplate1", "Gank")
-	addon("Elya", "Es|Gank|1|0", "WHISPER")
-	addon("Nyra", "Es|Gank|3|4", "WHISPER")
-	addon("Nyra", "Es|Gank|3|4", "PARTY")
-	addon("Stranger", "Es|Gank|9|9", "WHISPER")
-	addon("Nyra", "Es|Gank|x|4", "WHISPER")
-	addon("Nyra", "Es|Gank|100000|4", "WHISPER")
+	addon("Elya", "Es|Gank|1|0|1", "WHISPER")
+	addon("Nyra", "Es|Gank|3|4|1", "WHISPER")
+	addon("Nyra", "Es|Gank|3|4|1", "PARTY")
+	addon("Stranger", "Es|Gank|9|9|1", "WHISPER")
+	addon("Nyra", "Es|Gank|x|4|1", "WHISPER")
+	addon("Nyra", "Es|Gank|100000|4|1", "WHISPER")
+	addon("Nyra", "Es|Gank|9|9", "WHISPER")
 	advance(0)
 	assert(shownRows(win)[1].info:GetText():find("won 6, lost 5"), "own 2/1 + Elya 1/0 + Nyra 3/4: " .. shownRows(win)[1].info:GetText())
 end)
@@ -575,7 +578,8 @@ test("each change is whispered to every team member in the group, a KOS of an ig
 	b.scripts.OnClick(b)
 	advance(1)
 	eq(#synced("^Ek|k1p%d+,Bo$", "Elya"), 1, "the KOS, dated after the ignore")
-	eq(listed(db.enemyIgnore, "bo"), "off", "the ignore taken off here; a team member's merge does the same")
+	eq(onList("i", "bo"), nil, "no longer ignored: the KOS decides, here and on each team member")
+	eq(onList("k", "bo"), "Bo", "on the KOS list")
 	TargetFrame = nil
 end)
 
@@ -588,11 +592,11 @@ test("one player ignored and KOS by two team members at once: the KOS stays, in 
 		local key = HB.Norm(name)
 		addon("Elya", "Ek|" .. order[1] .. "1p900100," .. name, "WHISPER")
 		addon("Nyra", "Ek|" .. order[2] .. "1p900100," .. name, "WHISPER")
-		eq(listed(db.enemyKos, key), name, "the KOS: " .. name)
-		eq(listed(db.enemyIgnore, key), "off", "the ignore off: " .. name)
+		eq(onList("k", key), name, "the KOS: " .. name)
+		eq(onList("i", key), nil, "not ignored: " .. name)
 		addon("Elya", "Ek|i1p900200," .. name, "WHISPER")
-		eq(listed(db.enemyIgnore, key), name, "a later ignore wins: " .. name)
-		eq(listed(db.enemyKos, key), "off", "and takes the KOS off: " .. name)
+		eq(onList("i", key), name, "a later ignore wins: " .. name)
+		eq(onList("k", key), nil, "and the KOS is off: " .. name)
 	end
 end)
 
@@ -632,11 +636,26 @@ test("ignore, then KOS, then KOS off: off both lists in any order, also from who
 	}
 	for name, order in pairs(orders) do
 		for _, c in ipairs(order) do addon("Elya", "Ek|" .. c .. "," .. name, "WHISPER") end
-		eq(listed(db.enemyIgnore, HB.Norm(name)), "off", "no ignore: " .. name)
-		eq(listed(db.enemyKos, HB.Norm(name)), "off", "no KOS: " .. name)
+		eq(onList("i", HB.Norm(name)), nil, "no ignore: " .. name)
+		eq(onList("k", HB.Norm(name)), nil, "no KOS: " .. name)
 	end
 	addon("Elya", "El|0|1|1|i1p900010,Pug;k0p900030,Pug", "WHISPER")
-	eq(listed(db.enemyIgnore, "pug"), "off", "whole lists: no ignore")
+	eq(onList("i", "pug"), nil, "whole lists: no ignore")
+end)
+
+test("KOS, then ignore and KOS again in one second: the KOS in either order, also after whole lists", function()
+	local db = { modules = { enemies = true } }
+	party("Elya", "Nyra")
+	start(db)
+	local orders = { Kay = { "k1p900010", "i1p900020", "k1p900020" }, Kim = { "k1p900020", "i1p900020", "k1p900010" } }
+	for name, order in pairs(orders) do
+		for _, c in ipairs(order) do addon("Elya", "Ek|" .. c .. "," .. name, "WHISPER") end
+		eq(onList("k", HB.Norm(name)), name, "KOS: " .. name)
+		eq(onList("i", HB.Norm(name)), nil, "not ignored: " .. name)
+	end
+	addon("Nyra", "El|0|1|1|i1p900020,Kay;k1p900010,Kay", "WHISPER")
+	eq(onList("k", "kay"), "Kay", "after whole lists: still KOS")
+	eq(onList("i", "kay"), nil, "and not ignored")
 end)
 
 test("a removal kept makes room for a new entry; a list full of live entries takes no more", function()
@@ -765,21 +784,26 @@ test("the leader takes a follower's whole counts in place of its earlier ones", 
 	start()
 	local win = openWin()
 	plate("nameplate1", "Gank")
-	addon("Elya", "Es|Gank|1|0", "WHISPER")
-	addon("Elya", "Ea|1|1|Gank,2,1;Bo,0,3;Bad,x,1", "WHISPER")
+	local function row() return shownRows(win)[1].info:GetText() end
+	addon("Elya", "Es|Gank|9|3|5", "WHISPER")
+	addon("Elya", "Ea|1|1|100;Gank,2,1,50;Bo,0,3,50;Bad,x,1,50", "WHISPER")
 	advance(0)
-	assert(shownRows(win)[1].info:GetText():find("won 2, lost 1"), "in place of the earlier report: " .. shownRows(win)[1].info:GetText())
-	addon("Elya", "Ea|1|2|Gank,2,", "WHISPER")
-	addon("Elya", "Es|Gank|3|1", "WHISPER")   -- a newer count while the whole counts are on their way
-	addon("Elya", "Ea|2|2|1;Bo,0,3", "WHISPER")
+	assert(row():find("won 2, lost 1"), "counts changed later (dropped and seen again) in place of older ones: " .. row())
+	addon("Elya", "Ea|1|2|120;Gank,2,", "WHISPER")
+	addon("Elya", "Es|Gank|3|1|130", "WHISPER")   -- a newer count while the whole counts are on their way
+	addon("Elya", "Ea|2|2|1,50;Bo,0,3,50", "WHISPER")
 	advance(0)
-	assert(shownRows(win)[1].info:GetText():find("won 3, lost 1"), "the newer count stays: " .. shownRows(win)[1].info:GetText())
-	addon("Stranger", "Ea|1|1|Gank,50,50", "WHISPER")
+	assert(row():find("won 3, lost 1"), "the newer count stays: " .. row())
+	addon("Stranger", "Ea|1|1|140;Gank,50,50,140", "WHISPER")
 	advance(0)
-	assert(shownRows(win)[1].info:GetText():find("won 3, lost 1"), "a stranger's counts: dropped")
-	addon("Elya", "Ea|1|1|Bo,0,4", "WHISPER")
+	assert(row():find("won 3, lost 1"), "a stranger's counts: dropped")
+	addon("Elya", "Ea|1|1|150;Bo,0,4,150", "WHISPER")
 	advance(0)
-	assert(not shownRows(win)[1].info:GetText():find("won"), "a count no longer sent is gone: " .. shownRows(win)[1].info:GetText())
+	assert(not row():find("won"), "a count left out of a newer text is gone: " .. row())
+	addon("Elya", "Es|Gank|1|0|160", "WHISPER")
+	addon("Elya", "Ea|1|1|155;Bo,0,4,150", "WHISPER")
+	advance(0)
+	assert(row():find("won 1, lost 0"), "a count newer than the text stays though left out: " .. row())
 end)
 
 test("a plate or target whose name was secret gets its mark and button after combat", function()

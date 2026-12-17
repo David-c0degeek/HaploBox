@@ -100,10 +100,24 @@ local function enemyOn(u)
 	return clean(HB.UnitIdent(u)), clean(HB.Read("string", GetGuildInfo, u))
 end
 
--- the entry's name when it is on the list (not removed)
+-- which of a player's entries on the two lists decides: the later; at the same second a live
+-- one over a removal, and a kill-on-sight one over an ignore
+local function rank(e, id) return e.off and 0 or id == "k" and 2 or 1 end
+local function decides(a, aid, b, bid)
+	if a.at ~= b.at then return a.at > b.at end
+	return rank(a, aid) > rank(b, bid)
+end
+
+-- The entry's name when it is on the list: not removed, and a player's entry on the other
+-- list does not decide over it. Each list keeps only its own changes; which one a player is
+-- on is worked out here, so the same changes give the same lists in any order.
 local function live(list, key)
 	local e = key and list[key]
-	return e and not e.off and e.name or nil
+	if not e or e.off then return nil end
+	local id = list == kos and "k" or "i"
+	local o = (id == "k" and ignore or kos)[key]
+	if o and decides(o, id == "k" and "i" or "k", e, id) then return nil end
+	return e.name
 end
 
 -- "player" or "guild" when that enemy is on the kill-on-sight list, else nil
@@ -212,7 +226,7 @@ local function count(e, kind)
 	if dropped and leader then
 		sendStats(leader)
 	elseif not HB.IAmLeader() then
-		toLeader("Es|" .. s.name .. "|" .. s.w .. "|" .. s.l)
+		toLeader("Es|" .. s.name .. "|" .. s.w .. "|" .. s.l .. "|" .. s.at)
 	end
 	queueRedraw()
 end
@@ -234,17 +248,34 @@ local function onDeath()
 	if e then count(e, "l") end
 end
 
+-- A follower's counts against one enemy, dated by the follower's clock when they last
+-- changed: { w, l, at }, or nil when malformed.
+local function readCounts(w, l, at)
+	w, l, at = HB.WireNumber(w), HB.WireNumber(l), HB.WireNumber(at)
+	if not (w and l and at and w <= COUNT_MAX and l <= COUNT_MAX) then return nil end
+	return { w = w, l = l, at = at }
+end
+
+-- whether counts c are newer than held counts o: the later change; in the same second the
+-- higher (counts only grow between two changes)
+local function newerCounts(o, c)
+	if not o then return true end
+	if c.at ~= o.at then return c.at > o.at end
+	return c.w + c.l >= o.w + o.l
+end
+
 -- leader: a follower's counts against one enemy
 local function onCounts(sender, msg)
 	if #msg > MSG_MAX or not HB.IAmLeader() or not HB.FromTeamHere(sender) then return end
-	local name, w, l = msg:match("^Es|([^|]+)|(%d+)|(%d+)$")
-	w, l = HB.WireNumber(w), HB.WireNumber(l)
+	local name, w, l, at = msg:match("^Es|([^|]+)|(%d+)|(%d+)|(%d+)$")
 	local key = name and #name <= FIELD_MAX and not name:find("%c") and HB.Norm(name)
-	if not (key and w and l and w <= COUNT_MAX and l <= COUNT_MAX) then return end
+	local c = key and readCounts(w, l, at)
+	if not c then return end
 	local from = HB.Norm(sender)
-	teamStats[from] = teamStats[from] or {}
-	if not teamStats[from][key] and size(teamStats[from]) >= STATS_MAX then return end
-	teamStats[from][key] = { w = w, l = l }
+	local t = teamStats[from] or {}
+	teamStats[from] = t
+	if not t[key] and size(t) >= STATS_MAX then return end
+	if newerCounts(t[key], c) then t[key] = c end
 	queueRedraw()
 end
 
@@ -268,13 +299,13 @@ local function sendWhole(kind, to, head, build, limit)
 end
 
 -- A follower's whole counts to the leader that came into its group or greeted it (a leader
--- after a /reload has none); the leader takes them in place of that follower's earlier ones,
--- keeping a higher count it already holds.
+-- after a /reload has none): "<when built>;<name>,<w>,<l>,<at>;...". The leader takes them in
+-- place of that follower's earlier ones, keeping only counts changed after (see onAllCounts).
 function sendStats(to)
 	sendWhole("Ea", to, "Ea", function()
-		local out = {}
-		for _, s in pairs(stats) do out[#out + 1] = s.name .. "," .. s.w .. "," .. s.l end
-		return #out > 0 and table.concat(out, ";") or nil
+		local out = { time() }
+		for _, s in pairs(stats) do out[#out + 1] = s.name .. "," .. s.w .. "," .. s.l .. "," .. s.at end
+		return #out > 1 and table.concat(out, ";") or nil
 	end, STATS_PIECES)
 end
 
@@ -284,15 +315,17 @@ local function onAllCounts(sender, msg)
 	local i, n, piece = msg:match("^Ea|(%d+)|(%d+)|(.*)$")
 	local text = i and statsAssembler:Add(HB.Norm(sender), i, n, piece)
 	if not text then return end
-	-- counts only grow: a one-change report that came while this text was on its way stays
+	local built = HB.WireNumber(text:match("^(%d+);"))
+	if not built then return end
+	-- a one-change report newer than the text (sent while it was on its way) stays
 	local mine, old = {}, teamStats[HB.Norm(sender)] or {}
-	for name, w, l in text:gmatch("([^,;|]+),(%d+),(%d+)") do
-		w, l = HB.WireNumber(w), HB.WireNumber(l)
+	for name, w, l, at in text:gmatch(";([^,;|]+),(%d+),(%d+),(%d+)") do
 		local key = #name <= FIELD_MAX and not name:find("%c") and HB.Norm(name)
-		if key and w and l and w <= COUNT_MAX and l <= COUNT_MAX and size(mine) < STATS_MAX then
-			local o = old[key]
-			mine[key] = { w = math.max(w, o and o.w or 0), l = math.max(l, o and o.l or 0) }
-		end
+		local c = key and readCounts(w, l, at)
+		if c and size(mine) < STATS_MAX then mine[key] = newerCounts(old[key], c) and c or old[key] end
+	end
+	for key, o in pairs(old) do
+		if not mine[key] and o.at >= built and size(mine) < STATS_MAX then mine[key] = o end
 	end
 	teamStats[HB.Norm(sender)] = mine
 	queueRedraw()
@@ -338,35 +371,16 @@ local function newer(e, at, off, name)
 	return name < e.name
 end
 
--- which of two entries for one player on the two lists decides: the later; at the same
--- second a live one over a removal, and a kill-on-sight one over an ignore
-local function rank(e, id) return e.off and 0 or id == "k" and 2 or 1 end
-local function decides(a, aid, b, bid)
-	if a.at ~= b.at then return a.at > b.at end
-	return rank(a, aid) > rank(b, bid)
-end
-
--- One change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
--- one or the list is full of live entries; true when it was taken. A player is live on one
--- list at most, and the player's latest change on either list decides (see decides): a live
--- change older than the other list's entry is kept as a removal, and a change that decides
--- takes the other list's live entry off at its time. So the same changes settle the same
--- whatever order they come in.
+-- one change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
+-- one or the list is full of live entries; true when it was taken (which list a player is on
+-- is worked out by live)
 local function merge(id, key, name, at, off)
 	local list = listOf(id)
 	local e = list[key]
 	if e and not newer(e, at, off, name) then return false end
 	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
-	local oid = id == "i" and "k" or "i"
-	local o = listOf(oid)[key]
-	local c = { name = name, at = at, off = off or nil }
-	if o and decides(o, oid, c, id) then
-		off = true
-	elseif o and not o.off then
-		listOf(oid)[key] = { name = o.name, at = at, off = true }
-	end
 	list[key] = { name = name, at = at, off = off or nil }
-	if id == "i" and not off then seen[key] = nil end
+	if live(ignore, key) then seen[key] = nil end
 	return true
 end
 
@@ -411,8 +425,8 @@ local function sendLists(to, answer)
 	sendWhole("El", to, "El|" .. answer, listText, LIST_PIECES)
 end
 
--- this toon's change, dated after the player's last one on either list (so it wins over the
--- other list's live entry, which merge takes off), and whispered to the team
+-- this toon's change, dated after the player's last one on either list (so it decides over
+-- the other list's entry), and whispered to the team
 local function change(id, key, name, on)
 	local e, o = listOf(id)[key], listOf(id == "i" and "k" or "i")[key]
 	local at = math.max(HB.ServerTime(), e and e.at + 1 or 0, o and o.at + 1 or 0)
@@ -601,8 +615,9 @@ local TABS = { { "nearby", "Nearby" }, { "hour", "Last hour" }, { "kos", "Kill o
 local function listed()
 	local out = {}
 	if tab == "ignored" or tab == "kos" then
-		for key, e in pairs(tab == "kos" and kos or ignore) do
-			if not e.off then
+		local list = tab == "kos" and kos or ignore
+		for key, e in pairs(list) do
+			if live(list, key) then
 				out[#out + 1] = { key = key, name = e.name, ignored = tab == "ignored", kos = tab == "kos",
 					guild = key:find("^guild:") and e.name or nil }
 			end
@@ -747,7 +762,7 @@ local function toggle()
 	if win:IsShown() then win:Hide() else win:Show() end
 end
 
-HB.Test.Enemies = function() return win, seen, marks, button, stats end
+HB.Test.Enemies = function() return win, seen, marks, button, stats, function(id, key) return live(listOf(id), key) end end
 
 function M:OnEnable()
 	if C_AddOns.IsAddOnLoaded("Spy") then
@@ -760,8 +775,8 @@ function M:OnEnable()
 	stats = {}
 	for key, s in pairs(type(HaploBoxCharDB.enemyStats) == "table" and HaploBoxCharDB.enemyStats or {}) do
 		if size(stats) < STATS_MAX and type(s) == "table" and type(s.name) == "string" and HB.Norm(s.name) == key
-			and HB.Finite(s.w, 0, COUNT_MAX) and HB.Finite(s.l, 0, COUNT_MAX) and HB.Finite(s.at) then
-			stats[key] = { name = s.name, w = math.floor(s.w), l = math.floor(s.l), at = s.at }
+			and HB.Finite(s.w, 0, COUNT_MAX) and HB.Finite(s.l, 0, COUNT_MAX) and HB.Finite(s.at, 0) then
+			stats[key] = { name = s.name, w = math.floor(s.w), l = math.floor(s.l), at = math.floor(s.at) }
 		end
 	end
 	HaploBoxCharDB.enemyStats = stats
