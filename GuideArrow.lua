@@ -270,8 +270,9 @@ end
 -- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
 -- side or neutral that the flight data has legs for
 -- blizzard: guide-arrow-frame
--- The quickest way to another continent: a dock on this one ({ map, x, y, text }) or a
--- teleport this toon knows ({ teleport = true, text }); nil when none leads there.
+-- The quickest way to another continent: a dock on this one ({ map, x, y, text }), a teleport
+-- this toon knows or a portal a team Mage in the group has ({ teleport = true, text }); nil
+-- when none leads there.
 local function crossing(c, px, py, tc, tx, ty)
 	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
 	local best, bestCost
@@ -289,10 +290,20 @@ local function crossing(c, px, py, tc, tx, ty)
 			end
 		end
 	end
-	for id, map in pairs(TELEPORTS) do
+	local function teleport(map, text)
 		local dc, dx, dy = HB.MinimapMath.WorldPos(map, 0.5, 0.5)
-		if dc == tc and HB.SpellKnown(id) then
-			try({ teleport = true, text = HB.SpellName(id) or "teleport" }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN)
+		if dc == tc then try({ teleport = true, text = text }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN) end
+	end
+	for id, map in pairs(TELEPORTS) do
+		if HB.SpellKnown(id) then teleport(map, HB.SpellName(id) or "teleport") end
+	end
+	-- the portals a team Mage in the group has (its stats' portals bits)
+	for _, name in ipairs(HB.TeamMembersInGroup("any")) do
+		local bits = HB.ReadField(HB.stats[HB.Norm(name)], "portals", "number")
+		for i, p in ipairs(bits and HB.Portals or {}) do
+			if math.floor(bits / 2 ^ (i - 1)) % 2 == 1 then
+				teleport(p.map, (HB.SpellName(p.spell) or "portal") .. " from " .. HB.ShortName(name))
+			end
 		end
 	end
 	return best

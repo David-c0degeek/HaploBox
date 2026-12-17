@@ -777,7 +777,11 @@ HB.stats = {}
 -- tspells, trecipes, tcost (Training.lua): class spells and recipes to learn now and their
 -- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
 local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet",
-	"tspells", "trecipes", "tcost" }
+	"tspells", "trecipes", "tcost", "portals" }
+-- A Mage's portals for the group, in the order of their bits in the stats' portals field, and
+-- the UiMapID each ends on
+HB.Portals = { { spell = 10059, map = 1453 }, { spell = 11416, map = 1455 }, { spell = 11418, map = 1458 },
+	{ spell = 11419, map = 1457 }, { spell = 11420, map = 1456 }, { spell = 11417, map = 1454 } }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end
@@ -1061,6 +1065,11 @@ local function myStats()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	if HB.PetState then s.pet = HB.PetState() end
 	if HB.TrainingCounts then s.tspells, s.trecipes, s.tcost = HB.TrainingCounts() end
+	local portals = 0
+	for i, p in ipairs(HB.Portals) do
+		if HB.SpellKnown(p.spell) then portals = portals + 2 ^ (i - 1) end
+	end
+	s.portals = portals > 0 and portals or nil
 	return s
 end
 
@@ -1174,7 +1183,7 @@ end
 HB.RecheckStats = updateMyStats
 function handlers.PLAYER_LEAVING_WORLD() loadingScreen = true end
 for _, e in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_MONEY",
-	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
+	"BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "SPELLS_CHANGED" }) do
 	handlers[e] = updateMyStats
 end
 function handlers.UNIT_INVENTORY_CHANGED(unit)

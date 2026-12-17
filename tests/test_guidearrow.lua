@@ -96,6 +96,25 @@ test("another continent: the arrow leads to the dock of a boat there, or names a
 	eq(a.distance.text, "another continent", "no way there: as before")
 end)
 
+test("a team Mage's portals: sent in its stats when it learns one, offered by the arrow on another continent", function()
+	local worldOf = { [1431] = { 1, 0, 0, 0, -1000, -1000, 0 }, [1454] = { 1, 100, 100, 0, 0, 0, 0 } }
+	local a = setup({ place = { map = 1431, x = 0.5, y = 0.5 }, worldOf = worldOf })
+	eq(a.distance.text, "another continent", "no way yet")
+	party("Elya", "Nyra")
+	W.known = { [11417] = true }   -- Portal: Orgrimmar, the sixth portal: bit 32
+	fire("SPELLS_CHANGED")
+	advance(2)
+	local sent = sentMatching("^S|")
+	assert(#sent > 0 and sent[#sent].msg:find("|32$"), "my portals in my stats: " .. tostring(sent[#sent] and sent[#sent].msg))
+	W.known = nil
+	addon("Elya", "S|" .. ("|"):rep(15) .. "32")
+	tick()
+	eq(a.distance.text, (HB.SpellName(11417) or "portal") .. " from Elya", "Elya's portal")
+	addon("Elya", "S|" .. ("|"):rep(15) .. "64")
+	tick()
+	eq(a.distance.text, "another continent", "a bit beyond the portals names none")
+end)
+
 test("another continent: a ship of the other side is not taken", function()
 	-- Menethil Harbor's dock (map 1437) 300 yards north; Theramore's (map 1445) on continent 1
 	local worldOf = {
