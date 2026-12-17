@@ -178,6 +178,10 @@ function UnitIsPlayer(u) return not ((u == "questnpc" and W.questFromNpc) or (u 
 -- W.enemies[token]: an enemy of the player; W.guilds[token]: its guild; W.zone: the zone's name
 function UnitIsEnemy(_, u) return (W.enemies or {})[u] == true end
 function GetGuildInfo(u) return W.guilds and W.guilds[u] end
+-- W.guildRoster: the player's guild's member names, nil when in no guild
+function IsInGuild() return W.guildRoster ~= nil end
+function GetNumGuildMembers() return W.guildRoster and #W.guildRoster or 0 end
+function GetGuildRosterInfo(i) return W.guildRoster and W.guildRoster[i] end
 function GetZoneText() return W.zone or "Duskwood" end
 -- the soft-interact target: W.softInteract names its token; W.softSecret makes the answer secret
 function UnitIsUnit(a, b)
@@ -474,10 +478,10 @@ Enum = {
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = function() end,
-	SendAddonMessage = function(_, msg, channel, target)
+	SendAddonMessage = function(prefix, msg, channel, target)
 		assert(#msg <= 255, "addon message over 255 bytes: " .. #msg)
 		local r = table.remove(W.sendResults, 1) or 0
-		if r == 0 then W.sent[#W.sent + 1] = { msg = msg, channel = channel, target = target } end
+		if r == 0 then W.sent[#W.sent + 1] = { msg = msg, channel = channel, target = target, prefix = prefix } end
 		return r
 	end,
 	SendChatMessage = function(text, _, _, who) W.whispers[#W.whispers + 1] = { text = text, who = who } end,

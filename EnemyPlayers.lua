@@ -8,7 +8,8 @@
 -- the game's death recap) are saved per toon; a follower sends its counts to the leader, whose
 -- lists show the team's sums. Only enemies seen in the last hour are counted.
 -- A follower sends each sighting to the leader by addon whisper, with the name, level,
--- class, guild and zone alone. Off by default; with Spy loaded it stays off.
+-- class, guild and zone alone. The kill-on-sight list may also be shared with the guild
+-- (setting enemyGuildSync, EnemyGuild.lua). Off by default; with Spy loaded it stays off.
 local HB = HaploBox
 local S = HB.Style
 
@@ -16,6 +17,15 @@ local M = HB.NewModule("enemies", {
 	title = "Enemy players",
 	help = "Lists the enemy players the team sees, nearby and in the last hour, with an ignore list and a kill-on-sight list (alert, sound, nameplate mark, tooltip line, a button by the target frame); /hb enemies.",
 	default = false,
+	defaults = {
+		enemyGuildSync = false,   -- share the kill-on-sight list with the guild
+	},
+	options = {
+		combat = {
+			{ "enemyGuildSync", "toggle", "Share the kill-on-sight list with my guild",
+				help = "With guild members on HaploBox or on Spy Guild KOS Sync: only the names on the list and when they were put on or taken off. The team's leader speaks for the team. Off while Spy Guild KOS Sync is loaded." },
+		},
+	},
 })
 
 HB.Profiles.AccountKey("enemyIgnore")   -- the ignore list, the same in every profile
@@ -23,6 +33,8 @@ HB.Profiles.AccountKey("enemyKos")      -- the kill-on-sight list, the same in e
 
 local NEARBY, HOUR = 60, 3600       -- seconds a sighting counts as nearby, and is kept
 local SEEN_MAX, IGNORE_MAX, KOS_MAX = 200, 500, 500
+local GUILD_MAX = 300               -- kill-on-sight entries taken from the guild
+local REMOVAL_KEPT = 30 * 86400     -- seconds a kill-on-sight removal is kept
 local ALERT_AGAIN = 60              -- seconds before the same enemy alerts again
 local STATS_MAX, COUNT_MAX = 500, 99999   -- enemies with counts kept per toon; one count's top
 local STATS_PIECES = 200   -- pieces of one whisper of a toon's whole counts
@@ -38,7 +50,8 @@ local seen = {}     -- name key -> { key, name, level, class, guild, zone, at, b
 local plates = {}   -- nameplate tokens shown now
 local relayedAt = {}   -- name key -> when this follower last sent it
 local ignore        -- HaploBoxDB.enemyIgnore: name key -> { name, at, off }
-local kos           -- HaploBoxDB.enemyKos: name key or "guild:" .. guild key -> { name, at, off }
+local kos           -- HaploBoxDB.enemyKos: name key or "guild:" .. guild key -> { name, at, off, g }
+                    -- (g: taken from the guild)
 local alerted = {}  -- name key -> when its kill-on-sight alert last showed
 local stats         -- HaploBoxCharDB.enemyStats: name key -> { name, w, l, at }
 local teamStats = {}   -- leader: follower key -> name key -> { w, l }, this session's reports
@@ -353,13 +366,13 @@ local CLOCK_SLACK = 300   -- seconds a change may be dated ahead of this toon's 
 
 local function listOf(id) return id == "i" and ignore or kos end
 
--- The oldest entry not live (a removal, or one the other list's entry decides over) goes,
--- to make room; false when every entry is live. When it decided over the player's entry on
--- the other list, that one goes too, so neither comes back to life.
-local function makeRoom(list)
+-- The oldest entry pick(list, key, e) chooses goes, to make room; false when it chooses
+-- none. When it decided over the player's entry on the other list, that one goes too, so
+-- neither comes back to life.
+local function makeRoom(list, pick)
 	local oldest
 	for key, e in pairs(list) do
-		if not live(list, key) and (not oldest or e.at < list[oldest].at) then oldest = key end
+		if pick(list, key, e) and (not oldest or e.at < list[oldest].at) then oldest = key end
 	end
 	if not oldest then return false end
 	local id = list == kos and "k" or "i"
@@ -378,15 +391,41 @@ local function newer(e, at, off, name)
 	return name < e.name
 end
 
--- one change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
--- one or the list is full of live entries; true when it was taken (which list a player is on
--- is worked out by live)
-local function merge(id, key, name, at, off)
+local function notLive(list, key) return not live(list, key) end
+local function fromGuild(_, _, e) return e.g end
+
+-- the oldest entry taken from the guild, and how many there are
+local function guildEntries(list)
+	local oldest, n = nil, 0
+	for key, e in pairs(list) do
+		if e.g then
+			n = n + 1
+			if not oldest or e.at < list[oldest].at then oldest = key end
+		end
+	end
+	return oldest, n
+end
+
+-- One change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
+-- one or there is no room: true when it was taken (which list a player is on is worked out
+-- by live). A full list makes room by its oldest entry not live, then its oldest from the
+-- guild. A new entry from the guild (guild true) takes the place of the oldest from there
+-- once GUILD_MAX came from there, and only when it is newer. An entry stays this team's
+-- own when the guild changes it.
+local function merge(id, key, name, at, off, guild)
 	local list = listOf(id)
 	local e = list[key]
 	if e and not newer(e, at, off, name) then return false end
-	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
-	list[key] = { name = name, at = at, off = off or nil }
+	if not e and guild then
+		local oldest, n = guildEntries(list)
+		if n >= GUILD_MAX then
+			if at <= list[oldest].at then return false end
+			makeRoom(list, function(_, k) return k == oldest end)
+		end
+	end
+	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list, notLive)
+		and not makeRoom(list, fromGuild) then return false end
+	list[key] = { name = name, at = at, off = off or nil, g = guild and (not e or e.g) or nil }
 	if live(ignore, key) then seen[key] = nil end
 	return true
 end
@@ -418,7 +457,8 @@ local function takeEntry(s)
 	if not (id and at and at <= HB.ServerTime() + CLOCK_SLACK and #name <= FIELD_MAX and not name:find("%c"))
 		or (id == "i" and kind == "g") then return false end
 	local key = kind == "g" and guildKey(name) or HB.Norm(name)
-	return key ~= nil and merge(id, key, name, at, on == "0")
+	if not (key and merge(id, key, name, at, on == "0")) then return false end
+	return id, key
 end
 
 local function toTeam(msg)
@@ -426,6 +466,23 @@ local function toTeam(msg)
 	for _, to in ipairs(HB.TeamMembersInGroup("any")) do
 		HB.Whisper(to, msg, nil, nil, function() return HB.TeamMemberHere(to) end)
 	end
+end
+
+-- the kill-on-sight entry as the guild sees it: off when removed or when the ignore list
+-- decides over it, and the time of that change
+local function effective(key, e)
+	if live(kos, key) then return false, e.at end
+	if e.off then return true, e.at end
+	return true, ignore[key].at
+end
+
+-- A change this toon made or took from a team member, to the guild (when this toon speaks
+-- for the team there): a kill-on-sight change, or an ignore that took a player off it.
+local function publish(id, key)
+	local e = kos[key]
+	if not e or (id == "i" and (e.off or live(kos, key))) then return end
+	local off, at = effective(key, e)
+	HB.EnemyGuild.Changed(key:find("^guild:") and "g" or "p", e.name, at, off)
 end
 
 local function sendLists(to, answer)
@@ -439,6 +496,7 @@ local function change(id, key, name, on)
 	local at = math.max(HB.ServerTime(), e and e.at + 1 or 0, o and o.at + 1 or 0)
 	if not merge(id, key, name, at, not on) then return false end
 	toTeam("Ek|" .. encode(id, key, listOf(id)[key]))
+	publish(id, key)
 	return true
 end
 
@@ -468,7 +526,10 @@ end
 
 local function onChange(sender, msg)
 	if #msg > MSG_MAX or not HB.FromTeamHere(sender) then return end
-	if takeEntry(msg:sub(4)) then changed() end
+	local id, key = takeEntry(msg:sub(4))
+	if not id then return end
+	publish(id, key)
+	changed()
 end
 
 -- Two toons that come into one group greet each other; then only the one whose name sorts
@@ -523,14 +584,45 @@ local function loadList(dbKey, max, keyOf)
 		for key, e in pairs(saved) do
 			if size(out) < max and type(e) == "table" and type(e.name) == "string" and #e.name <= FIELD_MAX
 				and not e.name:find("[,;|%c]") and keyOf(key, e.name) == key and HB.Finite(e.at, 0, 2 ^ 31 - 1)
-				and e.at == math.floor(e.at) and (e.off == nil or e.off == true) then
-				out[key] = { name = e.name, at = e.at, off = e.off }
+				and e.at == math.floor(e.at) and (e.off == nil or e.off == true) and (e.g == nil or e.g == true) then
+				out[key] = { name = e.name, at = e.at, off = e.off, g = e.g }
 			end
 		end
 	end
 	return out
 end
 local function playerKey(_, name) return HB.Norm(name) end
+
+local function oldRemoval(_, _, e) return e.off and e.at < HB.ServerTime() - REMOVAL_KEPT end
+local function pruneRemovals()
+	while makeRoom(kos, oldRemoval) do end
+end
+
+-- the kill-on-sight list as guild sync reads and changes it (see HB.EnemyGuild.Start)
+local guildList = {
+	summary = function()
+		local n, t = 0, 0
+		for key, e in pairs(kos) do
+			if not key:find("^guild:") then
+				local off, at = effective(key, e)
+				t = math.max(t, at)
+				if not off then n = n + 1 end
+			end
+		end
+		return n, t
+	end,
+	each = function(fn)
+		for key, e in pairs(kos) do
+			local off, at = effective(key, e)
+			fn(key:find("^guild:") and "g" or "p", e.name, at, off)
+		end
+	end,
+	take = function(kind, name, at, off)
+		local key = kind == "g" and guildKey(name) or HB.Norm(name)
+		return key ~= nil and merge("k", key, name, at, off, true)
+	end,
+	changed = changed,
+}
 local function kosKey(key, label)
 	if tostring(key):find("^guild:") then return guildKey(label) end
 	return HB.Norm(label)
@@ -722,6 +814,9 @@ local function redraw()
 		b:Paint()
 	end
 	win.empty:SetShown(#list == 0)
+	local guild = tab == "kos" and HB.EnemyGuild.Running()
+	win.guild:SetShown(guild)
+	win.guildNote:SetText(guild and HB.EnemyGuild.Status() or "")
 end
 
 local redrawQueued = false
@@ -756,13 +851,20 @@ local function build()
 	end
 	win.scroll = HB.UI.ScrollArea(win)
 	win.scroll:SetPoint("TOPLEFT", PAD, -58)
-	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
+	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD + 26)
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	win.scroll:SetScrollChild(win.content)
 	win.empty = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.empty:SetPoint("TOPLEFT", PAD, -62)
 	win.empty:SetText("Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
+	win.guild = HB.UI.Button(win, "Sync with the guild", 140, 20)
+	win.guild:SetPoint("BOTTOMLEFT", PAD, PAD)
+	win.guild:SetScript("OnClick", function()
+		if not HB.EnemyGuild.SyncNow() then HB.print("Enemy players: no guild member with guild sync heard from yet") end
+	end)
+	win.guildNote = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	win.guildNote:SetPoint("LEFT", win.guild, "RIGHT", 8, 0)
 end
 
 local function toggle()
@@ -779,6 +881,9 @@ function M:OnEnable()
 	ignore = loadList("enemyIgnore", IGNORE_MAX, playerKey)
 	kos = loadList("enemyKos", KOS_MAX, kosKey)
 	HaploBoxDB.enemyIgnore, HaploBoxDB.enemyKos = ignore, kos
+	pruneRemovals()
+	C_Timer.NewTicker(3600, pruneRemovals)
+	while select(2, guildEntries(kos)) > GUILD_MAX do makeRoom(kos, fromGuild) end
 	stats = {}
 	for key, s in pairs(type(HaploBoxCharDB.enemyStats) == "table" and HaploBoxCharDB.enemyStats or {}) do
 		if size(stats) < STATS_MAX and type(s) == "table" and type(s.name) == "string" and HB.Norm(s.name) == key
@@ -822,5 +927,10 @@ function M:OnEnable()
 		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
 	end
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
+	self:RegisterCallback("SettingChanged", function(key, value)
+		if key ~= "enemyGuildSync" then return end
+		if value then HB.EnemyGuild.Start(self, guildList) else HB.EnemyGuild.Stop() end
+	end)
+	if HB.db.enemyGuildSync then HB.EnemyGuild.Start(self, guildList) end
 	C_Timer.NewTicker(REREAD, readAll)
 end

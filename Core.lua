@@ -311,9 +311,9 @@ end
 
 -- "ok", "throttled" or "fail". Older clients return nothing or a boolean.
 local function rawSend(e)
-	local channel = e.target and "WHISPER" or groupChannel()
+	local channel = e.channel or (e.target and "WHISPER" or groupChannel())
 	if not channel then return "fail" end
-	local ok, r = pcall(C_ChatInfo.SendAddonMessage, PREFIX, e.msg, channel, e.target)
+	local ok, r = pcall(C_ChatInfo.SendAddonMessage, e.prefix or PREFIX, e.msg, channel, e.target)
 	if not ok or r == false then return "fail" end
 	if r == nil or r == true or r == SEND_OK then return "ok" end
 	if THROTTLED[r] then return "throttled" end
@@ -330,21 +330,42 @@ local function scheduleDrain()
 	end)
 end
 
+-- The guild lane (another addon's prefix, to the guild or a guild member) has that
+-- prefix's own allowance, and goes only while no team message waits. Its messages to the
+-- whole channel (short changes) go before its whispers (long lists); each kind keeps its order.
+local LANE_BURST = 4
+local laneTokens = LANE_BURST
+
+-- the index of the next message to send, or nil while none waits or its allowance is spent
+local function nextToSend()
+	local lane, whisper
+	for i, e in ipairs(sendQueue) do
+		if not e.lane then return sendTokens >= 1 and i or nil end
+		if e.target then whisper = whisper or i else lane = lane or i end
+	end
+	lane = lane or whisper
+	return lane and laneTokens >= 1 and lane or nil
+end
+
 function drainQueue()
 	local now = GetTime()
-	sendTokens = math.min(SEND_BURST, sendTokens + (now - sendRefillAt) * SEND_RATE)
+	local regained = (now - sendRefillAt) * SEND_RATE
+	sendTokens = math.min(SEND_BURST, sendTokens + regained)
+	laneTokens = math.min(LANE_BURST, laneTokens + regained)
 	sendRefillAt = now
-	while sendQueue[1] and sendTokens >= 1 do
-		local e = sendQueue[1]
+	while true do
+		local i = nextToSend()
+		if not i then break end
+		local e = sendQueue[i]
 		-- a check that no longer holds (the toon left the team or group) drops it unsent
 		local result = (e.check and not e.check()) and "fail" or rawSend(e)
 		e.tries = (e.tries or 0) + 1
 		if result == "throttled" and e.tries < SEND_TRIES then
-			sendTokens = 0
+			if e.lane then laneTokens = 0 else sendTokens = 0 end
 			break
 		end
-		table.remove(sendQueue, 1)
-		sendTokens = sendTokens - 1
+		table.remove(sendQueue, i)
+		if e.lane then laneTokens = laneTokens - 1 else sendTokens = sendTokens - 1 end
 		if result ~= "ok" then
 			debug("send failed (" .. result .. "): " .. e.msg:sub(1, 40))
 			if e.onFail then e.onFail() end
@@ -363,8 +384,8 @@ local function dropQueued(groupMsgs, whispers, onlyTo)
 	local dropped = {}
 	for i = #sendQueue, 1, -1 do
 		local e = sendQueue[i]
-		local hit = (e.target and whispers and (not onlyTo or HB.Norm(e.target) == HB.Norm(onlyTo)))
-			or (not e.target and groupMsgs)
+		local hit = not e.lane and ((e.target and whispers and (not onlyTo or HB.Norm(e.target) == HB.Norm(onlyTo)))
+			or (not e.target and groupMsgs))
 		if hit then
 			table.remove(sendQueue, i)
 			table.insert(dropped, 1, e)
@@ -375,7 +396,7 @@ local function dropQueued(groupMsgs, whispers, onlyTo)
 	end
 end
 
-local function enqueue(msg, target, key, onFail, onOk, check)
+local function enqueue(msg, target, key, onFail, onOk, check, lane)
 	if key then
 		for _, e in ipairs(sendQueue) do
 			if e.key == key then
@@ -384,8 +405,17 @@ local function enqueue(msg, target, key, onFail, onOk, check)
 			end
 		end
 	end
-	sendQueue[#sendQueue + 1] = { msg = msg, target = target, key = key, onFail = onFail, onOk = onOk, check = check }
+	local e = { msg = msg, target = target, key = key, onFail = onFail, onOk = onOk, check = check }
+	if lane then e.lane, e.prefix, e.channel = true, lane.prefix, lane.channel end
+	sendQueue[#sendQueue + 1] = e
 	drainQueue()
+end
+
+-- Another addon's message on the guild lane: channel "GUILD", or "WHISPER" with target.
+-- onOk runs once the game took it, onFail when it did not go out or check (made when it
+-- goes) no longer held.
+function HB.SendLane(prefix, msg, channel, target, onOk, onFail, check)
+	enqueue(msg, target, nil, onFail, onOk, check, { prefix = prefix, channel = channel })
 end
 
 -- To the whole group (party, raid or instance chat).
@@ -1778,9 +1808,21 @@ local function accepted(kind, channel, sender)
 	return true  -- "offer": onTeamMessage checks the sender itself and may ask for /hb accept
 end
 
+-- Another addon's prefix read by a part: fn(msg, channel, sender) for each message from
+-- another player; fn nil stops it.
+local foreign = {}
+function HB.OnPrefix(prefix, fn)
+	if fn then C_ChatInfo.RegisterAddonMessagePrefix(prefix) end
+	foreign[prefix] = fn
+end
+
 function handlers.CHAT_MSG_ADDON(prefix, msg, channel, sender)
-	if prefix ~= PREFIX or secret(msg) or secret(sender) or secret(channel) or type(msg) ~= "string" then return end
+	if secret(prefix) or secret(msg) or secret(sender) or secret(channel) or type(msg) ~= "string" then return end
 	if HB.Norm(sender) == HB.Norm(HB.UnitIdent("player")) then return end
+	if prefix ~= PREFIX then
+		if foreign[prefix] then foreign[prefix](msg, channel, sender) end
+		return
+	end
 	local kind = msg:match("^([^|]*)")
 	if not accepted(kind, channel, sender) then
 		debug("ignored " .. kind:sub(1, 8) .. " from " .. tostring(sender) .. " (" .. tostring(channel) .. ")")

@@ -13,6 +13,7 @@ dialect WoW clients run. Three stages:
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
   2. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it.
+  Also: the message formats of other addons HaploBox speaks are pinned (tests/wire/).
   Also: every Blizzard touch point is tagged with a contract (tests/blizzard/check.py,
   whose own self-test runs first); the patch check against a new UI source is run by
   hand (docs/code-rules.md, "Blizzard touch points").
@@ -180,6 +181,29 @@ def behaviour():
     return failed
 
 
+# Another addon whose message format HaploBox speaks: its pinned copy (tests/wire/<name>.md,
+# a "sha256:" line) against the installed one, when that is on this machine.
+ADDONS = pathlib.Path(os.environ.get("HAPLOBOX_ADDONS",
+                                     "C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns"))
+WIRE = {"spyguildkos": "SpyGuildKOS/SpyGuildKOS.lua"}
+
+
+def wire():
+    import hashlib
+    bad = 0
+    for name, rel in WIRE.items():
+        pinned = re.search(r"^sha256: ([0-9a-f]{64})$", (TESTS / "wire" / (name + ".md")).read_text(encoding="utf-8"), re.M)
+        installed = ADDONS / rel
+        if not installed.exists():
+            print("SKIP wire %s: %s is not installed here" % (name, rel))
+        elif hashlib.sha256(installed.read_bytes()).hexdigest() != pinned.group(1):
+            print("FAIL wire %s: the installed %s changed; read its format again (tests/wire/%s.md)" % (name, rel, name))
+            bad += 1
+        else:
+            print("ok   wire %s" % name)
+    return bad
+
+
 def blizzard():
     sys.path.insert(0, str(TESTS / "blizzard"))
     import check
@@ -188,7 +212,7 @@ def blizzard():
 
 
 if __name__ == "__main__":
-    bad = lint() + syntax() + blizzard()
+    bad = lint() + syntax() + blizzard() + wire()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)

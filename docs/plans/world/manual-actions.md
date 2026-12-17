@@ -9,4 +9,4 @@
 | 02.7 | product-owner | In game: each gathering part on a gatherer, with a follower sharing places; then uninstall NodeSight. | 02 | TODO: after 02.6 | |
 | 03.2 | product-owner | In game near a known rare, a treasure and in a town: switch the Rares part on, run `/hb rares probe` (03.1) and report its lines. | 03 | TODO | |
 | 03.7 | product-owner | In game: rare alert, button, pins and team sharing near a rare; then uninstall RareScanner. | 03 | TODO: after 03.6 | |
-| 04.6 | product-owner | In game: enemy lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync. | 04 | TODO: after 04.5 | |
+| 04.6 | product-owner | In game: enemy lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync. Guild sync: with Spy Guild KOS Sync disabled on this toon and a guild member running it, a KOS change on each side reaches the other; a guild message of this toon's own does not come back as a member's (the echo, spelled with the surname). | 04 | TODO | |

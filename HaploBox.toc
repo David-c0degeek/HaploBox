@@ -104,6 +104,7 @@ Nodes.lua
 Nodes.xml
 Rares.lua
 EnemyPlayers.lua
+EnemyGuild.lua
 Heals.lua
 Tooltips.lua
 Streamer.lua
