@@ -10,6 +10,13 @@ end
 
 local function seen() return select(2, HB.Test.Enemies()) end
 local function entry(name) return seen()[HB.Norm(name)] end
+-- a saved list entry's name while it is on the list, "off" for a kept removal
+local function listed(list, key)
+	local e = list and list[key]
+	return e and (e.off and "off" or e.name) or nil
+end
+-- a saved list entry, as the lists keep them
+local function E(name, at, off) return { name = name, at = at or 1, off = off } end
 local function count()
 	local n = 0
 	for _ in pairs(seen()) do n = n + 1 end
@@ -186,7 +193,7 @@ test("ignore from a row: gone from the lists at once, saved, not listed again; s
 	advance(0)
 	eq(entry("Gank Smith"), nil, "gone from the lists")
 	eq(#shownRows(win), 0, "and from the window")
-	eq(db.enemyIgnore["gank smith"], "Gank Smith", "saved")
+	eq(listed(db.enemyIgnore, "gank smith"), "Gank Smith", "saved")
 	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 	eq(entry("Gank Smith"), nil, "not listed again")
 	tab(win, "ignored")
@@ -196,18 +203,24 @@ test("ignore from a row: gone from the lists at once, saved, not listed again; s
 	menu = HB.UI.OpenMenu()
 	eq(menu.rows[1].label:GetText(), "Stop ignoring", "its menu")
 	menu.rows[1].scripts.OnClick(menu.rows[1])
-	eq(db.enemyIgnore["gank smith"], nil, "off the list")
+	eq(listed(db.enemyIgnore, "gank smith"), "off", "off the list, the removal kept")
 	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 	eq(entry("Gank Smith").name, "Gank Smith", "listed again")
 end)
 
 test("the saved ignore list is checked at load and holds at most 500", function()
-	local saved = { ["ann"] = "Ann", ["bad"] = "Other", ["num"] = 5 }
-	for i = 1, 600 do saved["foe" .. i] = "Foe" .. i end
+	local saved = { ann = E("Ann"), bad = E("Other"), num = 5, old = "Old", noat = { name = "Noat" },
+		frac = E("Frac", 1.5), odd = E("Odd", 1, 1), comma = { name = "Com,ma", at = 1 } }
+	for i = 1, 600 do saved["foe" .. i] = E("Foe" .. i) end
 	local db = { modules = { enemies = true }, enemyIgnore = saved }
 	start(db)
 	eq(db.enemyIgnore.bad, nil, "a name that does not match its key")
-	eq(db.enemyIgnore.num, nil, "not a name")
+	eq(db.enemyIgnore.num, nil, "not an entry")
+	eq(db.enemyIgnore.old, nil, "a bare name")
+	eq(db.enemyIgnore.noat, nil, "no change time")
+	eq(db.enemyIgnore.frac, nil, "a change time not whole")
+	eq(db.enemyIgnore.odd, nil, "off not true")
+	eq(db.enemyIgnore.comma, nil, "a name the team message cannot carry")
 	local n = 0
 	for _ in pairs(db.enemyIgnore) do n = n + 1 end
 	eq(n, 500, "at most 500 kept")
@@ -247,7 +260,7 @@ test("an unknown level and guild go as empty fields; an ignored player is not se
 	plate("nameplate1", "Ata")
 	advance(0.1)
 	eq(reports()[1].msg, "Ep|Ata||MAGE||Duskwood", "empty level and guild")
-	HaploBoxDB.enemyIgnore["bea"] = "Bea"
+	HaploBoxDB.enemyIgnore["bea"] = E("Bea")
 	plate("nameplate2", "Bea")
 	advance(3)
 	eq(#reports(), 1, "ignored: not sent")
@@ -330,7 +343,7 @@ test("kill on sight from a row: the player or its guild, saved; an alert and sou
 	local r = shownRows(win)[1]
 	r.scripts.OnClick(r)
 	assert(pick("Kill on sight"), "the row's menu offers it")
-	eq(db.enemyKos["gank smith"], "Gank Smith", "saved")
+	eq(listed(db.enemyKos, "gank smith"), "Gank Smith", "saved")
 	W.sounds = {}
 	W.now = W.now + 1
 	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
@@ -349,7 +362,7 @@ test("kill on sight from a row: the player or its guild, saved; an alert and sou
 		if row.entry.name == "Bea" then row.scripts.OnClick(row) end
 	end
 	assert(pick("Kill on sight: guild Reds"), "the guild offered")
-	eq(db.enemyKos["guild:reds"], "Reds", "the guild saved")
+	eq(listed(db.enemyKos, "guild:reds"), "Reds", "the guild saved")
 	plate("nameplate3", "Cid", { guilds = "Reds" })
 	eq(printedMatching("Kill on sight: Cid <Reds>"), 1, "any member of the guild")
 	tab(win, "kos")
@@ -357,11 +370,11 @@ test("kill on sight from a row: the player or its guild, saved; an alert and sou
 	r = shownRows(win)[1]
 	r.scripts.OnClick(r)
 	assert(pick("Off the kill-on-sight list"), "taken off")
-	eq(db.enemyKos["gank smith"], nil, "off the saved list")
+	eq(listed(db.enemyKos, "gank smith"), "off", "off the saved list")
 end)
 
 test("a kill-on-sight player: a mark over its nameplate while shown, a tooltip line", function()
-	local db = { modules = { enemies = true }, enemyKos = { ["gank"] = "Gank", ["guild:reds"] = "Reds" } }
+	local db = { modules = { enemies = true }, enemyKos = { gank = E("Gank"), ["guild:reds"] = E("Reds") } }
 	start(db)
 	W.plates = { nameplate1 = CreateFrame("Frame"), nameplate2 = CreateFrame("Frame") }
 	for _, p in pairs(W.plates) do p.HasAnySecretAspect = function() return false end end
@@ -398,12 +411,12 @@ test("the target button: shown for an enemy player; a click, a shift-click for t
 	local b = select(4, HB.Test.Enemies())
 	eq(b:IsShown() and b:GetText(), "KOS +", "shown by the game's target frame")
 	b.scripts.OnClick(b)
-	eq(db.enemyKos.gank, "Gank", "the target is kill on sight")
+	eq(listed(db.enemyKos, "gank"), "Gank", "the target is kill on sight")
 	eq(b:GetText(), "KOS -", "and the button takes it off")
 	W.shift = true
 	b.scripts.OnClick(b)
 	W.shift = nil
-	eq(db.enemyKos["guild:reds"], "Reds", "shift: the guild")
+	eq(listed(db.enemyKos, "guild:reds"), "Reds", "shift: the guild")
 	W.enemies.target = nil
 	fire("PLAYER_TARGET_CHANGED")
 	eq(b:IsShown(), false, "hidden for a target that is no enemy player")
@@ -411,14 +424,14 @@ test("the target button: shown for an enemy player; a click, a shift-click for t
 end)
 
 test("the saved kill-on-sight list is checked at load; a follower's sighting alerts the leader", function()
-	local saved = { ["ann"] = "Ann", ["bad"] = "Other", ["guild:reds"] = "Reds", ["guild:x"] = "Reds", ["num"] = 5 }
+	local saved = { ann = E("Ann"), bad = E("Other"), ["guild:reds"] = E("Reds"), ["guild:x"] = E("Reds"), num = 5 }
 	local db = { modules = { enemies = true }, enemyKos = saved }
 	party("Elya", "Nyra")
 	start(db)
 	eq(db.enemyKos.bad, nil, "a name that does not match its key")
 	eq(db.enemyKos["guild:x"], nil, "a guild that does not match its key")
 	eq(db.enemyKos.num, nil, "not a name")
-	eq(db.enemyKos["guild:reds"], "Reds", "a guild kept")
+	eq(listed(db.enemyKos, "guild:reds"), "Reds", "a guild kept")
 	addon("Elya", "Ep|Ann|20|MAGE||Duskwood", "WHISPER")
 	eq(printedMatching("Kill on sight: Ann %- Duskwood %(seen by Elya%)"), 1, "the leader is alerted, with who saw it")
 end)
@@ -502,4 +515,137 @@ test("saved counts are checked at load and hold at most 500 enemies", function()
 	local n = 0
 	for _ in pairs(HaploBoxCharDB.enemyStats) do n = n + 1 end
 	eq(n, 500, "at most 500")
+end)
+
+-- ---------------------------------------------------------------- team sync
+local function synced(pattern, to)
+	local out = {}
+	for _, s in ipairs(sentMatching(pattern)) do
+		if not to or s.target == to then out[#out + 1] = s end
+	end
+	return out
+end
+
+test("each change is whispered to every team member in the group, a KOS of an ignored player with the ignore's removal", function()
+	local db = { modules = { enemies = true } }
+	party("Elya", "Nyra", "Stranger")
+	start(db)
+	local win = openWin()
+	plate("nameplate1", "Gank Smith")
+	advance(0)
+	local r = shownRows(win)[1]
+	r.scripts.OnClick(r)
+	local at = time()
+	pick("Ignore")
+	advance(0.1)
+	local sent = synced("^Ek|")
+	eq(#sent, 2, "to the two team members, not the stranger")
+	eq(sent[1].channel, "WHISPER", "a whisper")
+	eq(sent[1].msg, "Ek|i1p" .. at .. ",Gank Smith", "list, on, player, when, name")
+	tab(win, "ignored")
+	r = shownRows(win)[1]
+	r.scripts.OnClick(r)
+	pick("Stop ignoring")
+	advance(1)
+	eq(synced("^Ek|i0p")[1].msg, "Ek|i0p" .. (at + 1) .. ",Gank Smith", "a removal in the same second: dated one later")
+	W.sent = {}
+	TargetFrame = CreateFrame("Frame")
+	TargetFrame.HasAnySecretAspect = function() return false end
+	enemy("target", "Bo")
+	fire("PLAYER_TARGET_CHANGED")
+	local b = select(4, HB.Test.Enemies())
+	db.enemyIgnore.bo = E("Bo", at)
+	b.scripts.OnClick(b)
+	advance(1)
+	eq(#synced("^Ek|k1p%d+,Bo$", "Elya"), 1, "the KOS")
+	eq(#synced("^Ek|i0p%d+,Bo$", "Elya"), 1, "and the ignore's removal")
+	TargetFrame = nil
+end)
+
+test("a team member's change: the later one wins, a removal wins the same second; strangers, group channels and bad entries dropped", function()
+	local db = { modules = { enemies = true } }
+	party("Elya", "Nyra")
+	start(db)
+	addon("Elya", "Ek|k1p1700000100,Gank", "WHISPER")
+	eq(listed(db.enemyKos, "gank"), "Gank", "taken")
+	addon("Nyra", "Ek|k0p1700000050,Gank", "WHISPER")
+	eq(listed(db.enemyKos, "gank"), "Gank", "an older removal: not taken")
+	addon("Nyra", "Ek|k0p1700000100,Gank", "WHISPER")
+	eq(listed(db.enemyKos, "gank"), "off", "a removal the same second wins")
+	addon("Elya", "Ek|k1p1700000100,Gank", "WHISPER")
+	eq(listed(db.enemyKos, "gank"), "off", "and stays")
+	addon("Elya", "Ek|k1g1700000100,Reds", "WHISPER")
+	eq(listed(db.enemyKos, "guild:reds"), "Reds", "a guild")
+	addon("Stranger", "Ek|k1p1700000100,A1", "WHISPER")
+	addon("Elya", "Ek|k1p1700000100,A2", "PARTY")
+	addon("Elya", "Ek|i1g1700000100,A3", "WHISPER")
+	addon("Elya", "Ek|k1p" .. (time() + 301) .. ",A4", "WHISPER")
+	addon("Elya", "Ek|k1p1700000100,A5;k1p1,A6", "WHISPER")
+	addon("Elya", "Ek|k1p1700000100," .. string.rep("a", 65), "WHISPER")
+	addon("Elya", "Ek|k1p99999999999,A7", "WHISPER")
+	for _, k in ipairs({ "a1", "a2", "a3", "a4", "a5", "a6", "a7" }) do eq(db.enemyKos[k], nil, "dropped: " .. k) end
+	eq(db.enemyIgnore["guild:a3"], nil, "an ignored guild: dropped")
+end)
+
+test("a removal kept makes room for a new entry; a list full of live entries takes no more", function()
+	local saved = { old = E("Old", 5, true) }
+	for i = 1, 499 do saved["foe" .. i] = E("Foe" .. i, 10) end
+	local db = { modules = { enemies = true }, enemyKos = saved }
+	party("Elya")
+	start(db)
+	addon("Elya", "Ek|k1p1700000100,New", "WHISPER")
+	eq(listed(db.enemyKos, "new"), "New", "taken")
+	eq(db.enemyKos.old, nil, "the oldest removal dropped for it")
+	addon("Elya", "Ek|k1p1700000100,More", "WHISPER")
+	eq(db.enemyKos.more, nil, "full of live entries: not taken")
+end)
+
+test("a team member coming into the group gets the digest once; equal lists end there", function()
+	local db = { modules = { enemies = true }, enemyKos = { gank = E("Gank", 100) } }
+	W.units = {}
+	start(db)
+	eq(#synced("^Eh|"), 0, "nobody in the group")
+	party("Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	advance(1)
+	local hello = synced("^Eh|")
+	eq(#hello, 1, "the digest to Elya")
+	eq(hello[1].target, "Elya", "by whisper")
+	party("Elya", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	advance(1)
+	eq(#synced("^Eh|"), 2, "Nyra came in: one more, not again to Elya")
+	addon("Elya", hello[1].msg, "WHISPER")
+	advance(1)
+	eq(#synced("^El|"), 0, "the same digest: no lists sent")
+end)
+
+test("different lists settle in one exchange: whole lists answered once, merged entry by entry", function()
+	local db = { modules = { enemies = true }, enemyKos = { gank = E("Gank", 100) }, enemyIgnore = { cy = E("Cy", 100) } }
+	party("Elya")
+	start(db)
+	advance(1)
+	addon("Elya", "Eh|1", "WHISPER")
+	advance(1)
+	local asked = synced("^El|1|")
+	eq(#asked, 1, "a digest that differs: the whole lists, asking for theirs")
+	eq(asked[1].msg, "El|1|1|1|i1p100,Cy;k1p100,Gank", "both lists, sorted")
+	W.sent = {}
+	addon("Elya", "El|1|1|1|k0p200,Gank;k1g150,Reds;x1p1,Bad;k1p100,Gank Smith", "WHISPER")
+	advance(1)
+	eq(listed(db.enemyKos, "gank"), "off", "a newer removal taken")
+	eq(listed(db.enemyKos, "guild:reds"), "Reds", "a new guild taken")
+	eq(listed(db.enemyKos, "gank smith"), "Gank Smith", "a bad entry skips only itself")
+	local back = synced("^El|0|")
+	eq(#back, 1, "this toon had what Elya lacked: its lists sent back")
+	eq(back[1].target, "Elya", "to Elya")
+	W.sent = {}
+	addon("Elya", "El|0|1|1|k0p200,Gank", "WHISPER")
+	advance(1)
+	eq(#synced("^El|"), 0, "an answer is not answered, though the lists still differ")
+	addon("Elya", "El|1|1|1|i1p100,Cy;k0p200,Gank;k1g150,Reds;k1p100,Gank Smith", "WHISPER")
+	advance(1)
+	eq(#synced("^El|"), 0, "asked with the same lists: nothing to send back")
+	addon("Stranger", "El|1|1|1|k1p100,Zed", "WHISPER")
+	eq(db.enemyKos.zed, nil, "a stranger's lists: dropped")
 end)

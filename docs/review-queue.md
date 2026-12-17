@@ -71,3 +71,11 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Checks: 1971/1971, lint 0 warnings, Blizzard check ok. Mutations caught: any attacker counted, no team sum, no count cap, no load check, a loss against an enemy never seen.
 - Open for the game: whether PARTY_KILL's GUIDs are readable on Forever in the open world, and whether C_DeathRecap gives events with sourceName after a death to a player.
 - Verdict: pending
+
+## 9. Enemy players: team sync of the ignore and kill-on-sight lists (World plan box 04.4)
+
+- Files: EnemyPlayers.lua, Core.lua (kinds Ek, Eh, El: team, whisper only), README.md, tests/test_enemies.lua, docs/plans/world/04-enemy-players.md, docs/plans/World-Plan.md
+- What: see the 04.4 progress-log line. The saved format of enemyIgnore and enemyKos changed from name to { name, at, off }; old entries are dropped at load (no compatibility code before the first stable release; the part shipped today and is off by default).
+- Checks: 1976/1976; lint 0 warnings, Blizzard check ok. Mutations caught: no tie rule, no room from removals, future times taken, an ignored guild taken, every list answered, the digest sent to everyone each roster, the digest not compared, the local change dated now, no ignore removal on a KOS.
+- For review: the digest is a plain polynomial hash; a collision only means two different lists are not compared until the next roster change or a change message. Whole lists go paced, so other messages are not held behind them.
+- Verdict: pending

@@ -1569,10 +1569,10 @@ local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Es = "team", Sm = "leader",
+	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Es = "team", Ek = "team", Eh = "team", El = "team", Sm = "leader",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true, Es = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true, Ek = true, Eh = true, El = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true, Es = true, Ek = true, Eh = true, El = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- true for a group message from this toon's stored leader, in the group, while this toon

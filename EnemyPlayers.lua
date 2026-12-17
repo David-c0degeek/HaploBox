@@ -36,8 +36,8 @@ local W, ROW, PAD = 420, 34, 8
 local seen = {}     -- name key -> { key, name, level, class, guild, zone, at, by }
 local plates = {}   -- nameplate tokens shown now
 local relayedAt = {}   -- name key -> when this follower last sent it
-local ignore        -- HaploBoxDB.enemyIgnore: name key -> name
-local kos           -- HaploBoxDB.enemyKos: name key -> name; "guild:" .. guild key -> guild name
+local ignore        -- HaploBoxDB.enemyIgnore: name key -> { name, at, off }
+local kos           -- HaploBoxDB.enemyKos: name key or "guild:" .. guild key -> { name, at, off }
 local alerted = {}  -- name key -> when its kill-on-sight alert last showed
 local stats         -- HaploBoxCharDB.enemyStats: name key -> { name, w, l, at }
 local teamStats = {}   -- leader: follower key -> name key -> { w, l }, this session's reports
@@ -88,11 +88,17 @@ end
 
 local function guildKey(guild) return guild and "guild:" .. guild:lower() end
 
+-- the entry's name when it is on the list (not removed)
+local function live(list, key)
+	local e = key and list[key]
+	return e and not e.off and e.name or nil
+end
+
 -- "player" or "guild" when that enemy is on the kill-on-sight list, else nil
 local function kosWhy(name, guild)
 	local key = HB.Norm(name)
-	if key and kos[key] then return "player" end
-	if guild and kos[guildKey(guild)] then return "guild" end
+	if live(kos, key) then return "player" end
+	if live(kos, guildKey(guild)) then return "guild" end
 	return nil
 end
 
@@ -110,7 +116,7 @@ end
 -- by: the follower who saw it. True when it was kept.
 local function note(name, level, class, guild, zone, by)
 	local key = HB.Norm(name)
-	if not key or ignore[key] or HB.IsTeamName(name) then return false end
+	if not key or live(ignore, key) or HB.IsTeamName(name) then return false end
 	local e = seen[key] or { key = key }
 	seen[key] = e
 	e.name, e.at, e.by = name, GetTime(), by
@@ -233,46 +239,165 @@ local function score(key)
 end
 
 -- ---------------------------------------------------------------- ignore and kill-on-sight lists
+-- Each list keeps its removals too (off = true) so a team member that missed a change takes
+-- the newer one: per entry the later change wins, and at the same second a removal wins.
+-- The team's toons whisper each change to the team members in the group; a team member
+-- that comes into the group is sent a digest of both lists, and a toon whose lists differ
+-- answers with its whole lists, which the other merges and answers once with its own.
 local refreshMarks, refreshButton
+local LIST_PIECES = 400   -- pieces of one whole-lists whisper; 1000 entries of 64-letter names fit
+local CLOCK_SLACK = 300   -- seconds a change may be dated ahead of this toon's clock
 
-local function setIgnored(name, key, on)
-	if on then
-		if size(ignore) >= IGNORE_MAX then
-			HB.print("Enemy players: the ignore list is full (" .. IGNORE_MAX .. ")")
-			return
-		end
-		ignore[key], seen[key], kos[key] = name, nil, nil
-	else
-		ignore[key] = nil
+local function listOf(id) return id == "i" and ignore or kos end
+
+-- the oldest removal kept goes, to make room; false when the list holds none
+local function makeRoom(list)
+	local oldest
+	for key, e in pairs(list) do
+		if e.off and (not oldest or e.at < list[oldest].at) then oldest = key end
 	end
-	refreshMarks()
-	queueRedraw()
+	if oldest then list[oldest] = nil end
+	return oldest ~= nil
 end
 
--- a player (key: its name key) or a whole guild (key: guildKey) on the kill-on-sight list or off
-local function setKos(label, key, on)
-	if on then
-		if size(kos) >= KOS_MAX then
-			HB.print("Enemy players: the kill-on-sight list is full (" .. KOS_MAX .. ")")
-			return
-		end
-		kos[key], ignore[key] = label, nil
-	else
-		kos[key] = nil
+-- one change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
+-- one or the list is full of live entries; true when it was taken
+local function merge(id, key, name, at, off)
+	local list = listOf(id)
+	local e = list[key]
+	if e and (e.at > at or (e.at == at and (e.off or not off))) then return false end
+	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
+	list[key] = { name = name, at = at, off = off or nil }
+	if id == "i" and not off then seen[key] = nil end
+	return true
+end
+
+local function encode(id, key, e)
+	return id .. (e.off and "0" or "1") .. (key:find("^guild:") and "g" or "p") .. e.at .. "," .. e.name
+end
+
+-- every entry of both lists, sorted, as sent whole; the same lists give the same text
+local function listText()
+	local out = {}
+	for _, id in ipairs({ "i", "k" }) do
+		for key, e in pairs(listOf(id)) do out[#out + 1] = encode(id, key, e) end
 	end
-	HB.print("Enemy players: " .. label .. (on and " is kill on sight" or " is off the kill-on-sight list"))
+	table.sort(out)
+	return table.concat(out, ";")
+end
+
+local function digest(text)
+	local h = 0
+	for i = 1, #text do h = (h * 31 + text:byte(i)) % 2147483647 end
+	return h
+end
+
+-- a team member's change, checked; true when it was taken
+local function takeEntry(s)
+	local id, on, kind, at, name = s:match("^([ik])([01])([pg])(%d+),([^,;|]+)$")
+	at = HB.WireNumber(at)
+	if not (id and at and at <= time() + CLOCK_SLACK and #name <= FIELD_MAX and not name:find("%c"))
+		or (id == "i" and kind == "g") then return false end
+	local key = kind == "g" and guildKey(name) or HB.Norm(name)
+	return key ~= nil and merge(id, key, name, at, on == "0")
+end
+
+local function toTeam(msg)
+	if not HB.IsTeamName(HB.UnitIdent("player")) then return end
+	for _, to in ipairs(HB.TeamMembersInGroup("any")) do
+		HB.Whisper(to, msg, nil, nil, function() return HB.TeamMemberHere(to) end)
+	end
+end
+
+local function sendLists(to, answer)
+	HB.SendText(to, "El|" .. answer, listText(), nil, nil,
+		{ limit = LIST_PIECES, paced = true, check = function() return HB.TeamMemberHere(to) end })
+end
+
+-- this toon's change, dated after the entry's last one, and whispered to the team
+local function change(id, key, name, on)
+	local e = listOf(id)[key]
+	if not merge(id, key, name, math.max(time(), e and e.at + 1 or 0), not on) then return false end
+	toTeam("Ek|" .. encode(id, key, listOf(id)[key]))
+	return true
+end
+
+local function changed()
 	refreshMarks()
 	refreshButton()
 	queueRedraw()
 end
 
--- a saved list with its entries checked (keyOf gives an entry's key from its label), at most max
+local function setIgnored(name, key, on)
+	if not change("i", key, name, on) then
+		HB.print("Enemy players: the ignore list is full (" .. IGNORE_MAX .. ")")
+		return
+	end
+	if on and live(kos, key) then change("k", key, kos[key].name, false) end
+	changed()
+end
+
+-- a player (key: its name key) or a whole guild (key: guildKey) on the kill-on-sight list or off
+local function setKos(label, key, on)
+	if not change("k", key, label, on) then
+		HB.print("Enemy players: the kill-on-sight list is full (" .. KOS_MAX .. ")")
+		return
+	end
+	if on and live(ignore, key) then change("i", key, ignore[key].name, false) end
+	HB.print("Enemy players: " .. label .. (on and " is kill on sight" or " is off the kill-on-sight list"))
+	changed()
+end
+
+local function onChange(sender, msg)
+	if #msg > MSG_MAX or not HB.FromTeamHere(sender) then return end
+	if takeEntry(msg:sub(4)) then changed() end
+end
+
+local function onDigest(sender, msg)
+	if #msg > MSG_MAX or not HB.FromTeamHere(sender) then return end
+	local d = HB.WireNumber(msg:match("^Eh|(%d+)$"))
+	if d and d ~= digest(listText()) then sendLists(sender, "1") end
+end
+
+-- a team member's whole lists, merged; answered with this toon's when they still differ and
+-- the sender asked (answer "1"), so two toons settle in one exchange
+local assembler = HB.NewAssembler({ pieces = LIST_PIECES, ordered = true })
+local function onLists(sender, msg)
+	if #msg > MSG_MAX or not HB.FromTeamHere(sender) then return end
+	local answer, i, n, piece = msg:match("^El|([01])|(%d+)|(%d+)|(.*)$")
+	local text = answer and assembler:Add(HB.Norm(sender) .. answer, i, n, piece)
+	if not text then return end
+	local any = false
+	for s in text:gmatch("[^;]+") do any = takeEntry(s) or any end
+	if any then changed() end
+	if answer == "1" and listText() ~= text then sendLists(sender, "0") end
+end
+
+-- the digest to each team member that came into the group since the last roster
+local present = {}
+local function greet()
+	local now, d = {}, nil
+	if HB.IsTeamName(HB.UnitIdent("player")) then
+		for _, to in ipairs(HB.TeamMembersInGroup("any")) do
+			now[HB.Norm(to)] = true
+			if not present[HB.Norm(to)] then
+				d = d or digest(listText())
+				HB.Whisper(to, "Eh|" .. d, nil, nil, function() return HB.TeamMemberHere(to) end)
+			end
+		end
+	end
+	present = now
+end
+
+-- a saved list with its entries checked (keyOf gives an entry's key from its name), at most max
 local function loadList(dbKey, max, keyOf)
 	local saved, out = HaploBoxDB[dbKey], {}
 	if type(saved) == "table" then
-		for key, label in pairs(saved) do
-			if size(out) < max and type(label) == "string" and #label <= FIELD_MAX and keyOf(key, label) == key then
-				out[key] = label
+		for key, e in pairs(saved) do
+			if size(out) < max and type(e) == "table" and type(e.name) == "string" and #e.name <= FIELD_MAX
+				and not e.name:find("[,;|%c]") and keyOf(key, e.name) == key and HB.Finite(e.at, 0, 2 ^ 31 - 1)
+				and e.at == math.floor(e.at) and (e.off == nil or e.off == true) then
+				out[key] = { name = e.name, at = e.at, off = e.off }
 			end
 		end
 	end
@@ -341,9 +466,9 @@ local function onButton(self)
 	local name, guild = self.name, self.guild
 	if IsShiftKeyDown() then
 		if not guild then HB.print("Enemy players: " .. name .. " is in no guild") return end
-		setKos(guild, guildKey(guild), not kos[guildKey(guild)])
+		setKos(guild, guildKey(guild), not live(kos, guildKey(guild)))
 	else
-		setKos(name, HB.Norm(name), not kos[HB.Norm(name)])
+		setKos(name, HB.Norm(name), not live(kos, HB.Norm(name)))
 	end
 end
 
@@ -375,9 +500,11 @@ local TABS = { { "nearby", "Nearby" }, { "hour", "Last hour" }, { "kos", "Kill o
 local function listed()
 	local out = {}
 	if tab == "ignored" or tab == "kos" then
-		for key, name in pairs(tab == "kos" and kos or ignore) do
-			out[#out + 1] = { key = key, name = name, ignored = tab == "ignored", kos = tab == "kos",
-				guild = key:find("^guild:") and name or nil }
+		for key, e in pairs(tab == "kos" and kos or ignore) do
+			if not e.off then
+				out[#out + 1] = { key = key, name = e.name, ignored = tab == "ignored", kos = tab == "kos",
+					guild = key:find("^guild:") and e.name or nil }
+			end
 		end
 		table.sort(out, function(a, b) return a.key < b.key end)
 		return out
@@ -408,11 +535,11 @@ local function rowMenu(r)
 		rows = { { text = "Stop ignoring", pick = function() setIgnored(e.name, e.key, false) end } }
 	else
 		rows = { { text = "Ignore", pick = function() setIgnored(e.name, e.key, true) end } }
-		if not kos[e.key] then
+		if not live(kos, e.key) then
 			rows[#rows + 1] = { text = "Kill on sight", pick = function() setKos(e.name, e.key, true) end }
 		end
 		local g = guildKey(e.guild)
-		if g and not kos[g] then
+		if g and not live(kos, g) then
 			rows[#rows + 1] = { text = "Kill on sight: guild " .. e.guild, pick = function() setKos(e.guild, g, true) end }
 		end
 	end
@@ -552,6 +679,11 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", readAll)
 	self:RegisterComm("Ep", onSighting)
 	self:RegisterComm("Es", onCounts)
+	self:RegisterComm("Ek", onChange)
+	self:RegisterComm("Eh", onDigest)
+	self:RegisterComm("El", onLists)
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", greet)
+	greet()
 	self:RegisterEvent("PARTY_KILL", onPartyKill)
 	self:RegisterEvent("PLAYER_DEAD", function() C_Timer.After(1, onDeath) end)   -- the recap is built after the event
 	self:RegisterSlash("enemies", toggle, "- show or hide the enemy players seen")
