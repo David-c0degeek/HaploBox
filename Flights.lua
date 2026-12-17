@@ -221,7 +221,9 @@ local function paintBar()
 		return
 	end
 	bar.fill:SetValue(math.max(0, f.total - took) / f.total)
-	bar.time:SetText((f.guess and "~" or "") .. clock(f.total - took))
+	-- a time that ran out before landing (the route's flight data is off) counts the extra up
+	local left = f.total - took
+	bar.time:SetText((f.guess and "~" or "") .. (left < 0 and "+" .. clock(-left) or clock(left)))
 	local nextStop
 	for i, t in ipairs(f.at) do
 		if t > took then nextStop = i break end

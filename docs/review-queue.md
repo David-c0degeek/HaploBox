@@ -111,3 +111,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: see the 01.6 and 02.4 progress-log lines.
 - For review: the finder switch casts a spell from a timer with no key press; the owner ruled it allowed (D009). It is off by default and has its own switch.
 - Verdict: pending
+
+## 14. Flight bar: a time that runs out before landing counts the extra up
+
+- Files: Flights.lua, tests/test_flights.lua, README.md
+- What: the owner saw the bar stand at 0:00 well before Rut'theran Village (InFlight's time for that route, none measured on the account yet). The bar now shows "+m:ss" past the end with an empty bar; on landing the real time is kept as before (the test checks both).
+- Checks: full run green; mutation (no overtime text) caught.
+- Verdict: pending

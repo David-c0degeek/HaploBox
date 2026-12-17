@@ -94,6 +94,11 @@ test("flights: a route never flown here counts down InFlight's time for its star
 	takeOff(2)
 	fly(40)
 	eq(HB.Test.FlightBar().time:GetText(), "1:00", "measured by InFlight's users: no estimate mark")
+	fly(85)
+	eq(HB.Test.FlightBar().time:GetText(), "+0:25", "still flying past it: the extra counts up")
+	eq(HB.Test.FlightBar().fill:GetValue(), 0, "an empty bar")
+	land()
+	eq(HaploBoxDB.flightBase["Stormwind > Ironforge"], 125, "the real time learned for next time")
 end)
 
 test("flights: this account's time of the exact route comes before InFlight's", function()
