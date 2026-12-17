@@ -684,8 +684,8 @@ end
 
 -- Paints an arrow made by UI.Arrow: yards to the target (a text instead: shown grey with
 -- no direction; nil: "?") and the turn to it (nil: the facing is not known). Within 10
--- yards of a target that counts as reached (atPlace) it shows a check. With speed (yards
--- a second) the distance is followed by the time to get there ("81 yd 0:12").
+-- yards of a target that counts as reached (atPlace) it shows a check. With seconds (the
+-- time to get there) the yards are followed by that time ("81 yd 0:12").
 -- blizzard: guide-arrow-frame
 function UI.PaintArrow(a, yards, turn, atPlace, seconds)
 	local icon = a.icon

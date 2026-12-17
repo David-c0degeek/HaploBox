@@ -355,8 +355,7 @@ function M:OnEnable()
 	buildCounter()
 	-- the game's own error window is the player's choice: said once, never switched
 	-- blizzard: error-window-cvar
-	local cvarOn = HB.ReadField(C_CVar, "GetCVarBool", "function")
-	if cvarOn and HB.Read("boolean", cvarOn, "scriptErrors") == true then
+	if HB.CVarBool("scriptErrors") == true then
 		HB.print("Error catcher: the game's own Lua error window is on too; type /console scriptErrors 0 to switch it off.")
 	end
 	self:RegisterCallback("ProfileChanged", function()

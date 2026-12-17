@@ -125,3 +125,13 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: see the 02.5-02.7 progress-log line in docs/plans/questing/02-team-quests.md. The temporary escort probe is removed (cleanup-audit-2026-12-10 P1-9).
 - For review: built without the leader-side probe at the owner's request; the game may refuse ConfirmAcceptQuest from an addon message (no hardware event). That case is said in chat once and left to the follower's click; the owner's check 02.8 settles it.
 - Verdict: pending
+
+## 16. Fixes for codex-b's REVISE round 1 (codex-b:125)
+
+- Entry 1: no time when the distance is not known (GuideArrow update: `yards and speed()`); test "no position: no distance and no time" with a valid speed. PaintArrow's doc comment and the code-rules row say seconds; code-rules lists `HB.Flights.Left()`.
+- Entries 1, 4, 6: on a taxi the flight steers before any ship, teleport or "far" choice; a place on another continent shows "flying" with "another continent". Test "on a taxi the flight steers, though a teleport or boat would lead on".
+- Entry 10: the island rule moved into `crossing`: when an island's shore lies between the player and the place, only a way landing on the place's side counts (a ship by its landing dock's zone, a teleport by its map's zone), however long; otherwise on this continent only a way that beats walking straight. The SHIPS `island` field is read there only. Test: Teleport: Moonglade known by the place, the boat still taken.
+- Entries 8, 11: a follower whose counts drop an old enemy sends its whole counts (Ea) to the leader instead of the one change; test with 500 saved counts and a new win.
+- Entries 7, 9: `merge` keeps a player live on one list at most: of two live entries the later stays, at the same second the kill-on-sight one, and the other is taken off at that time, so either delivery order and whole-list merges settle the same. A toon's own change is dated after the player's last entry on either list, so setIgnored and setKos no longer send the other list's removal (each team member's merge takes it off). Tests: both orders; a later ignore takes the KOS off; the existing sync test now expects the ignore off locally.
+- Entry 13: Errors uses `HB.CVarBool("scriptErrors")`; its `blizzard: error-window-cvar` tag stays at the call.
+- Mutations caught: taxi first, the shore rule, nil yards, the one-list rule, the KOS tie, the eviction send.

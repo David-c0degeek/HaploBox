@@ -193,19 +193,27 @@ local function onSighting(sender, msg)
 end
 
 -- ---------------------------------------------------------------- wins and losses
--- one more win ("w") or loss ("l") against a sighted enemy; the oldest past STATS_MAX dropped
+-- one more win ("w") or loss ("l") against a sighted enemy; the oldest past STATS_MAX dropped.
+-- A follower tells the leader: the one change, or its whole counts when one was dropped (the
+-- leader holds at most STATS_MAX per follower and would refuse a new one).
 local function count(e, kind)
 	local s = stats[e.key] or { name = e.name, w = 0, l = 0 }
 	stats[e.key] = s
 	s[kind], s.at = math.min(s[kind] + 1, COUNT_MAX), time()
+	local dropped = false
 	for _ = STATS_MAX + 1, size(stats) do
 		local oldest
 		for key, t in pairs(stats) do
 			if not oldest or t.at < stats[oldest].at then oldest = key end
 		end
-		stats[oldest] = nil
+		stats[oldest], dropped = nil, true
 	end
-	if not HB.IAmLeader() then toLeader("Es|" .. s.name .. "|" .. s.w .. "|" .. s.l) end
+	local leader = not HB.IAmLeader() and HB.Leader()
+	if dropped and leader then
+		sendStats(leader)
+	elseif not HB.IAmLeader() then
+		toLeader("Es|" .. s.name .. "|" .. s.w .. "|" .. s.l)
+	end
 	queueRedraw()
 end
 
@@ -306,13 +314,25 @@ local function newer(e, at, off, name)
 	return name < e.name
 end
 
--- one change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
--- one or the list is full of live entries; true when it was taken
+-- One change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
+-- one or the list is full of live entries; true when it was taken. A player is live on one
+-- list at most: of a live entry on each, the later stays (at the same second the
+-- kill-on-sight one) and the other is taken off at that time, whatever order the changes
+-- come in.
 local function merge(id, key, name, at, off)
 	local list = listOf(id)
 	local e = list[key]
 	if e and not newer(e, at, off, name) then return false end
 	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
+	local other = listOf(id == "i" and "k" or "i")
+	local o = other[key]
+	if not off and o and not o.off then
+		if o.at > at or (o.at == at and id == "i") then
+			off = true
+		else
+			other[key] = { name = o.name, at = at, off = true }
+		end
+	end
 	list[key] = { name = name, at = at, off = off or nil }
 	if id == "i" and not off then seen[key] = nil end
 	return true
@@ -360,10 +380,12 @@ local function sendLists(to, answer)
 		{ limit = LIST_PIECES, paced = true, check = function() return HB.TeamMemberHere(to) end })
 end
 
--- this toon's change, dated after the entry's last one, and whispered to the team
+-- this toon's change, dated after the player's last one on either list (so it wins over the
+-- other list's live entry, which merge takes off), and whispered to the team
 local function change(id, key, name, on)
-	local e = listOf(id)[key]
-	if not merge(id, key, name, math.max(HB.ServerTime(), e and e.at + 1 or 0), not on) then return false end
+	local e, o = listOf(id)[key], listOf(id == "i" and "k" or "i")[key]
+	local at = math.max(HB.ServerTime(), e and e.at + 1 or 0, o and o.at + 1 or 0)
+	if not merge(id, key, name, at, not on) then return false end
 	toTeam("Ek|" .. encode(id, key, listOf(id)[key]))
 	return true
 end
@@ -379,7 +401,6 @@ local function setIgnored(name, key, on)
 		HB.print("Enemy players: the ignore list is full (" .. IGNORE_MAX .. ")")
 		return
 	end
-	if on and live(kos, key) then change("k", key, kos[key].name, false) end
 	changed()
 end
 
@@ -389,7 +410,6 @@ local function setKos(label, key, on)
 		HB.print("Enemy players: the kill-on-sight list is full (" .. KOS_MAX .. ")")
 		return
 	end
-	if on and live(ignore, key) then change("i", key, ignore[key].name, false) end
 	HB.print("Enemy players: " .. label .. (on and " is kill on sight" or " is off the kill-on-sight list"))
 	changed()
 end

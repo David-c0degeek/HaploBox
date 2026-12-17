@@ -487,6 +487,23 @@ test("a follower sends its counts to the leader", function()
 	eq(sent[1].target, "Haplo", "to the leader")
 end)
 
+test("a follower whose counts are full sends its whole counts for a new enemy, and the leader shows it", function()
+	local saved = {}
+	for i = 1, 500 do saved["foe" .. i] = { name = "Foe" .. i, w = 1, l = 0, at = i } end
+	HaploBoxCharDB = { enemyStats = saved }
+	asFollower()
+	plate("nameplate1", "New Foe")
+	fire("PARTY_KILL", UnitGUID("player"), "Player-New Foe")
+	advance(30)
+	eq(#sentMatching("^Es|"), 0, "not the one change")
+	local pieces = sentMatching("^Ea|")
+	assert(#pieces > 0 and pieces[1].target == "Haplo", "the whole counts to the leader")
+	local text = {}
+	for _, p in ipairs(pieces) do text[#text + 1] = p.msg:match("^Ea|%d+|%d+|(.*)$") end
+	text = table.concat(text)
+	assert(text:find("New Foe,1,0", 1, true) and not text:find("Foe1,", 1, true), "the new enemy in, the oldest out")
+end)
+
 test("the leader's rows show the team's sums: its own counts and each follower's last report", function()
 	HaploBoxCharDB = { enemyStats = { gank = { name = "Gank", w = 2, l = 1, at = 1 } } }
 	party("Elya", "Nyra")
@@ -557,9 +574,26 @@ test("each change is whispered to every team member in the group, a KOS of an ig
 	db.enemyIgnore.bo = E("Bo", at)
 	b.scripts.OnClick(b)
 	advance(1)
-	eq(#synced("^Ek|k1p%d+,Bo$", "Elya"), 1, "the KOS")
-	eq(#synced("^Ek|i0p%d+,Bo$", "Elya"), 1, "and the ignore's removal")
+	eq(#synced("^Ek|k1p%d+,Bo$", "Elya"), 1, "the KOS, dated after the ignore")
+	eq(listed(db.enemyIgnore, "bo"), "off", "the ignore taken off here; a team member's merge does the same")
 	TargetFrame = nil
+end)
+
+test("one player ignored and KOS by two team members at once: the KOS stays, in either order", function()
+	local db = { modules = { enemies = true } }
+	party("Elya", "Nyra")
+	start(db)
+	for _, order in ipairs({ { "i", "k", "Zed" }, { "k", "i", "Zoe" } }) do
+		local name = order[3]
+		local key = HB.Norm(name)
+		addon("Elya", "Ek|" .. order[1] .. "1p900100," .. name, "WHISPER")
+		addon("Nyra", "Ek|" .. order[2] .. "1p900100," .. name, "WHISPER")
+		eq(listed(db.enemyKos, key), name, "the KOS: " .. name)
+		eq(listed(db.enemyIgnore, key), "off", "the ignore off: " .. name)
+		addon("Elya", "Ek|i1p900200," .. name, "WHISPER")
+		eq(listed(db.enemyIgnore, key), name, "a later ignore wins: " .. name)
+		eq(listed(db.enemyKos, key), "off", "and takes the KOS off: " .. name)
+	end
 end)
 
 test("a team member's change: the later one wins, a removal wins the same second; strangers, group channels and bad entries dropped", function()

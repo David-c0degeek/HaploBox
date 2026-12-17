@@ -162,9 +162,26 @@ test("an island: its boat is taken though walking straight looks shorter", funct
 	tick()
 	assert(a.distance.text ~= "300 yd" and not tostring(a.where.text):find("boat"), "on the island already: no boat")
 	W.map.id = 1429
+	W.known, worldOf[1450] = { [18960] = true }, { 0, -1000, -1350, 0, 0, 0, 0 }   -- Teleport: Moonglade, by the place
+	tick()
+	eq(a.where.text, "Auberdine - boat to Rut'theran Village (no known way)", "a teleport off the island does not reach it: the boat")
+	W.known = nil
 	W.faction = "Horde"
 	tick()
 	eq(a.distance.text, "200 yd", "no boat of this side: straight on")
+end)
+
+test("on a taxi the flight steers, though a teleport or boat would lead on", function()
+	local worldOf = { [1431] = { 1, 0, 0, 0, -1000, -1000, 0 }, [1454] = { 1, 100, 100, 0, 0, 0, 0 } }
+	W.known = { [3567] = true }
+	local a = setup({ place = { map = 1431, x = 0.5, y = 0.5 }, worldOf = worldOf })
+	eq(a.distance.text, HB.SpellName(3567) or "teleport", "on the ground: the teleport")
+	W.onTaxi = true
+	tick()
+	eq(a.where.text, "flying", "the flight")
+	eq(a.distance.text, "another continent", "the place on another continent")
+	eq(HB.GuideArrow.NextMove(), nil, "no move named while flying")
+	W.onTaxi, W.known = false, nil
 end)
 
 test("the time to get there: at the speed moving, else the speed it would run at; none when the client hides it", function()
@@ -178,6 +195,13 @@ test("the time to get there: at the speed moving, else the speed it would run at
 	speeds = { 0, 1 }
 	tick()
 	eq(a.distance.text, "200 yd 3:20", "minutes")
+	speeds = { 7, 7 }
+	local map = W.map
+	W.map = nil
+	tick()
+	eq(a.distance.text, "?", "no position: no distance and no time")
+	W.map = map
+	speeds = { 0, 1 }
 	W.secrets = { [1] = true }
 	tick()
 	eq(a.distance.text, "200 yd", "a speed the client keeps secret: no time")

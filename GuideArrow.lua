@@ -272,10 +272,12 @@ local function findRoute(continent, from, px, py, to, tx, ty)
 	return out
 end
 
--- The quickest way by ship, teleport or portal to a place on continent tc (this one or
--- another): a dock on this continent ({ map, x, y, text }), a teleport this toon knows or a
--- portal a team Mage in the group has ({ teleport = true, text }), and its seconds; nil when
--- none leads there.
+-- The quickest way by ship, teleport or portal from zone to a place in zone tzone on
+-- continent tc (this one or another): a dock on this continent ({ map, x, y, text }), a
+-- teleport this toon knows or a portal a team Mage in the group has ({ teleport = true, text }),
+-- and its seconds; nil when none leads there. When the place is across an island's shore
+-- only a way landing on the place's side counts, however long; otherwise on this continent
+-- only a way that beats walking straight.
 -- a dock's continent and world position, worked out once (the docks do not move); a dock the
 -- client cannot place yet is asked again next time
 local function dockAt(d)
@@ -283,10 +285,22 @@ local function dockAt(d)
 	return d.c, d.x, d.y
 end
 
-local function crossing(c, px, py, tc, tx, ty)
+local function crossing(c, px, py, zone, tc, tx, ty, tzone)
 	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
+	local shore   -- the island whose shore lies between the player and the place
+	for _, s in ipairs(SHIPS) do
+		if s.island and (not s.side or s.side == side) and (zone == s.island) ~= (tzone == s.island) then shore = s.island end
+	end
+	local walk = c == tc and yardsBetween(px, py, tx, ty) / RUN
 	local best, bestCost
-	local function try(way, cost) if not bestCost or cost < bestCost then best, bestCost = way, cost end end
+	local function try(way, cost, lands)
+		if shore then
+			if (zoneOf(lands) == shore) ~= (tzone == shore) then return end
+		elseif walk and cost + FLY_MARGIN >= walk then
+			return
+		end
+		if not bestCost or cost < bestCost then best, bestCost = way, cost end
+	end
 	for _, s in ipairs(SHIPS) do
 		if not s.side or s.side == side then
 			for i = 1, 2 do
@@ -294,15 +308,15 @@ local function crossing(c, px, py, tc, tx, ty)
 				local ac, ax, ay = dockAt(a)
 				local bc, bx, by = dockAt(b)
 				if ac == c and bc == tc then
-					try({ map = a[2], x = a[3], y = a[4], island = s.island, text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
-						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS)
+					try({ map = a[2], x = a[3], y = a[4], text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
+						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS, b[2])
 				end
 			end
 		end
 	end
 	local function teleport(map, text)
 		local dc, dx, dy = HB.MinimapMath.WorldPos(map, 0.5, 0.5)
-		if dc == tc then try({ teleport = true, text = text }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN) end
+		if dc == tc then try({ teleport = true, text = text }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN, map) end
 	end
 	for id, map in pairs(TELEPORTS) do
 		if HB.SpellKnown(id) then teleport(map, HB.SpellName(id) or "teleport") end
@@ -410,17 +424,19 @@ local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
 	hop = nil
 	if not (c and tc) then route = nil return nil end
-	local way, seconds = crossing(c, x, y, tc, tx, ty)
+	-- on a taxi the flight steers, whatever way the ground would take
+	if HB.Read("boolean", UnitOnTaxi, "player") then
+		route = nil
+		if c ~= tc then return "far", nil, nil, nil, nil, nil, nil, true end
+		return c, tx, ty, tx, ty, nil, nil, true, true
+	end
+	local way = crossing(c, x, y, zone, tc, tx, ty, zoneOf(place.map))
 	if c ~= tc and not way then route = nil return "far" end
-	-- on this continent a ship or teleport is taken only when it beats walking straight, or the
-	-- ship leads onto or off an island
-	local island = way and way.island and (zone == way.island) ~= (zoneOf(place.map) == way.island)
-	if way and (c ~= tc or island or seconds + FLY_MARGIN < yardsBetween(x, y, tx, ty) / RUN) then
+	if way then
 		hop = way
 		if hop.teleport then route = nil return "teleport" end
 		place, tx, ty = hop, select(2, HB.MinimapMath.WorldPos(hop.map, hop.x, hop.y))
 	end
-	if HB.Read("boolean", UnitOnTaxi, "player") then route = nil return c, tx, ty, tx, ty, nil, nil, true, true end
 	local to = zoneOf(place.map)
 	local walking = HB.db.guideArrowPaths == true
 	local key = zone .. "|" .. place.map .. ":" .. place.x .. ":" .. place.y .. "|" .. tostring(walking)
@@ -520,14 +536,14 @@ local function update()
 		turn = turnTo(px, py, ax, ay)
 	end
 	if flying then   -- the flight steers: no direction; the flight's own time left
-		HB.UI.PaintArrow(arrow, yards, nil, nil, HB.Flights.Left())
+		HB.UI.PaintArrow(arrow, yards == "far" and "another continent" or yards, nil, nil, HB.Flights.Left())
 		return
 	end
 	if yards == "far" then
 		HB.UI.PaintArrow(arrow, "another continent")
 		return
 	end
-	local v = speed()
+	local v = yards and speed()
 	HB.UI.PaintArrow(arrow, yards, turn, atPlace, v and v > 0 and yards / v or nil)
 end
 
