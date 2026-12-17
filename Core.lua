@@ -1558,7 +1558,7 @@ end
 --   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
 --                              (item data of the team, ItemSync.lua)
 --   L     toon -> toon         L|<id>|<i>|<n>|<piece> (bars, keys and macros sent, Loadout.lua)   team, whisper only
---   C     leader -> group      C|<follower>|<questID>|<time> (escort probe, Quests.lua)   leader
+--   C     leader -> group      C|<questID>|<time> (the escort's Yes for the team, Quests.lua)   leader
 --   U     toon -> leader       U|<epoch>|<seq>|<time>|<i>|<n>|<piece>; leader -> group U|? (TeamQuests.lua)   team
 --   J     leader -> group      J|?|<epoch>|<seq>|<questID>|<time>; toon -> leader J|<epoch>|<seq>|<questID>|<state>[|<id>] (Escorts.lua)   team
 --   V     leader -> group      V|?|<epoch>|<seq>|<kind>|<questIDs>|<time>; toon -> leader V|<epoch>|<seq>|done|cannot|behind|unknown (Guide.lua)   team

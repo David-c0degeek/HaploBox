@@ -291,7 +291,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Your buffs and debuffs | your buff and debuff windows in place of the game's, beside the minimap (see below) | off |
 | Cast bars | HaploBox's own cast bars for you, your target and your focus in place of the game's (see below) | off |
 | Action bars | HaploBox's own action bars on the game's action slots, with your key bindings (see below) | off |
-| Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share` | on |
+| Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share`. **Say Yes to the leader's escort for the followers** (off by default): when the leader accepts a quest that starts for the whole group (an escort QuestieDB knows), each follower with it on says Yes to the game's prompt to join, only for that quest and only when the leader started it; if the game refuses, a line says so and the follower clicks Yes itself | on |
 | NPC gossip | a vendor's goods, a flight master's flight map, the bank or a trainer's list open without the gossip when that is the only option of its kind and the NPC has no quests (hold Shift for the gossip; a switch for each) | on |
 | Quest tracker | HaploBox's quest tracker with the team's progress, in place of Blizzard's; `/hb tracker` | on |
 | Team in the quest log | the leader's quest log beside the world map shows each follower's state on every quest, and each follower's objectives when you hover a quest; the row menu's team actions; a Guide page in the log (see below) | off |

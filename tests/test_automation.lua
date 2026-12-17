@@ -423,96 +423,89 @@ test("hand-in and pickup both work with Zygor loaded", function()
 	eq(W.questAccepted, 1, "picked up")
 end)
 
--- ---------------------------------------------------------------- escort probe
-local function escortPrompt(from)
+-- ---------------------------------------------------------------- escort: Yes for the team
+local function follower(db)
 	W.me = "Elya"
 	party("Haplo", "Nyra")
-	login({}, standardTeam("Haplo"))
-	W.printed = {}
+	db = db or {}
+	if db.escortYes == nil then db.escortYes = true end
+	login(db, standardTeam("Haplo"))
+end
+
+local function prompt(from)
 	fire("QUEST_ACCEPT_CONFIRM", from or "Haplo", "Rescue OOX-09/HL!", 836)
 	W.popup = "QUEST_ACCEPT"
-	advance(1)   -- the ask comes a second after the prompt
 end
 
-local function ask(target, id, at)
-	addon("Haplo", "C|" .. (target or "Elya") .. "|" .. (id or 836) .. "|" .. (at or GetServerTime()))
+local function ask(id, at, from)
+	addon(from or "Haplo", "C|" .. (id or 836) .. "|" .. (at or GetServerTime()))
 end
 
-test("escort probe: a follower logs the prompt and confirms it when the leader asks it", function()
-	escortPrompt()
-	eq(printedMatching("prompt from Haplo: Rescue OOX%-09/HL! %(quest 836%)"), 1, "logged")
-	addon("Nyra", "C|Elya|836|" .. GetServerTime())
-	eq(W.confirms, 0, "not from another member")
-	ask("Nyra")
-	eq(W.confirms, 0, "not when another follower is named")
-	ask(nil, 837)
-	eq(W.confirms, 0, "not another quest")
-	ask()
-	eq(W.confirms, 1, "the leader's ask: confirmed")
-	W.quests = { { title = "Rescue OOX-09/HL!", id = 836 } }
-	fire("QUEST_ACCEPTED", 836)
-	eq(printedMatching("%(b%), from the leader: quest 836 accepted"), 1, "outcome logged")
-	ask()
-	eq(W.confirms, 1, "used once")
-end)
-
-test("escort probe: a prompt someone else started, a stale ask, an ask older than the prompt", function()
-	escortPrompt("Nyra")
-	ask()
-	eq(W.confirms, 0, "the prompt is not the leader's")
-	escortPrompt()
-	ask(nil, nil, GetServerTime() - 10)
-	eq(W.confirms, 0, "stale ask")
-	advance(2)
-	fire("QUEST_ACCEPT_CONFIRM", "Haplo", "Rescue OOX-09/HL!", 836)   -- a newer prompt
-	ask(nil, nil, GetServerTime() - 1)
-	eq(W.confirms, 0, "an ask from before the newer prompt")
-	ask(nil, nil, GetServerTime())
-	eq(W.confirms, 0, "an ask from the same second as the prompt")
-	advance(1)
-	ask(nil, nil, GetServerTime() + 3)
-	eq(W.confirms, 0, "an ask from the future")
-	ask()
-	eq(W.confirms, 1, "a fresh ask a second after the prompt")
-end)
-
-test("escort probe: typed on the follower; a quest already in the log; not seen; blocked; closed prompt", function()
-	escortPrompt()
-	SlashCmdList.HAPLOBOX("escortprobe typo")
-	eq(W.confirms, 0, "a malformed word does nothing")
-	W.quests = { { title = "Rescue OOX-09/HL!", id = 836 } }
-	SlashCmdList.HAPLOBOX("escortprobe")
-	eq(W.confirms, 0, "already in the log: nothing to learn")
-	W.quests = {}
-	SlashCmdList.HAPLOBOX("escortprobe")
-	eq(W.confirms, 1, "(a): confirmed")
-	advance(3)
-	eq(printedMatching("%(a%), typed here: quest 836 no acceptance seen"), 1, "not seen: not called a refusal")
-	fire("QUEST_ACCEPT_CONFIRM", "Haplo", "Rescue OOX-09/HL!", 836)
-	advance(1)
-	fire("ADDON_ACTION_BLOCKED", "HaploBox", "CastSpellByName()")   -- unrelated
-	ConfirmAcceptQuest = function() fire("ADDON_ACTION_BLOCKED", "HaploBox", "ConfirmAcceptQuest()") end
-	ask()
-	eq(printedMatching("quest 836 blocked %(ConfirmAcceptQuest%(%)%)"), 1, "blocked, by that call")
-	fire("QUEST_ACCEPT_CONFIRM", "Haplo", "Rescue OOX-09/HL!", 836)
-	advance(1)
-	W.popup = nil
-	W.confirms = 0
-	ConfirmAcceptQuest = function() W.confirms = W.confirms + 1 end
-	ask()
-	eq(W.confirms, 0, "prompt closed: nothing")
-end)
-
-test("escort probe: the leader names one follower; a malformed word or an outsider sends nothing", function()
+test("escort: the leader accepting an escort asks the followers once; another quest or the switch off sends nothing", function()
 	W.me = "Haplo"
-	party("Elya", "Nyra", "Mallory")
-	login({}, standardTeam("Haplo"))
-	SlashCmdList.HAPLOBOX("escortprobe 836")
-	SlashCmdList.HAPLOBOX("escortprobe Mallory 836")
-	eq(#sentMatching("^C|"), 0, "nothing sent")
-	SlashCmdList.HAPLOBOX("escortprobe Elya 836")
-	eq(#sentMatching("^C|Elya|836|%d+$"), 1, "sent to Elya")
-	eq(printedMatching("asked Elya to confirm quest 836"), 1, "says it was sent")
+	party("Elya", "Nyra")
+	login({ escortYes = true, autoShareQuests = "off" }, standardTeam("Haplo"))
+	local starts = HB.QuestDB.StartsForGroup
+	HB.QuestDB.StartsForGroup = function(id) return id == 836 end
+	fire("QUEST_ACCEPTED", 835)
+	eq(#sentMatching("^C|"), 0, "not an escort")
+	fire("QUEST_ACCEPTED", 836)
+	eq(#sentMatching("^C|836|%d+$"), 1, "the escort's ID to the group")
+	HB.SetOption("escortYes", false)
+	fire("QUEST_ACCEPTED", 836)
+	eq(#sentMatching("^C|"), 1, "switched off: nothing more")
+	HB.QuestDB.StartsForGroup = starts
+end)
+
+test("escort: a follower says Yes to the leader's prompt for that quest, ask before or after the prompt, once", function()
+	follower()
+	prompt()
+	ask()
+	eq(W.confirms, 1, "prompt, then the ask: Yes")
+	ask()
+	eq(W.confirms, 1, "once per prompt")
+	ask()
+	prompt()
+	eq(W.confirms, 2, "the ask first, then the prompt: Yes")
+end)
+
+test("escort: no Yes for another quest, another member, a prompt someone else started, a stale or future ask, a closed prompt, the switch off", function()
+	follower()
+	prompt()
+	ask(837)
+	eq(W.confirms, 0, "another quest")
+	ask(nil, nil, "Nyra")
+	eq(W.confirms, 0, "not the leader")
+	ask(nil, GetServerTime() - 10)
+	eq(W.confirms, 0, "a stale ask")
+	ask(nil, GetServerTime() + 3)
+	eq(W.confirms, 0, "an ask from the future")
+	advance(6)
+	ask()
+	eq(W.confirms, 0, "the prompt more than 5 seconds older than the ask")
+	prompt("Nyra")
+	ask()
+	eq(W.confirms, 0, "a prompt Nyra started")
+	advance(6)   -- the asks above gone stale
+	prompt()
+	W.popup = nil
+	ask()
+	eq(W.confirms, 0, "the prompt closed")
+	follower({ escortYes = false })
+	prompt()
+	ask()
+	eq(W.confirms, 0, "switched off on the follower")
+end)
+
+test("escort: a Yes the game refuses is said once, and the follower clicks itself", function()
+	follower()
+	ConfirmAcceptQuest = function() fire("ADDON_ACTION_BLOCKED", "HaploBox", "ConfirmAcceptQuest()") end
+	prompt()
+	ask()
+	eq(printedMatching("did not let HaploBox say Yes to"), 1, "said")
+	fire("ADDON_ACTION_BLOCKED", "HaploBox", "ConfirmAcceptQuest()")
+	eq(printedMatching("did not let HaploBox say Yes to"), 1, "once")
+	ConfirmAcceptQuest = function() W.confirms = W.confirms + 1 end
 end)
 
 -- ---------------------------------------------------------------- leave with the leader

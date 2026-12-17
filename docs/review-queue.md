@@ -118,3 +118,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: the owner saw the bar stand at 0:00 well before Rut'theran Village (InFlight's time for that route, none measured on the account yet). The bar now shows "+m:ss" past the end with an empty bar; on landing the real time is kept as before (the test checks both).
 - Checks: full run green; mutation (no overtime text) caught.
 - Verdict: pending
+
+## 15. Escort: Yes for the team (Questing 02.6, D021)
+
+- Files: Quests.lua, Core.lua (kind C comment), tests/test_automation.lua, README.md, docs/compliance.md, Questing plan files
+- What: see the 02.5-02.7 progress-log line in docs/plans/questing/02-team-quests.md. The temporary escort probe is removed (cleanup-audit-2026-12-10 P1-9).
+- For review: built without the leader-side probe at the owner's request; the game may refuse ConfirmAcceptQuest from an addon message (no hardware event). That case is said in chat once and left to the follower's click; the owner's check 02.8 settles it.
+- Verdict: pending

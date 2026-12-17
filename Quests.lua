@@ -9,6 +9,9 @@
 -- quests the leader shares are accepted, and a failed share plays a sound. Both leave out
 -- a quest QuestieDB knows starts for the whole group (an escort); a quest it cannot
 -- classify is shared and accepted.
+-- Escort: the leader accepting a quest that starts for the whole group makes the followers
+-- say Yes to the game's prompt to join it (setting escortYes; see "escort: Yes for the team").
+--   C|<questID>|<server time>  leader -> group
 -- Abandon a quest on the whole team. When the leader abandons a quest, a popup asks
 -- whether the followers should abandon it too. Yes sends it to the group; No does
 -- nothing on the followers. A follower acts only on its own stored leader's message,
@@ -30,6 +33,7 @@ local M = HB.NewModule("quests", {
 		followAbandonQuests = true,     -- followers: abandon a quest when the leader asks
 		shareErrorAlert     = true,
 		reportQuestAccepts  = true,     -- a follower tells the leader which quests it takes
+		escortYes           = false,    -- the leader's escort: the followers say Yes to its prompt
 	},
 	options = {
 		quests = {
@@ -44,6 +48,8 @@ local M = HB.NewModule("quests", {
 			{ "askAbandonQuests", "toggle", "When I abandon a quest, ask to abandon it on the followers", who = "leader" },
 			{ "followAbandonQuests", "toggle", "Abandon a quest when the leader asks", who = "followers" },
 			{ "shareErrorAlert", "toggle", "Sound and message when a quest share fails" },
+			{ "escortYes", "toggle", "Say Yes to the leader's escort for the followers",
+				help = "When the leader accepts a quest that starts for the whole group (an escort; QuestieDB must know it), each follower with this on says Yes to the game's prompt to join, only for that quest and only when the leader started it. Off by default." },
 			{ "reportQuestAccepts", "toggle", "Tell the leader which quests I take", who = "followers",
 				help = "The leader sees one line per quest with every follower that took it, also for escort quests the game offers without a share." },
 		},
@@ -446,11 +452,11 @@ local function autoShareOn()
 	return IsInGroup() and (mode == "all" or (mode == "leader" and HB.IAmLeader()))
 end
 
-local onProbeAccepted   -- escort probe, below
+local askEscort   -- the escort's Yes for the team, below
 local function onQuestAccepted(questID)
 	questID = positiveID(questID)
 	if not questID then return end
-	onProbeAccepted(questID)
+	askEscort(questID)
 	reportAccepted(questID)
 	local shared = sharedIn[questID]
 	sharedIn[questID] = nil
@@ -571,105 +577,68 @@ local function shareAll()
 	HB.print("sharing " .. #list .. " quests")
 end
 
--- ---------------------------------------------------------------- escort probe
--- Temporary: finds out whether a follower may confirm an escort prompt when the leader
--- asks. Logs every prompt. /hb escortprobe on a follower confirms its own open prompt
--- (a, typed there); /hb escortprobe <follower> <questID> on the leader asks that one
--- follower to confirm it (b): C|<follower>|<questID>|<server time>. The follower acts
--- only on a fresh ask from the stored leader for a prompt the stored leader started in
--- an earlier second than the ask, once. Each logs what the game did: accepted, blocked, an error, or no
--- acceptance seen.
-local ASK_FRESH = 5   -- seconds an ask stays good
-local prompt          -- { from, title, id, at } of the escort prompt open now
-local attempt         -- { id, how, blocked } while a confirm is being watched
+-- ---------------------------------------------------------------- escort: Yes for the team
+-- When the leader accepts a quest that starts for the whole group, the game asks each
+-- follower to join it (QUEST_ACCEPT_CONFIRM). The leader then sends its quest ID to the
+-- group (C|<questID>|<server time>), and a follower with escortYes on says Yes
+-- (ConfirmAcceptQuest) only to a prompt open now, started by its stored leader, for that
+-- quest, with the ask and the prompt within ASK_FRESH seconds of each other in either
+-- order, once per prompt. Anything else is left to the follower's own click.
+local ASK_FRESH = 5
+local prompt   -- { from, id, at } of the escort prompt open now
+local asked    -- { id, at } of the leader's last ask
+local saying   -- the quest ID while this toon's Yes is being watched for a refusal
 
-local function promptOpen(id)
-	return prompt and prompt.id == id and StaticPopup_FindVisible and StaticPopup_FindVisible("QUEST_ACCEPT") ~= nil
+local function promptOpen()
+	return StaticPopup_FindVisible and StaticPopup_FindVisible("QUEST_ACCEPT") ~= nil
 end
 
-local inLog = HB.QuestTargets.InLog
-
-local function onAcceptConfirm(from, title, id)
-	prompt = { from = from, title = title, id = id, at = HB.ServerTime() }
-	HB.print(("escort probe: prompt from %s: %s (quest %s)"):format(tostring(from), tostring(title), tostring(id)))
+local function sayYes()
+	if not (HB.db.escortYes and prompt and asked and prompt.id == asked.id and HB.IsLeaderName(prompt.from)
+		and not HB.IAmLeader() and math.abs(prompt.at - asked.at) <= ASK_FRESH
+		and HB.ServerTime() - asked.at <= ASK_FRESH and promptOpen()) then return end
+	local id = prompt.id
+	prompt, asked = nil, nil
+	saying = id
+	ConfirmAcceptQuest()
+	saying = nil
 end
 
+local function onAcceptConfirm(from, _, id)
+	prompt = { from = from, id = positiveID(id), at = HB.ServerTime() }
+	sayYes()
+end
+
+-- the game refused the Yes (it may need the player's own click): said once
 local function onBlocked(addon, call)
-	if attempt and addon == "HaploBox" and tostring(call):find("ConfirmAcceptQuest", 1, true) then
-		attempt.blocked = tostring(call)
+	if saying and addon == "HaploBox" and tostring(call):find("ConfirmAcceptQuest", 1, true) then
+		HB.print("|cffffaa00escort:|r the game did not let HaploBox say Yes to " .. HB.QuestTargets.Title(saying) .. "; click Yes yourself")
+		saying = nil
 	end
 end
 
-local function finish(a, result)
-	if attempt ~= a then return end
-	attempt = nil
-	HB.print("escort probe " .. a.how .. ": quest " .. a.id .. " " .. result)
-end
-
-onProbeAccepted = function(questID)
-	if attempt and questID == attempt.id then finish(attempt, "accepted") end
-end
-
-local function tryConfirm(id, how)
-	if attempt then HB.print("escort probe " .. how .. ": another probe is running") return end
-	if not promptOpen(id) then HB.print("escort probe " .. how .. ": no open prompt for quest " .. id) return end
-	if inLog(id) then HB.print("escort probe " .. how .. ": quest " .. id .. " is already in the log, nothing to learn") return end
-	prompt = nil
-	local a = { id = id, how = how }
-	attempt = a
-	local ok, err = pcall(ConfirmAcceptQuest)
-	if a.blocked then finish(a, "blocked (" .. a.blocked .. ")") return end
-	if not ok then finish(a, "error: " .. tostring(err)) return end
-	C_Timer.After(3, function()
-		if a.blocked then finish(a, "blocked (" .. a.blocked .. ")")
-		elseif inLog(id) then finish(a, "accepted")
-		else finish(a, "no acceptance seen in 3 s (not a proven refusal)") end
-	end)
-end
-
-local function escortProbe(arg)
-	arg = arg or ""
-	if arg == "" then
-		if HB.IAmLeader() then HB.print("escort probe: on the leader, give a follower and a quest ID") return end
-		if prompt then tryConfirm(prompt.id, "(a), typed here") else HB.print("escort probe: no prompt seen") end
-		return
-	end
-	local who, id = arg:match("^(%S+)%s+(%d+)$")
-	id = tonumber(id)
-	if not (who and id and HB.IAmLeader() and IsInGroup() and HB.TeamMemberHere(who)) then
-		HB.print("escort probe: /hb escortprobe on a follower, or /hb escortprobe <follower> <questID> on the leader in a group")
-		return
-	end
-	local sentAt = HB.ServerTime()
-	local stillFresh = function()
-		return HB.IAmLeader() and HB.TeamMemberHere(who) and HB.ServerTime() - sentAt <= ASK_FRESH
-	end
-	HB.SendGroupChecked("C|" .. who .. "|" .. id .. "|" .. sentAt, nil,
-		function() HB.print("escort probe (b): asked " .. who .. " to confirm quest " .. id) end,
-		stillFresh,
-		function() HB.print("escort probe (b): the ask to " .. who .. " was not sent (too late or no longer the leader)") end)
-end
-
-local function onEscortProbe(sender, msg)
-	local who, id, at = msg:match("^C|([^|]+)|(%d+)|(%d+)$")
-	id, at = tonumber(id), tonumber(at)
-	if not (id and at and HB.Norm(who) == HB.Norm(HB.UnitIdent("player"))) then return end
-	if not (HB.IsLeaderName(sender) and not HB.IAmLeader()) then return end
+local function onEscortAsk(sender, msg)
+	local id, at = msg:match("^C|(%d+)|(%d+)$")
+	id, at = positiveID(HB.WireNumber(id)), HB.WireNumber(at)
+	if not (id and at and HB.IsLeaderName(sender) and HB.FromTeamHere(sender)) then return end
 	local now = HB.ServerTime()
-	-- the prompt must be from a second before the ask (one prompt per ask), the ask not from the future
-	if not (prompt and HB.IsLeaderName(prompt.from) and prompt.at < at and now >= at and now - at <= ASK_FRESH) then
-		HB.print("escort probe (b): ask for quest " .. id .. " ignored (stale, or the prompt is not the leader's)")
-		return
+	if at > now + 1 or now - at > ASK_FRESH then return end
+	asked = { id = id, at = now }
+	sayYes()
+end
+
+-- the leader took a quest that starts for the whole group: the followers say Yes to it
+function askEscort(questID)
+	if HB.db.escortYes and HB.IAmLeader() and IsInGroup() and HB.QuestDB.StartsForGroup(questID) == true then
+		HB.SendGroup("C|" .. questID .. "|" .. HB.ServerTime())
 	end
-	tryConfirm(id, "(b), from the leader")
 end
 
 function M:OnEnable()
 	self:RegisterComm("Q", onQuestAbandon)
 	self:RegisterComm("B", onAbandonResult)
 	self:RegisterComm("A", onAccepted)
-	self:RegisterComm("C", onEscortProbe)
-	self:RegisterSlash("escortprobe", escortProbe, "[<follower> <questID>] - escort probe: confirm the open prompt here, or (leader) ask one follower to")
+	self:RegisterComm("C", onEscortAsk)
 	self:RegisterEvent("QUEST_ACCEPT_CONFIRM", onAcceptConfirm)
 	self:RegisterEvent("ADDON_ACTION_BLOCKED", onBlocked)
 	self:RegisterEvent("ADDON_ACTION_FORBIDDEN", onBlocked)
