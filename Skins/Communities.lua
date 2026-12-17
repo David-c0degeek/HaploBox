@@ -10,7 +10,9 @@ local DROPDOWNS = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberLis
 local SCROLLBARS = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar",
 	"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" }
 local ART = { "CommunitiesList", "CommunitiesList.FilligreeOverlay", "CommunitiesList.InsetFrame", "MemberList",
-	"MemberList.InsetFrame", "MemberList.ColumnDisplay", "Chat.InsetFrame", "GuildBenefitsFrame", "GuildDetailsFrame" }
+	"MemberList.InsetFrame", "MemberList.ColumnDisplay", "Chat.InsetFrame", "GuildBenefitsFrame", "GuildDetailsFrame",
+	"GuildDetailsFrame.Info", "GuildDetailsFrame.News" }
+local AREAS = { "Chat", "MemberList", "GuildDetailsFrame.Info", "GuildDetailsFrame.News" }
 
 -- blizzard: skins-communities
 K.Add("Blizzard_Communities", function()
@@ -22,8 +24,7 @@ K.Add("Blizzard_Communities", function()
 	-- so its backdrop goes on its scroll box, one level up and under the rows, inside the
 	-- list's 2-pixel edge.
 	K.Backdrop(K.Find(f, "CommunitiesList.ScrollBox"), "footer", -2)
-	K.Backdrop(K.Find(f, "Chat"), "footer")
-	K.Backdrop(K.Find(f, "MemberList"), "footer")
+	for _, path in ipairs(AREAS) do K.Backdrop(K.Find(f, path), "footer") end
 	for _, path in ipairs(BUTTONS) do K.Button(K.Find(f, path)) end
 	for _, path in ipairs(TABS) do K.SideTab(K.Find(f, path)) end
 	for _, path in ipairs(DROPDOWNS) do K.Dropdown(K.Find(f, path)) end

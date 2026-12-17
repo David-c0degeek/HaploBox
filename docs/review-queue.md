@@ -11,3 +11,11 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Checks: 1950/1950, lint 0 warnings. Mutation "always use the run speed" is caught by the test.
 - Was prepared as pair unit 60; its REVIEW_REQUEST never went out because agy's quota ran out first.
 - Verdict: pending
+
+## 2. Guild window: the Info tab without the parchment
+
+- Files: Skins/Communities.lua, tests/test_skins.lua
+- What: `GuildDetailsFrame.Info` and `GuildDetailsFrame.News` are stripped (their parchment, header strips and the metal bars between the sections faded; labels and the edit links stay) and get the same "footer" backdrop as the chat and member areas. Source: Blizzard_Communities/GuildInfo.xml (CommunitiesGuildInfoFrameTemplate) and GuildNews.xml (CommunitiesGuildNewsFrameTemplate): every texture there is unnamed art in the frame's own layers.
+- Checks: 1950/1950, lint 0 warnings. Mutations "Info/News not stripped" and "no backdrop" both caught.
+- Open: the challenge rows (`Challenges`) are not in the Forever guild UI's layout; untouched.
+- Verdict: pending
