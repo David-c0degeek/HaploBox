@@ -1201,7 +1201,9 @@ local MAX_MSG, MAX_PIECES = 255, 10
 
 -- Pieces for head|i|n|piece, each within MAX_MSG; nil when it cannot fit.
 local function splitText(head, text, limit)
-	for n = 1, limit or MAX_PIECES do
+	if #head >= MAX_MSG then return nil end
+	-- a piece holds fewer than MAX_MSG - #head characters, so no fewer pieces can fit
+	for n = math.max(1, math.ceil(#text / (MAX_MSG - #head))), limit or MAX_PIECES do
 		local room = MAX_MSG - #head - #("|" .. n .. "|" .. n .. "|")
 		if room < 1 then return nil end
 		local pieces, pos = {}, 1
@@ -1569,10 +1571,10 @@ local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Es = "team", Ek = "team", Eh = "team", El = "team", Sm = "leader",
+	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Es = "team", Ea = "team", Ek = "team", Eh = "team", El = "team", Sm = "leader",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true, Ek = true, Eh = true, El = true }
-local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true, Es = true, Ek = true, Eh = true, El = true }  -- never on a group channel
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true, Ea = true, Ek = true, Eh = true, El = true }
+local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true, Es = true, Ea = true, Ek = true, Eh = true, El = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- true for a group message from this toon's stored leader, in the group, while this toon

@@ -25,6 +25,7 @@ local NEARBY, HOUR = 60, 3600       -- seconds a sighting counts as nearby, and 
 local SEEN_MAX, IGNORE_MAX, KOS_MAX = 200, 500, 500
 local ALERT_AGAIN = 60              -- seconds before the same enemy alerts again
 local STATS_MAX, COUNT_MAX = 500, 99999   -- enemies with counts kept per toon; one count's top
+local STATS_PIECES = 200   -- pieces of one whisper of a toon's whole counts
 local FIELD_MAX, MSG_MAX = 64, 255  -- characters of a name, guild or zone, and of a message
 local MAX_LEVEL = 80
 local REREAD = 15                   -- seconds between reads of the plates, target and focus
@@ -84,9 +85,20 @@ local function prune()
 		end
 		seen[oldest.key] = nil
 	end
+	for _, t in ipairs({ relayedAt, alerted }) do
+		for key in pairs(t) do
+			if not seen[key] then t[key] = nil end
+		end
+	end
 end
 
 local function guildKey(guild) return guild and "guild:" .. guild:lower() end
+
+-- an enemy player's name and guild on a unit token, when readable
+local function enemyOn(u)
+	if HB.Read("boolean", UnitIsPlayer, u) ~= true or HB.Read("boolean", UnitIsEnemy, "player", u) ~= true then return nil end
+	return clean(HB.UnitIdent(u)), clean(HB.Read("string", GetGuildInfo, u))
+end
 
 -- the entry's name when it is on the list (not removed)
 local function live(list, key)
@@ -131,11 +143,10 @@ end
 -- An enemy player on that unit token. Its name may be secret in combat: the sighting is
 -- then skipped, and the next read of the plates after combat takes it.
 local function read(u)
-	if HB.Read("boolean", UnitIsPlayer, u) ~= true or HB.Read("boolean", UnitIsEnemy, "player", u) ~= true then return end
-	local name = clean(HB.UnitIdent(u))
+	local name, guild = enemyOn(u)
 	if not name then return end
 	local level, class = levelOf(u), classOf(u)
-	local guild, zone = clean(HB.Read("string", GetGuildInfo, u)), clean(HB.Read("string", GetZoneText))
+	local zone = clean(HB.Read("string", GetZoneText))
 	if note(name, level, class, guild, zone) then
 		seen[HB.Norm(name)].guid = HB.Read("string", UnitGUID, u) or seen[HB.Norm(name)].guid
 		relay(name, level, class, guild, zone)
@@ -152,6 +163,7 @@ end
 
 -- ---------------------------------------------------------------- team
 local toLeader
+local sendStats
 
 -- A follower sends a sighting new to it, or sent more than RELAY_STALE seconds ago.
 function relay(name, level, class, guild, zone)
@@ -228,6 +240,32 @@ local function onCounts(sender, msg)
 	queueRedraw()
 end
 
+-- A follower's whole counts to the leader that came into its group or greeted it (a leader
+-- after a /reload has none); the leader takes them in place of that follower's earlier ones.
+function sendStats(to)
+	local out = {}
+	for _, s in pairs(stats) do out[#out + 1] = s.name .. "," .. s.w .. "," .. s.l end
+	if #out == 0 then return end
+	HB.SendText(to, "Ea", table.concat(out, ";"), nil, nil,
+		{ limit = STATS_PIECES, paced = true, check = function() return HB.TeamMemberHere(to) end })
+end
+
+local statsAssembler = HB.NewAssembler({ pieces = STATS_PIECES, ordered = true })
+local function onAllCounts(sender, msg)
+	if #msg > MSG_MAX or not HB.IAmLeader() or not HB.FromTeamHere(sender) then return end
+	local i, n, piece = msg:match("^Ea|(%d+)|(%d+)|(.*)$")
+	local text = i and statsAssembler:Add(HB.Norm(sender), i, n, piece)
+	if not text then return end
+	local mine = {}
+	for name, w, l in text:gmatch("([^,;|]+),(%d+),(%d+)") do
+		w, l = HB.WireNumber(w), HB.WireNumber(l)
+		local key = #name <= FIELD_MAX and not name:find("%c") and HB.Norm(name)
+		if key and w and l and w <= COUNT_MAX and l <= COUNT_MAX and size(mine) < STATS_MAX then mine[key] = { w = w, l = l } end
+	end
+	teamStats[HB.Norm(sender)] = mine
+	queueRedraw()
+end
+
 -- wins and losses against an enemy: this toon's, plus the followers' reports on the leader
 local function score(key)
 	local s = stats[key]
@@ -240,13 +278,13 @@ end
 
 -- ---------------------------------------------------------------- ignore and kill-on-sight lists
 -- Each list keeps its removals too (off = true) so a team member that missed a change takes
--- the newer one: per entry the later change wins, and at the same second a removal wins.
+-- the newer one (see newer). Times are the server clock, the same on every toon.
 -- The team's toons whisper each change to the team members in the group; a team member
 -- that comes into the group is sent a digest of both lists, and a toon whose lists differ
 -- answers with its whole lists, which the other merges and answers once with its own.
 local refreshMarks, refreshButton
 local LIST_PIECES = 400   -- pieces of one whole-lists whisper; 1000 entries of 64-letter names fit
-local CLOCK_SLACK = 300   -- seconds a change may be dated ahead of this toon's clock
+local CLOCK_SLACK = 300   -- seconds a change may be dated ahead of this toon's server clock
 
 local function listOf(id) return id == "i" and ignore or kos end
 
@@ -260,12 +298,20 @@ local function makeRoom(list)
 	return oldest ~= nil
 end
 
+-- whether a change is newer than entry e: the later time; at the same second a removal; then
+-- the name sorting first, so two toons holding one key under two spellings settle on one
+local function newer(e, at, off, name)
+	if at ~= e.at then return at > e.at end
+	if (off or false) ~= (e.off or false) then return off == true end
+	return name < e.name
+end
+
 -- one change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
 -- one or the list is full of live entries; true when it was taken
 local function merge(id, key, name, at, off)
 	local list = listOf(id)
 	local e = list[key]
-	if e and (e.at > at or (e.at == at and (e.off or not off))) then return false end
+	if e and not newer(e, at, off, name) then return false end
 	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
 	list[key] = { name = name, at = at, off = off or nil }
 	if id == "i" and not off then seen[key] = nil end
@@ -296,7 +342,7 @@ end
 local function takeEntry(s)
 	local id, on, kind, at, name = s:match("^([ik])([01])([pg])(%d+),([^,;|]+)$")
 	at = HB.WireNumber(at)
-	if not (id and at and at <= time() + CLOCK_SLACK and #name <= FIELD_MAX and not name:find("%c"))
+	if not (id and at and at <= HB.ServerTime() + CLOCK_SLACK and #name <= FIELD_MAX and not name:find("%c"))
 		or (id == "i" and kind == "g") then return false end
 	local key = kind == "g" and guildKey(name) or HB.Norm(name)
 	return key ~= nil and merge(id, key, name, at, on == "0")
@@ -317,7 +363,7 @@ end
 -- this toon's change, dated after the entry's last one, and whispered to the team
 local function change(id, key, name, on)
 	local e = listOf(id)[key]
-	if not merge(id, key, name, math.max(time(), e and e.at + 1 or 0), not on) then return false end
+	if not merge(id, key, name, math.max(HB.ServerTime(), e and e.at + 1 or 0), not on) then return false end
 	toTeam("Ek|" .. encode(id, key, listOf(id)[key]))
 	return true
 end
@@ -353,9 +399,16 @@ local function onChange(sender, msg)
 	if takeEntry(msg:sub(4)) then changed() end
 end
 
+-- Two toons that come into one group greet each other; then only the one whose name sorts
+-- first answers, so their lists cross once.
+local greeted = {}   -- name key -> when this toon sent it the digest
+local GREET_CROSS = 30
 local function onDigest(sender, msg)
 	if #msg > MSG_MAX or not HB.FromTeamHere(sender) then return end
+	if HB.Norm(sender) == HB.Norm(HB.Leader() or "") and not HB.IAmLeader() then sendStats(sender) end
 	local d = HB.WireNumber(msg:match("^Eh|(%d+)$"))
+	local key = HB.Norm(sender)
+	if greeted[key] and GetTime() - greeted[key] < GREET_CROSS and HB.Norm(HB.UnitIdent("player")) > key then return end
 	if d and d ~= digest(listText()) then sendLists(sender, "1") end
 end
 
@@ -382,7 +435,9 @@ local function greet()
 			now[HB.Norm(to)] = true
 			if not present[HB.Norm(to)] then
 				d = d or digest(listText())
+				greeted[HB.Norm(to)] = GetTime()
 				HB.Whisper(to, "Eh|" .. d, nil, nil, function() return HB.TeamMemberHere(to) end)
+				if HB.Norm(to) == HB.Norm(HB.Leader() or "") and not HB.IAmLeader() then sendStats(to) end
 			end
 		end
 	end
@@ -413,11 +468,6 @@ end
 local marks = {}   -- nameplate token -> its kill-on-sight mark
 local button
 
--- an enemy player's name and guild on a unit token, when readable
-local function enemyOn(u)
-	if HB.Read("boolean", UnitIsPlayer, u) ~= true or HB.Read("boolean", UnitIsEnemy, "player", u) ~= true then return nil end
-	return clean(HB.UnitIdent(u)), clean(HB.Read("string", GetGuildInfo, u))
-end
 
 -- a red "KOS" over the nameplate of a kill-on-sight enemy
 -- blizzard: enemy-kos-plates
@@ -676,9 +726,14 @@ function M:OnEnable()
 	self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(u)
 		if plates[u] or TOKENS[u] then read(u) end
 	end)
-	self:RegisterEvent("PLAYER_REGEN_ENABLED", readAll)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		readAll()
+		refreshMarks()
+		refreshButton()
+	end)
 	self:RegisterComm("Ep", onSighting)
 	self:RegisterComm("Es", onCounts)
+	self:RegisterComm("Ea", onAllCounts)
 	self:RegisterComm("Ek", onChange)
 	self:RegisterComm("Eh", onDigest)
 	self:RegisterComm("El", onLists)

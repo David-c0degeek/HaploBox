@@ -86,3 +86,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: a SHIPS entry may name an island zone; the ship is then taken whenever exactly one of the player's zone and the place's zone is that island, whatever walking straight would take (no walk leads across the water). The Auberdine - Rut'theran Village boat (Alliance, island Teldrassil 1438). Dock places set by hand near the QuestieDB dock NPCs (Androl Oakhand on the Rut'theran pier); they need an in-game check.
 - Checks: test_guidearrow green; mutations caught: the island rule off, the island rule for both sides.
 - Verdict: pending
+
+## 11. Enemy players: fixes from a fresh-eyes review of entries 7-9
+
+- Files: EnemyPlayers.lua, Core.lua (HB.SplitText's first piece count; kind Ea), README.md, tests/test_enemies.lua, docs/plans/world/04-enemy-players.md
+- What: see the 04 progress-log line "review fixes". Errors.lua was swept in the same review: no findings.
+- Checks: full run green, lint 0 warnings. Mutations caught: no name tie-break, no crossing rule, no redraw after combat, no counts at greeting or on the leader's digest, counts merged instead of replaced, the local clock for list changes. Not covered by a test: the SplitText start (speed only) and the pruning of relayedAt and alerted (memory only).
+- Verdict: pending
