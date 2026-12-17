@@ -149,7 +149,7 @@ Order chosen by the owner (D001): smallest and safest first; 01 first, as its wi
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/world/00-tooling-research-and-readiness.md` | DONE 2026-12-15 (owner answers baked in, D001-D007; hindsight CLOSE) | agent: 8; product-owner: 1 | yes |
-| [ ] | 01 | `docs/plans/world/01-errors.md` | IN PROGRESS: 01.0-01.4 done 2026-12-15; hindsight next; 01.5 and 01.6 wait for the owner (D008) | agent: 6; product-owner: 1 | yes |
+| [ ] | 01 | `docs/plans/world/01-errors.md` | IN PROGRESS: 01.0-01.4 done 2026-12-15; hindsight 2026-12-17 DO NOT CLOSE (owner boxes); 01.5 and 01.6 wait for the owner (D008) | agent: 6; product-owner: 1 | yes |
 | [ ] | 02 | `docs/plans/world/02-gathering.md` | IN PROGRESS: 02.1-02.3, 02.5 and 02.6 done 2026-12-15; hindsight recorded (DO NOT CLOSE); 02.4 waits for D009; 02.7 owner check | agent: 6; product-owner: 1 | yes |
 | [ ] | 03 | `docs/plans/world/03-rares.md` | IN PROGRESS: 03.1 done 2026-12-15; 03.3 on wait for the owner's probe (03.2) | agent: 5; product-owner: 2 | yes |
 | [ ] | 04 | `docs/plans/world/04-enemy-players.md` | IN PROGRESS: 04.0 done 2026-12-15 (PM-9 to PM-17); 04.1 done 2026-12-16; 04.2, 04.3 and 04.4 done 2026-12-17 | agent: 6; product-owner: 1 | yes |
