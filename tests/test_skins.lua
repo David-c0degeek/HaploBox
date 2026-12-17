@@ -227,6 +227,23 @@ test("the roster's column headers: skinned as laid out; in combat after it ends;
 	CommunitiesFrame = nil
 end)
 
+test("guild window: its list, chat and member areas on our inner background; the chat input's pieces faded", function()
+	local f = frame("Frame", "CommunitiesFrame")
+	f.CommunitiesList = frame()
+	f.CommunitiesList.ScrollBox = frame()
+	f.Chat, f.MemberList, f.ChatEditBox = frame(), frame(), frame("EditBox")
+	f.ChatEditBox.Left, f.ChatEditBox.Mid, f.ChatEditBox.Right = tex(f.ChatEditBox), tex(f.ChatEditBox), tex(f.ChatEditBox)
+	on()
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	eq(f.ChatEditBox.Left.alpha .. f.ChatEditBox.Mid.alpha .. f.ChatEditBox.Right.alpha, "000", "the chat input's border art")
+	edgeIs(f.ChatEditBox, "border", "the chat input's backdrop")
+	for _, area in ipairs({ f.CommunitiesList.ScrollBox, f.Chat, f.MemberList }) do
+		eq(made[area] ~= nil, true, "an area's backdrop")
+		eq(made[area].hbBorder.bgToken, "footer", "the inner background")
+	end
+	CommunitiesFrame = nil
+end)
+
 -- the character window: a mode side tab (a frame: selection from its SelectedTexture, then
 -- SetChecked), a sidebar check button, a gear slot and the stats rows
 test("character: side tabs follow the game's selection, gear slots and stat rows in our look", function()

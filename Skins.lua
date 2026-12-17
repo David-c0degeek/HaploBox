@@ -198,12 +198,12 @@ function K.ScrollBar(sb)
 	skinned[sb] = true
 end
 
--- an edit box (InputBoxTemplate's three pieces, a backdrop template's NineSlice, or a search
--- bar's one Background)
+-- an edit box (InputBoxTemplate's three pieces, a chat input's Left/Mid/Right, a backdrop
+-- template's NineSlice, or a search bar's one Background)
 -- blizzard: skins
 function K.Edit(e)
 	if not usable(e) or skinned[e] then return end
-	for _, key in ipairs({ "Left", "Middle", "Right", "NineSlice", "Background" }) do K.Fade(field(e, key)) end
+	for _, key in ipairs({ "Left", "Middle", "Mid", "Right", "NineSlice", "Background" }) do K.Fade(field(e, key)) end
 	K.Backdrop(e, "footer")
 end
 

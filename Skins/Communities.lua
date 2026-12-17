@@ -18,6 +18,12 @@ K.Add("Blizzard_Communities", function()
 	K.Panel(f)
 	K.MaxMin(K.Find(f, "MaximizeMinimizeFrame"))
 	for _, path in ipairs(ART) do K.Strip(K.Find(f, path)) end
+	-- the stripped areas get our inner background. The list shares the window's frame level,
+	-- so its backdrop goes on its scroll box, one level up and under the rows, inside the
+	-- list's 2-pixel edge.
+	K.Backdrop(K.Find(f, "CommunitiesList.ScrollBox"), "footer", -2)
+	K.Backdrop(K.Find(f, "Chat"), "footer")
+	K.Backdrop(K.Find(f, "MemberList"), "footer")
 	for _, path in ipairs(BUTTONS) do K.Button(K.Find(f, path)) end
 	for _, path in ipairs(TABS) do K.SideTab(K.Find(f, path)) end
 	for _, path in ipairs(DROPDOWNS) do K.Dropdown(K.Find(f, path)) end
