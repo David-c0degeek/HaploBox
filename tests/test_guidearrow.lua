@@ -115,6 +115,23 @@ test("a team Mage's portals: sent in its stats when it learns one, offered by th
 	eq(a.distance.text, "another continent", "a bit beyond the portals names none")
 end)
 
+test("on this continent a teleport is named only when it beats walking straight", function()
+	-- the place 1800 yards south (about 260 s on foot); Orgrimmar (map 1454) beside it
+	local worldOf = { [1454] = { 0, -2800, -1500, 0, 0, 0, 0 } }
+	local a = setup({ place = { map = 1429, x = 0.5, y = 0.95 }, worldOf = worldOf })
+	W.map.h = 4000
+	tick()
+	eq(a.distance.text, "1800 yd", "walking: no teleport known")
+	W.known = { [3567] = true }
+	tick()
+	eq(a.distance.text, HB.SpellName(3567) or "teleport", "the teleport beats the walk")
+	HB.Guide.Steps = function() return { { kind = "do", titles = { "Wolves" }, quests = { 1 }, place = { map = 1429, x = 0.5, y = 0.55 } } } end
+	worldOf[1454] = { 0, -2200, -1500, 0, 0, 0, 0 }   -- at the place: 10 s against 29 s on foot
+	tick()
+	eq(a.distance.text, "200 yd", "a short walk is kept unless the teleport saves more than half a minute")
+	W.known = nil
+end)
+
 test("another continent: a ship of the other side is not taken", function()
 	-- Menethil Harbor's dock (map 1437) 300 yards north; Theramore's (map 1445) on continent 1
 	local worldOf = {

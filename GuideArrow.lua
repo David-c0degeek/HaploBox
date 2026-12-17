@@ -48,6 +48,7 @@ local SHIPS = {
 	{ kind = "boat", side = "Alliance", { "Auberdine", 1439, 0.325, 0.438 }, { "Menethil Harbor", 1437, 0.046, 0.572 } },
 	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.508, 0.135 }, { "Undercity", 1420, 0.607, 0.589 } },
 	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.507, 0.129 }, { "Grom'gol", 1434, 0.315, 0.294 } },
+	{ kind = "zeppelin", side = "Horde", { "Undercity", 1420, 0.618, 0.592 }, { "Grom'gol", 1434, 0.315, 0.294 } },
 }
 local TELEPORTS = { [3561] = 1453, [3562] = 1455, [3563] = 1458, [3565] = 1457, [3566] = 1456, [3567] = 1454, [18960] = 1450 }
 local SHIP_SECONDS, CAST_SECONDS = 120, 10
@@ -270,9 +271,10 @@ end
 -- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
 -- side or neutral that the flight data has legs for
 -- blizzard: guide-arrow-frame
--- The quickest way to another continent: a dock on this one ({ map, x, y, text }), a teleport
--- this toon knows or a portal a team Mage in the group has ({ teleport = true, text }); nil
--- when none leads there.
+-- The quickest way by ship, teleport or portal to a place on continent tc (this one or
+-- another): a dock on this continent ({ map, x, y, text }), a teleport this toon knows or a
+-- portal a team Mage in the group has ({ teleport = true, text }), and its seconds; nil when
+-- none leads there.
 local function crossing(c, px, py, tc, tx, ty)
 	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
 	local best, bestCost
@@ -306,7 +308,7 @@ local function crossing(c, px, py, tc, tx, ty)
 			end
 		end
 	end
-	return best
+	return best, bestCost
 end
 
 local function knownNodes(map)
@@ -397,9 +399,11 @@ local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
 	hop = nil
 	if not (c and tc) then route = nil return nil end
-	if c ~= tc then
-		hop = crossing(c, x, y, tc, tx, ty)
-		if not hop then route = nil return "far" end
+	local way, seconds = crossing(c, x, y, tc, tx, ty)
+	if c ~= tc and not way then route = nil return "far" end
+	-- on this continent a ship or teleport is taken only when it beats walking straight
+	if way and (c ~= tc or seconds + FLY_MARGIN < yardsBetween(x, y, tx, ty) / RUN) then
+		hop = way
 		if hop.teleport then route = nil return "teleport" end
 		place, tx, ty = hop, select(2, HB.MinimapMath.WorldPos(hop.map, hop.x, hop.y))
 	end

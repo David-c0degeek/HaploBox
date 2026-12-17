@@ -37,7 +37,7 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: `crossing()` picks the quickest way to the place's continent: each ship (SHIPS: two docks, kind, side) whose near dock is on the player's continent and far dock on the place's, costed as walking straight to the dock and from the far dock at RUN plus SHIP_SECONDS (120); each teleport the toon knows (TELEPORTS: Mage city teleports, Teleport: Moonglade; spell ID -> the map it ends on, its centre), costed CAST_SECONDS (10) plus the walk from there. A ship of the other side is left out (Alliance boats for the Horde, zeppelins for the Alliance). The dock then becomes the arrow's place, so the same-continent logic (flights, walked crossings, paths) leads there; the where line and NextMove say "<dock> - boat to <dock>". A teleport shows its spell name with no direction.
 - Data: the dock places are my own, from public knowledge; the zeppelin docks match the QuestieDB zeppelin masters' spawns (Frezza, Snurk Bucksquick, Zapetta, Nez'raz), the boat docks sit near QuestieDB's dock NPCs (Captain Thalo'thas Brightsun in Ratchet, Bart Tidewater in Menethil). They need an in-game check; a dock off by some yards still leads to the pier.
 - Checks: 1960/1960, lint 190 files 0 warnings, Blizzard check ok. Mutations caught: side filter removed, teleports never tried, the worse way chosen, no hop used.
-- Not yet (next steps): ships inside one continent (Tirisfal - Grom'gol zeppelin, Auberdine - Rut'theran boat); the Hearthstone (its bind place is a name, not a map position); chains of two ships.
+- Not yet (next steps): the Auberdine - Rut'theran boat (its dock places are not sure enough); the Hearthstone (its bind place is a name, not a map position); chains of two ships.
 - Verdict: pending
 
 ## 5. Guide arrow: a team Mage's portals
@@ -46,4 +46,12 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: each toon's stats (S|) end with a bit field of the six Mage portals it knows (bit order in `HB.Portals`, nil when none, so a non-Mage's message only grows by one "|"); the stats go out again on SPELLS_CHANGED. On another continent, `crossing()` also tries each portal of each team toon in the group, costed like a teleport, and names it "<portal> from <name>". onStats already refuses a negative or fractional field; a bit beyond the six names nothing.
 - Checks: 1961/1961, lint 0 warnings, Blizzard check ok. Mutations caught: wrong bit, team portals never read, SPELLS_CHANGED not refreshing the stats.
 - Review question: SPELLS_CHANGED fires often (talents, spellbook updates); the stats send waits 1 s and goes out only when the message changed, as for the other triggers.
+- Verdict: pending
+
+## 6. Guide arrow: ships, teleports and portals on the same continent
+
+- Files: GuideArrow.lua, tests/test_guidearrow.lua, README.md
+- What: `crossing()` is asked on every beat for the place's own continent too, and returns its seconds; the way is taken only when it beats walking straight by FLY_MARGIN (30 s). SHIPS gains the Undercity - Grom'gol zeppelin (Hin Denburg's and Squibby Overspeck's spots in QuestieDB).
+- Known limit for review: the choice is made before flights are looked at, against a straight walk; a flight straight to the place that beats the ship is not compared (the flights then only lead to the dock). Teleports have no cooldown or reagent check.
+- Checks: 1962/1962, lint 0 warnings. Mutations caught: no margin, a way always taken.
 - Verdict: pending
