@@ -135,3 +135,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Entries 7, 9: `merge` keeps a player live on one list at most: of two live entries the later stays, at the same second the kill-on-sight one, and the other is taken off at that time, so either delivery order and whole-list merges settle the same. A toon's own change is dated after the player's last entry on either list, so setIgnored and setKos no longer send the other list's removal (each team member's merge takes it off). Tests: both orders; a later ignore takes the KOS off; the existing sync test now expects the ignore off locally.
 - Entry 13: Errors uses `HB.CVarBool("scriptErrors")`; its `blizzard: error-window-cvar` tag stays at the call.
 - Mutations caught: taxi first, the shore rule, nil yards, the one-list rule, the KOS tie, the eviction send.
+
+## 17. Fixes for codex-b's REVISE round 2 (codex-b:126)
+
+- Taxi time with no distance: `UI.PaintArrow` appends the time to a text too ("another continent 1:01"); the taxi test asserts it.
+- Ignore and KOS in any order: `merge` compares a player's entries across the two lists with `decides` (the later; at the same second a live entry over a removal, a KOS over an ignore). A change the other list's entry decides over is kept as a removal; a change that decides takes the other list's live entry off at its time. Test: ignore, KOS, KOS off in three delivery orders and from whole lists: off both.
+- Whole texts one at a time: `sendWhole(kind, to, head, build, limit)` sends one paced Ea or El text per kind and toon; an ask meanwhile sends once more after it ends, built then. The leader keeps a higher count it holds when whole counts come (counts only grow). Tests: three greetings give two texts in order; an Es between two Ea pieces stays.
+- Mutations caught: one text at a time, the higher count kept, a removal deciding, the time after a text.

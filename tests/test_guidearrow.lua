@@ -181,6 +181,11 @@ test("on a taxi the flight steers, though a teleport or boat would lead on", fun
 	eq(a.where.text, "flying", "the flight")
 	eq(a.distance.text, "another continent", "the place on another continent")
 	eq(HB.GuideArrow.NextMove(), nil, "no move named while flying")
+	local left = HB.Flights.Left
+	HB.Flights.Left = function() return 61 end
+	tick()
+	eq(a.distance.text, "another continent 1:01", "and the flight's known time left")
+	HB.Flights.Left = left
 	W.onTaxi, W.known = false, nil
 end)
 

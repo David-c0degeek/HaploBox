@@ -685,13 +685,14 @@ end
 -- Paints an arrow made by UI.Arrow: yards to the target (a text instead: shown grey with
 -- no direction; nil: "?") and the turn to it (nil: the facing is not known). Within 10
 -- yards of a target that counts as reached (atPlace) it shows a check. With seconds (the
--- time to get there) the yards are followed by that time ("81 yd 0:12").
+-- time to get there) the yards or the text are followed by that time ("81 yd 0:12").
 -- blizzard: guide-arrow-frame
 function UI.PaintArrow(a, yards, turn, atPlace, seconds)
 	local icon = a.icon
+	local eta = type(seconds) == "number" and seconds >= 0 and " " .. HB.MinSec(math.ceil(seconds)) or ""
 	if type(yards) ~= "number" then
 		icon:Hide()
-		a.distance:SetText(yards or "?")
+		a.distance:SetText((yards or "?") .. eta)
 		a.distance:SetTextColor(unpack(ARROW_GREY))
 		return
 	end
@@ -705,9 +706,7 @@ function UI.PaintArrow(a, yards, turn, atPlace, seconds)
 		a.distance:SetTextColor(unpack(ARROW_GREEN))
 		return
 	end
-	-- the time to get there
-	if type(seconds) == "number" and seconds >= 0 then text = text .. " " .. HB.MinSec(math.ceil(seconds)) end
-	a.distance:SetText(text)
+	a.distance:SetText(text .. eta)
 	if not turn then   -- no facing: no direction rather than an old one
 		icon:Hide()
 		a.distance:SetTextColor(unpack(ARROW_GREY))

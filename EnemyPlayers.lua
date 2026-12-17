@@ -248,14 +248,34 @@ local function onCounts(sender, msg)
 	queueRedraw()
 end
 
+-- A whole text in paced pieces of one kind to one toon, one at a time: the receiver's
+-- assembler starts a text over at its first piece, so two texts in flight would mix. A send
+-- asked for meanwhile goes once the one under way ends, its text built (by build) then.
+local sending = {}   -- kind .. "|" .. name key -> false while sending, or the head asked for next
+local function sendWhole(kind, to, head, build, limit)
+	local k = kind .. "|" .. HB.Norm(to)
+	if sending[k] ~= nil then sending[k] = head return end
+	local text = build()
+	if not text then return end
+	sending[k] = false
+	local function ended()
+		local again = sending[k]
+		sending[k] = nil
+		if again then sendWhole(kind, to, again, build, limit) end
+	end
+	HB.SendText(to, head, text, ended, ended,
+		{ limit = limit, paced = true, check = function() return HB.TeamMemberHere(to) end })
+end
+
 -- A follower's whole counts to the leader that came into its group or greeted it (a leader
--- after a /reload has none); the leader takes them in place of that follower's earlier ones.
+-- after a /reload has none); the leader takes them in place of that follower's earlier ones,
+-- keeping a higher count it already holds.
 function sendStats(to)
-	local out = {}
-	for _, s in pairs(stats) do out[#out + 1] = s.name .. "," .. s.w .. "," .. s.l end
-	if #out == 0 then return end
-	HB.SendText(to, "Ea", table.concat(out, ";"), nil, nil,
-		{ limit = STATS_PIECES, paced = true, check = function() return HB.TeamMemberHere(to) end })
+	sendWhole("Ea", to, "Ea", function()
+		local out = {}
+		for _, s in pairs(stats) do out[#out + 1] = s.name .. "," .. s.w .. "," .. s.l end
+		return #out > 0 and table.concat(out, ";") or nil
+	end, STATS_PIECES)
 end
 
 local statsAssembler = HB.NewAssembler({ pieces = STATS_PIECES, ordered = true })
@@ -264,11 +284,15 @@ local function onAllCounts(sender, msg)
 	local i, n, piece = msg:match("^Ea|(%d+)|(%d+)|(.*)$")
 	local text = i and statsAssembler:Add(HB.Norm(sender), i, n, piece)
 	if not text then return end
-	local mine = {}
+	-- counts only grow: a one-change report that came while this text was on its way stays
+	local mine, old = {}, teamStats[HB.Norm(sender)] or {}
 	for name, w, l in text:gmatch("([^,;|]+),(%d+),(%d+)") do
 		w, l = HB.WireNumber(w), HB.WireNumber(l)
 		local key = #name <= FIELD_MAX and not name:find("%c") and HB.Norm(name)
-		if key and w and l and w <= COUNT_MAX and l <= COUNT_MAX and size(mine) < STATS_MAX then mine[key] = { w = w, l = l } end
+		if key and w and l and w <= COUNT_MAX and l <= COUNT_MAX and size(mine) < STATS_MAX then
+			local o = old[key]
+			mine[key] = { w = math.max(w, o and o.w or 0), l = math.max(l, o and o.l or 0) }
+		end
 	end
 	teamStats[HB.Norm(sender)] = mine
 	queueRedraw()
@@ -314,24 +338,32 @@ local function newer(e, at, off, name)
 	return name < e.name
 end
 
+-- which of two entries for one player on the two lists decides: the later; at the same
+-- second a live one over a removal, and a kill-on-sight one over an ignore
+local function rank(e, id) return e.off and 0 or id == "k" and 2 or 1 end
+local function decides(a, aid, b, bid)
+	if a.at ~= b.at then return a.at > b.at end
+	return rank(a, aid) > rank(b, bid)
+end
+
 -- One change into list id ("i" ignore, "k" kill on sight), unless the entry holds a newer
 -- one or the list is full of live entries; true when it was taken. A player is live on one
--- list at most: of a live entry on each, the later stays (at the same second the
--- kill-on-sight one) and the other is taken off at that time, whatever order the changes
--- come in.
+-- list at most, and the player's latest change on either list decides (see decides): a live
+-- change older than the other list's entry is kept as a removal, and a change that decides
+-- takes the other list's live entry off at its time. So the same changes settle the same
+-- whatever order they come in.
 local function merge(id, key, name, at, off)
 	local list = listOf(id)
 	local e = list[key]
 	if e and not newer(e, at, off, name) then return false end
 	if not e and size(list) >= (id == "i" and IGNORE_MAX or KOS_MAX) and not makeRoom(list) then return false end
-	local other = listOf(id == "i" and "k" or "i")
-	local o = other[key]
-	if not off and o and not o.off then
-		if o.at > at or (o.at == at and id == "i") then
-			off = true
-		else
-			other[key] = { name = o.name, at = at, off = true }
-		end
+	local oid = id == "i" and "k" or "i"
+	local o = listOf(oid)[key]
+	local c = { name = name, at = at, off = off or nil }
+	if o and decides(o, oid, c, id) then
+		off = true
+	elseif o and not o.off then
+		listOf(oid)[key] = { name = o.name, at = at, off = true }
 	end
 	list[key] = { name = name, at = at, off = off or nil }
 	if id == "i" and not off then seen[key] = nil end
@@ -376,8 +408,7 @@ local function toTeam(msg)
 end
 
 local function sendLists(to, answer)
-	HB.SendText(to, "El|" .. answer, listText(), nil, nil,
-		{ limit = LIST_PIECES, paced = true, check = function() return HB.TeamMemberHere(to) end })
+	sendWhole("El", to, "El|" .. answer, listText, LIST_PIECES)
 end
 
 -- this toon's change, dated after the player's last one on either list (so it wins over the

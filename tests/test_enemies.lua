@@ -621,6 +621,24 @@ test("a team member's change: the later one wins, a removal wins the same second
 	eq(db.enemyIgnore["guild:a3"], nil, "an ignored guild: dropped")
 end)
 
+test("ignore, then KOS, then KOS off: off both lists in any order, also from whole lists", function()
+	local db = { modules = { enemies = true } }
+	party("Elya", "Nyra")
+	start(db)
+	local orders = {
+		Pat = { "i1p900010", "k1p900020", "k0p900030" },
+		Pam = { "k0p900030", "k1p900020", "i1p900010" },
+		Pia = { "k0p900030", "i1p900010", "k1p900020" },
+	}
+	for name, order in pairs(orders) do
+		for _, c in ipairs(order) do addon("Elya", "Ek|" .. c .. "," .. name, "WHISPER") end
+		eq(listed(db.enemyIgnore, HB.Norm(name)), "off", "no ignore: " .. name)
+		eq(listed(db.enemyKos, HB.Norm(name)), "off", "no KOS: " .. name)
+	end
+	addon("Elya", "El|0|1|1|i1p900010,Pug;k0p900030,Pug", "WHISPER")
+	eq(listed(db.enemyIgnore, "pug"), "off", "whole lists: no ignore")
+end)
+
 test("a removal kept makes room for a new entry; a list full of live entries takes no more", function()
 	local saved = { old = E("Old", 5, true) }
 	for i = 1, 499 do saved["foe" .. i] = E("Foe" .. i, 10) end
@@ -724,19 +742,41 @@ test("a follower sends its whole counts to a leader that comes into the group or
 	eq(#synced("^Ea|", "Haplo"), 1, "the leader greeted it after a reload: sent again")
 end)
 
+test("whole counts to one leader go one text at a time; one asked for meanwhile follows with the counts then", function()
+	local saved = {}
+	for i = 1, 40 do saved["foe" .. i] = { name = "Foe" .. i, w = 1, l = 0, at = i } end
+	HaploBoxCharDB = { enemyStats = saved }
+	asFollower()
+	W.sent = {}
+	addon("Haplo", "Eh|5", "WHISPER")   -- three greetings before the first piece goes out
+	addon("Haplo", "Eh|5", "WHISPER")
+	addon("Haplo", "Eh|5", "WHISPER")
+	advance(30)
+	local starts = 0
+	for _, s in ipairs(synced("^Ea|", "Haplo")) do
+		if s.msg:find("^Ea|1|") then starts = starts + 1 end
+	end
+	eq(starts, 2, "the text under way, then one more for the asks meanwhile")
+end)
+
 test("the leader takes a follower's whole counts in place of its earlier ones", function()
 	HaploBoxCharDB = {}
 	party("Elya", "Nyra")
 	start()
 	local win = openWin()
 	plate("nameplate1", "Gank")
-	addon("Elya", "Es|Gank|9|9", "WHISPER")
+	addon("Elya", "Es|Gank|1|0", "WHISPER")
 	addon("Elya", "Ea|1|1|Gank,2,1;Bo,0,3;Bad,x,1", "WHISPER")
 	advance(0)
 	assert(shownRows(win)[1].info:GetText():find("won 2, lost 1"), "in place of the earlier report: " .. shownRows(win)[1].info:GetText())
+	addon("Elya", "Ea|1|2|Gank,2,", "WHISPER")
+	addon("Elya", "Es|Gank|3|1", "WHISPER")   -- a newer count while the whole counts are on their way
+	addon("Elya", "Ea|2|2|1;Bo,0,3", "WHISPER")
+	advance(0)
+	assert(shownRows(win)[1].info:GetText():find("won 3, lost 1"), "the newer count stays: " .. shownRows(win)[1].info:GetText())
 	addon("Stranger", "Ea|1|1|Gank,50,50", "WHISPER")
 	advance(0)
-	assert(shownRows(win)[1].info:GetText():find("won 2, lost 1"), "a stranger's counts: dropped")
+	assert(shownRows(win)[1].info:GetText():find("won 3, lost 1"), "a stranger's counts: dropped")
 	addon("Elya", "Ea|1|1|Bo,0,4", "WHISPER")
 	advance(0)
 	assert(not shownRows(win)[1].info:GetText():find("won"), "a count no longer sent is gone: " .. shownRows(win)[1].info:GetText())
