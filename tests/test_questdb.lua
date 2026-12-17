@@ -65,6 +65,24 @@ test("every objective stays its own entry, in QuestieDB's order", function()
 	eq(#Q().Objectives(QUEST), 0, "no objectives")
 end)
 
+test("a quest's items: the one handed over, the ones needed, then the objectives', each once", function()
+	login({}, standardTeam("Haplo"))
+	db({
+		sourceItemId = 5880,
+		requiredSourceItems = { 5897, 5880 },
+		objectives = { nil, nil, { { 5897, "Crate" }, { 4000, "Tuber" } }, nil, nil, { { 61, "Use it", 4100 } } },
+		extraObjectives = { { { [12] = { { 10, 10 } } }, 3, "Burn the hay", 2, { { "item", 4200 }, { "monster", 9 } } } },
+	}, { keys = { sourceItemId = 11, requiredSourceItems = 21, objectives = 10, extraObjectives = 40 } })
+	eq(table.concat(Q().Items(QUEST), ","), "5880,5897,4000,4100,4200", "in order, no repeats, items only")
+	db({ sourceItemId = 5880, objectives = { nil, nil, { { 4000 } } } }, { keys = { objectives = 10 } })
+	eq(table.concat(Q().Items(QUEST), ","), "4000", "fields the schema lacks count as none")
+	db({ objectives = {} }, { keys = { sourceItemId = 11, requiredSourceItems = 21, objectives = 10, extraObjectives = 40 } })
+	eq(#Q().Items(QUEST), 0, "none")
+	db({ requiredSourceItems = { "x" }, objectives = {} }, { keys = { sourceItemId = 11, requiredSourceItems = 21, objectives = 10, extraObjectives = 40 } })
+	eq(Q().Items(QUEST), nil, "a malformed list: not known")
+	eq(Q().Items(999), nil, "no record")
+end)
+
 test("spawns: the override map wins, maps the client lacks and in-instance points are left out", function()
 	login({}, standardTeam("Haplo"))
 	db({}, { Npc = { [100] = { spawns = { [12] = { { 0, 0 }, { -1, -1 }, { 50, 50, 1 } }, [40] = { { 10, 20 } }, [99] = { { 5, 5 } } } } } })

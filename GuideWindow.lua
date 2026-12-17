@@ -4,6 +4,8 @@
 -- then the steps after it. It reads the same steps as the quest log's Guide page and the
 -- tracker (HB.Guide) and keeps none of its own. On the leader with the guide's team mode,
 -- each team toon's answer about the current step follows (a follower shows only its own).
+-- Under each quest of the current step its objective text, and above the steps buttons
+-- for the step's quest items this toon can use now.
 local HB = HaploBox
 
 local M = HB.NewModule("guidewindow", {
@@ -14,10 +16,12 @@ local M = HB.NewModule("guidewindow", {
 
 local W, PAD, LINE = 300, 8, 14
 local NAV_H, ICON_W, BAR_H = 20, 18, 6
+local ITEMS, ITEM_SIZE = 3, 24   -- item buttons at most, and their size
 local NEXT = 3   -- the steps shown after the current one
 local GREY, WHITE, BLUE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }, { 0.5, 0.8, 1 }
 local ICON = { accept = "QuestNormal", turnin = "QuestTurnin", ["do"] = "bonusobjectives-title-icon" }
 local win, ticker
+local holder   -- the item buttons' frame, made with the first item to show
 
 -- where a step is done: "Inside <dungeon>"; else on a step to take or hand in, "Talk to
 -- <name>" for an NPC, "Use <name>" for an object; nil when none of them, or the name is not known
@@ -50,6 +54,19 @@ local function nextMove()
 	return move and ("Next: " .. move)
 end
 
+-- a quest's objective text: the game's for a quest in the log, else QuestieDB's; {} for none
+-- blizzard: guide-window
+local function questText(id)
+	local index = HB.QuestTargets.LogIndex(id)
+	if index and index > 0 then
+		local ok, _, objectives = HB.PCall(GetQuestLogQuestText, index)
+		objectives = ok and HB.Readable(objectives, "string")
+		if objectives and objectives ~= "" then return { objectives } end
+	end
+	local details = HB.QuestDB.Details(id)
+	return details and details.text or {}
+end
+
 -- the direction lines of a step: { text, colour, indented }
 local VERB = { accept = "Accept: ", turnin = "Hand in: " }
 local function directions(s)
@@ -60,9 +77,13 @@ local function directions(s)
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then
 			add(s.titles[i], WHITE)
+			for _, line in ipairs(questText(id)) do add(line, GREY, true) end
 			for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or WHITE, true) end
 		else
 			add(VERB[s.kind] .. s.titles[i] .. (s.escort and " (escort)" or ""), WHITE, true)
+			if s.kind == "accept" then
+				for _, line in ipairs(questText(id)) do add(line, GREY, true) end
+			end
 		end
 	end
 	return out
@@ -104,6 +125,99 @@ local function teamLine(t, s)
 	local parts = {}
 	for _, id in ipairs(s.quests) do parts[#parts + 1] = HB.TeamQuests.Line(t.name, id):match("^%S+ (.*)$") end
 	return who .. table.concat(parts, ", ")
+end
+
+-- the step's quest items this toon can use now, at most ITEMS, each once: the game's quest
+-- item, then the ones QuestieDB names
+-- blizzard: guide-window
+local function stepItems(s)
+	local out, seen = {}, {}
+	local count = C_Item and C_Item.GetItemCount
+	local function add(id)
+		if not id or seen[id] or #out >= ITEMS then return end
+		seen[id] = true
+		if HB.ItemSpell(id) and (HB.Read("number", count, id) or 0) > 0 then out[#out + 1] = id end
+	end
+	for _, quest in ipairs(s and s.quests or {}) do
+		local index = HB.QuestTargets.LogIndex(quest)
+		if index and index > 0 then
+			local link = HB.Call(GetQuestLogSpecialItemInfo, index)
+			add(type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil)
+		end
+		for _, id in ipairs(HB.QuestDB.Items(quest) or {}) do add(id) end
+	end
+	return out
+end
+
+-- an item button: a secure button, so a click uses the item, also in combat
+-- blizzard: guide-window
+local function itemButton(i)
+	local b = CreateFrame("Button", nil, holder, "SecureActionButtonTemplate")  -- blizzard: secure-templates
+	b:SetSize(ITEM_SIZE, ITEM_SIZE)
+	b:SetPoint("TOPLEFT", (i - 1) * (ITEM_SIZE + 4), 0)
+	-- both edges: the button acts on the one the game's "cast on key down" setting picks
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:SetAttribute("type", "item")
+	HB.Style.Border(b)
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetPoint("TOPLEFT", 1, -1)
+	b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.count = HB.Style.Text(b, 10)
+	b.count:SetPoint("BOTTOMRIGHT", -2, 2)
+	b:SetScript("OnEnter", function(self)
+		if not (GameTooltip and self.itemID) then return end
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetItemByID(self.itemID)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	return b
+end
+
+-- The item buttons over the window's item strip. They are secure: a secure child or anchor
+-- would make the window itself protected in combat, so they sit on UIParent, placed at the
+-- strip's screen position at the window's scale. Changed out of combat only; in combat they
+-- stay as they are until it ends.
+local function syncItems()
+	if not win then return end
+	if InCombatLockdown() then
+		HB.AfterCombat("guideItems", syncItems)
+		return
+	end
+	local list = win:IsShown() and stepItems(HB.Guide.Steps()[1]) or {}
+	if #list > 0 and not holder then
+		holder = CreateFrame("Frame", nil, UIParent)
+		holder:SetSize(ITEMS * (ITEM_SIZE + 4), ITEM_SIZE)
+		holder.buttons = {}
+		for i = 1, ITEMS do holder.buttons[i] = itemButton(i) end
+	end
+	local shown = #list > 0
+	if shown ~= (win.itemsShown or false) then
+		win.itemsShown = shown
+		win.scroll:SetPoint("TOPLEFT", PAD, -28 - NAV_H - 6 - (shown and ITEM_SIZE + 6 or 0))
+	end
+	if not holder then return end
+	for i, b in ipairs(holder.buttons) do
+		local id = list[i]
+		b.itemID = id
+		if id then
+			b:SetAttribute("item", "item:" .. id)
+			b.icon:SetTexture(HB.Call(C_Item and C_Item.GetItemIconByID, id))
+			local n = HB.Read("number", C_Item.GetItemCount, id) or 0
+			b.count:SetText(n > 1 and n or "")
+		end
+		b:SetShown(id ~= nil)
+	end
+	if not shown then
+		holder:Hide()
+		return
+	end
+	holder:SetScale(win:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	holder:SetFrameStrata(win:GetFrameStrata())
+	holder:SetFrameLevel(win:GetFrameLevel() + 5)
+	holder:ClearAllPoints()
+	holder:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", win.strip:GetLeft(), win.strip:GetTop())
+	holder:Show()
 end
 
 -- blizzard: guide-window
@@ -157,6 +271,7 @@ local function draw()
 	end
 	win.content:SetHeight(text:End())
 	win.scroll:UpdateBar()
+	syncItems()
 end
 
 -- many changes in one frame (quest log updates come in bursts) draw once
@@ -177,6 +292,8 @@ local function tick()
 	local moveText = nextMove()
 	if (moveText ~= nil) ~= (win.move ~= nil) then update()   -- a move line comes or goes: lay out again
 	elseif moveText then win.move:SetText(moveText) end
+	-- the window may have been dragged or moved in unlock mode: the item buttons follow
+	if not InCombatLockdown() then syncItems() end
 end
 
 local function build()
@@ -211,6 +328,10 @@ local function build()
 	win.nav:SetPoint("LEFT", win.back, "RIGHT", 6, 0)
 	win.nav:SetPoint("RIGHT", win.forward, "LEFT", -6, 0)
 	win.nav:SetJustifyH("CENTER")
+	-- the item buttons' place, between the navigation row and the steps; it does not scroll
+	win.strip = CreateFrame("Frame", nil, win)
+	win.strip:SetPoint("TOPLEFT", PAD, -28 - NAV_H - 4)
+	win.strip:SetSize(W - 2 * PAD, ITEM_SIZE)
 	win.scroll = HB.UI.ScrollArea(win)
 	win.scroll:SetPoint("TOPLEFT", PAD, -28 - NAV_H - 6)
 	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD)
@@ -237,6 +358,7 @@ local function build()
 	win:HookScript("OnHide", function()
 		if ticker then ticker:Cancel() end
 		ticker = nil
+		syncItems()
 	end)
 end
 
@@ -252,12 +374,15 @@ function M.Toggle()
 end
 HB.GuideWindow = M
 
-function HB.Test.GuideWindow() return win, ticker end
+function HB.Test.GuideWindow() return win, ticker, holder end
 
 function M:OnEnable()
 	self:RegisterCallback("GuideChanged", update)
 	self:RegisterEvent("QUEST_LOG_UPDATE", update)
 	self:RegisterCallback("TeamQuestsChanged", update)
+	-- the item buttons: an item's data loads late, and items come, go and are used up
+	self:RegisterCallback("ItemInfoLoaded", update)
+	self:RegisterEvent("BAG_UPDATE_DELAYED", update)
 	self:RegisterCallback("ProfileChanged", function() if win then HB.Unlock.PlaceWindow(win) end end)
 end
 

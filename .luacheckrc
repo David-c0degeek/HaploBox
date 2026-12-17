@@ -49,7 +49,7 @@ read_globals = {
 	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
 	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",
 	"GetKeyRingSize", "GetLFGRoles", "GetLocale", "GetLootMethod", "GetLootSlotInfo", "GetMacroInfo",
-	"GetMaxPlayerLevel", "MapUtil", "UiMapPoint", "GetQuestLogRewardXP", "GetQuestLogRewardMoney", "GetMoneyString", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
+	"GetMaxPlayerLevel", "MapUtil", "UiMapPoint", "GetQuestLogRewardXP", "GetQuestLogRewardMoney", "GetQuestLogQuestText", "GetQuestLogSpecialItemInfo", "GetMoneyString", "GetMinimapShape", "GetMinimapZoneText", "GetModifiedClick", "GetMoney",
 	"GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
 	"GetNumAvailableQuests", "GetNumBindings", "GetNumGroupMembers", "GetNumLootItems",
 	"GetNumMacros", "GetNumQuestChoices", "GetNumRoutes", "GetNumShapeshiftForms",

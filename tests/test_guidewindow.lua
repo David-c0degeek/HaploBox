@@ -150,3 +150,74 @@ test("/hb guide window without the guides part or the window part opens nothing"
 	eq(open(), nil, "the window part off: no window")
 end)
 
+local DO_STEP = { { kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } } }
+
+test("a quest in the log: the game's objective text under its title", function()
+	setup({ steps = DO_STEP })
+	GetQuestLogQuestText = function(index) if index == 1 then return "A long story.", "Bring 10 bear hides to Marshal Dughan." end end
+	local win = open()
+	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|Bring 10 bear hides to Marshal Dughan.|3/10|5/5", "the log's text under the title")
+	GetQuestLogQuestText = nil
+end)
+
+test("a quest to take: QuestieDB's objective text under it", function()
+	setup()
+	HB.QuestDB.Details = function(id) return id == 33 and { text = { "Kill 10 kobolds." } } or nil end
+	local win = open()
+	eq(texts(win), "Map 1429 53.0, 54.0  (120 yd)|Talk to Marshal Dughan|Accept: Kobold Camp|Kill 10 kobolds.|Accept: Wolves"
+		.. "|Then:|Do: Bear Hides|Hand in: The Letter", "QuestieDB's text under a quest to take")
+end)
+
+-- items: 6000 the game's quest item; QuestieDB names 5880 (twice), 5897, 999 and 7000
+local function itemSetup()
+	setup({ steps = DO_STEP })
+	W.itemSpell = { [6000] = "Throw", [5880] = "Command", [5897] = "Open", [7000] = "Use" }
+	local counts = { [6000] = 1, [5880] = 1, [5897] = 2, [999] = 1, [7000] = 0 }
+	local getCount, special = C_Item.GetItemCount, GetQuestLogSpecialItemInfo
+	C_Item.GetItemCount = function(id) return counts[id] end
+	GetQuestLogSpecialItemInfo = function(index) if index == 1 then return "|cffffffff|Hitem:6000::|h[Bomb]|h|r", "icon" end end
+	HB.QuestDB.Items = function(id) return id == 35 and { 5880, 5880, 5897, 999, 7000 } or nil end
+	return counts, function() C_Item.GetItemCount, GetQuestLogSpecialItemInfo, W.itemSpell = getCount, special, nil end
+end
+
+local function items(holder)
+	local out = {}
+	for _, b in ipairs(holder.buttons) do if b:IsShown() then out[#out + 1] = b:GetAttribute("item") .. "x" .. (b.count.text or "") end end
+	return table.concat(out, " ")
+end
+
+test("item buttons: the step's usable quest items in the bags, each once, at most three, on their own secure frame", function()
+	local _, restore = itemSetup()
+	local win = open()
+	local _, _, holder = HB.Test.GuideWindow()
+	assert(holder and holder:IsShown(), "shown")
+	eq(items(holder), "item:6000x item:5880x item:5897x2", "the game's item first; no spell, none in the bags or a repeat: left out")
+	eq(holder:GetParent() == UIParent and holder.buttons[1].attrs.type, "item", "on UIParent; a click uses the item")
+	eq(holder.point[1] .. holder.point[3], "TOPLEFTBOTTOMLEFT", "placed by screen position, not on the window")
+	eq(holder:GetFrameLevel(), win:GetFrameLevel() + 5, "above the window")
+	eq(win.scroll.point[3], -(28 + 20 + 6 + 24 + 6), "the steps move down under the buttons")
+	win:Hide()
+	for _, fn in ipairs(win.hooks.OnHide) do fn(win) end
+	eq(holder:IsShown(), false, "hidden with the window")
+	restore()
+end)
+
+test("item buttons in combat stay as they are and follow the step when combat ends", function()
+	local counts, restore = itemSetup()
+	open()
+	local _, _, holder = HB.Test.GuideWindow()
+	W.combat, counts[5897] = true, 0
+	fire("BAG_UPDATE_DELAYED")
+	advance(0.1)
+	eq(items(holder), "item:6000x item:5880x item:5897x2", "unchanged in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(items(holder), "item:6000x item:5880x", "used up: gone when combat ends")
+	counts[6000], counts[5880] = 0, 0
+	fire("BAG_UPDATE_DELAYED")
+	advance(0.1)
+	eq(holder:IsShown(), false, "none left: hidden")
+	local win = HB.Test.GuideWindow()
+	eq(win.scroll.point[3], -(28 + 20 + 6), "the steps move back up")
+	restore()
+end)

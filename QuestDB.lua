@@ -586,6 +586,36 @@ function Q.Details(questID)
 	return out
 end
 
+-- The items a quest names, each once: the one its giver hands over (sourceItemId), the
+-- ones it needs (requiredSourceItems), then its objectives' (item rows, a spell's item,
+-- the hidden objectives' item references); a field the schema lacks counts as none; nil
+-- when not known.
+function Q.Items(questID)
+	local reader, keys, objectives = record(questID), questKeys(), Q.Objectives(questID)
+	if not (reader and keys and objectives) then return nil end
+	local out, seen = {}, {}
+	local function add(id)
+		if whole(id) and not seen[id] then
+			seen[id] = true
+			out[#out + 1] = id
+		end
+	end
+	if keys.sourceItemId ~= nil then
+		local ok, id = field(reader, questID, "sourceItemId")
+		if not ok then return nil end
+		add(id)
+	end
+	local needed = keys.requiredSourceItems == nil and {} or idList(reader, questID, "requiredSourceItems")
+	if not needed then return nil end
+	for _, id in ipairs(needed) do add(id) end
+	for _, o in ipairs(objectives) do
+		if o.kind == "item" then add(o.ids[1]) end
+		add(o.item)
+		for _, ref in ipairs(o.refs or {}) do if ref.kind == "item" then add(ref.id) end end
+	end
+	return out
+end
+
 -- The requiredRaces bit of a race (the race ID UnitRace gives), from QuestieDB's own
 -- table (contract 3; an older QuestieDB answers nil, so no quest is taken for available)
 function Q.RaceMask(raceID)
