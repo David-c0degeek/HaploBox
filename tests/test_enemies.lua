@@ -422,3 +422,84 @@ test("the saved kill-on-sight list is checked at load; a follower's sighting ale
 	addon("Elya", "Ep|Ann|20|MAGE||Duskwood", "WHISPER")
 	eq(printedMatching("Kill on sight: Ann %- Duskwood %(seen by Elya%)"), 1, "the leader is alerted, with who saw it")
 end)
+
+-- ---------------------------------------------------------------- wins and losses
+local function stats() return select(5, HB.Test.Enemies()) end
+
+test("a win: an enemy this toon killed, by its GUID; a kill by another is not counted; saved per toon", function()
+	HaploBoxCharDB = {}
+	start()
+	plate("nameplate1", "Gank")
+	fire("PARTY_KILL", "Player-Elya", "Player-Gank")
+	eq(stats().gank, nil, "another's kill: theirs to count")
+	fire("PARTY_KILL", UnitGUID("player"), "Player-Gank")
+	eq(stats().gank.w, 1, "my kill")
+	eq(HaploBoxCharDB.enemyStats.gank.w, 1, "saved for this toon")
+	fire("PARTY_KILL", UnitGUID("player"), "Player-Nobody")
+	eq(stats().nobody, nil, "an enemy not seen: not counted")
+	W.secrets = { ["Player-Gank"] = true }
+	fire("PARTY_KILL", UnitGUID("player"), "Player-Gank")
+	eq(stats().gank.w, 1, "a secret GUID: not counted")
+end)
+
+test("a loss: the killing blow's source in the death recap, when it is an enemy seen; the row shows the counts", function()
+	HaploBoxCharDB = {}
+	start()
+	local win = openWin()
+	plate("nameplate1", "Gank")
+	C_DeathRecap = { GetRecapEvents = function() return { { sourceName = "Gank" }, { sourceName = "Other" } } end }
+	fire("PLAYER_DEAD")
+	advance(1.5)
+	eq(stats().gank.l, 1, "a loss")
+	C_DeathRecap = { GetRecapEvents = function() return { { sourceName = "Wolf" } } end }
+	fire("PLAYER_DEAD")
+	advance(1.5)
+	eq(stats().wolf, nil, "an NPC or an enemy not seen: no loss")
+	C_DeathRecap = nil
+	fire("PLAYER_DEAD")
+	advance(1.5)
+	advance(0)
+	assert(shownRows(win)[1].info:GetText():find("won 0, lost 1"), "the row: " .. shownRows(win)[1].info:GetText())
+end)
+
+test("a follower sends its counts to the leader", function()
+	HaploBoxCharDB = {}
+	asFollower()
+	plate("nameplate1", "Gank")
+	fire("PARTY_KILL", UnitGUID("player"), "Player-Gank")
+	advance(3)
+	local sent = sentMatching("^Es|")
+	eq(#sent, 1, "one report")
+	eq(sent[1].msg, "Es|Gank|1|0", "name, wins, losses")
+	eq(sent[1].target, "Haplo", "to the leader")
+end)
+
+test("the leader's rows show the team's sums: its own counts and each follower's last report", function()
+	HaploBoxCharDB = { enemyStats = { gank = { name = "Gank", w = 2, l = 1, at = 1 } } }
+	party("Elya", "Nyra")
+	start()
+	local win = openWin()
+	plate("nameplate1", "Gank")
+	addon("Elya", "Es|Gank|1|0", "WHISPER")
+	addon("Nyra", "Es|Gank|3|4", "WHISPER")
+	addon("Nyra", "Es|Gank|3|4", "PARTY")
+	addon("Stranger", "Es|Gank|9|9", "WHISPER")
+	addon("Nyra", "Es|Gank|x|4", "WHISPER")
+	addon("Nyra", "Es|Gank|100000|4", "WHISPER")
+	advance(0)
+	assert(shownRows(win)[1].info:GetText():find("won 6, lost 5"), "own 2/1 + Elya 1/0 + Nyra 3/4: " .. shownRows(win)[1].info:GetText())
+end)
+
+test("saved counts are checked at load and hold at most 500 enemies", function()
+	local saved = { ann = { name = "Ann", w = 1, l = 2, at = 5 }, bad = { name = "Other", w = 1, l = 1, at = 1 },
+		neg = { name = "Neg", w = -1, l = 0, at = 1 }, num = 5 }
+	for i = 1, 600 do saved["foe" .. i] = { name = "Foe" .. i, w = 1, l = 0, at = i } end
+	HaploBoxCharDB = { enemyStats = saved }
+	start()
+	eq(HaploBoxCharDB.enemyStats.bad, nil, "a name that does not match its key")
+	eq(HaploBoxCharDB.enemyStats.neg, nil, "a negative count")
+	eq(HaploBoxCharDB.enemyStats.num, nil, "not an entry")
+	local n = 0
+	for _ in pairs(HaploBoxCharDB.enemyStats) do n = n + 1 end
+	eq(n, 500, "at most 500")
+end)

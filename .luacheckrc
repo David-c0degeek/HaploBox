@@ -25,7 +25,7 @@ read_globals = {
 	"AbbreviateNumbers", "ACCEPT", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AnchorUtil",
 	"ATTACHMENTS_MAX_RECEIVE", "BackdropTemplateMixin", "BankFrame", "BuyTrainerService",
 	"C_ActionBar", "C_AddOns", "C_AuctionHouse", "C_Bank", "C_ChatInfo", "C_ClassColor",
-	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter",
+	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter", "C_DeathRecap",
 	"C_EditMode", "C_EquipmentSet", "C_GossipInfo", "C_InputInterfaceStyle", "C_Item", "C_KeyBindings", "C_Map", "C_Minimap",
 	"C_MountJournal", "C_NamePlate", "C_PartyInfo", "C_PetInfo", "C_PetJournal", "C_PvP", "C_QuestLog",
 	"C_Reputation", "C_RestrictedActions", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
@@ -142,7 +142,7 @@ files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
 files["Core.lua"] = { globals = { "HaploBoxDB", "HaploBoxTeam", "HaploBoxCharDB", "HaploBoxTeam.leader", "SlashCmdList.HAPLOBOX", "SLASH_HAPLOBOX1", "SLASH_HAPLOBOX2", "BINDING_HEADER_HAPLOBOX", "BINDING_NAME_HAPLOBOX_ACCEPT", "BINDING_NAME_HAPLOBOX_CHEAPEST", "BINDING_NAME_HAPLOBOX_GATHER_MAP", "BINDING_NAME_HAPLOBOX_GUIDE_ARROW", "BINDING_NAME_HAPLOBOX_LEAD", "BINDING_NAME_HAPLOBOX_MAIN_VIEW", "BINDING_NAME_HAPLOBOX_ROLE_DPS", "BINDING_NAME_HAPLOBOX_ROLE_HEALER", "BINDING_NAME_HAPLOBOX_ROLE_TANK", "BINDING_NAME_HAPLOBOX_STREAMER", "BINDING_NAME_HAPLOBOX_STREAMER_TEAM", "BINDING_NAME_HAPLOBOX_TAKE_LEAD", "BINDING_NAME_HAPLOBOX_TARGET_LEADER", "BINDING_NAME_HAPLOBOX_UNLOCK", "BINDING_NAME_HAPLOBOX_VIEW" } }
-files["EnemyPlayers.lua"] = { globals = { "HaploBoxDB.enemyIgnore" } }
+files["EnemyPlayers.lua"] = { globals = { "HaploBoxDB.enemyIgnore", "HaploBoxDB.enemyKos", "HaploBoxCharDB.enemyStats" } }
 files["Errors.lua"] = { globals = { "HaploBoxDB.errors" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["GuideArrow.lua"] = { globals = { "HaploBoxDB.guideCrossings", "HaploBoxDB.guidePaths" } }

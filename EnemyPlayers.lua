@@ -3,7 +3,10 @@
 -- minute) and a last-hour list, kept in memory only; an ignore list and a kill-on-sight list
 -- (players and whole guilds), saved for the account. A kill-on-sight enemy seen gives an
 -- alert and a sound, a mark over its nameplate and a line in its tooltip; a button by the
--- target frame puts the target (shift: its guild) on the list or takes it off.
+-- target frame puts the target (shift: its guild) on the list or takes it off. Wins (an enemy
+-- this toon killed, PARTY_KILL) and losses (the enemy that dealt this toon's killing blow, from
+-- the game's death recap) are saved per toon; a follower sends its counts to the leader, whose
+-- lists show the team's sums. Only enemies seen in the last hour are counted.
 -- A follower sends each sighting to the leader by addon whisper, with the name, level,
 -- class, guild and zone alone. Off by default; with Spy loaded it stays off.
 local HB = HaploBox
@@ -21,6 +24,7 @@ HB.Profiles.AccountKey("enemyKos")      -- the kill-on-sight list, the same in e
 local NEARBY, HOUR = 60, 3600       -- seconds a sighting counts as nearby, and is kept
 local SEEN_MAX, IGNORE_MAX, KOS_MAX = 200, 500, 500
 local ALERT_AGAIN = 60              -- seconds before the same enemy alerts again
+local STATS_MAX, COUNT_MAX = 500, 99999   -- enemies with counts kept per toon; one count's top
 local FIELD_MAX, MSG_MAX = 64, 255  -- characters of a name, guild or zone, and of a message
 local MAX_LEVEL = 80
 local REREAD = 15                   -- seconds between reads of the plates, target and focus
@@ -35,6 +39,8 @@ local relayedAt = {}   -- name key -> when this follower last sent it
 local ignore        -- HaploBoxDB.enemyIgnore: name key -> name
 local kos           -- HaploBoxDB.enemyKos: name key -> name; "guild:" .. guild key -> guild name
 local alerted = {}  -- name key -> when its kill-on-sight alert last showed
+local stats         -- HaploBoxCharDB.enemyStats: name key -> { name, w, l, at }
+local teamStats = {}   -- leader: follower key -> name key -> { w, l }, this session's reports
 local relay
 local win, tab = nil, "nearby"
 local queueRedraw
@@ -124,7 +130,10 @@ local function read(u)
 	if not name then return end
 	local level, class = levelOf(u), classOf(u)
 	local guild, zone = clean(HB.Read("string", GetGuildInfo, u)), clean(HB.Read("string", GetZoneText))
-	if note(name, level, class, guild, zone) then relay(name, level, class, guild, zone) end
+	if note(name, level, class, guild, zone) then
+		seen[HB.Norm(name)].guid = HB.Read("string", UnitGUID, u) or seen[HB.Norm(name)].guid
+		relay(name, level, class, guild, zone)
+	end
 end
 
 local function readAll()
@@ -163,6 +172,64 @@ local function onSighting(sender, msg)
 	if class ~= "" and not class:match("^%u+$") then return end
 	note(name, level, class ~= "" and class or nil, guild ~= "" and guild or nil, zone ~= "" and zone or nil,
 		HB.ShortName(sender))
+end
+
+-- ---------------------------------------------------------------- wins and losses
+-- one more win ("w") or loss ("l") against a sighted enemy; the oldest past STATS_MAX dropped
+local function count(e, kind)
+	local s = stats[e.key] or { name = e.name, w = 0, l = 0 }
+	stats[e.key] = s
+	s[kind], s.at = math.min(s[kind] + 1, COUNT_MAX), time()
+	for _ = STATS_MAX + 1, size(stats) do
+		local oldest
+		for key, t in pairs(stats) do
+			if not oldest or t.at < stats[oldest].at then oldest = key end
+		end
+		stats[oldest] = nil
+	end
+	if not HB.IAmLeader() then toLeader("Es|" .. s.name .. "|" .. s.w .. "|" .. s.l) end
+	queueRedraw()
+end
+
+-- an enemy player this toon killed: one it saw in the last hour, by its GUID
+local function onPartyKill(attacker, target)
+	if HB.secret(attacker) or HB.secret(target) or attacker ~= HB.Read("string", UnitGUID, "player") then return end
+	for _, e in pairs(seen) do
+		if e.guid == target then count(e, "w") return end
+	end
+end
+
+-- this toon died: the killing blow's source in the game's death recap (its first event),
+-- when that is an enemy player seen in the last hour
+local function onDeath()
+	local events = HB.Readable(HB.Call(HB.ReadField(C_DeathRecap, "GetRecapEvents", "function")), "table")
+	local source = clean(HB.ReadField(events and events[1], "sourceName", "string"))
+	local e = source and seen[HB.Norm(source)]
+	if e then count(e, "l") end
+end
+
+-- leader: a follower's counts against one enemy
+local function onCounts(sender, msg)
+	if #msg > MSG_MAX or not HB.IAmLeader() or not HB.FromTeamHere(sender) then return end
+	local name, w, l = msg:match("^Es|([^|]+)|(%d+)|(%d+)$")
+	w, l = HB.WireNumber(w), HB.WireNumber(l)
+	local key = name and #name <= FIELD_MAX and not name:find("%c") and HB.Norm(name)
+	if not (key and w and l and w <= COUNT_MAX and l <= COUNT_MAX) then return end
+	local from = HB.Norm(sender)
+	teamStats[from] = teamStats[from] or {}
+	if not teamStats[from][key] and size(teamStats[from]) >= STATS_MAX then return end
+	teamStats[from][key] = { w = w, l = l }
+	queueRedraw()
+end
+
+-- wins and losses against an enemy: this toon's, plus the followers' reports on the leader
+local function score(key)
+	local s = stats[key]
+	local w, l = s and s.w or 0, s and s.l or 0
+	for _, t in pairs(teamStats) do
+		if t[key] then w, l = w + t[key].w, l + t[key].l end
+	end
+	return w, l
 end
 
 -- ---------------------------------------------------------------- ignore and kill-on-sight lists
@@ -209,7 +276,6 @@ local function loadList(dbKey, max, keyOf)
 			end
 		end
 	end
-	HaploBoxDB[dbKey] = out
 	return out
 end
 local function playerKey(_, name) return HB.Norm(name) end
@@ -387,6 +453,8 @@ local function redraw()
 		local label = e.kos and e.guild and ("<" .. e.guild .. ">") or e.name
 		r.name:SetText((cr and S.ColorText(cr, cg, cb, label) or label) .. (listOnly and "" or ("  " .. levelText(e.level))))
 		local parts = {}
+		local w, l = score(e.key)
+		if w + l > 0 then parts[#parts + 1] = "won " .. w .. ", lost " .. l end
 		if not listOnly then
 			parts[#parts + 1] = kosWhy(e.name, e.guild) and "|cffff3333KOS|r" or nil
 			parts[#parts + 1] = e.guild and ("<" .. e.guild .. ">") or nil
@@ -451,7 +519,7 @@ local function toggle()
 	if win:IsShown() then win:Hide() else win:Show() end
 end
 
-HB.Test.Enemies = function() return win, seen, marks, button end
+HB.Test.Enemies = function() return win, seen, marks, button, stats end
 
 function M:OnEnable()
 	if C_AddOns.IsAddOnLoaded("Spy") then
@@ -460,6 +528,15 @@ function M:OnEnable()
 	end
 	ignore = loadList("enemyIgnore", IGNORE_MAX, playerKey)
 	kos = loadList("enemyKos", KOS_MAX, kosKey)
+	HaploBoxDB.enemyIgnore, HaploBoxDB.enemyKos = ignore, kos
+	stats = {}
+	for key, s in pairs(type(HaploBoxCharDB.enemyStats) == "table" and HaploBoxCharDB.enemyStats or {}) do
+		if size(stats) < STATS_MAX and type(s) == "table" and type(s.name) == "string" and HB.Norm(s.name) == key
+			and HB.Finite(s.w, 0, COUNT_MAX) and HB.Finite(s.l, 0, COUNT_MAX) and HB.Finite(s.at) then
+			stats[key] = { name = s.name, w = math.floor(s.w), l = math.floor(s.l), at = s.at }
+		end
+	end
+	HaploBoxCharDB.enemyStats = stats
 	toLeader = HB.LeaderQueue("enemies", RELAY_WAITING, RELAY_GAP)
 	self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(u) plates[u] = true read(u) markPlate(u) end)
 	self:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(u)
@@ -474,6 +551,9 @@ function M:OnEnable()
 	end)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", readAll)
 	self:RegisterComm("Ep", onSighting)
+	self:RegisterComm("Es", onCounts)
+	self:RegisterEvent("PARTY_KILL", onPartyKill)
+	self:RegisterEvent("PLAYER_DEAD", function() C_Timer.After(1, onDeath) end)   -- the recap is built after the event
 	self:RegisterSlash("enemies", toggle, "- show or hide the enemy players seen")
 	build()
 	buildButton()

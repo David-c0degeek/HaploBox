@@ -63,3 +63,11 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Checks: 1966/1966, lint 0 warnings, Blizzard check ok. Mutations caught: no re-alert gap, guild entries ignored, no sound, mark not hidden with its plate, shift-click ignored, the load check skipped, no tooltip line.
 - For review: the button is a plain frame of ours on UIParent anchored to the (protected) target frame; Show, Hide and SetPoint on it run in combat too. If the client refuses that in combat, the anchor must be set once out of combat. The nameplate mark is a font string on UIParent anchored to the plate, as the gathering sparkle does.
 - Verdict: pending
+
+## 8. Enemy players: wins and losses (World plan box 04.3)
+
+- Files: EnemyPlayers.lua, Core.lua (kind Es: team, whisper only), .luacheckrc (C_DeathRecap; the part's saved fields named), README.md, tests/test_enemies.lua, docs/plans/world/04-enemy-players.md, docs/plans/World-Plan.md
+- What: see the 04.3 progress-log line. Also: the list loader no longer writes HaploBoxDB through a computed key; OnEnable assigns enemyIgnore and enemyKos by name.
+- Checks: 1971/1971, lint 0 warnings, Blizzard check ok. Mutations caught: any attacker counted, no team sum, no count cap, no load check, a loss against an enemy never seen.
+- Open for the game: whether PARTY_KILL's GUIDs are readable on Forever in the open world, and whether C_DeathRecap gives events with sourceName after a death to a player.
+- Verdict: pending
