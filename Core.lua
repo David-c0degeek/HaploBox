@@ -779,10 +779,11 @@ HB.stats = {}
 -- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
 local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet",
 	"tspells", "trecipes", "tcost", "portals" }
--- A Mage's portals for the group, in the order of their bits in the stats' portals field, and
--- the UiMapID each ends on
-HB.Portals = { { spell = 10059, map = 1453 }, { spell = 11416, map = 1455 }, { spell = 11418, map = 1458 },
-	{ spell = 11419, map = 1457 }, { spell = 11420, map = 1456 }, { spell = 11417, map = 1454 } }
+-- A Mage's city portals for the group, in the order of their bits in the stats' portals field,
+-- with the teleport to the same city and the UiMapID both end on
+HB.Portals = { { spell = 10059, teleport = 3561, map = 1453 }, { spell = 11416, teleport = 3562, map = 1455 },
+	{ spell = 11418, teleport = 3563, map = 1458 }, { spell = 11419, teleport = 3565, map = 1457 },
+	{ spell = 11420, teleport = 3566, map = 1456 }, { spell = 11417, teleport = 3567, map = 1454 } }
 local SUPPLY_FIELDS = { water = true, food = true, stones = true }
 local function num(v)
 	if v == nil or secret(v) then return nil end

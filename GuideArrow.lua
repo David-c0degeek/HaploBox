@@ -38,7 +38,7 @@ local SAMPLE, CROSS_GAP, CROSS_REACH, MERGE, PER_PAIR = 1, 3, 60, 40, 4
 -- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
 -- since a flight master can come within reach while walking in one zone.
 local RUN, FLY_REACH, FLY_MARGIN, REPLAN = 7, 1500, 30, 200
--- Ways to another continent: a boat or zeppelin between two docks (name, UiMapID, x, y), for
+-- Ways by ship or teleport, to another continent or across this one: a boat or zeppelin between two docks (name, UiMapID, x, y), for
 -- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; a ship to an
 -- island (the island's zone) is taken whenever the player or the place is on it and the other
 -- is not, since no walk leads there; and the teleports
@@ -53,7 +53,8 @@ local SHIPS = {
 	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.507, 0.129 }, { "Grom'gol", 1434, 0.315, 0.294 } },
 	{ kind = "zeppelin", side = "Horde", { "Undercity", 1420, 0.618, 0.592 }, { "Grom'gol", 1434, 0.315, 0.294 } },
 }
-local TELEPORTS = { [3561] = 1453, [3562] = 1455, [3563] = 1458, [3565] = 1457, [3566] = 1456, [3567] = 1454, [18960] = 1450 }
+local TELEPORTS = { [18960] = 1450 }   -- Teleport: Moonglade; the Mage city teleports from HB.Portals
+for _, p in ipairs(HB.Portals) do TELEPORTS[p.teleport] = p.map end
 local SHIP_SECONDS, CAST_SECONDS = 120, 10
 -- Paths: a point each SPACING yards on foot; samples at most CHAIN_GAP seconds and CHAIN_REACH
 -- yards apart in one zone continue a walk (a chain), anything else starts a new one; CAP
@@ -271,13 +272,17 @@ local function findRoute(continent, from, px, py, to, tx, ty)
 	return out
 end
 
--- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
--- side or neutral that the flight data has legs for
--- blizzard: guide-arrow-frame
 -- The quickest way by ship, teleport or portal to a place on continent tc (this one or
 -- another): a dock on this continent ({ map, x, y, text }), a teleport this toon knows or a
 -- portal a team Mage in the group has ({ teleport = true, text }), and its seconds; nil when
 -- none leads there.
+-- a dock's continent and world position, worked out once (the docks do not move); a dock the
+-- client cannot place yet is asked again next time
+local function dockAt(d)
+	if not d.c then d.c, d.x, d.y = HB.MinimapMath.WorldPos(d[2], d[3], d[4]) end
+	return d.c, d.x, d.y
+end
+
 local function crossing(c, px, py, tc, tx, ty)
 	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
 	local best, bestCost
@@ -286,8 +291,8 @@ local function crossing(c, px, py, tc, tx, ty)
 		if not s.side or s.side == side then
 			for i = 1, 2 do
 				local a, b = s[i], s[3 - i]
-				local ac, ax, ay = HB.MinimapMath.WorldPos(a[2], a[3], a[4])
-				local bc, bx, by = HB.MinimapMath.WorldPos(b[2], b[3], b[4])
+				local ac, ax, ay = dockAt(a)
+				local bc, bx, by = dockAt(b)
 				if ac == c and bc == tc then
 					try({ map = a[2], x = a[3], y = a[4], island = s.island, text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
 						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS)
@@ -314,6 +319,9 @@ local function crossing(c, px, py, tc, tx, ty)
 	return best, bestCost
 end
 
+-- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
+-- side or neutral that the flight data has legs for
+-- blizzard: guide-arrow-frame
 local function knownNodes(map)
 	local types = HB.ReadField(Enum, "UIMapType", "table")
 	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
@@ -392,9 +400,9 @@ end
 
 -- Where the arrow leads now: the continent ("far" with no way to the place's continent,
 -- "teleport" when a teleport is the way); this zone's goal (the place, the next crossing's
--- point, the flight master, or the dock for another continent), which the distance is to; the point the arrow
--- turns to (the next point of the recorded way, else the goal); the zone that crossing leads
--- into; true when no known way leads on; true on a taxi; true when the goal is the place and
+-- point, the flight master, or the dock of a ship that beats walking), which the distance is
+-- to; the point the arrow turns to (the next point of the recorded way, else the goal); the
+-- zone that crossing leads into; true when no known way leads on; true on a taxi; true when the goal is the place and
 -- no point of the way is left before it.
 -- A route holds only while the player stays in the zone it was worked out from and on the
 -- ground: a flight's landing, even in the same zone, works the way out afresh.

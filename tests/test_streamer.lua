@@ -86,3 +86,24 @@ test("the keys need the part", function()
 	eq(printedMatching("needs the Streamer mode part"), 2, "told")
 	eq(UIParent:IsShown(), true, "nothing hidden")
 end)
+
+test("a kept frame made while on joins the others within a second, never in combat; the pet battle handler is no bar", function()
+	setup()
+	local handler = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent)
+	HB.Streamer.Toggle()
+	local _, holder = HB.Test.Streamer()
+	eq(handler:GetParent(), UIParent, "the pet battle handler stays with the interface")
+	local look
+	for _, t in ipairs(W.tickers) do if t.every == 1 and not t.cancelled then look = t end end
+	assert(look, "a look every second while on")
+	local late = CreateFrame("Frame", "HaploBoxDecurseBar", UIParent)
+	W.combat = true
+	look.fn()
+	eq(late:GetParent(), UIParent, "not moved in combat")
+	W.combat = false
+	look.fn()
+	eq(late:GetParent(), holder, "moved after combat")
+	HB.Streamer.Toggle()
+	eq(late:GetParent(), UIParent, "and back when off")
+	eq(look.cancelled, true, "off: no more looks")
+end)

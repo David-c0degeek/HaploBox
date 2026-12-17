@@ -15,7 +15,8 @@ local M = HB.NewModule("streamer", {
 	default = false,
 })
 
--- the interface's frames that stay, by name; every action bar starts with "HaploBoxActionBar"
+-- the interface's frames that stay, by name; every action bar is "HaploBoxActionBar" and its
+-- id (lower-case letters and digits)
 local KEEP = { HaploBoxPlayerFrame = true, HaploBoxPetFrame = true, HaploBoxTargetFrame = true,
 	HaploBoxTargetTargetFrame = true, HaploBoxFocusFrame = true, HaploBoxClassResources = true,
 	HaploBoxPlayerCastBar = true, HaploBoxTargetCastBar = true, HaploBoxFocusCastBar = true,
@@ -28,15 +29,30 @@ local moved = {}       -- frame -> its frame level, while it sits in the holder
 local on = false
 local pending          -- the state wanted when combat ends; nil: none
 local teamOn = false   -- what the leader's team key sent last
+local RESCAN = 1       -- seconds between looks for a kept frame made while on (a bar made later)
+local rescan
 
 local function kept(f)
 	if HB.Call(f.IsForbidden, f) then return false end
 	local name = HB.Str(HB.Call(f.GetName, f))
-	return name ~= nil and (KEEP[name] or name:find("^HaploBoxActionBar") ~= nil)
+	return name ~= nil and (KEEP[name] or name:find("^HaploBoxActionBar[%l%d]+$") ~= nil)
 end
 
 local function fitHolder()
 	if holder then holder:SetScale(UIParent:GetScale()) end
+end
+
+-- the kept frames still on the interface into the holder; never in combat, where moving a
+-- frame with protected children is refused
+local function moveKept()
+	if InCombatLockdown() then return end
+	for _, f in ipairs({ UIParent:GetChildren() }) do
+		if kept(f) then
+			moved[f] = f:GetFrameLevel()
+			f:SetParent(holder)
+			f:SetFrameLevel(moved[f])
+		end
+	end
 end
 
 local function set(want)
@@ -48,15 +64,12 @@ local function set(want)
 		end
 		fitHolder()
 		holder:SetFrameLevel(UIParent:GetFrameLevel())
-		for _, f in ipairs({ UIParent:GetChildren() }) do
-			if kept(f) then
-				moved[f] = f:GetFrameLevel()
-				f:SetParent(holder)
-				f:SetFrameLevel(moved[f])
-			end
-		end
+		moveKept()
 		UIParent:Hide()
+		rescan = C_Timer.NewTicker(RESCAN, moveKept)
 	else
+		rescan:Cancel()
+		rescan = nil
 		UIParent:Show()
 		for f, level in pairs(moved) do
 			f:SetParent(UIParent)

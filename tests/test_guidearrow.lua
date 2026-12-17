@@ -91,7 +91,7 @@ test("another continent: the arrow leads to the dock of a boat there, or names a
 	eq(a.icon:IsShown(), false, "no direction for a teleport")
 	eq(HB.GuideArrow.NextMove(), a.distance.text, "the guide window names it")
 	W.known = nil
-	worldOf[1434] = nil
+	worldOf[1431] = { 2, 0, 0, 0, -1000, -1000, 0 }   -- the place on a continent no ship reaches
 	tick()
 	eq(a.distance.text, "another continent", "no way there: as before")
 end)

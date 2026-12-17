@@ -93,3 +93,14 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - What: see the 04 progress-log line "review fixes". Errors.lua was swept in the same review: no findings.
 - Checks: full run green, lint 0 warnings. Mutations caught: no name tie-break, no crossing rule, no redraw after combat, no counts at greeting or on the leader's digest, counts merged instead of replaced, the local clock for list changes. Not covered by a test: the SplitText start (speed only) and the pruning of relayedAt and alerted (memory only).
 - Verdict: pending
+
+## 12. Fixes from a fresh-eyes review of entries 1-6
+
+- Files: Streamer.lua, GuideArrow.lua, Core.lua (HB.Portals gains each portal's teleport), docs/code-rules.md, tests/test_streamer.lua, tests/test_guidearrow.lua
+- What:
+  - Streamer: while on, a look every second (never in combat) moves a kept frame made later (the decurse bar is made only once a dispel plan exists) into the holder; the look stops when off. The action bars are matched as "HaploBoxActionBar" plus a lower-case id, so the pet battle state handler (HaploBoxActionBarsPetBattle) stays with the interface.
+  - Guide arrow: the flight-master comment and its contract tag back on knownNodes; the ships comment and aim's comment say ships also cross one continent; dock world positions worked out once per dock; the Mage city teleports come from HB.Portals (one table for both), Teleport: Moonglade stays local.
+  - The "no way there" test now moves the place to a continent no ship reaches instead of removing a dock's map, since dock positions are kept.
+- Entries 1 (arrow time) and 2 (guild skin): no findings.
+- Checks: full run green, lint 0 warnings. Mutations caught: the old bar pattern, a move in combat, the look never stopped, the teleports not taken from HB.Portals.
+- Verdict: pending
