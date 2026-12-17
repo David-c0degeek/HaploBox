@@ -147,6 +147,26 @@ test("another continent: a ship of the other side is not taken", function()
 	eq(a.where.text, "Menethil Harbor - boat to Theramore (no known way)", "taken by the Alliance")
 end)
 
+test("an island: its boat is taken though walking straight looks shorter", function()
+	-- Auberdine's dock for Rut'theran (map 1439) 300 yards north; the place on Teldrassil (map
+	-- 1438) 200 yards off, across the water
+	local worldOf = {
+		[1439] = { 0, -700, -1500, 0, 0, 0, 0 },
+		[1438] = { 0, -1000, -1300, 0, 0, 0, 0 },
+	}
+	W.faction = "Alliance"
+	local a = setup({ place = { map = 1438, x = 0.5, y = 0.5 }, worldOf = worldOf })
+	eq(a.where.text, "Auberdine - boat to Rut'theran Village (no known way)", "the boat to the island")
+	eq(a.distance.text, "300 yd", "the distance to the dock")
+	W.map.id = 1438
+	tick()
+	assert(a.distance.text ~= "300 yd" and not tostring(a.where.text):find("boat"), "on the island already: no boat")
+	W.map.id = 1429
+	W.faction = "Horde"
+	tick()
+	eq(a.distance.text, "200 yd", "no boat of this side: straight on")
+end)
+
 test("the time to get there: at the speed moving, else the speed it would run at; none when the client hides it", function()
 	local speeds = { 0, 7 }
 	GetUnitSpeed = function(u) if u == "player" then return speeds[1], speeds[2] end end

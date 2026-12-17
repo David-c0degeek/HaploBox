@@ -39,13 +39,16 @@ local SAMPLE, CROSS_GAP, CROSS_REACH, MERGE, PER_PAIR = 1, 3, 60, 40, 4
 -- since a flight master can come within reach while walking in one zone.
 local RUN, FLY_REACH, FLY_MARGIN, REPLAN = 7, 1500, 30, 200
 -- Ways to another continent: a boat or zeppelin between two docks (name, UiMapID, x, y), for
--- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; and the teleports
+-- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; a ship to an
+-- island (the island's zone) is taken whenever the player or the place is on it and the other
+-- is not, since no walk leads there; and the teleports
 -- a toon may know (spell ID -> the UiMapID it ends on), taking CAST_SECONDS. A dock is where its
 -- ship lands; the dock places are set by hand and may be some yards off.
 local SHIPS = {
 	{ kind = "boat", { "Ratchet", 1413, 0.637, 0.386 }, { "Booty Bay", 1434, 0.259, 0.731 } },
 	{ kind = "boat", side = "Alliance", { "Theramore", 1445, 0.716, 0.564 }, { "Menethil Harbor", 1437, 0.050, 0.634 } },
 	{ kind = "boat", side = "Alliance", { "Auberdine", 1439, 0.325, 0.438 }, { "Menethil Harbor", 1437, 0.046, 0.572 } },
+	{ kind = "boat", side = "Alliance", island = 1438, { "Auberdine", 1439, 0.332, 0.401 }, { "Rut'theran Village", 1438, 0.555, 0.945 } },
 	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.508, 0.135 }, { "Undercity", 1420, 0.607, 0.589 } },
 	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.507, 0.129 }, { "Grom'gol", 1434, 0.315, 0.294 } },
 	{ kind = "zeppelin", side = "Horde", { "Undercity", 1420, 0.618, 0.592 }, { "Grom'gol", 1434, 0.315, 0.294 } },
@@ -286,7 +289,7 @@ local function crossing(c, px, py, tc, tx, ty)
 				local ac, ax, ay = HB.MinimapMath.WorldPos(a[2], a[3], a[4])
 				local bc, bx, by = HB.MinimapMath.WorldPos(b[2], b[3], b[4])
 				if ac == c and bc == tc then
-					try({ map = a[2], x = a[3], y = a[4], text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
+					try({ map = a[2], x = a[3], y = a[4], island = s.island, text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
 						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS)
 				end
 			end
@@ -401,8 +404,10 @@ local function aim(place, c, x, y, zone)
 	if not (c and tc) then route = nil return nil end
 	local way, seconds = crossing(c, x, y, tc, tx, ty)
 	if c ~= tc and not way then route = nil return "far" end
-	-- on this continent a ship or teleport is taken only when it beats walking straight
-	if way and (c ~= tc or seconds + FLY_MARGIN < yardsBetween(x, y, tx, ty) / RUN) then
+	-- on this continent a ship or teleport is taken only when it beats walking straight, or the
+	-- ship leads onto or off an island
+	local island = way and way.island and (zone == way.island) ~= (zoneOf(place.map) == way.island)
+	if way and (c ~= tc or island or seconds + FLY_MARGIN < yardsBetween(x, y, tx, ty) / RUN) then
 		hop = way
 		if hop.teleport then route = nil return "teleport" end
 		place, tx, ty = hop, select(2, HB.MinimapMath.WorldPos(hop.map, hop.x, hop.y))

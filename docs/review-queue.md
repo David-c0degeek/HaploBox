@@ -79,3 +79,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Checks: 1976/1976; lint 0 warnings, Blizzard check ok. Mutations caught: no tie rule, no room from removals, future times taken, an ignored guild taken, every list answered, the digest sent to everyone each roster, the digest not compared, the local change dated now, no ignore removal on a KOS.
 - For review: the digest is a plain polynomial hash; a collision only means two different lists are not compared until the next roster change or a change message. Whole lists go paced, so other messages are not held behind them.
 - Verdict: pending
+
+## 10. Guide arrow: the Auberdine - Rut'theran Village boat
+
+- Files: GuideArrow.lua, tests/test_guidearrow.lua, README.md
+- What: a SHIPS entry may name an island zone; the ship is then taken whenever exactly one of the player's zone and the place's zone is that island, whatever walking straight would take (no walk leads across the water). The Auberdine - Rut'theran Village boat (Alliance, island Teldrassil 1438). Dock places set by hand near the QuestieDB dock NPCs (Androl Oakhand on the Rut'theran pier); they need an in-game check.
+- Checks: test_guidearrow green; mutations caught: the island rule off, the island rule for both sides.
+- Verdict: pending
