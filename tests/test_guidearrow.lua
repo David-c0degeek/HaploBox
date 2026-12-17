@@ -69,6 +69,27 @@ test("a place on another continent, and one the client cannot place", function()
 	eq(a.distance.text, "?", "no position")
 end)
 
+test("the time to get there: at the speed moving, else the speed it would run at; none when the client hides it", function()
+	local speeds = { 0, 7 }
+	GetUnitSpeed = function(u) if u == "player" then return speeds[1], speeds[2] end end
+	local a = setup()   -- 200 yards ahead
+	eq(a.distance.text, "200 yd 0:29", "standing: at running speed, whole seconds rounded up")
+	speeds = { 14, 7 }
+	tick()
+	eq(a.distance.text, "200 yd 0:15", "moving: at the current speed")
+	speeds = { 0, 1 }
+	tick()
+	eq(a.distance.text, "200 yd 3:20", "minutes")
+	W.secrets = { [1] = true }
+	tick()
+	eq(a.distance.text, "200 yd", "a speed the client keeps secret: no time")
+	W.secrets = nil
+	GetUnitSpeed = function() error("refused") end
+	tick()
+	eq(a.distance.text, "200 yd", "a refused read: no time")
+	GetUnitSpeed = nil
+end)
+
 test("there: a check within 10 yards", function()
 	local a = setup({ place = { map = 1429, x = 0.502, y = 0.5 } })
 	eq(a.distance.text, "6 yd", "")

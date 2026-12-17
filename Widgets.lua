@@ -684,9 +684,10 @@ end
 
 -- Paints an arrow made by UI.Arrow: yards to the target (a text instead: shown grey with
 -- no direction; nil: "?") and the turn to it (nil: the facing is not known). Within 10
--- yards of a target that counts as reached (atPlace) it shows a check.
+-- yards of a target that counts as reached (atPlace) it shows a check. With speed (yards
+-- a second) the distance is followed by the time to get there ("81 yd 0:12").
 -- blizzard: guide-arrow-frame
-function UI.PaintArrow(a, yards, turn, atPlace)
+function UI.PaintArrow(a, yards, turn, atPlace, speed)
 	local icon = a.icon
 	if type(yards) ~= "number" then
 		icon:Hide()
@@ -694,8 +695,9 @@ function UI.PaintArrow(a, yards, turn, atPlace)
 		a.distance:SetTextColor(unpack(ARROW_GREY))
 		return
 	end
-	a.distance:SetText(math.floor(yards + 0.5) .. " yd")
+	local text = math.floor(yards + 0.5) .. " yd"
 	if atPlace and yards <= ARROW_ARRIVED then
+		a.distance:SetText(text)
 		icon:SetAtlas("common-icon-checkmark")
 		icon:SetRotation(0)
 		icon:SetVertexColor(unpack(ARROW_GREEN))
@@ -703,6 +705,9 @@ function UI.PaintArrow(a, yards, turn, atPlace)
 		a.distance:SetTextColor(unpack(ARROW_GREEN))
 		return
 	end
+	-- the time to get there at speed (yards a second)
+	if type(speed) == "number" and speed > 0 then text = text .. " " .. HB.MinSec(math.ceil(yards / speed)) end
+	a.distance:SetText(text)
 	if not turn then   -- no facing: no direction rather than an old one
 		icon:Hide()
 		a.distance:SetTextColor(unpack(ARROW_GREY))

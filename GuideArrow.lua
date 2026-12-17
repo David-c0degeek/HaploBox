@@ -386,6 +386,17 @@ local function turnTo(px, py, tx, ty)
 	return HB.MinimapMath.TurnTo(px, py, tx, ty, facing)
 end
 
+-- the player's speed in yards a second: the current one while moving, else the one it
+-- would run at now (a mount counts); nil when the client does not give it
+-- blizzard: guide-arrow
+local function speed()
+	local ok, now, run = HB.PCall(GetUnitSpeed, "player")
+	if not ok then return nil end
+	now, run = HB.Readable(now, "number"), HB.Readable(run, "number")
+	if now and now > 0 then return now end
+	return run
+end
+
 -- blizzard: guide-arrow-frame
 local function update()
 	local s = HB.Guide.Steps()[1]
@@ -431,7 +442,7 @@ local function update()
 		HB.UI.PaintArrow(arrow, "another continent")
 		return
 	end
-	HB.UI.PaintArrow(arrow, yards, turn, atPlace)
+	HB.UI.PaintArrow(arrow, yards, turn, atPlace, speed())
 end
 
 local function stopTicker()
