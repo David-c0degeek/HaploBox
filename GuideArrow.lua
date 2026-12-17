@@ -38,6 +38,19 @@ local SAMPLE, CROSS_GAP, CROSS_REACH, MERGE, PER_PAIR = 1, 3, 60, 40, 4
 -- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
 -- since a flight master can come within reach while walking in one zone.
 local RUN, FLY_REACH, FLY_MARGIN, REPLAN = 7, 1500, 30, 200
+-- Ways to another continent: a boat or zeppelin between two docks (name, UiMapID, x, y), for
+-- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; and the teleports
+-- a toon may know (spell ID -> the UiMapID it ends on), taking CAST_SECONDS. A dock is where its
+-- ship lands; the dock places are set by hand and may be some yards off.
+local SHIPS = {
+	{ kind = "boat", { "Ratchet", 1413, 0.637, 0.386 }, { "Booty Bay", 1434, 0.259, 0.731 } },
+	{ kind = "boat", side = "Alliance", { "Theramore", 1445, 0.716, 0.564 }, { "Menethil Harbor", 1437, 0.050, 0.634 } },
+	{ kind = "boat", side = "Alliance", { "Auberdine", 1439, 0.325, 0.438 }, { "Menethil Harbor", 1437, 0.046, 0.572 } },
+	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.508, 0.135 }, { "Undercity", 1420, 0.607, 0.589 } },
+	{ kind = "zeppelin", side = "Horde", { "Orgrimmar", 1411, 0.507, 0.129 }, { "Grom'gol", 1434, 0.315, 0.294 } },
+}
+local TELEPORTS = { [3561] = 1453, [3562] = 1455, [3563] = 1458, [3565] = 1457, [3566] = 1456, [3567] = 1454, [18960] = 1450 }
+local SHIP_SECONDS, CAST_SECONDS = 120, 10
 -- Paths: a point each SPACING yards on foot; samples at most CHAIN_GAP seconds and CHAIN_REACH
 -- yards apart in one zone continue a walk (a chain), anything else starts a new one; CAP
 -- points per zone, the oldest out. A way links the player and its goal to points of one
@@ -51,6 +64,7 @@ local route   -- the way to the current place: { key, x, y, points = { { x, y, i
               -- gx, gy (this zone's goal), walk = { { x, y } } (the recorded way to it), straight }
 local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <node>", "straight"), with
               -- " (no known way)" when no known way leads on; nil when it leads to the place on a known way
+local hop     -- the way to another continent the arrow takes now (see crossing); nil on the place's continent
 
 local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 
@@ -256,6 +270,34 @@ end
 -- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
 -- side or neutral that the flight data has legs for
 -- blizzard: guide-arrow-frame
+-- The quickest way to another continent: a dock on this one ({ map, x, y, text }) or a
+-- teleport this toon knows ({ teleport = true, text }); nil when none leads there.
+local function crossing(c, px, py, tc, tx, ty)
+	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
+	local best, bestCost
+	local function try(way, cost) if not bestCost or cost < bestCost then best, bestCost = way, cost end end
+	for _, s in ipairs(SHIPS) do
+		if not s.side or s.side == side then
+			for i = 1, 2 do
+				local a, b = s[i], s[3 - i]
+				local ac, ax, ay = HB.MinimapMath.WorldPos(a[2], a[3], a[4])
+				local bc, bx, by = HB.MinimapMath.WorldPos(b[2], b[3], b[4])
+				if ac == c and bc == tc then
+					try({ map = a[2], x = a[3], y = a[4], text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
+						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS)
+				end
+			end
+		end
+	end
+	for id, map in pairs(TELEPORTS) do
+		local dc, dx, dy = HB.MinimapMath.WorldPos(map, 0.5, 0.5)
+		if dc == tc and HB.SpellKnown(id) then
+			try({ teleport = true, text = HB.SpellName(id) or "teleport" }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN)
+		end
+	end
+	return best
+end
+
 local function knownNodes(map)
 	local types = HB.ReadField(Enum, "UIMapType", "table")
 	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
@@ -332,8 +374,9 @@ local function flightPlan(map, c, px, py, tx, ty)
 	return best
 end
 
--- Where the arrow leads now: the continent (or "far"); this zone's goal (the place, the next
--- crossing's point or the flight master), which the distance is to; the point the arrow
+-- Where the arrow leads now: the continent ("far" with no way to the place's continent,
+-- "teleport" when a teleport is the way); this zone's goal (the place, the next crossing's
+-- point, the flight master, or the dock for another continent), which the distance is to; the point the arrow
 -- turns to (the next point of the recorded way, else the goal); the zone that crossing leads
 -- into; true when no known way leads on; true on a taxi; true when the goal is the place and
 -- no point of the way is left before it.
@@ -341,8 +384,14 @@ end
 -- ground: a flight's landing, even in the same zone, works the way out afresh.
 local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
+	hop = nil
 	if not (c and tc) then route = nil return nil end
-	if c ~= tc then route = nil return "far" end
+	if c ~= tc then
+		hop = crossing(c, x, y, tc, tx, ty)
+		if not hop then route = nil return "far" end
+		if hop.teleport then route = nil return "teleport" end
+		place, tx, ty = hop, select(2, HB.MinimapMath.WorldPos(hop.map, hop.x, hop.y))
+	end
 	if HB.Read("boolean", UnitOnTaxi, "player") then route = nil return c, tx, ty, tx, ty, nil, nil, true, true end
 	local to = zoneOf(place.map)
 	local walking = HB.db.guideArrowPaths == true
@@ -412,12 +461,20 @@ local function update()
 	local pc, px, py, zone = here()   -- one reading of the player per beat
 	local c, gx, gy, ax, ay, into, noWay, flying, atPlace = aim(place, pc, px, py, zone)
 	local name = place.id and HB.QuestDB.Name(place.kind, place.id) or HB.Guide.MapName(place.map)
+	if c == "teleport" then
+		move = hop.text
+		arrow.where:SetText(name)
+		HB.UI.PaintArrow(arrow, hop.text)
+		return
+	end
 	local fly = c and c ~= "far" and not flying and route and route.fly
 	move = nil
 	if fly then
 		move = HB.Flights.Short(fly.from.name) .. " - fly to " .. HB.Flights.Short(fly.to.name)
 	elseif into then
 		move = "to " .. HB.Guide.MapName(into)
+	elseif hop then
+		move = hop.text
 	end
 	if flying then
 		name, move = "flying", nil

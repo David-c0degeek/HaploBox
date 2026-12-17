@@ -29,3 +29,13 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - To check in the game (not provable outside it): nameplates stay with UIParent hidden; the kept protected frames (unit buttons, action bars, decurse and team headers) keep working from the holder, key bindings included; whether the game shows UIParent again by itself (cinematics, loading screens); whether the StaticPopup frames really are UIParent's children on Forever (the XML gives no parent; if they are not, they already stay shown and nothing changes).
 - Review questions: is a name list the right way to choose kept frames, or should each part register its frames; should the team key also switch the leader.
 - Verdict: pending
+
+## 4. Guide arrow: to another continent by boat, zeppelin or teleport
+
+- Files: GuideArrow.lua, tests/test_guidearrow.lua, README.md, docs/code-rules.md
+- Owner's request (2026-12-16): faster travel for the team with portals, boats and class teleports, team-aware. This entry is the first step: the arrow's "another continent" case.
+- What: `crossing()` picks the quickest way to the place's continent: each ship (SHIPS: two docks, kind, side) whose near dock is on the player's continent and far dock on the place's, costed as walking straight to the dock and from the far dock at RUN plus SHIP_SECONDS (120); each teleport the toon knows (TELEPORTS: Mage city teleports, Teleport: Moonglade; spell ID -> the map it ends on, its centre), costed CAST_SECONDS (10) plus the walk from there. A ship of the other side is left out (Alliance boats for the Horde, zeppelins for the Alliance). The dock then becomes the arrow's place, so the same-continent logic (flights, walked crossings, paths) leads there; the where line and NextMove say "<dock> - boat to <dock>". A teleport shows its spell name with no direction.
+- Data: the dock places are my own, from public knowledge; the zeppelin docks match the QuestieDB zeppelin masters' spawns (Frezza, Snurk Bucksquick, Zapetta, Nez'raz), the boat docks sit near QuestieDB's dock NPCs (Captain Thalo'thas Brightsun in Ratchet, Bart Tidewater in Menethil). They need an in-game check; a dock off by some yards still leads to the pier.
+- Checks: 1960/1960, lint 190 files 0 warnings, Blizzard check ok. Mutations caught: side filter removed, teleports never tried, the worse way chosen, no hop used.
+- Not yet (next steps): the team's Mage portals (needs which portals a team Mage has trained; the stats message does not carry it); ships inside one continent (Tirisfal - Grom'gol zeppelin, Auberdine - Rut'theran boat); the Hearthstone (its bind place is a name, not a map position); chains of two ships.
+- Verdict: pending

@@ -69,6 +69,48 @@ test("a place on another continent, and one the client cannot place", function()
 	eq(a.distance.text, "?", "no position")
 end)
 
+-- The player at world (-1000, -1500) on continent 0. Booty Bay's dock (map 1434) 300 yards
+-- north of it; Ratchet's (map 1413) and the place (map 1431) on continent 1; Orgrimmar (map
+-- 1454, where Teleport: Orgrimmar ends) on continent 1 too, nearer the place than Ratchet.
+test("another continent: the arrow leads to the dock of a boat there, or names a teleport this toon knows", function()
+	local worldOf = {
+		[1431] = { 1, 0, 0, 0, -1000, -1000, 0 },
+		[1434] = { 0, -700, -1500, 0, 0, 0, 0 },
+		[1413] = { 1, 100, 0, 0, 0, 0, 0 },
+	}
+	local a = setup({ place = { map = 1431, x = 0.5, y = 0.5 }, worldOf = worldOf })
+	-- the dock's zone is another than the player's and no crossing into it is known yet
+	eq(a.where.text, "Booty Bay - boat to Ratchet (no known way)", "the dock and the boat")
+	eq(HB.GuideArrow.NextMove(), "Booty Bay - boat to Ratchet (no known way)", "the guide window's next move")
+	eq(a.distance.text, "300 yd", "the distance to the dock")
+	assert(a.icon:IsShown() and near(a.icon.rotation, 0), "pointing at the dock, north")
+	W.known = { [3567] = true }
+	worldOf[1454] = { 1, 100, 100, 0, 0, 0, 0 }
+	tick()
+	eq(a.distance.text, HB.SpellName(3567) or "teleport", "a teleport that ends nearer beats the boat")
+	eq(a.icon:IsShown(), false, "no direction for a teleport")
+	eq(HB.GuideArrow.NextMove(), a.distance.text, "the guide window names it")
+	W.known = nil
+	worldOf[1434] = nil
+	tick()
+	eq(a.distance.text, "another continent", "no way there: as before")
+end)
+
+test("another continent: a ship of the other side is not taken", function()
+	-- Menethil Harbor's dock (map 1437) 300 yards north; Theramore's (map 1445) on continent 1
+	local worldOf = {
+		[1431] = { 1, 0, 0, 0, -1000, -1000, 0 },
+		[1437] = { 0, -700, -1500, 0, 0, 0, 0 },
+		[1445] = { 1, 100, 0, 0, 0, 0, 0 },
+	}
+	W.faction = "Horde"
+	local a = setup({ place = { map = 1431, x = 0.5, y = 0.5 }, worldOf = worldOf })
+	eq(a.distance.text, "another continent", "the Alliance boat is left out")
+	W.faction = "Alliance"
+	tick()
+	eq(a.where.text, "Menethil Harbor - boat to Theramore (no known way)", "taken by the Alliance")
+end)
+
 test("the time to get there: at the speed moving, else the speed it would run at; none when the client hides it", function()
 	local speeds = { 0, 7 }
 	GetUnitSpeed = function(u) if u == "player" then return speeds[1], speeds[2] end end
