@@ -106,4 +106,5 @@ Rares.lua
 EnemyPlayers.lua
 Heals.lua
 Tooltips.lua
+Streamer.lua
 Options.lua

@@ -529,6 +529,7 @@ local frameMethods = {
 	end,
 	GetEffectiveScale = function(self) return self.scale or 1 end,
 	SetScale = function(self, v) self.scale = v end,
+	GetScale = function(self) return self.scale or 1 end,
 	-- W.textWidth(text): a width model for layout tests; else 10
 	GetStringWidth = function(self) return W.textWidth and W.textWidth(self.text or "") or 10 end,
 	-- W.textHeight(text): the height a text takes once wrapped (default one 12 px line)
@@ -734,6 +735,11 @@ local frameMethods = {
 	IsEnabled = function(self) return not self.disabled end,
 	GetName = function(self) return self.frameName end,
 	GetParent = function(self) return self.parentFrame end,
+	GetChildren = function(self)
+		local out = {}
+		for kid in pairs(frameKids[self] or {}) do out[#out + 1] = kid end
+		return unpack(out)
+	end,
 	SetParent = function(self, p)
 		local old = self.parentFrame
 		if old and frameKids[old] then frameKids[old][self] = nil end

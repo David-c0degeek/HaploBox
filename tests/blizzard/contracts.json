@@ -523,6 +523,18 @@
    ],
    "unchecked": []
   },
+  "streamer-kept": {
+   "why": "Streamer mode hides UIParent and moves the game's question frames that need an answer to its own holder and back, by name: the popups StaticPopup1 to 4 (resurrect, summon, trade, invites), the ready check and the dungeon queue's ready popup. Each must stay a child of UIParent.",
+   "symbols": [
+    "StaticPopup1",
+    "StaticPopup2",
+    "StaticPopup3",
+    "StaticPopup4",
+    "ReadyCheckFrame",
+    "LFGDungeonReadyPopup"
+   ],
+   "unchecked": []
+  },
   "skins-popups": {
    "why": "The game's popups StaticPopup1 to 4 (StaticPopupTemplate over StaticPopupBaseTemplate): the BG art frame, the buttons in ButtonContainer and ExtraButton (StaticPopupButtonTemplate), the edit box, money input and item frame; AlertIcon and the progress bar textures are left to the game.",
    "symbols": [

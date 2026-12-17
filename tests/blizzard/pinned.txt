@@ -9522,6 +9522,8 @@ end
 function GetUnitName(unit, showSurname)
 	return NameUtil.FormatUnitNameForDisplay(unit, showSurname);
 end
+=== GetUnitSpeed ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="GetUnitSpeed",Returns={1={Name="currentSpeed",Nilable=false,Type="number"},2={Name="runSpeed",Nilable=false,Type="number"},3={Name="flightSpeed",Nilable=false,Type="number"},4={Name="swimSpeed",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitStatsRestricted=true,Type="Function"}
 === GetXPExhaustion ===
 {Name="GetXPExhaustion",Returns={1={Name="result",Nilable=true,Type="number"}},Type="Function"}
 === GetZoneText ===
@@ -11999,6 +12001,317 @@ end
 						<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.BackgroundArt" relativePoint="TOPRIGHT" x="0" y="-7" />
 					</ns0:Anchors>
 				</ns0:Texture>
+
+=== LFGDungeonReadyPopup ===
+-- Interface/AddOns/Blizzard_GroupFinder/Mainline/LFGFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="LFGDungeonReadyPopup" parent="UIParent" frameStrata="DIALOG" hidden="true">
+		<ns0:Size x="306" y="223" />
+		<ns0:Frames>
+			<ns0:Frame name="LFGDungeonReadyStatus" toplevel="true" enableMouse="true">
+				<ns0:Size x="306" y="130" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentLabel" inherits="GameFontHighlight" justifyH="CENTER" text="READY_CHECK">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-15" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Border" inherits="DialogBorderTemplate" />
+					<ns0:Button name="$parentCloseButton" inherits="UIPanelHideButtonNoScripts">
+						<ns0:Size x="20" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-1" y="-1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								LFGDebug("Proposal Hidden: Ready Status close button pressed.");
+								StaticPopupSpecial_Hide(LFGDungeonReadyPopup);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame name="$parentIndividual">
+						<ns0:Size x="306" y="55" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="0" y="-10" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame name="$parentPlayer1" inherits="LFGDungeonReadyStatusPlayerTemplate" id="1">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" x="15" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentPlayer2" inherits="LFGDungeonReadyStatusPlayerTemplate" id="2">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentPlayer1" relativePoint="RIGHT" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentPlayer3" inherits="LFGDungeonReadyStatusPlayerTemplate" id="3">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentPlayer2" relativePoint="RIGHT" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentPlayer4" inherits="LFGDungeonReadyStatusPlayerTemplate" id="4">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentPlayer3" relativePoint="RIGHT" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentPlayer5" inherits="LFGDungeonReadyStatusPlayerTemplate" id="5">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentPlayer4" relativePoint="RIGHT" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame name="$parentGrouped">
+						<ns0:Size x="306" y="55" />
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame name="$parentTank" inherits="LFGDungeonReadyStatusRoleWithCountTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" x="49" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentHealer" inherits="LFGDungeonReadyStatusRoleWithCountTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentTank" relativePoint="RIGHT" x="22" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+							<ns0:Frame name="$parentDamager" inherits="LFGDungeonReadyStatusRoleWithCountTemplate">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentHealer" relativePoint="RIGHT" x="22" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame name="$parentRoleless">
+						<ns0:Size x="306" y="55" />
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Frames>
+							<ns0:Frame name="$parentReady" inherits="LFGDungeonReadyStatusRoleWithCountTemplate" parentKey="ready">
+								<ns0:Anchors>
+									<ns0:Anchor point="CENTER" x="0" y="0" />
+								</ns0:Anchors>
+							</ns0:Frame>
+						</ns0:Frames>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.ready.texture:SetAtlas("UI-LFG-RoleIcon-Generic", TextureKitConstants.IgnoreAtlasSize);
+								self.ready.statusIcon:Hide();
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="LFGDungeonReadyDialog" setAllPoints="true" toplevel="true" enableMouse="true">
+				<ns0:Size x="306" y="193" />
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBackground" parentKey="background" file="Interface\LFGFrame\UI-LFG-BACKGROUND-RANDOMDUNGEON">
+							<ns0:Size x="294" y="118" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-11" />
+								<ns0:Anchor point="BOTTOM" x="0" y="64" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString name="$parentLabel" parentKey="label" inherits="GameFontHighlight" justifyH="CENTER">
+							<ns0:Size x="150" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="-15" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture name="$parentBottomArt" atlas="UI-LFG-DividerLine" parentKey="bottomArt">
+							<ns0:Size x="287" y="4" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" relativeKey="$parent.background" relativePoint="BOTTOM" y="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:FontString name="$parentYourRoleDescription" inherits="GameFontHighlightExtraSmall" text="YOUR_ROLE">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMLEFT" x="108" y="93" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="$parentRoleLabel" inherits="GameFontNormalLarge" text="HEALER">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="$parentYourRoleDescription" relativePoint="BOTTOMRIGHT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Border" inherits="DialogBorderTranslucentTemplate" />
+					<ns0:Button name="$parentCloseButton" inherits="UIPanelHideButtonNoScripts">
+						<ns0:Size x="20" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" x="-1" y="-1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+								LFGDebug("Proposal Hidden: Ready Dialog close button pressed.");
+								StaticPopupSpecial_Hide(LFGDungeonReadyPopup);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentEnterDungeonButton" inherits="UIPanelButtonTemplate" text="ENTER_LFG" parentKey="enterButton">
+						<ns0:Size x="115" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOM" x="-7" y="25" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+								AcceptProposal();
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentLeaveQueueButton" inherits="UIPanelButtonTemplate" text="LEAVE_QUEUE" parentKey="leaveButton">
+						<ns0:Size x="115" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOM" x="7" y="25" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB);
+								RejectProposal();
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+
+					<ns0:Frame name="$parentRoleIcon">
+						<ns0:Size x="67" y="67" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" x="-1" y="54" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:Texture name="$parentTexture" atlas="UI-LFG-RoleIcon-Generic" />
+							</ns0:Layer>
+							<ns0:Layer level="OVERLAY">
+								<ns0:Texture name="$parentLeaderIcon" atlas="UI-LFG-RoleIcon-Leader-Micro-GroupFinder">
+									<ns0:Size x="24" y="24" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="-3" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame name="$parentRandomInProgressFrame" parentKey="randomInProgress">
+						<ns0:Size x="170" y="30" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeTo="$parentLabel" relativePoint="BOTTOM" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\LFGFrame\UI-LFG-SEPARATOR">
+									<ns0:Size x="210" y="40" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="0" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.6640625" top="0.3125" bottom="0" />
+								</ns0:Texture>
+							</ns0:Layer>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString name="$parentStatusText" inherits="GameFontNormal" justifyH="CENTER" text="THIS_DUNGEON_IN_PROGRESS">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOM" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame name="$parentInstanceInfoFrame" parentKey="instanceInfo">
+						<ns0:Size x="170" y="50" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOM" relativeTo="$parentRoleIcon" relativePoint="TOP" x="0" y="10" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString name="$parentName" inherits="GameFontNormalLarge" justifyH="CENTER" parentKey="name" maxLines="2">
+									<ns0:Size x="284" y="0" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-13" />
+									</ns0:Anchors>
+								</ns0:FontString>
+								<ns0:FontString name="$parentStatusText" inherits="GameFontNormal" justifyH="CENTER" parentKey="statusText">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.name" x="0" y="-12" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture file="Interface\LFGFrame\UI-LFG-SEPARATOR" parentKey="underline">
+									<ns0:Size x="170" y="40" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.name" x="0" y="25" />
+									</ns0:Anchors>
+									<ns0:TexCoords left="0" right="0.6640625" top="0" bottom="0.3125" />
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnEnter function="LFGDungeonReadyDialogInstanceInfo_OnEnter" />
+							<ns0:OnLeave function="GameTooltip_Hide" />
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame name="$parentRewardsFrame">
+						<ns0:Size x="72" y="40" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parentRoleIcon" relativePoint="BOTTOMRIGHT" x="19" y="14" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="ARTWORK">
+								<ns0:FontString name="$parentLabel" inherits="GameFontNormalSmall" justifyH="CENTER" text="LFD_REWARDS">
+									<ns0:Anchors>
+										<ns0:Anchor point="BOTTOM" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Frames>
+							<ns0:Frame name="$parentReward1" inherits="LFGDungeonReadyRewardTemplate" id="1" />
+							<ns0:Frame name="$parentReward2" inherits="LFGDungeonReadyRewardTemplate" id="2" />
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad>
+				self:RegisterEvent("LFG_UPDATE_RANDOM_INFO")
+			</ns0:OnLoad>
+			<ns0:OnEvent>
+				if ( event == "LFG_UPDATE_RANDOM_INFO" ) then
+					--The rewards may have changed.
+					if ( self:IsShown() ) then
+						LFGDungeonReadyPopup_Update();
+					end
+				end
+			</ns0:OnEvent>
+			<ns0:OnShow>
+				LFGDungeonReadyPopup_Update();
+				QueueUpdater:RequestInfo();
+				QueueUpdater:AddRef();
+			</ns0:OnShow>
+			<ns0:OnHide>
+				QueueUpdater:RemoveRef();
+				self.closeIn = nil;
+				self:SetScript("OnUpdate", nil);
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:Frame>
 
 === LFGListingFrame ===
 -- Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Listing.xml
@@ -24935,6 +25248,128 @@ end
 === RaidWarningFrame ===
 -- Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml
 <Frame frameStrata="HIGH" inherits="RaidWarningFrameTemplate, EditModeRaidWarningSystemTemplate" mixin="GlobalRaidWarningFrameMixin" name="RaidWarningFrame" parent="UIParent" toplevel="true">
+=== ReadyCheckFrame ===
+-- Interface/AddOns/Blizzard_FrameXML/Mainline/ReadyCheck.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ReadyCheckFrame" frameStrata="DIALOG" toplevel="true" parent="UIParent" hidden="true">
+		<ns0:Size x="323" y="112" />
+		<ns0:Anchors>
+			<ns0:Anchor point="CENTER" x="0" y="-10" />
+		</ns0:Anchors>
+		<ns0:Frames>
+			<ns0:Frame name="ReadyCheckListenerFrame" setAllPoints="true" mixin="ReadyCheckListenerFrameMixin, FocusFramesInterfaceMixin" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="layoutType" value="PortraitFrameTemplate" type="string" />
+				</ns0:KeyValues>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND" textureSubLevel="-5">
+						<ns0:Texture parentKey="Bg" file="Interface\DialogFrame\UI-DialogBox-Background-Dark" horizTile="true" vertTile="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="3" y="-23" />
+								<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString parentKey="Text" name="ReadyCheckFrameText" inherits="GameFontNormal" justifyV="MIDDLE">
+							<ns0:Size x="240" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="20" y="-37" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="NineSlice" inherits="NineSlicePanelTemplate" />
+					<ns0:Frame parentKey="TitleContainer" frameLevel="510">
+						<ns0:Size x="0" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="58" y="-1" />
+							<ns0:Anchor point="TOPRIGHT" x="-24" y="-1" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="OVERLAY">
+								<ns0:FontString inherits="GameFontNormal" text="READY_CHECK" parentKey="TitleText" wordwrap="false">
+									<ns0:Anchors>
+										<ns0:Anchor point="TOP" x="0" y="-5" />
+										<ns0:Anchor point="LEFT" />
+										<ns0:Anchor point="RIGHT" />
+									</ns0:Anchors>
+								</ns0:FontString>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Frame parentKey="PortraitContainer" frameLevel="495">
+						<ns0:Size x="1" y="1" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+						</ns0:Anchors>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="Portrait" name="ReadyCheckPortrait">
+									<ns0:Size x="54" y="54" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" x="0" y="3" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+					</ns0:Frame>
+					<ns0:Button parentKey="YesButton" name="ReadyCheckFrameYesButton" inherits="UIPanelButtonTemplate" text="READY">
+						<ns0:Size x="119" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativePoint="BOTTOM" x="11" y="16" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+								C_PartyInfo.ConfirmReadyCheck(true);
+								ReadyCheckFrame:Hide();
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button parentKey="NoButton" name="ReadyCheckFrameNoButton" inherits="UIPanelButtonTemplate" text="NOT_READY">
+						<ns0:Size x="119" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOM" x="22" y="16" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON);
+								C_PartyInfo.ConfirmReadyCheck(false);
+								ReadyCheckFrame:Hide();
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+					<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515">
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="BOTTOM" x="16" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515">
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="BOTTOM" x="16" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameStrata="DIALOG" frameLevel="515">
+						<ns0:Anchors>
+							<ns0:Anchor point="CENTER" relativeKey="$parent" relativePoint="BOTTOM" x="16" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnShow method="OnShow" />
+					<ns0:OnHide method="OnHide" />
+				</ns0:Scripts>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="ReadyCheckFrame_OnLoad" />
+			<ns0:OnEvent function="ReadyCheckFrame_OnEvent" />
+			<ns0:OnHide function="ReadyCheckFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === RecipientTradeItemTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RecipientTradeItemTemplate" inherits="TradeItemTemplate" virtual="true">

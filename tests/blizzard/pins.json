@@ -96,6 +96,7 @@
   "GetStringFromModifiers",
   "GetTime",
   "GetUnitName",
+  "GetUnitSpeed",
   "GetXPExhaustion",
   "GetZoneText",
   "GossipFrame",
@@ -2439,6 +2440,12 @@
    ],
    "hash": "f8bc972f4b3b"
   },
+  "GetUnitSpeed": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "45bd7f4c564d"
+  },
   "GetXPExhaustion": {
    "files": [
     "API documentation"
@@ -2762,6 +2769,12 @@
     "Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/Blizzard_LFGVanilla_Browse.xml"
    ],
    "hash": "db5efc52f341"
+  },
+  "LFGDungeonReadyPopup": {
+   "files": [
+    "Interface/AddOns/Blizzard_GroupFinder/Mainline/LFGFrame.xml"
+   ],
+   "hash": "492ccc75083c"
   },
   "LFGListingFrame": {
    "files": [
@@ -4146,6 +4159,12 @@
     "Interface/AddOns/Blizzard_RaidWarning/RaidWarning.xml"
    ],
    "hash": "b23eb599763f"
+  },
+  "ReadyCheckFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXML/Mainline/ReadyCheck.xml"
+   ],
+   "hash": "dfa582d31771"
   },
   "RecipientTradeItemTemplate": {
    "files": [

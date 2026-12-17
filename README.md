@@ -175,6 +175,10 @@ With the **Interface and camera** part on (**Settings > Parts on or off**, then 
 
 With the **Your buffs and debuffs** part on (**Settings > Parts on or off**, then `/reload`), your buffs and debuffs show in two HaploBox windows in place of the game's buff and debuff frames (hidden out of combat, not while Edit Mode is open; switch the part off and `/reload` to get the game's back). With the **Minimap** part on, the buff window sits left of the minimap and its tracking and calendar buttons, filling from its right edge to the left (right of the minimap when the left has no room, and under or over it when neither side has), and follows the minimap when it moves or resizes; the debuff window sits under the buff window. Without the minimap they start at the screen's top right. Move either in unlock mode and it stays there (right-click its box to put it back); a window on the right half of the screen fills from its right edge, one on the left half from its left edge. Right-click a buff to cancel it, also in combat, as on the game's buff frame. Each icon has a thin HaploBox edge; on a debuff the game colours that edge by its dispel type. The game draws the icons, the time left, stacks and dispel colours, so they keep working in combat. **Buff icon size** (a new size takes a `/reload`) and **Buff text shadow** (under the time and stacks) are under **Settings > Your buffs and debuffs**.
 
+## Streamer mode: a clean screen
+
+With the **Streamer mode** part on (**Settings > Parts on or off**, then `/reload`), the key **Streamer mode: this toon** hides the game's whole interface, as the game's own hide-the-interface key (Alt-Z) does, but keeps HaploBox's unit frames, action bars, cast bars, team frame and decurse bar, and the game's questions that need an answer: the popups (resurrect, summon, trade, group invites), the ready check and the dungeon queue's popup. Nameplates are not part of the interface and stay. The same key brings the normal screen back. On the leader, **Streamer mode: the followers (leader)** turns it on or off on every follower in the group; the leader's own screen stays. Hidden windows do no drawing work, so a follower runs lighter. Every login and `/reload` starts with the normal screen. A press in combat takes effect when combat ends (a second press in combat takes it back). With a HaploBox part off (unit frames, action bars, cast bars), the game's own version of it hides with the rest. Not yet checked in the game.
+
 ## Click-casting on the team frame
 
 Bind a mouse button, with Shift, Ctrl or Alt if you like, to a spell or a macro on HaploBox's own frames: the team rows (main and healer view), the pet tiles and the unit frames. One click is one cast: a spell goes to that row's member; a macro follows its own targeting (for example `[@mouseover]`). You start with no bindings, so a left click still targets; the bindings are kept per character.
@@ -316,6 +320,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Bars, keys and macros between toons | `/hb loadout` (or the button on its settings page): a window that exports this toon's action bars, key bindings and macros as one line of text and imports one, with a switch per bar, the keys and each macro pool; every import keeps a backup and **Undo last import** (or `/hb loadout undo`) puts it back. **Send** sends the same to one team member in the group, who is asked in a popup first (and can turn that off). Spells the toon does not know are reported, not placed | off |
 | Profile sharing | send profiles and frame layouts to the team's other accounts, with a popup and undo; `/hb profile send`, `/hb layout send` | on |
 | Tooltip look | the game's tooltips in HaploBox's style | on |
+| Streamer mode | a key hides the whole interface except the unit frames, action bars, cast bars, team frame, decurse bar and the game's questions; the leader's team key does it on the followers (see below) | off |
 | Skins | the character, mail, trade, merchant, charter, registrar, tabard, bank, flight master, auction house, friends, raid, group finder, macro, dressing room, game menu, loot, help, settings, click-binding, gem socketing, item upgrade, achievement, collections, transmogrifier, spellbook and talents, professions, customer orders, quest log, world map, Legacy, guild and communities windows and the game's popups in HaploBox's style | off |
 
 Team, leader, roles, follow state, invites, role checks, sounds, the look of HaploBox's own frames and the settings window are the core and are always on.
@@ -437,6 +442,8 @@ Prefer keys to typing? Bind them under **Esc > Options > Keybindings > AddOns > 
 | Gatherer map: show or hide (not in the Main view) | With the Minimap part on and **Gatherer map** set to "with its key": the big see-through minimap on a character in the Follower view. |
 | Guide arrow: show or hide | With the Guides and Guide arrow parts on: hides the guide arrow or shows it again, without a reload (as `/hb guidearrow`). |
 | Main view / Follower view | Same as `/hb view` and the button on the team frame's header. |
+| Streamer mode: this toon | With the Streamer mode part on: hides the interface except the unit frames, bars, team frame, decurse bar and the game's questions, or shows it again. |
+| Streamer mode: the followers (leader) | On the leader: the same on every follower in the group, on or off. |
 
 ---
 

@@ -1559,7 +1559,7 @@ local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
 	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
-	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team",
+	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Sm = "leader",
 }
 local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true }  -- never on a group channel
@@ -1914,6 +1914,8 @@ BINDING_NAME_HAPLOBOX_CHEAPEST = "Show or hide the cheapest items (Delete cheape
 BINDING_NAME_HAPLOBOX_GATHER_MAP = "Gatherer map: show or hide (not in the Main view)"
 BINDING_NAME_HAPLOBOX_GUIDE_ARROW = "Guide arrow: show or hide"
 BINDING_NAME_HAPLOBOX_MAIN_VIEW = "Main view / Follower view"
+BINDING_NAME_HAPLOBOX_STREAMER = "Streamer mode: this toon"
+BINDING_NAME_HAPLOBOX_STREAMER_TEAM = "Streamer mode: the followers (leader)"
 
 -- ---------------------------------------------------------------- settings
 -- Every change to a saved setting goes through HB.SetOption: the options window, the

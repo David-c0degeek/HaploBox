@@ -46,4 +46,10 @@
 	<Binding name="HAPLOBOX_GUIDE_ARROW" category="ADDONS">
 		HaploBox.GuideArrow.Toggle()
 	</Binding>
+	<Binding name="HAPLOBOX_STREAMER" category="ADDONS">
+		HaploBox.Streamer.Toggle()
+	</Binding>
+	<Binding name="HAPLOBOX_STREAMER_TEAM" category="ADDONS">
+		HaploBox.Streamer.ToggleTeam()
+	</Binding>
 </Bindings>
