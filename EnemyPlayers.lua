@@ -353,14 +353,21 @@ local CLOCK_SLACK = 300   -- seconds a change may be dated ahead of this toon's 
 
 local function listOf(id) return id == "i" and ignore or kos end
 
--- the oldest removal kept goes, to make room; false when the list holds none
+-- The oldest entry not live (a removal, or one the other list's entry decides over) goes,
+-- to make room; false when every entry is live. When it decided over the player's entry on
+-- the other list, that one goes too, so neither comes back to life.
 local function makeRoom(list)
 	local oldest
 	for key, e in pairs(list) do
-		if e.off and (not oldest or e.at < list[oldest].at) then oldest = key end
+		if not live(list, key) and (not oldest or e.at < list[oldest].at) then oldest = key end
 	end
-	if oldest then list[oldest] = nil end
-	return oldest ~= nil
+	if not oldest then return false end
+	local id = list == kos and "k" or "i"
+	local other = id == "k" and ignore or kos
+	local o = other[oldest]
+	if o and decides(list[oldest], id, o, id == "k" and "i" or "k") then other[oldest] = nil end
+	list[oldest] = nil
+	return true
 end
 
 -- whether a change is newer than entry e: the later time; at the same second a removal; then

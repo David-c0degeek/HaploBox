@@ -671,6 +671,32 @@ test("a removal kept makes room for a new entry; a list full of live entries tak
 	eq(db.enemyKos.more, nil, "full of live entries: not taken")
 end)
 
+test("at the cap: KOS entries a later ignore decides over make room", function()
+	local kosSaved, ignSaved = {}, {}
+	for i = 1, 500 do
+		kosSaved["foe" .. i] = E("Foe" .. i, 10)
+		ignSaved["foe" .. i] = E("Foe" .. i, 20)
+	end
+	local db = { modules = { enemies = true }, enemyKos = kosSaved, enemyIgnore = ignSaved }
+	party("Elya")
+	start(db)
+	eq(onList("k", "foe1"), nil, "every KOS decided over by a later ignore")
+	addon("Elya", "Ek|k1p900100,New", "WHISPER")
+	eq(onList("k", "new"), "New", "a new KOS taken in the room of one not live")
+end)
+
+test("at the cap: a dropped KOS removal takes the older ignore it decided over along", function()
+	local kos2, ign2 = { zed = E("Zed", 30, true) }, { zed = E("Zed", 20) }
+	for i = 1, 499 do kos2["foe" .. i] = E("Foe" .. i, 40) end
+	local db = { modules = { enemies = true }, enemyKos = kos2, enemyIgnore = ign2 }
+	party("Elya")
+	start(db)
+	eq(onList("i", "zed"), nil, "the later KOS removal decides: not ignored")
+	addon("Elya", "Ek|k1p900100,Neo", "WHISPER")
+	eq(onList("k", "neo"), "Neo", "taken in the removal's room")
+	eq(onList("i", "zed"), nil, "the ignore it beat does not come back")
+end)
+
 test("a team member coming into the group gets the digest once; equal lists end there", function()
 	local db = { modules = { enemies = true }, enemyKos = { gank = E("Gank", 100) } }
 	W.units = {}
