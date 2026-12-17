@@ -141,12 +141,29 @@ test("pickup leaves item-started, PvP, automatic and map offers to the game", fu
 	W.questAuto, W.questFromMap = false, true
 	eq(select(1, npcOffer()), 0, "from the adventure map")
 	W.questFromMap = false
-	W.questnpc = nil
-	W.printed = {}
-	fire("QUEST_DETAIL")
-	eq(W.questAccepted, 0, "no quest giver")
 	QuestFlagsPVP = nil
 	eq(select(1, npcOffer()), 0, "the PvP check is missing: not known")
+end)
+
+-- an offer with no unit behind it: an object clicked or a bag item opened
+local function objectOffer(settings)
+	npcOffer(settings)
+	W.questnpc, W.questFromNpc, W.questAccepted, W.printed = nil, nil, 0, {}
+	fire("QUEST_DETAIL")
+	return W.questAccepted
+end
+
+test("pickup accepts an object's or bag item's quest with the same checks as an NPC's", function()
+	questieDB({ [42] = 8 })
+	eq(objectOffer(), 1, "an object's quest: accepted")
+	eq(objectOffer({ pickupQuests = false }), 0, "pickup off")
+	questieDB({ [42] = 2 })
+	eq(objectOffer(), 0, "one that starts for the whole group: left")
+	questieDB({ [42] = 8 })
+	local exists = UnitExists
+	UnitExists = function(u) if u == "questnpc" then error("denied") end return exists(u) end
+	eq(objectOffer(), 0, "whether a unit is behind it cannot be read: left")
+	UnitExists = exists
 end)
 
 test("pickup leaves escorts and unknown quests to the player, and says so once", function()

@@ -1,5 +1,5 @@
 -- Quest pickup, hand-in, sharing and team abandon.
--- Pickup: a quest an NPC offers is accepted when QuestieDB knows it does not start for
+-- Pickup: a quest an NPC, an object or a bag item offers is accepted when QuestieDB knows it does not start for
 -- the whole group, or when its flags are not known but its starter hands an item over
 -- (setting pickupQuests; Shift skips).
 -- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
@@ -22,7 +22,7 @@ local M = HB.NewModule("quests", {
 	title = "Quests",
 	help = "Pick up and hand in quests at NPCs, share quests with the team, accept shared ones, and abandon a quest on every toon.",
 	defaults = {
-		pickupQuests        = true,     -- accept the quests NPCs offer
+		pickupQuests        = true,     -- accept the quests NPCs, objects and bag items offer
 		turnInQuests        = true,     -- hand in finished quests at NPCs
 		autoAcceptShared    = true,     -- accept quests that the leader shares
 		autoShareQuests     = "leader", -- "leader", "all" or "off"
@@ -33,8 +33,8 @@ local M = HB.NewModule("quests", {
 	},
 	options = {
 		quests = {
-			{ "pickupQuests", "toggle", "Accept quests from NPCs",
-				help = "Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Works with Zygor loaded too." },
+			{ "pickupQuests", "toggle", "Accept quests from NPCs and objects",
+				help = "Also quests an object you click or an item you open offers. Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Works with Zygor loaded too." },
 			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
 				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Works with Zygor loaded too." },
 			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers",
@@ -415,10 +415,12 @@ local function onGossipShow()
 	return false
 end
 
--- true for an ordinary quest offer from an NPC: not one an item starts, not from the
--- adventure map, not an automatic or a PvP quest (those keep the game's own handling)
-local function npcOffer(startItemID)
-	return HB.UnitIsNpc("questnpc")
+-- true for an ordinary quest offer from an NPC, or from no unit at all (an object clicked
+-- or a bag item opened: the game's quest window then shows no portrait); not the popup
+-- an item starts (the game closes that offer itself), not from the adventure map, not an
+-- automatic or a PvP quest (those keep the game's own handling)
+local function worldOffer(startItemID)
+	return (HB.UnitIsNpc("questnpc") or HB.Read("boolean", UnitExists, "questnpc") == false)
 		and (startItemID == nil or startItemID == 0)
 		and gameSaysNo(QuestIsFromAdventureMap) and gameSaysNo(QuestGetAutoAccept)
 		and gameSaysNo(QuestFlagsPVP)
@@ -432,7 +434,7 @@ local function onQuestDetail(startItemID)
 	if fromPlayer("questnpc") then
 		-- only quests the leader shares; one from anyone else stays open to decide
 		if HB.db.autoAcceptShared and HB.IsLeaderName(HB.UnitIdent("questnpc")) then takeOffer(id, true) end
-	elseif npcOffer(startItemID) and autoOn("pickupQuests") then
+	elseif worldOffer(startItemID) and autoOn("pickupQuests") then
 		takeOffer(id, false, true)
 	end
 end
