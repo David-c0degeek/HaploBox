@@ -77,6 +77,7 @@ local SECTIONS = {
 		{ "hazardSelf", "I stand in something harmful (file path or file:<id>)" },
 		{ "hazardFollower", "A team follower stands in something harmful (file path or file:<id>)", who = "leader" },
 		{ "aggroPulled", "A team member pulled aggro from the tank", who = "leader" },
+		{ "enemyKos", "A kill-on-sight enemy player is seen (Enemy players part)" },
 		{ "mountOn", "Passenger mount: on" },
 		{ "mountOff", "Passenger mount: off" },
 	} },

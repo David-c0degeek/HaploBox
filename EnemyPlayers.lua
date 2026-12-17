@@ -1,6 +1,9 @@
 -- Enemy players: the enemy players this toon sees on nameplates, as its target, focus or
 -- mouseover and casting, and those the team's followers see, in a nearby list (the last
--- minute) and a last-hour list, kept in memory only; an ignore list, saved for the account.
+-- minute) and a last-hour list, kept in memory only; an ignore list and a kill-on-sight list
+-- (players and whole guilds), saved for the account. A kill-on-sight enemy seen gives an
+-- alert and a sound, a mark over its nameplate and a line in its tooltip; a button by the
+-- target frame puts the target (shift: its guild) on the list or takes it off.
 -- A follower sends each sighting to the leader by addon whisper, with the name, level,
 -- class, guild and zone alone. Off by default; with Spy loaded it stays off.
 local HB = HaploBox
@@ -8,14 +11,16 @@ local S = HB.Style
 
 local M = HB.NewModule("enemies", {
 	title = "Enemy players",
-	help = "Lists the enemy players the team sees, nearby and in the last hour, with an ignore list; /hb enemies.",
+	help = "Lists the enemy players the team sees, nearby and in the last hour, with an ignore list and a kill-on-sight list (alert, sound, nameplate mark, tooltip line, a button by the target frame); /hb enemies.",
 	default = false,
 })
 
 HB.Profiles.AccountKey("enemyIgnore")   -- the ignore list, the same in every profile
+HB.Profiles.AccountKey("enemyKos")      -- the kill-on-sight list, the same in every profile
 
 local NEARBY, HOUR = 60, 3600       -- seconds a sighting counts as nearby, and is kept
-local SEEN_MAX, IGNORE_MAX = 200, 500
+local SEEN_MAX, IGNORE_MAX, KOS_MAX = 200, 500, 500
+local ALERT_AGAIN = 60              -- seconds before the same enemy alerts again
 local FIELD_MAX, MSG_MAX = 64, 255  -- characters of a name, guild or zone, and of a message
 local MAX_LEVEL = 80
 local REREAD = 15                   -- seconds between reads of the plates, target and focus
@@ -28,6 +33,8 @@ local seen = {}     -- name key -> { key, name, level, class, guild, zone, at, b
 local plates = {}   -- nameplate tokens shown now
 local relayedAt = {}   -- name key -> when this follower last sent it
 local ignore        -- HaploBoxDB.enemyIgnore: name key -> name
+local kos           -- HaploBoxDB.enemyKos: name key -> name; "guild:" .. guild key -> guild name
+local alerted = {}  -- name key -> when its kill-on-sight alert last showed
 local relay
 local win, tab = nil, "nearby"
 local queueRedraw
@@ -52,9 +59,9 @@ local function classOf(u)
 	return ok and HB.Readable(file, "string") or nil
 end
 
-local function count()
+local function size(t)
 	local n = 0
-	for _ in pairs(seen) do n = n + 1 end
+	for _ in pairs(t) do n = n + 1 end
 	return n
 end
 
@@ -64,13 +71,33 @@ local function prune()
 	for key, e in pairs(seen) do
 		if now - e.at > HOUR then seen[key] = nil end
 	end
-	for _ = SEEN_MAX + 1, count() do
+	for _ = SEEN_MAX + 1, size(seen) do
 		local oldest
 		for _, e in pairs(seen) do
 			if not oldest or e.at < oldest.at then oldest = e end
 		end
 		seen[oldest.key] = nil
 	end
+end
+
+local function guildKey(guild) return guild and "guild:" .. guild:lower() end
+
+-- "player" or "guild" when that enemy is on the kill-on-sight list, else nil
+local function kosWhy(name, guild)
+	local key = HB.Norm(name)
+	if key and kos[key] then return "player" end
+	if guild and kos[guildKey(guild)] then return "guild" end
+	return nil
+end
+
+local function kosAlert(e)
+	local why = kosWhy(e.name, e.guild)
+	local now = GetTime()
+	if not why or (alerted[e.key] and now - alerted[e.key] < ALERT_AGAIN) then return end
+	alerted[e.key] = now
+	HB.LeaderAlert("Kill on sight: " .. e.name .. (e.guild and (" <" .. e.guild .. ">") or "")
+		.. (e.zone and (" - " .. e.zone) or "") .. (e.by and (" (seen by " .. e.by .. ")") or ""))
+	HB.PlaySound("enemyKos")
 end
 
 -- Keeps a sighting; a field not read this time keeps what an earlier sighting read.
@@ -83,6 +110,7 @@ local function note(name, level, class, guild, zone, by)
 	e.name, e.at, e.by = name, GetTime(), by
 	e.level, e.class = level or e.level, class or e.class
 	e.guild, e.zone = guild or e.guild, zone or e.zone
+	kosAlert(e)
 	prune()
 	queueRedraw()
 	return true
@@ -137,44 +165,154 @@ local function onSighting(sender, msg)
 		HB.ShortName(sender))
 end
 
--- ---------------------------------------------------------------- ignore list
+-- ---------------------------------------------------------------- ignore and kill-on-sight lists
+local refreshMarks, refreshButton
+
 local function setIgnored(name, key, on)
 	if on then
-		local n = 0
-		for _ in pairs(ignore) do n = n + 1 end
-		if n >= IGNORE_MAX then
+		if size(ignore) >= IGNORE_MAX then
 			HB.print("Enemy players: the ignore list is full (" .. IGNORE_MAX .. ")")
 			return
 		end
-		ignore[key], seen[key] = name, nil
+		ignore[key], seen[key], kos[key] = name, nil, nil
 	else
 		ignore[key] = nil
 	end
+	refreshMarks()
 	queueRedraw()
 end
 
--- the saved list with its names checked, at most IGNORE_MAX
-local function loadIgnore()
-	local saved = HaploBoxDB.enemyIgnore
-	ignore = {}
-	local n = 0
+-- a player (key: its name key) or a whole guild (key: guildKey) on the kill-on-sight list or off
+local function setKos(label, key, on)
+	if on then
+		if size(kos) >= KOS_MAX then
+			HB.print("Enemy players: the kill-on-sight list is full (" .. KOS_MAX .. ")")
+			return
+		end
+		kos[key], ignore[key] = label, nil
+	else
+		kos[key] = nil
+	end
+	HB.print("Enemy players: " .. label .. (on and " is kill on sight" or " is off the kill-on-sight list"))
+	refreshMarks()
+	refreshButton()
+	queueRedraw()
+end
+
+-- a saved list with its entries checked (keyOf gives an entry's key from its label), at most max
+local function loadList(dbKey, max, keyOf)
+	local saved, out = HaploBoxDB[dbKey], {}
 	if type(saved) == "table" then
-		for key, name in pairs(saved) do
-			if n < IGNORE_MAX and type(name) == "string" and #name <= FIELD_MAX and HB.Norm(name) == key then
-				ignore[key], n = name, n + 1
+		for key, label in pairs(saved) do
+			if size(out) < max and type(label) == "string" and #label <= FIELD_MAX and keyOf(key, label) == key then
+				out[key] = label
 			end
 		end
 	end
-	HaploBoxDB.enemyIgnore = ignore
+	HaploBoxDB[dbKey] = out
+	return out
+end
+local function playerKey(_, name) return HB.Norm(name) end
+local function kosKey(key, label)
+	if tostring(key):find("^guild:") then return guildKey(label) end
+	return HB.Norm(label)
+end
+
+-- ---------------------------------------------------------------- marks, button, tooltip
+local marks = {}   -- nameplate token -> its kill-on-sight mark
+local button
+
+-- an enemy player's name and guild on a unit token, when readable
+local function enemyOn(u)
+	if HB.Read("boolean", UnitIsPlayer, u) ~= true or HB.Read("boolean", UnitIsEnemy, "player", u) ~= true then return nil end
+	return clean(HB.UnitIdent(u)), clean(HB.Read("string", GetGuildInfo, u))
+end
+
+-- a red "KOS" over the nameplate of a kill-on-sight enemy
+-- blizzard: enemy-kos-plates
+local function markPlate(u)
+	local name, guild = enemyOn(u)
+	local plate = name and kosWhy(name, guild) and HB.Call(C_NamePlate.GetNamePlateForUnit, u)
+	local m = marks[u]
+	if not (plate and HB.Skins.AnchorSafe(plate)) then
+		if m then m:Hide() end
+		return
+	end
+	if not m then
+		m = UIParent:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		m:SetText("KOS")
+		m:SetTextColor(1, 0.2, 0.2)
+		marks[u] = m
+	end
+	m:ClearAllPoints()
+	m:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+	m:Show()
+end
+function refreshMarks()
+	for u, m in pairs(marks) do if not plates[u] then m:Hide() end end
+	for u in pairs(plates) do markPlate(u) end
+end
+
+-- the target frame in use: HaploBox's, else the game's
+-- blizzard: enemy-kos-target
+local function targetFrame() return HB.UnitFrame and HB.UnitFrame("target") or TargetFrame end
+
+-- the button shows for an enemy player target: a click puts it on the kill-on-sight list or
+-- takes it off, a shift-click its guild
+function refreshButton()
+	if not button then return end
+	local name, guild = enemyOn("target")
+	local frame = targetFrame()
+	if not (name and frame and HB.Skins.AnchorSafe(frame)) then button:Hide() return end
+	button.name, button.guild = name, guild
+	button:ClearAllPoints()
+	button:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
+	button:SetText(kosWhy(name, guild) and "KOS -" or "KOS +")
+	button:Show()
+end
+
+local function onButton(self)
+	local name, guild = self.name, self.guild
+	if IsShiftKeyDown() then
+		if not guild then HB.print("Enemy players: " .. name .. " is in no guild") return end
+		setKos(guild, guildKey(guild), not kos[guildKey(guild)])
+	else
+		setKos(name, HB.Norm(name), not kos[HB.Norm(name)])
+	end
+end
+
+local function buildButton()
+	button = HB.UI.Button(UIParent, "KOS +", 48, 18)
+	button:Hide()
+	button:SetScript("OnClick", onButton)
+	button:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText("Kill on sight")
+		GameTooltip:AddLine("Click: this player on the list or off it. Shift-click: the whole guild.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	button:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function onUnitTooltip(tip)
+	if not (M.enabled and tip and tip.GetUnit) then return end
+	local ok, _, unit = pcall(tip.GetUnit, tip)
+	if not ok or not unit then return end
+	local name, guild = enemyOn(unit)
+	local why = name and kosWhy(name, guild)
+	if why then tip:AddLine(why == "guild" and ("Kill on sight: guild " .. guild) or "Kill on sight", 1, 0.2, 0.2) end
 end
 
 -- ---------------------------------------------------------------- window
-local TABS = { { "nearby", "Nearby" }, { "hour", "Last hour" }, { "ignored", "Ignored" } }
+local TABS = { { "nearby", "Nearby" }, { "hour", "Last hour" }, { "kos", "Kill on sight" }, { "ignored", "Ignored" } }
 
 local function listed()
 	local out = {}
-	if tab == "ignored" then
-		for key, name in pairs(ignore) do out[#out + 1] = { key = key, name = name, ignored = true } end
+	if tab == "ignored" or tab == "kos" then
+		for key, name in pairs(tab == "kos" and kos or ignore) do
+			out[#out + 1] = { key = key, name = name, ignored = tab == "ignored", kos = tab == "kos",
+				guild = key:find("^guild:") and name or nil }
+		end
 		table.sort(out, function(a, b) return a.key < b.key end)
 		return out
 	end
@@ -197,10 +335,22 @@ end
 local function rowMenu(r)
 	local e = r.entry
 	if not e then return end
-	HB.UI.ShowMenu(r, { e.ignored
-		and { text = "Stop ignoring", pick = function() setIgnored(e.name, e.key, false) end }
-		or { text = "Ignore", pick = function() setIgnored(e.name, e.key, true) end } },
-		{ point = "TOPLEFT", relativePoint = "BOTTOMLEFT", width = 120 })
+	local rows
+	if e.kos then
+		rows = { { text = "Off the kill-on-sight list", pick = function() setKos(e.name, e.key, false) end } }
+	elseif e.ignored then
+		rows = { { text = "Stop ignoring", pick = function() setIgnored(e.name, e.key, false) end } }
+	else
+		rows = { { text = "Ignore", pick = function() setIgnored(e.name, e.key, true) end } }
+		if not kos[e.key] then
+			rows[#rows + 1] = { text = "Kill on sight", pick = function() setKos(e.name, e.key, true) end }
+		end
+		local g = guildKey(e.guild)
+		if g and not kos[g] then
+			rows[#rows + 1] = { text = "Kill on sight: guild " .. e.guild, pick = function() setKos(e.guild, g, true) end }
+		end
+	end
+	HB.UI.ShowMenu(r, rows, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", width = 180 })
 end
 
 local function row(i)
@@ -233,9 +383,12 @@ local function redraw()
 		local r = row(i)
 		r.entry = e
 		local cr, cg, cb = S.ClassColor(e.class)
-		r.name:SetText((cr and S.ColorText(cr, cg, cb, e.name) or e.name) .. (e.ignored and "" or ("  " .. levelText(e.level))))
+		local listOnly = e.ignored or e.kos
+		local label = e.kos and e.guild and ("<" .. e.guild .. ">") or e.name
+		r.name:SetText((cr and S.ColorText(cr, cg, cb, label) or label) .. (listOnly and "" or ("  " .. levelText(e.level))))
 		local parts = {}
-		if not e.ignored then
+		if not listOnly then
+			parts[#parts + 1] = kosWhy(e.name, e.guild) and "|cffff3333KOS|r" or nil
 			parts[#parts + 1] = e.guild and ("<" .. e.guild .. ">") or nil
 			parts[#parts + 1] = e.zone
 			parts[#parts + 1] = HB.MinSec(now - e.at) .. " ago"
@@ -281,7 +434,7 @@ local function build()
 		b:SetPoint("TOPLEFT", x, -30)
 		b:SetScript("OnClick", function() tab = t[1] redraw() end)
 		win.tabs[#win.tabs + 1] = b
-		x = x + 94
+		x = x + 96
 	end
 	win.scroll = HB.UI.ScrollArea(win)
 	win.scroll:SetPoint("TOPLEFT", PAD, -58)
@@ -291,25 +444,29 @@ local function build()
 	win.scroll:SetScrollChild(win.content)
 	win.empty = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.empty:SetPoint("TOPLEFT", PAD, -62)
-	win.empty:SetText("Nobody listed. Right-click a player to ignore them.")
+	win.empty:SetText("Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
 end
 
 local function toggle()
 	if win:IsShown() then win:Hide() else win:Show() end
 end
 
-HB.Test.Enemies = function() return win, seen end
+HB.Test.Enemies = function() return win, seen, marks, button end
 
 function M:OnEnable()
 	if C_AddOns.IsAddOnLoaded("Spy") then
 		HB.print("Enemy players: Spy is loaded, so HaploBox's enemy list stays off until Spy is disabled.")
 		return
 	end
-	loadIgnore()
+	ignore = loadList("enemyIgnore", IGNORE_MAX, playerKey)
+	kos = loadList("enemyKos", KOS_MAX, kosKey)
 	toLeader = HB.LeaderQueue("enemies", RELAY_WAITING, RELAY_GAP)
-	self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(u) plates[u] = true read(u) end)
-	self:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(u) plates[u] = nil end)
-	self:RegisterEvent("PLAYER_TARGET_CHANGED", function() read("target") end)
+	self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(u) plates[u] = true read(u) markPlate(u) end)
+	self:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(u)
+		plates[u] = nil
+		if marks[u] then marks[u]:Hide() end
+	end)
+	self:RegisterEvent("PLAYER_TARGET_CHANGED", function() read("target") refreshButton() end)
 	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() read("focus") end)
 	self:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() read("mouseover") end)
 	self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(u)
@@ -319,6 +476,11 @@ function M:OnEnable()
 	self:RegisterComm("Ep", onSighting)
 	self:RegisterSlash("enemies", toggle, "- show or hide the enemy players seen")
 	build()
+	buildButton()
+	local types = Enum and Enum.TooltipDataType
+	if types and types.Unit and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
+	end
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
 	C_Timer.NewTicker(REREAD, readAll)
 end

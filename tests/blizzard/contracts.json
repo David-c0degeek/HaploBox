@@ -523,6 +523,20 @@
    ],
    "unchecked": []
   },
+  "enemy-kos-plates": {
+   "why": "A red KOS text of ours sits over the nameplate of a kill-on-sight enemy player: NAME_PLATE_UNIT_ADDED and NAME_PLATE_UNIT_REMOVED give the nameplate tokens, C_NamePlate.GetNamePlateForUnit the plate our text anchors to (only when it has no secret aspect).",
+   "symbols": [
+    "C_NamePlate.GetNamePlateForUnit"
+   ],
+   "unchecked": []
+  },
+  "enemy-kos-target": {
+   "why": "The kill-on-sight button of ours sits over the top left of the target frame: HaploBox's when its unit frames run, else the game's TargetFrame (only when it has no secret aspect).",
+   "symbols": [
+    "TargetFrame"
+   ],
+   "unchecked": []
+  },
   "streamer-kept": {
    "why": "Streamer mode hides UIParent and moves the game's question frames that need an answer to its own holder and back, by name: the popups StaticPopup1 to 4 (resurrect, summon, trade, invites), the ready check and the dungeon queue's ready popup. Each must stay a child of UIParent.",
    "symbols": [

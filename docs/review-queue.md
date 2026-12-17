@@ -55,3 +55,11 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Known limit for review: the choice is made before flights are looked at, against a straight walk; a flight straight to the place that beats the ship is not compared (the flights then only lead to the dock). Teleports have no cooldown or reagent check.
 - Checks: 1962/1962, lint 0 warnings. Mutations caught: no margin, a way always taken.
 - Verdict: pending
+
+## 7. Enemy players: kill on sight (World plan box 04.2)
+
+- Files: EnemyPlayers.lua, Core.lua (sound enemyKos), Options.lua (its row), README.md, tests/test_enemies.lua, tests/blizzard/contracts.json (enemy-kos-plates, enemy-kos-target), docs/plans/world/04-enemy-players.md, docs/plans/World-Plan.md
+- What: see the 04.2 progress-log line in docs/plans/world/04-enemy-players.md.
+- Checks: 1966/1966, lint 0 warnings, Blizzard check ok. Mutations caught: no re-alert gap, guild entries ignored, no sound, mark not hidden with its plate, shift-click ignored, the load check skipped, no tooltip line.
+- For review: the button is a plain frame of ours on UIParent anchored to the (protected) target frame; Show, Hide and SetPoint on it run in combat too. If the client refuses that in combat, the anchor must be set once out of combat. The nameplate mark is a font string on UIParent anchored to the plate, as the gathering sparkle does.
+- Verdict: pending

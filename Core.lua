@@ -45,6 +45,7 @@ local DEFAULTS = {
 		hazardSelf     = "file:567458",  -- played by the game: a file ID or path only (alarmclockwarning3.ogg)
 		hazardFollower = "file:567399",  -- alarmclockwarning2.ogg
 		aggroPulled    = "RAID_WARNING",
+		enemyKos       = "RAID_WARNING",
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
 	autoRoleCheck       = true,

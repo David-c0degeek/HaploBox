@@ -309,3 +309,116 @@ test("with Spy loaded the part stays off", function()
 	plate("nameplate1", "Gank")
 	eq(entry("Gank"), nil, "no sightings")
 end)
+
+-- ---------------------------------------------------------------- kill on sight
+local function pick(label)
+	local menu = HB.UI.OpenMenu()
+	for _, r in ipairs(menu.rows) do
+		if r.label:GetText() == label then r.scripts.OnClick(r) return true end
+	end
+	return false
+end
+
+local function alerts() return printedMatching("Kill on sight: ") end
+
+test("kill on sight from a row: the player or its guild, saved; an alert and sound on sight, again after a minute", function()
+	local db = { modules = { enemies = true } }
+	start(db)
+	local win = openWin()
+	plate("nameplate1", "Gank Smith", { guilds = "Reds" })
+	advance(0)
+	local r = shownRows(win)[1]
+	r.scripts.OnClick(r)
+	assert(pick("Kill on sight"), "the row's menu offers it")
+	eq(db.enemyKos["gank smith"], "Gank Smith", "saved")
+	W.sounds = {}
+	W.now = W.now + 1
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(alerts(), 1, "an alert on sight")
+	eq(#W.sounds, 1, "and its sound")
+	W.now = W.now + 30
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(alerts(), 1, "not again within a minute")
+	W.now = W.now + 31
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(alerts(), 2, "again after a minute")
+	plate("nameplate2", "Bea", { guilds = "Reds" })
+	advance(0)
+	tab(win, "nearby")
+	for _, row in ipairs(shownRows(win)) do
+		if row.entry.name == "Bea" then row.scripts.OnClick(row) end
+	end
+	assert(pick("Kill on sight: guild Reds"), "the guild offered")
+	eq(db.enemyKos["guild:reds"], "Reds", "the guild saved")
+	plate("nameplate3", "Cid", { guilds = "Reds" })
+	eq(printedMatching("Kill on sight: Cid <Reds>"), 1, "any member of the guild")
+	tab(win, "kos")
+	eq(#shownRows(win), 2, "the kill-on-sight tab: the player and the guild")
+	r = shownRows(win)[1]
+	r.scripts.OnClick(r)
+	assert(pick("Off the kill-on-sight list"), "taken off")
+	eq(db.enemyKos["gank smith"], nil, "off the saved list")
+end)
+
+test("a kill-on-sight player: a mark over its nameplate while shown, a tooltip line", function()
+	local db = { modules = { enemies = true }, enemyKos = { ["gank"] = "Gank", ["guild:reds"] = "Reds" } }
+	start(db)
+	W.plates = { nameplate1 = CreateFrame("Frame"), nameplate2 = CreateFrame("Frame") }
+	for _, p in pairs(W.plates) do p.HasAnySecretAspect = function() return false end end
+	plate("nameplate1", "Gank")
+	plate("nameplate2", "Ata")
+	local marks = select(3, HB.Test.Enemies())
+	eq(marks.nameplate1:IsShown(), true, "a mark over the kill-on-sight player")
+	eq(marks.nameplate2, nil, "none over another")
+	fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+	eq(marks.nameplate1:IsShown(), false, "hidden with its plate")
+	local tip = GameTooltip
+	tip.lines = {}
+	tip.GetUnit = function() return "Gank", "nameplate1" end
+	for _, fn in ipairs(W.tipPostCalls[Enum.TooltipDataType.Unit]) do fn(tip) end
+	local found = false
+	for _, l in ipairs(tip.lines) do if l == "Kill on sight" then found = true end end
+	eq(found, true, "the tooltip line")
+	enemy("nameplate3", "Bo", { guilds = "Reds" })
+	tip.lines = {}
+	tip.GetUnit = function() return "Bo", "nameplate3" end
+	for _, fn in ipairs(W.tipPostCalls[Enum.TooltipDataType.Unit]) do fn(tip) end
+	found = false
+	for _, l in ipairs(tip.lines) do if l == "Kill on sight: guild Reds" then found = true end end
+	eq(found, true, "a guild member's line")
+end)
+
+test("the target button: shown for an enemy player; a click, a shift-click for the guild", function()
+	local db = { modules = { enemies = true } }
+	start(db)
+	TargetFrame = CreateFrame("Frame")
+	TargetFrame.HasAnySecretAspect = function() return false end
+	enemy("target", "Gank", { guilds = "Reds" })
+	fire("PLAYER_TARGET_CHANGED")
+	local b = select(4, HB.Test.Enemies())
+	eq(b:IsShown() and b:GetText(), "KOS +", "shown by the game's target frame")
+	b.scripts.OnClick(b)
+	eq(db.enemyKos.gank, "Gank", "the target is kill on sight")
+	eq(b:GetText(), "KOS -", "and the button takes it off")
+	W.shift = true
+	b.scripts.OnClick(b)
+	W.shift = nil
+	eq(db.enemyKos["guild:reds"], "Reds", "shift: the guild")
+	W.enemies.target = nil
+	fire("PLAYER_TARGET_CHANGED")
+	eq(b:IsShown(), false, "hidden for a target that is no enemy player")
+	TargetFrame = nil
+end)
+
+test("the saved kill-on-sight list is checked at load; a follower's sighting alerts the leader", function()
+	local saved = { ["ann"] = "Ann", ["bad"] = "Other", ["guild:reds"] = "Reds", ["guild:x"] = "Reds", ["num"] = 5 }
+	local db = { modules = { enemies = true }, enemyKos = saved }
+	party("Elya", "Nyra")
+	start(db)
+	eq(db.enemyKos.bad, nil, "a name that does not match its key")
+	eq(db.enemyKos["guild:x"], nil, "a guild that does not match its key")
+	eq(db.enemyKos.num, nil, "not a name")
+	eq(db.enemyKos["guild:reds"], "Reds", "a guild kept")
+	addon("Elya", "Ep|Ann|20|MAGE||Duskwood", "WHISPER")
+	eq(printedMatching("Kill on sight: Ann %- Duskwood %(seen by Elya%)"), 1, "the leader is alerted, with who saw it")
+end)
