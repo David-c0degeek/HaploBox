@@ -175,6 +175,11 @@ HB.Flights = {
 	RouteSeconds = function(stops) return (plan(stops, table.concat(stops, " > "), true)) end,
 	Factor = speedFactor,
 	Short = short,
+	-- seconds left of the flight under way; nil with no known time or once that time has run out
+	Left = function()
+		local left = flight and flight.total and flight.total - (GetTime() - flight.start)
+		return left and left > 0 and left or nil
+	end,
 }
 
 local function showStopRow(on)

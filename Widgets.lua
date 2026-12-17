@@ -687,7 +687,7 @@ end
 -- yards of a target that counts as reached (atPlace) it shows a check. With speed (yards
 -- a second) the distance is followed by the time to get there ("81 yd 0:12").
 -- blizzard: guide-arrow-frame
-function UI.PaintArrow(a, yards, turn, atPlace, speed)
+function UI.PaintArrow(a, yards, turn, atPlace, seconds)
 	local icon = a.icon
 	if type(yards) ~= "number" then
 		icon:Hide()
@@ -705,8 +705,8 @@ function UI.PaintArrow(a, yards, turn, atPlace, speed)
 		a.distance:SetTextColor(unpack(ARROW_GREEN))
 		return
 	end
-	-- the time to get there at speed (yards a second)
-	if type(speed) == "number" and speed > 0 then text = text .. " " .. HB.MinSec(math.ceil(yards / speed)) end
+	-- the time to get there
+	if type(seconds) == "number" and seconds >= 0 then text = text .. " " .. HB.MinSec(math.ceil(seconds)) end
 	a.distance:SetText(text)
 	if not turn then   -- no facing: no direction rather than an old one
 		icon:Hide()

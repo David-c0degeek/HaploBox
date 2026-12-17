@@ -7,9 +7,9 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 ## 1. Guide arrow: travel time after the distance
 
 - Files: Widgets.lua, GuideArrow.lua, tests/test_guidearrow.lua, .luacheckrc, docs/code-rules.md, README.md
-- What: `UI.PaintArrow` takes a speed (yards per second) and appends `HB.MinSec(ceil(yards / speed))` to the distance. GuideArrow passes the player's current speed while moving, else the run speed (both from `GetUnitSpeed`, which includes the mount); an unreadable (secret) or refused value shows no time. No time on arrival, while flying on a taxi, or when the place is in another zone.
-- Checks: 1950/1950, lint 0 warnings. Mutation "always use the run speed" is caught by the test.
-- Was prepared as pair unit 60; its REVIEW_REQUEST never went out because agy's quota ran out first.
+- What: `UI.PaintArrow` takes the seconds to get there and appends `HB.MinSec(ceil(seconds))` to the distance. On foot GuideArrow passes the distance over the player's current speed while moving, else the run speed (both from `GetUnitSpeed`, which includes the mount); an unreadable (secret) or refused value shows no time. On a taxi it passes the flight's own time left (`HB.Flights.Left`: the flight bar's known time; none when the time is unknown or has run out); codex-b STOP codex-b:122. No time on arrival or when the place is in another zone.
+- Checks: 1986/1986, lint 0 warnings. Mutations caught: "always use the run speed", "no flight time on a taxi", "Flights.Left returns a run-out time".
+- Pair unit 60: agy AGREEd the walking ETA (agy:50 on claude:219) before the park; the seat moved to codex-b, which asked for the flight leg's own time.
 - Verdict: pending
 
 ## 2. Guild window: the Info tab without the parchment

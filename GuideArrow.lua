@@ -519,15 +519,16 @@ local function update()
 		yards = yardsBetween(px, py, gx, gy)
 		turn = turnTo(px, py, ax, ay)
 	end
-	if flying then   -- the flight steers: the distance only
-		HB.UI.PaintArrow(arrow, yards)
+	if flying then   -- the flight steers: no direction; the flight's own time left
+		HB.UI.PaintArrow(arrow, yards, nil, nil, HB.Flights.Left())
 		return
 	end
 	if yards == "far" then
 		HB.UI.PaintArrow(arrow, "another continent")
 		return
 	end
-	HB.UI.PaintArrow(arrow, yards, turn, atPlace, speed())
+	local v = speed()
+	HB.UI.PaintArrow(arrow, yards, turn, atPlace, v and v > 0 and yards / v or nil)
 end
 
 local function stopTicker()

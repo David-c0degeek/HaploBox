@@ -507,8 +507,13 @@ test("flying over the place: no arrival check, the flight steers", function()
 	stand(1432, 0.7, 0.5)
 	select(2, HB.Test.GuideArrow()).fn()
 	eq(a.where.text, "flying", "")
-	eq(a.distance.text, "0 yd", "")
+	eq(a.distance.text, "0 yd", "no flight time known: the distance only")
 	eq(a.icon:IsShown(), false, "no check while flying")
+	local left = HB.Flights.Left
+	HB.Flights.Left = function() return 61.2 end
+	select(2, HB.Test.GuideArrow()).fn()
+	eq(a.distance.text, "0 yd 1:02", "the flight's own time left, not the distance at a speed")
+	HB.Flights.Left = left
 	W.onTaxi = false
 end)
 
