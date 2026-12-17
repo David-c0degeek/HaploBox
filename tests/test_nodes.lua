@@ -1417,3 +1417,73 @@ test("the next-node arrow and the guide arrow both fit at their default places",
 	local compass = HB.Test.NodeCompass()
 	eq(guide.defaultPoint[3] <= compass.defaultPoint[3] - compass:GetHeight(), true, "both under the compass bar")
 end)
+
+-- ---------------------------------------------------------------- finder switch
+local function trackingWith(herbsOn)
+	local list = { { spellID = 2383, active = herbsOn }, { spellID = 999 }, { spellID = 2580, active = not herbsOn } }
+	local set = {}
+	C_Minimap = {
+		GetNumTrackingTypes = function() return #list end,
+		GetTrackingInfo = function(i) return { name = "t" .. i, texture = 1, active = list[i].active == true, type = "spell", subType = 0, spellID = list[i].spellID } end,
+		SetTracking = function(i, on) set[#set + 1] = tostring(i) .. ":" .. tostring(on) end,
+	}
+	return set, list
+end
+
+local function finderTick()
+	for _, t in ipairs(W.tickers) do
+		if t.every == 5 and not t.cancelled then t.fn() return true end
+	end
+	return false
+end
+
+test("the finder switch: while travelling, the tracking swaps between Find Herbs and Find Minerals every 5 seconds", function()
+	local set, list = trackingWith(true)
+	GetUnitSpeed = function() return 7 end
+	asLeader()
+	eq(finderTick(), false, "off by default: no timer")
+	HB.SetOption("nodeFinderSwitch", true)
+	assert(finderTick(), "a timer every 5 seconds")
+	eq(set[1], "3:true", "herbs on: minerals next")
+	list[1].active, list[3].active = false, true
+	finderTick()
+	eq(set[2], "1:true", "minerals on: herbs next")
+	list[3].active = false
+	finderTick()
+	eq(set[3], "1:true", "neither on: herbs first")
+	HB.SetOption("nodeFinderSwitch", false)
+	eq(finderTick(), false, "switched off: the timer stops")
+	GetUnitSpeed, C_Minimap = nil, nil
+end)
+
+test("the finder switch waits in combat, indoors, standing, on a taxi, dead, casting, and without both finders", function()
+	local set, list = trackingWith(true)
+	local speed = 7
+	GetUnitSpeed = function() return speed end
+	asLeader()
+	HB.SetOption("nodeFinderSwitch", true)
+	local function tries(label)
+		local before = #set
+		finderTick()
+		eq(#set, before, label)
+	end
+	W.combat = true tries("in combat") W.combat = false
+	local indoors = IsIndoors
+	IsIndoors = function() return true end tries("indoors") IsIndoors = indoors
+	speed = 0 tries("standing still") speed = 7
+	local taxi = UnitOnTaxi
+	UnitOnTaxi = function() return true end tries("on a taxi") UnitOnTaxi = taxi
+	local dead = UnitIsDeadOrGhost
+	UnitIsDeadOrGhost = function() return true end tries("dead") UnitIsDeadOrGhost = dead
+	local cast = UnitCastingInfo
+	UnitCastingInfo = function() return "Heal" end tries("casting") UnitCastingInfo = cast
+	GetUnitSpeed = function() error("refused") end tries("a speed the client refuses")
+	GetUnitSpeed = function() return speed end
+	list[3].spellID = 1
+	tries("Find Minerals not known")
+	list[3].spellID = 2580
+	finderTick()
+	eq(#set, 1, "all clear: swapped")
+	HB.SetOption("nodeFinderSwitch", false)
+	GetUnitSpeed, C_Minimap = nil, nil
+end)

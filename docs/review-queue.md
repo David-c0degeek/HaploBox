@@ -104,3 +104,10 @@ Checks named in an entry ran on the committed bytes: `python tests/run.py` (lint
 - Entries 1 (arrow time) and 2 (guild skin): no findings.
 - Checks: full run green, lint 0 warnings. Mutations caught: the old bar pattern, a move in combat, the look never stopped, the teleports not taken from HB.Portals.
 - Verdict: pending
+
+## 13. Owner rulings D008 and D009: the game's error window notice, the finder switch
+
+- Files: Errors.lua, Nodes.lua, tests/test_errors.lua, tests/test_nodes.lua, tests/blizzard/contracts.json (error-window-cvar, finder-switch), docs/compliance.md, README.md, World plan files, docs/roadmap.md (boss timers dropped)
+- What: see the 01.6 and 02.4 progress-log lines.
+- For review: the finder switch casts a spell from a timer with no key press; the owner ruled it allowed (D009). It is off by default and has its own switch.
+- Verdict: pending

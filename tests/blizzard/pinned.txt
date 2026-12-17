@@ -3311,8 +3311,17 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="uiMapID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="mapPosition",Nilable=false,Type="vector2"}},MayReturnNothing=true,Name="GetWorldPosFromMapPos",Returns={1={Name="continentID",Nilable=false,Type="number"},2={Mixin="Vector2DMixin",Name="worldPosition",Nilable=false,Type="vector2"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Map.SetUserWaypoint ===
 {Arguments={1={Name="point",Nilable=false,Type="UiMapPoint"}},Name="SetUserWaypoint",Returns={1={Name="wasSet",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Minimap.GetNumTrackingTypes ===
+-- API documentation
+{Name="GetNumTrackingTypes",Returns={1={Name="numTrackingTypes",Nilable=false,Type="number"}},Type="Function"}
+=== C_Minimap.GetTrackingInfo ===
+-- API documentation
+{Arguments={1={Name="spellIndex",Nilable=false,Type="luaIndex"}},Name="GetTrackingInfo",Returns={1={Name="trackingInfo",Nilable=true,Type="MinimapScriptTrackingInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Minimap.GetViewRadius ===
 {Name="GetViewRadius",Returns={1={Name="yards",Nilable=false,Type="number"}},Type="Function"}
+=== C_Minimap.SetTracking ===
+-- API documentation
+{Arguments={1={Name="index",Nilable=false,Type="luaIndex"},2={Name="on",Nilable=false,Type="bool"}},Name="SetTracking",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.GetMountInfoByID ===
 {Arguments={1={Name="mountID",Nilable=false,Type="number"}},MayReturnNothing=true,Name="GetMountInfoByID",Returns={1={Name="name",Nilable=false,Type="cstring"},10={Name="shouldHideOnChar",Nilable=false,Type="bool"},11={Name="isCollected",Nilable=false,Type="bool"},12={Name="mountID",Nilable=false,Type="number"},13={Name="isSteadyFlight",Nilable=false,Type="bool"},2={Name="spellID",Nilable=false,Type="number"},3={Name="icon",Nilable=false,Type="fileID"},4={Name="isActive",Nilable=false,Type="bool"},5={Name="isUsable",Nilable=false,Type="bool"},6={Name="sourceType",Nilable=false,Type="number"},7={Name="isFavorite",Nilable=false,Type="bool"},8={Name="isFactionSpecific",Nilable=false,Type="bool"},9={Name="faction",Nilable=true,Type="PvPFaction"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_MountJournal.Pickup ===
@@ -34040,6 +34049,8 @@ end
 {LiteralName="NAME_PLATE_UNIT_REMOVED",Name="NamePlateUnitRemoved",Payload={1={Name="unitToken",Nilable=false,Type="UnitTokenType"}},SynchronousEvent=true,Type="Event"}
 === event OWNED_AUCTIONS_UPDATED ===
 {LiteralName="OWNED_AUCTIONS_UPDATED",Name="OwnedAuctionsUpdated",SynchronousEvent=true,Type="Event"}
+=== event PARTY_KILL ===
+{LiteralName="PARTY_KILL",Name="PartyKill",Payload={1={Name="attackerGUID",Nilable=false,Type="WOWGUID"},2={Name="targetGUID",Nilable=false,Type="WOWGUID"}},SecretWhenUnitIdentityRestricted=true,SynchronousEvent=true,Type="Event"}
 === event PARTY_LEADER_CHANGED ===
 {LiteralName="PARTY_LEADER_CHANGED",Name="PartyLeaderChanged",Type="Event",UniqueEvent=true}
 === event PARTY_LOOT_METHOD_CHANGED ===
@@ -34060,6 +34071,8 @@ end
 {LiteralName="PLAYER_CONTROL_GAINED",Name="PlayerControlGained",SynchronousEvent=true,Type="Event"}
 === event PLAYER_CONTROL_LOST ===
 {LiteralName="PLAYER_CONTROL_LOST",Name="PlayerControlLost",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_DEAD ===
+{LiteralName="PLAYER_DEAD",Name="PlayerDead",SynchronousEvent=true,Type="Event"}
 === event PLAYER_ENTERING_WORLD ===
 {LiteralName="PLAYER_ENTERING_WORLD",Name="PlayerEnteringWorld",Payload={1={Name="isInitialLogin",Nilable=false,Type="bool"},2={Name="isReloadingUi",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_EQUIPMENT_CHANGED ===

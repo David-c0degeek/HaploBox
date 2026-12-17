@@ -555,3 +555,18 @@ test("a follower's report never merges with the leader's own entry that reads th
 	eq(list[3].from, nil, "local")
 	eq(list[4].from, "Elya", "the report")
 end)
+
+test("the game's own error window on at start: said once, its setting left as it is", function()
+	local said, print = {}, HB.print
+	HB.print = function(m) said[#said + 1] = m end   -- login clears the chat lines it printed
+	W.cvars = { scriptErrors = true }
+	start()
+	eq(#said, 1, "said once")
+	assert(said[1]:find("the game's own Lua error window is on too"), said[1])
+	eq(W.cvars.scriptErrors, true, "left on")
+	said = {}
+	W.cvars = { scriptErrors = false }
+	start()
+	eq(#said, 0, "off: nothing said")
+	HB.print, W.cvars = print, nil
+end)

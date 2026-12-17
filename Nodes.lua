@@ -36,6 +36,7 @@ local M = HB.NewModule("nodes", {
 		nodeSparkles = true,   -- sparkles on the herb or ore in front of the toon
 		nodeCompass = true,   -- the compass bar with the nearest remembered places
 		nodeArrow = true,   -- an arrow to the nearest remembered place this toon can gather
+		nodeFinderSwitch = false,   -- swap Find Herbs and Find Minerals while travelling
 	},
 	options = {
 		nodes = {
@@ -62,6 +63,8 @@ local M = HB.NewModule("nodes", {
 				help = "A bar at the top of the screen: the directions and the remembered herbs and ore within 500 yards, the nearest brightest. Move it in unlock mode." },
 			{ "nodeArrow", "toggle", "Arrow to the nearest remembered herb or ore I can gather",
 				help = "Leaves out what this toon's Herbalism or Mining is too low for, and places the team gathered in the last 10 minutes. Move it in unlock mode or by dragging." },
+			{ "nodeFinderSwitch", "toggle", "Swap Find Herbs and Find Minerals while travelling",
+				help = "For a toon with both: every 5 seconds the minimap tracking swaps between them, which casts the finder (a global cooldown). It waits in combat, indoors, while standing still, flying a route, dead or casting. Off by default." },
 		},
 	},
 })
@@ -1237,6 +1240,66 @@ local function nodesCommand(rest)
 		.. ". /hb nodes clear removes them. Not yet checked in the game.")
 end
 
+-- ---------------------------------------------------------------- finder switch
+-- While the toon travels with both finders, the minimap tracking swaps between them every
+-- FINDER_EVERY seconds. Each swap casts the finder (a global cooldown), so it waits in
+-- combat, indoors, while standing, on a taxi, dead or casting.
+local FINDER = { 2383, 2580 }   -- Find Herbs, Find Minerals
+local FINDER_EVERY = 5
+local finderTicker
+
+-- the tracking indexes of the two finders and which of them (1, 2) is on; nil without both
+-- blizzard: finder-switch
+local function finders()
+	local count = HB.Readable(HB.Call(HB.ReadField(C_Minimap, "GetNumTrackingTypes", "function")), "number")
+	local info = HB.ReadField(C_Minimap, "GetTrackingInfo", "function")
+	if not (count and info) then return nil end
+	local at, active = {}, nil
+	for i = 1, count do
+		local t = HB.Readable(HB.Call(info, i), "table")
+		local spell = HB.ReadField(t, "spellID", "number")
+		for k, id in ipairs(FINDER) do
+			if spell == id then
+				at[k] = i
+				if HB.ReadField(t, "active", "boolean") then active = k end
+			end
+		end
+	end
+	if not (at[1] and at[2]) then return nil end
+	return at, active
+end
+
+-- a cast or channel under way; its name may be secret, so only its presence is read
+local function casting(fn)
+	local ok, name = pcall(fn, "player")
+	return not ok or type(name) ~= "nil"
+end
+
+-- true when a swap must wait; a state the client does not give counts as waiting
+local function finderWaits()
+	local speed = HB.Read("number", GetUnitSpeed, "player")
+	return InCombatLockdown() or HB.Read("boolean", UnitAffectingCombat, "player") ~= false
+		or HB.Read("boolean", IsIndoors) ~= false or not (speed and speed > 0)
+		or HB.Read("boolean", UnitOnTaxi, "player") ~= false or HB.Read("boolean", UnitIsDeadOrGhost, "player") ~= false
+		or casting(UnitCastingInfo) or casting(UnitChannelInfo)
+end
+
+local function switchFinder()
+	if not HB.db.nodeFinderSwitch or finderWaits() then return end
+	local at, active = finders()
+	local set = HB.ReadField(C_Minimap, "SetTracking", "function")
+	if at and set then HB.Call(set, at[active == 1 and 2 or 1], true) end
+end
+
+local function placeFinder()
+	if HB.db.nodeFinderSwitch and not finderTicker then
+		finderTicker = C_Timer.NewTicker(FINDER_EVERY, switchFinder)
+	elseif not HB.db.nodeFinderSwitch and finderTicker then
+		finderTicker:Cancel()
+		finderTicker = nil
+	end
+end
+
 function M:OnEnable()
 	buildCompass()
 	nodeArrow = HB.UI.Arrow("HaploBoxNodeArrow", "nodeArrowPos", -200, "nodearrow", "Next node arrow")   -- under the guide arrow
@@ -1253,8 +1316,10 @@ function M:OnEnable()
 			updateSparkle()
 			placeCompass()
 			placeArrow()
+			placeFinder()
 		end
 	end)
+	placeFinder()
 	-- blizzard: soft-interact-sparkle
 	self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(token)
 		platesShown[token] = true

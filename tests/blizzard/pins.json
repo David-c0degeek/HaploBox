@@ -1082,11 +1082,29 @@
    ],
    "hash": "6ce2751823ef"
   },
+  "C_Minimap.GetNumTrackingTypes": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "39abb53c7319"
+  },
+  "C_Minimap.GetTrackingInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "04528f419188"
+  },
   "C_Minimap.GetViewRadius": {
    "files": [
     "API documentation"
    ],
    "hash": "07c6541f5161"
+  },
+  "C_Minimap.SetTracking": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "98e89be8d2db"
   },
   "C_MountJournal.GetMountInfoByID": {
    "files": [
@@ -5835,6 +5853,12 @@
    ],
    "hash": "9d268acbb35b"
   },
+  "event PARTY_KILL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "eb1c2fafa004"
+  },
   "event PARTY_LEADER_CHANGED": {
    "files": [
     "API documentation"
@@ -5894,6 +5918,12 @@
     "API documentation"
    ],
    "hash": "aab302309ca7"
+  },
+  "event PLAYER_DEAD": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ea15d51a2801"
   },
   "event PLAYER_ENTERING_WORLD": {
    "files": [
