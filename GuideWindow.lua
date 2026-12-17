@@ -4,8 +4,8 @@
 -- then the steps after it. It reads the same steps as the quest log's Guide page and the
 -- tracker (HB.Guide) and keeps none of its own. On the leader with the guide's team mode,
 -- each team toon's answer about the current step follows (a follower shows only its own).
--- Under each quest of the current step its objective text, and above the steps buttons
--- for the step's quest items this toon can use now.
+-- Under each quest of the current step its objective text and its tip (GuideTips.lua),
+-- and above the steps buttons for the step's quest items this toon can use now.
 local HB = HaploBox
 
 local M = HB.NewModule("guidewindow", {
@@ -67,6 +67,13 @@ local function questText(id)
 	return details and details.text or {}
 end
 
+-- a quest's objective text, then its tip, as direction lines
+local function aboutQuest(add, id)
+	for _, line in ipairs(questText(id)) do add(line, GREY, true) end
+	local tip = HB.GuideTips[id]
+	if tip then add("Tip: " .. tip, HB.Style.COLORS.gold, true) end
+end
+
 -- the direction lines of a step: { text, colour, indented }
 local VERB = { accept = "Accept: ", turnin = "Hand in: " }
 local function directions(s)
@@ -77,13 +84,11 @@ local function directions(s)
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then
 			add(s.titles[i], WHITE)
-			for _, line in ipairs(questText(id)) do add(line, GREY, true) end
+			aboutQuest(add, id)
 			for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or WHITE, true) end
 		else
 			add(VERB[s.kind] .. s.titles[i] .. (s.escort and " (escort)" or ""), WHITE, true)
-			if s.kind == "accept" then
-				for _, line in ipairs(questText(id)) do add(line, GREY, true) end
-			end
+			if s.kind == "accept" then aboutQuest(add, id) end
 		end
 	end
 	return out

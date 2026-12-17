@@ -168,6 +168,25 @@ test("a quest to take: QuestieDB's objective text under it", function()
 		.. "|Then:|Do: Bear Hides|Hand in: The Letter", "QuestieDB's text under a quest to take")
 end)
 
+test("a quest's tip under its text, in gold; none for a quest without one", function()
+	setup({ steps = DO_STEP })
+	HB.GuideTips[35] = "Skin the bears by the river."
+	local win = open()
+	eq(texts(win), "Map 1431 20.0, 30.0|Bear Hides|Tip: Skin the bears by the river.|3/10|5/5", "the tip under the title")
+	local tipLine = win.lines[3]
+	eq(tipLine.textColor and tipLine.textColor[1], HB.Style.COLORS.gold[1], "in gold")
+	HB.GuideTips[35] = nil
+end)
+
+test("the shipped tips: whole quest IDs, one line of text each", function()
+	local n = 0
+	for id, tip in pairs(HB.GuideTips) do
+		n = n + 1
+		eq(HB.QuestDB.IsID(id) and type(tip) == "string" and #tip > 10 and not tip:find("\n"), true, "tip " .. tostring(id))
+	end
+	eq(n > 0, true, "some tips ship")
+end)
+
 -- items: 6000 the game's quest item; QuestieDB names 5880 (twice), 5897, 999 and 7000
 local function itemSetup()
 	setup({ steps = DO_STEP })

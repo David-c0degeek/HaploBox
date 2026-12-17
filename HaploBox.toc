@@ -81,6 +81,7 @@ QuestTips.lua
 QuestPins.lua
 QuestPins.xml
 Guide.lua
+GuideTips.lua
 GuideWindow.lua
 GuideArrow.lua
 Lead.lua
