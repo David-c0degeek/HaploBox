@@ -80,7 +80,7 @@ Plan 12 of the roadmap in docs/roadmap.md: Extras. Three features from the roadm
 
 Out of scope: the visual styling pass (another session); dungeon navigation and walking maps (roadmap note for the very end).
 
-**Scope: waits for the owner's answers (00.9).**
+**Scope: owner answers 2026-12-18 (00.9, D002-D016).** All three subjects, in the order 01 event quests, 02 buff watch, 03 profession guides; all 12 professions.
 
 ### Risks and rollback
 
@@ -135,15 +135,31 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | ID | Date | Title | Decision | Rationale | Refs |
 |---|---|---|---|---|---|
 | D001 | 2026-12-18 | Own worktree | Plan 12 is built in D:/repos/HaploBox-plan12 on branch next-features and merged into all-in-one after the visual pass lands | Owner's choice: the visual pass edits Party.lua, Auras.lua, Buffs.lua in HaploBox-dev | Collaboration model |
+| D002 | 2026-12-18 | Order | 01 event quests, 02 buff watch, 03 profession guides | Owner, Q0: "yes" | research §4 |
+| D003 | 2026-12-18 | Quests hidden by mistake | Show the quests hidden only by specialFlags bit 2 and the non-event "Special" (-284) quests, on the owner's condition that quests not available (holiday quests outside their event, and the like) stay reliably hidden: an event quest is known by its holiday sort, by HaploBox's own table of event quest IDs for -22, -284 and the Darkmoon Faire quests filed under cities, and a quest under -22 missing from that table stays hidden (fails closed). 01.1 checks the condition before the change ships | Owner, Q1: "if we can RELIABLY hide quests that simply aren't there / available ... then yeah" | research §3.1-§3.2; 01.1 |
+| D004 | 2026-12-18 | Which holidays are on | Read the game's calendar (no setting or filter changed; the month view restored), with a switch per holiday in the settings as a manual override | Owner, Q2: "a with c as manual override" | research §3.3; 01.3, 01.5 |
+| D005 | 2026-12-18 | Darkmoon Faire site | Worked out from the month, once an in-game check confirms Forever's rotation; until then its quests show at no site | Owner, Q3: "b" | 01.4, 01.6 |
+| D006 | 2026-12-18 | Buff watch home | The Team buffs window grows into the buff watch (a row per member, missing on the left in red, present on the right); "Buffs everyone should have" is retired | Owner, Q4: "a" | 02 |
+| D007 | 2026-12-18 | Which buffs | Automatic: the buffs anyone in the team can cast on others and each toon's own self-buffs; plus the owner's own buff list (food buff, the sleeping bag buff and the like), each with a condition such as "below level 60" and the members it applies to; a switch per buff per member | Owner, Q5: "c", "i also want ... food buff, sleeping bag buff under lvl 60 etc" | 02 |
+| D008 | 2026-12-18 | In combat | The game draws present buffs over the red icons (aura container limited to spell IDs) if the in-game probe shows it works; else the last list read before the fight, dimmed | Owner, Q6: "b falling back to a" | 02.1, 02.2 |
+| D009 | 2026-12-18 | Click to cast | A click on a missing icon casts that buff on that member, on the clicking toon's own client, out of combat; nothing reaches another toon's actions (the client allows a cast only from that client's own key or click) | Owner, Q7: "b"; compliance.md one-click rule | 02.8 |
+| D010 | 2026-12-18 | Blessings | Any blessing counts; a blessing per class or role later | Owner, Q8 | 02 |
+| D011 | 2026-12-18 | Profession numbers | HaploBox records what each toon's profession window shows (difficulty, grey level, skill) and the paths are built from those records plus our own play; no numbers from AtlasLoot, Zygor or Wowhead | Owner, Q9: "a"; §6.28 | 03.2, 03.5 |
+| D012 | 2026-12-18 | Recipe base | Adopt What's Training's MIT recipe tables with its notice | Owner, Q10: "yes" | 03.1 |
+| D013 | 2026-12-18 | First release | All 12 professions | Owner, Q11: "a" | 03.5 |
+| D014 | 2026-12-18 | Team | Each toon follows its own profession guide; the leader sees each toon's profession skills on the team frame | Owner, Q12 | 03.7 |
+| D015 | 2026-12-18 | Profession pick | Automatic from the toon's own professions, and a pick beside the zone pick on the quest log's Guide page | Owner, Q13: "c" | 03.6 |
+| D016 | 2026-12-18 | Backlog R006 | Stays deferred | Owner, Q14: "yes" | roadmap R006 |
+| D017 | 2026-12-18 | Pre-mortem | Subject 02 starts with a pre-mortem (secure click-to-cast buttons, a retired setting, aura reads in combat); 01 and 03 do not (no secure frames, no message beyond the team) | §6.23 | 02.0 |
 
 ## 5. Master progress tracker
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [ ] | 00 | `docs/plans/extras/00-tooling-research-and-readiness.md` | IN PROGRESS: research written 2026-12-18; waits for the owner's answers (00.9) | agent: 8, product-owner: 1 | yes (00.9) |
-| [ ] | 01 | `docs/plans/extras/01-event-quests.md` | TODO | after 00.9 | after 00.9 |
-| [ ] | 02 | `docs/plans/extras/02-buff-watch.md` | TODO | after 00.9 | after 00.9 |
-| [ ] | 03 | `docs/plans/extras/03-profession-guides.md` | TODO | after 00.9 | after 00.9 |
+| [ ] | 01 | `docs/plans/extras/01-event-quests.md` | TODO | agent: 6, product-owner: 2 | yes (01.4, 01.7) |
+| [ ] | 02 | `docs/plans/extras/02-buff-watch.md` | TODO | agent: 8, product-owner: 2 | yes (02.2, 02.9) |
+| [ ] | 03 | `docs/plans/extras/03-profession-guides.md` | TODO | agent: 6, product-owner: 3 | yes (03.3, 03.5, 03.8) |
 
 ---
 

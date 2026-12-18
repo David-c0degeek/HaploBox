@@ -12,7 +12,7 @@ Research what this plan needs before implementation: what HaploBox already has f
 - [ ] **00.6** (agent) Capability discovery: a named web search for each reference (Buffwatch, PallyPower, profession levelling addons, holiday quest addons); record adopt, defer or reject.
 - [ ] **00.7** (agent) Test harness gaps: the stubs each subject needs (aura containers with spell filters, C_TradeSkillUI, C_Calendar).
 - [ ] **00.8** (agent) Bake the owner's answers into the plan: decision rows, subject boxes, gates, Integration analysis, pre-mortem boxes; play each answer back in one line before building on it.
-- [ ] **00.9** (product-owner) Answer the scope questions (manual-actions.md 00.9).
+- [x] **00.9** (product-owner) Answer the scope questions (manual-actions.md 00.9).
 
 ## Hindsight checkpoint
 - [ ] Sweep: subject 00 changes docs only.
@@ -22,3 +22,4 @@ Research what this plan needs before implementation: what HaploBox already has f
 ## Progress log
 - 2026-12-18, 1, 00.1, 00.2, 00.4, 00.5: research.md written from HaploBox's code, the forever UI source, the installed QuestieDB (quest counts from its baked rows) and the reference addons (read only). Owner questions in manual-actions.md 00.9. Docs only.
 - 2026-12-18, 2, 00.3: baseline in D:/repos/HaploBox-plan12 at 36ef8ae: python tests/run.py exit 0, 2028/2028, lint 192 files 0 warnings.
+- 2026-12-18, 3, 00.9: owner answers recorded as D002-D016 (played back in manual-actions.md); subject boxes and Integration analysis written for 01-03; 02 gets a pre-mortem (D017).

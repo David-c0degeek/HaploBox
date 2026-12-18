@@ -2,7 +2,14 @@
 
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
-| 00.9 | product-owner | Answer the scope questions below. | 00 | TODO | |
+| 00.9 | product-owner | Answer the scope questions below. | 00 | DONE 2026-12-18 (D002-D016) | |
+| 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | TODO: after 01.3 | |
+| 01.7 | product-owner | In game: event givers show during an event and not after; the escorts that were hidden show; no event quest out of season. | 01 | TODO | |
+| 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. | 02 | TODO: after 02.1 | |
+| 02.9 | product-owner | In game: the buff watch with the team (missing and present, food and sleeping bag buff below 60, click to cast), in and out of combat, no blocked action. | 02 | TODO | |
+| 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: after 03.2 | |
+| 03.5 | product-owner | Play a profession along a draft path and note where it was wrong. | 03 | TODO | |
+| 03.8 | product-owner | In game: each profession guide, the pick, the team frame skills. | 03 | TODO | |
 
 ## 00.9 questions for the owner
 
@@ -21,3 +28,6 @@
 12. **Profession guides, team:** (a) each toon follows its own profession guide; (b) the leader also sees each toon's skill per profession; (c) the whole team waits on each step. Recommended: (a), with (b) on the team frame.
 13. **Profession guides, pick:** (a) automatic: the toon's own professions; (b) a pick beside the zone pick on the quest log's Guide page; (c) both. Recommended: (c).
 14. **Backlog first (P018):** R006 is the only open backlog item; keep it deferred?
+
+### Answers (2026-12-18)
+0 yes; 1 yes, if quests that are not available stay reliably hidden (D003); 2 a with c as manual override; 3 b; 4 a; 5 c, plus the owner's own buffs (food buff, sleeping bag buff below 60); 6 b falling back to a; 7 b (a leader's click cannot make a follower cast: the client casts only from its own key or click); 8 a now, b later; 9 a; 10 yes; 11 a; 12 a plus b on the team frame; 13 c; 14 yes.
