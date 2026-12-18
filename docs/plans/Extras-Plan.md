@@ -151,6 +151,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | D015 | 2026-12-18 | Profession pick | Automatic from the toon's own professions, and a pick beside the zone pick on the quest log's Guide page | Owner, Q13: "c" | 03.6 |
 | D016 | 2026-12-18 | Backlog R006 | Stays deferred | Owner, Q14: "yes" | roadmap R006 |
 | D017 | 2026-12-18 | Pre-mortem | Subject 02 starts with a pre-mortem (secure click-to-cast buttons, a retired setting, aura reads in combat); 01 and 03 do not (no secure frames, no message beyond the team) | §6.23 | 02.0 |
+| D018 | 2026-12-18 | Back to all-in-one | The visual pass landed (05cee89); next-features merged into all-in-one and the plan continues in D:/repos/HaploBox-dev | Owner: the other session finished | Collaboration model, §6.19 |
 
 ## 5. Master progress tracker
 
