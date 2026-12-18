@@ -84,7 +84,7 @@ local function changed()
 	advance(1)
 end
 
-test("givers of quests this toon can take show; level, race, class, events and unchecked gates leave others out", function()
+test("givers of quests this toon can take show; level, race, class, seasonal events and unchecked gates leave others out", function()
 	startGivers({
 		{ id = 1, name = "Lost Pages", questLevel = 8, requiredLevel = 6 },
 		{ id = 2, requiredLevel = 12 },                       -- too low a level
@@ -93,14 +93,17 @@ test("givers of quests this toon can take show; level, race, class, events and u
 		{ id = 5, requiredRaces = 1 + 8, requiredClasses = 128 },   -- Human Mage: yes
 		{ id = 6, requiredClasses = 1 },                      -- warriors only
 		{ id = 7, requiredSkill = { 197, 50 } },              -- a profession: not checked here
-		{ id = 8, specialFlags = 2 },                         -- a seasonal event
+		{ id = 8, specialFlags = 2 },                         -- QuestieDB's flag 2 alone: no event
 		{ id = 9, requiredMaxLevel = 9 },                     -- too high a level now
 		{ id = 10, requiredRanks = { 1, 2 } },                -- profession ranks: not checked
-		{ id = 11, zoneOrSort = -22 },                        -- the game's Seasonal category (Winter Veil)
+		{ id = 11, zoneOrSort = -22 },                        -- the game's Seasonal category, a quest of no known holiday
 		{ id = 12, zoneOrSort = -364 },                       -- Darkmoon Faire
 		{ id = 13, zoneOrSort = 12 },                         -- an area: a normal quest
+		{ id = 14, zoneOrSort = -284 },                       -- the game's Special category: no event
+		{ id = 171, zoneOrSort = -284 },                      -- Children's Week, filed under Special
+		{ id = 6961, zoneOrSort = -22 },                      -- Winter Veil
 	})
-	eq(offered(), "1,5,13", "only what this toon can take; event quests out of every season")
+	eq(offered(), "1,5,8,13,14", "only what this toon can take; seasonal events off")
 	local s = HB.Test.QuestPinsShown()
 	local pin
 	for _, p in ipairs(s) do if p.questPoint and p.questPoint.questID == 1 then pin = p end end
@@ -109,6 +112,64 @@ test("givers of quests this toon can take show; level, race, class, events and u
 	pin.scripts.OnEnter(pin)
 	eq(GameTooltip.lines[1], "Giver 1 | (Hold Shift)", "who gives it, and Questie's hint")
 	eq(GameTooltip.lines[2], "[8] Lost Pages | (Available)", "the quest's level and name from QuestieDB, and its kind")
+	finish()
+end)
+
+-- a calendar time on the 18th of December 2026
+local function calendarAt(hour, day)
+	return { year = 2026, month = 12, monthDay = day or 18, weekday = 6, hour = hour, minute = 0 }
+end
+local function holiday(title, from, to) return { title = title, calendarType = "HOLIDAY", startTime = from, endTime = to } end
+
+test("a seasonal event's quests show while the game's calendar has it on, or a setting does", function()
+	W.calendar = { now = calendarAt(12), events = {
+		holiday("Feast of Winter Veil", calendarAt(10, 15), calendarAt(10, 31)),
+		holiday("Love is in the Air", calendarAt(14), calendarAt(14, 20)),   -- starts later today
+		holiday("Hallow's End", calendarAt(10, 1), calendarAt(13)),          -- ends later today
+		holiday("Harvest Festival", { year = 2026, month = 12 }, calendarAt(10, 20)),   -- a start that cannot be read
+	} }
+	startGivers({
+		{ id = 6961, zoneOrSort = -22 },   -- Winter Veil
+		{ id = 8897, zoneOrSort = -22 },   -- Love is in the Air
+		{ id = 99, zoneOrSort = -22 },     -- Seasonal, no known holiday
+		{ id = 7905, zoneOrSort = 1537 },  -- Darkmoon Faire, filed under a city
+		{ id = 171, zoneOrSort = -284 },   -- Children's Week
+		{ id = 1657, zoneOrSort = -22 },   -- Hallow's End
+		{ id = 8149, zoneOrSort = -22 },   -- Harvest Festival
+	}, { db = { modules = { holidays = true } } })
+	eq(W.calendarOpened, true, "the calendar is asked for its events")
+	fire("CALENDAR_UPDATE_EVENT_LIST")
+	advance(1)
+	tick()
+	eq(offered(), "1657,6961", "Winter Veil and Hallow's End run; the others wait, are not known or cannot be read")
+	HB.SetOption("holidayChildren", "on")
+	advance(1)
+	tick()
+	eq(offered(), "171,1657,6961", "Children's Week switched on by hand, with no quest event")
+	W.calendar.now = calendarAt(14)
+	local function hourly()
+		for _, t in ipairs(W.tickers) do if t.every == 3600 then t.fn() end end
+		advance(1)
+		tick()
+	end
+	hourly()
+	eq(offered(), "171,6961,8897", "the hourly look: Love is in the Air begun, Hallow's End over")
+	W.calendar.shown = { month = 3, year = 2027 }   -- a player browsing the calendar months away
+	W.calendar.now = calendarAt(14, 20)
+	hourly()
+	eq(offered(), "171,6961", "Love is in the Air ends on time though the calendar cannot be read")
+	W.calendar.shown = nil
+	W.calendar.events = {}
+	HB.SetOption("holidayChildren", "auto")
+	fire("CALENDAR_UPDATE_EVENT_LIST")
+	advance(1)
+	tick()
+	eq(offered(), "", "the calendar lists no event any more")
+	HB.SetOption("holidayWinterVeil", "on")
+	advance(1)
+	tick()
+	eq(offered(), "6961", "Winter Veil switched on by hand")
+	W.calendar = nil
 	finish()
 end)
 

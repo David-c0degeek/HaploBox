@@ -3,7 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions below. | 00 | DONE 2026-12-18 (D002-D016) | |
-| 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | TODO: after 01.3 | |
+| 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | TODO: ready (the Seasonal events part on, then /reload) | |
 | 01.7 | product-owner | In game: event givers show during an event and not after; the escorts that were hidden show; no event quest out of season. | 01 | TODO | |
 | 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. | 02 | TODO: after 02.1 | |
 | 02.9 | product-owner | In game: the buff watch with the team (missing and present, food and sleeping bag buff below 60, click to cast), in and out of combat, no blocked action. | 02 | TODO | |

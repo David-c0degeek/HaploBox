@@ -94,7 +94,7 @@ local M = HB.NewModule("questpins", {
 			{ "questPinObjectives", "toggle", "Objectives (mobs, objects, item drops, places)" },
 			{ "questPinTurnIns", "toggle", "Turn-ins of complete quests" },
 			{ "questPinGivers", "toggle", "Quest givers of quests you can take",
-				help = "From QuestieDB: your level, race, class and the quests you have done. A quest that also needs a profession, reputation or a seasonal event is left out." },
+				help = "From QuestieDB: your level, race, class and the quests you have done. A quest that also needs a profession or reputation is left out; a seasonal event's quests show while the event runs (Seasonal events)." },
 			{ "questPinLowLevel", "cycle", "Quests to take by level", choices = { "game", "all", "offset", "range" },
 				text = { game = "up to the game's grey", all = "all lower ones too", offset = "some levels under mine", range = "a level range" },
 				help = "As in Questie. Grey quests show with a grey mark." },

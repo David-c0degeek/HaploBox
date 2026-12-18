@@ -1200,6 +1200,13 @@
     "ChatFrameUtil.OpenChat"
    ]
   },
+  "calendar-holidays": {
+   "why": "Seasonal event quests follow the game's calendar: C_Calendar.OpenCalendar asks the server for the events and CALENDAR_UPDATE_EVENT_LIST says they arrived. The calendar keeps the month it shows (C_Calendar.GetMonthInfo(0)) and the months beside it; C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent take a month offset from it and a day, and a holiday's CalendarDayEvent has calendarType \"HOLIDAY\", its title, iconTexture, startTime and endTime (CalendarTime: year, month, monthDay, hour, minute), the same clock as C_DateAndTime.GetCurrentCalendarTime.",
+   "unchecked": [
+    "C_Calendar",
+    "C_DateAndTime"
+   ]
+  },
   "error-chat-link": {
    "why": "The error catcher's chat line carries an addon link (|Haddon:HaploBox:errors|h); a click on it runs the game's handler for LinkTypes.AddOn, which triggers the EventRegistry event SetItemRef (link, text, button, frame) for local links only; our callback opens the error window for that link alone.",
    "symbols": [

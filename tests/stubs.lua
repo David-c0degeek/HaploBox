@@ -427,6 +427,26 @@ function printedMatching(pattern)
 	return n
 end
 
+-- the game's calendar: W.calendar = { now = a CalendarTime, events = the CalendarDayEvents
+-- listed on now's day, shown = { month, year } the calendar shows (nil: now's) }
+C_DateAndTime = { GetCurrentCalendarTime = function() return W.calendar and W.calendar.now end }
+local function dayEvents(offset, day)
+	local c = W.calendar
+	if not (c and not c.shown and offset == 0 and day == c.now.monthDay) then return {} end
+	return c.events or {}
+end
+C_Calendar = {
+	OpenCalendar = function() W.calendarOpened = true end,
+	GetMonthInfo = function(offset)
+		local c = W.calendar
+		if not c then return nil end
+		local shown = c.shown or c.now
+		return { month = shown.month + offset, year = shown.year, numDays = 31, firstWeekday = 1 }
+	end,
+	GetNumDayEvents = function(offset, day) return #dayEvents(offset, day) end,
+	GetDayEvent = function(offset, day, i) return dayEvents(offset, day)[i] end,
+}
+
 -- timers
 C_Timer = {
 	After = function(d, fn) W.timers[#W.timers + 1] = { at = W.now + d, fn = fn } end,

@@ -184,10 +184,6 @@ end
 -- ---------------------------------------------------------------- quests to take
 
 local REPEATABLE = 1    -- specialFlags: a quest that can be done again
-local NEEDS_EVENT = 2    -- specialFlags: a seasonal event quest
--- the game's quest categories (QuestSort, as zoneOrSort) that hold only event quests:
--- Seasonal, Special (Children's Week), Darkmoon Faire, Lunar Festival, Midsummer
-local EVENT_SORTS = { [-22] = true, [-284] = true, [-364] = true, [-366] = true, [-369] = true }
 
 -- whether a quest was turned in: true, false, or nil when the game does not say
 local function doneState(id)
@@ -246,9 +242,12 @@ local function grey(b, c)
 	return R > c.level or (c.trivial ~= nil and L < c.level - c.trivial)
 end
 
-local function gatesAllow(g, active)
+-- a seasonal event's quest only while the event is on (HB.Holidays)
+local function gatesAllow(questID, g, active)
 	local function on(id) return id ~= 0 and active[id] == true end
-	if g.unchecked or HB.QuestDB.HasBit(g.specialFlags, NEEDS_EVENT) or EVENT_SORTS[g.zoneOrSort] then return false end
+	if g.unchecked then return false end
+	local holiday = HB.Holidays.HolidayOf(questID, g.zoneOrSort)
+	if holiday and not HB.Holidays.Active(holiday) then return false end
 	for _, id in ipairs(g.all) do if not done(id) then return false end end
 	if #g.any > 0 then
 		local one = false
@@ -295,7 +294,7 @@ local function workOutGivers(style)
 				local b = Q.Basics(id)
 				local g = b and basicsAllow(b, c) and Q.Gates(id)
 				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
-				local by = g and doneState(id) == false and gatesAllow(g, active) and Q.Givers(id)
+				local by = g and doneState(id) == false and gatesAllow(id, g, active) and Q.Givers(id)
 				if by then
 					local found = placesFor(Q.ForMyFaction("npc", by.npcs), Q.ForMyFaction("object", by.objects), {})
 					for _, item in ipairs(by.items) do
@@ -343,6 +342,13 @@ function T.Use(fn)
 	changed()
 end
 
+-- The quests to take are worked out again and every user runs (a seasonal event began
+-- or ended); nothing runs before the first user.
+function T.Refresh()
+	giversStale = true
+	if frame then changed() end
+end
+
 -- The quests in the log that QuestieDB knows: { questID, complete, records, turnIns }.
 -- A record: { questID, entry, name, npcs, objects, items, names (object ID -> name),
 -- places ({ map, x, y, kind, id }), pinPlaces (the places a map shows, spaced as Questie's
@@ -355,7 +361,7 @@ function T.Quests() return quests end
 -- "game"), each with its title, level, required level, givers' places ({ map, x, y, kind,
 -- id }), whether it can be done again (repeatable), Questie's grey (below the green
 -- range, or not yet takeable) and its zoneOrSort (zone: an area above 0, a category below). Each style's list is kept until a quest is taken, dropped
--- or turned in, a level up or another QuestieDB.
+-- or turned in, a level up, another QuestieDB or a seasonal event beginning or ending.
 function T.Givers(style)
 	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
 	if giversStale then givers, giversStale = {}, false end

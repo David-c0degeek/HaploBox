@@ -24,8 +24,8 @@ read_globals = {
 	-- the game's API, frames and constants
 	"AbbreviateNumbers", "ACCEPT", "AcceptGroup", "AcceptQuest", "AcceptResurrect", "AnchorUtil",
 	"ATTACHMENTS_MAX_RECEIVE", "BackdropTemplateMixin", "BankFrame", "BuyTrainerService",
-	"C_ActionBar", "C_AddOns", "C_AuctionHouse", "C_Bank", "C_ChatInfo", "C_ClassColor",
-	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter", "C_DeathRecap",
+	"C_ActionBar", "C_AddOns", "C_AuctionHouse", "C_Bank", "C_Calendar", "C_ChatInfo", "C_ClassColor",
+	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter", "C_DateAndTime", "C_DeathRecap",
 	"C_EditMode", "C_EquipmentSet", "C_GossipInfo", "C_InputInterfaceStyle", "C_Item", "C_KeyBindings", "C_Map", "C_Minimap",
 	"C_MountJournal", "C_NamePlate", "C_PartyInfo", "C_PetInfo", "C_PetJournal", "C_PvP", "C_QuestLog",
 	"C_Reputation", "C_RestrictedActions", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",

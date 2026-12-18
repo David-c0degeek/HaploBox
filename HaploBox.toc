@@ -68,6 +68,7 @@ Indicators.lua
 Auras.lua
 ProfileShare.lua
 QuestDB.lua
+Holidays.lua
 QuestTargets.lua
 TownServices.lua
 Quests.lua
