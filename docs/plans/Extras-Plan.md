@@ -126,6 +126,7 @@ Out of scope: the visual styling pass (another session); dungeon navigation and 
 | 01 | `docs/plans/extras/01-event-quests.md` | Seasonal event quests (and the hidden-quest defect) | 00 |
 | 02 | `docs/plans/extras/02-buff-watch.md` | Buff watch | 00 |
 | 03 | `docs/plans/extras/03-profession-guides.md` | Profession guides | 00 |
+| 04 | `docs/plans/extras/04-interact-glow.md` | Interact glow (the soft-interact object glows by kind, Lueur's effects) | 00 |
 
 Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden all year today and is the smallest; then 02; then 03, the largest.
 
@@ -153,6 +154,10 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | D016 | 2026-12-18 | Backlog R006 | Stays deferred | Owner, Q14: "yes" | roadmap R006 |
 | D017 | 2026-12-18 | Pre-mortem | Subject 02 starts with a pre-mortem (secure click-to-cast buttons, a retired setting, aura reads in combat); 01 and 03 do not (no secure frames, no message beyond the team) | §6.23 | 02.0 |
 | D018 | 2026-12-18 | Back to all-in-one | The visual pass landed (05cee89); next-features merged into all-in-one and the plan continues in D:/repos/HaploBox-dev | Owner: the other session finished | Collaboration model, §6.19 |
+| D019 | 2026-12-18 | Interact glow | The soft-interact object glows by kind as in Lueur, in a part of its own ("Interact glow"), separate from Gathering nodes | Owner: "Seperate yes, cause the Gathering nodes i don't use, its... subpar" | 04 |
+| D020 | 2026-12-18 | Sparkles retired | Gathering nodes loses its sparkles and their setting; the new part replaces them | Owner: yes to the settings change | 04.4 |
+| D021 | 2026-12-18 | All 15 effects | Every Lueur effect, adopted from Lueur 2.2.1 (MIT per its CurseForge licence page) with its notice | Owner: "all 15" | 04.3 |
+| D022 | 2026-12-18 | Order | Subject 04 now, then the buff watch (02.3 on) | Owner: "now then buff watch" | 04, 02 |
 
 ## 5. Master progress tracker
 
@@ -162,6 +167,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | [ ] | 01 | `docs/plans/extras/01-event-quests.md` | IN PROGRESS (01.1-01.3, 01.5 done) | agent: 6, product-owner: 2 | yes (01.4, 01.7) |
 | [ ] | 02 | `docs/plans/extras/02-buff-watch.md` | TODO | agent: 8, product-owner: 2 | yes (02.2, 02.9) |
 | [ ] | 03 | `docs/plans/extras/03-profession-guides.md` | TODO | agent: 6, product-owner: 3 | yes (03.3, 03.5, 03.8) |
+| [ ] | 04 | `docs/plans/extras/04-interact-glow.md` | IN PROGRESS | agent: 4, product-owner: 1 | yes (04.5) |
 
 ---
 

@@ -3219,6 +3219,14 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,Returns={1={Name="success",Nilable=false,Type="bool"}},SecretArguments="NotAllowed",Type="Function"}
 === C_CVar.SetTempCVar ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="value",Nilable=true,Type="cstring"}},Name="SetTempCVar",RequiresNonReadOnlyCVar=true,RequiresNonSecureCVar=true,RequiresValidAndPublicCVar=true,SecretArguments="NotAllowed",Type="Function"}
+=== C_Calendar.GetDayEvent ===
+{Arguments={1={Name="monthOffset",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"},3={Name="index",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetDayEvent",Returns={1={Name="event",Nilable=false,Type="CalendarDayEvent"}},SecretArguments="AllowedWhenUntainted",SecretInChatMessagingLockdown=true,Type="Function"}
+=== C_Calendar.GetMonthInfo ===
+{Arguments={1={Default=0,Name="offsetMonths",Nilable=false,Type="number"}},Name="GetMonthInfo",Returns={1={Name="monthInfo",Nilable=false,Type="CalendarMonthInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.GetNumDayEvents ===
+{Arguments={1={Name="offsetMonths",Nilable=false,Type="number"},2={Name="monthDay",Nilable=false,Type="luaIndex"}},Name="GetNumDayEvents",Returns={1={Name="numDayEvents",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Calendar.OpenCalendar ===
+{Name="OpenCalendar",Type="Function"}
 === C_ChatInfo.RegisterAddonMessagePrefix ===
 {Arguments={1={Name="prefix",Nilable=false,Type="cstring"}},Documentation={1="Registers interest in addon messages with this prefix, cannot be an empty string."},Name="RegisterAddonMessagePrefix",Returns={1={Name="result",Nilable=false,Type="RegisterAddonMessagePrefixResult"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ChatInfo.SendAddonMessage ===
@@ -3247,6 +3255,8 @@ CLASS_ICON_TCOORDS = {
 {Documentation={1="Returns a new color curve object with no assigned points."},Name="CreateColorCurve",Returns={1={Name="curve",Nilable=false,Type="LuaColorCurveObject"}},Type="Function"}
 === C_DamageMeter.ResetAllCombatSessions ===
 {Documentation={1="Clears the data for all the player's combat sessions."},Name="ResetAllCombatSessions",Type="Function"}
+=== C_DateAndTime.GetCurrentCalendarTime ===
+{Name="GetCurrentCalendarTime",Returns={1={Name="date",Nilable=false,Type="CalendarTime"}},Type="Function"}
 === C_EditMode.GetLayouts ===
 {Name="GetLayouts",Returns={1={Name="layoutInfo",Nilable=false,Type="EditModeLayouts"}},Type="Function"}
 === C_EditMode.SetActiveLayout ===
@@ -9628,6 +9638,8 @@ end
 {Name="GetCursorPosition",Returns={1={Name="posX",Nilable=false,Type="number"},2={Name="posY",Nilable=false,Type="number"}},Type="Function"}
 === GetErrorCallstackHeight ===
 {Name="GetErrorCallstackHeight",Returns={1={Name="height",Nilable=true,Type="number"}},Type="Function"}
+=== GetFileIDFromPath ===
+{Arguments={1={Name="filePath",Nilable=false,Type="cstring"}},Name="GetFileIDFromPath",Returns={1={Name="fileID",Nilable=false,Type="fileID"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === GetFramerate ===
 {Name="GetFramerate",Returns={1={Name="framerate",Nilable=false,Type="number"}},Type="Function"}
 === GetInstanceInfo ===
@@ -33605,6 +33617,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsGhost",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsGroupLeader ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="partyCategory",Nilable=true,Type="luaIndex"}},Name="UnitIsGroupLeader",Returns={1={Name="isLeader",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
+=== UnitIsInInteractRange ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsInInteractRange",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsOtherPlayersPet ===
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitIsOtherPlayersPet",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsPlayer ===
@@ -34772,6 +34786,8 @@ end
 {LiteralName="BANKFRAME_OPENED",Name="BankframeOpened",SynchronousEvent=true,Type="Event"}
 === event BANK_TABS_CHANGED ===
 {LiteralName="BANK_TABS_CHANGED",Name="BankTabsChanged",Payload={1={Name="bankType",Nilable=false,Type="BankType"}},SynchronousEvent=true,Type="Event"}
+=== event CALENDAR_UPDATE_EVENT_LIST ===
+{LiteralName="CALENDAR_UPDATE_EVENT_LIST",Name="CalendarUpdateEventList",SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event CHAT_MSG_SYSTEM ===
 {LiteralName="CHAT_MSG_SYSTEM",Name="ChatMsgSystem",Payload={1={Name="text",Nilable=false,Type="cstring"},10={Name="languageID",NeverSecret=true,Nilable=false,Type="number"},11={Name="lineID",NeverSecret=true,Nilable=false,Type="number"},12={Name="guid",Nilable=false,Type="WOWGUID"},13={Name="bnSenderID",Nilable=false,Type="number"},14={Name="isMobile",NeverSecret=true,Nilable=false,Type="bool"},15={Name="isSubtitle",NeverSecret=true,Nilable=false,Type="bool"},16={Name="hideSenderInLetterbox",NeverSecret=true,Nilable=false,Type="bool"},17={Name="suppressRaidIcons",NeverSecret=true,Nilable=false,Type="bool"},18={Name="discordInfo",Nilable=false,Type="DiscordChatInfo"},2={Name="playerName",Nilable=false,Type="cstring"},3={Name="languageName",NeverSecret=true,Nilable=false,Type="cstring"},4={Name="channelName",NeverSecret=true,Nilable=false,Type="cstring"},5={Name="playerName2",Nilable=false,Type="cstring"},6={Name="specialFlags",NeverSecret=true,Nilable=false,Type="cstring"},7={Name="zoneChannelID",NeverSecret=true,Nilable=false,Type="number"},8={Name="channelIndex",NeverSecret=true,Nilable=false,Type="number"},9={Name="channelBaseName",NeverSecret=true,Nilable=false,Type="cstring"}},SecretInChatMessagingLockdown=true,SynchronousEvent=true,Type="Event"}
 === event CHAT_MSG_WHISPER ===
@@ -35203,6 +35219,8 @@ SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"}
 SimpleMessageFrameAPI: {Arguments={},Name="GetTextColor",Returns={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="colorA",Nilable=false,Type="number"}},Type="Function"}
 === method GetTexture ===
 SimpleTextureBaseAPI: {Arguments={},Name="GetTexture",Returns={1={Name="textureFile",Nilable=true,Type="cstring"}},Type="Function"}
+=== method GetTextureFileID ===
+SimpleTextureBaseAPI: {Arguments={},Name="GetTextureFileID",Returns={1={Name="textureFile",Nilable=false,Type="fileID"}},Type="Function"}
 === method GetTop ===
 SimpleScriptRegionAPI: {Arguments={},MayReturnNothing=true,Name="GetTop",Returns={1={Name="top",Nilable=false,Type="uiUnit"}},SecretWhenAnchoringSecret=true,Type="Function"}
 === method GetUnboundedStringWidth ===

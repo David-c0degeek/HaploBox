@@ -1,6 +1,6 @@
 -- Gathering nodes: followers' finds as markers on the leader's minimap, the skill a node
 -- needs in its tooltip, remembered gathering places (minimap, world map, shared with the
--- team), sparkles on the node in front of the toon, a compass bar and a next-node arrow.
+-- team), a compass bar and a next-node arrow.
 -- Not yet checked in the game: the minimap tooltip text is a "verify" item in
 -- docs/design-notes.md. The zoom table and position maths are in MinimapMath.lua.
 --
@@ -33,7 +33,6 @@ local M = HB.NewModule("nodes", {
 		nodeSkill = true,   -- the skill a herb or ore needs, in its tooltip
 		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
 		nodePlacesMap = true,   -- the remembered places on the world map too
-		nodeSparkles = true,   -- sparkles on the herb or ore in front of the toon
 		nodeCompass = true,   -- the compass bar with the nearest remembered places
 		nodeArrow = true,   -- an arrow to the nearest remembered place this toon can gather
 		nodeFinderSwitch = false,   -- swap Find Herbs and Find Minerals while travelling
@@ -57,8 +56,6 @@ local M = HB.NewModule("nodes", {
 				help = "Each herb or ore a team toon gathers is kept on every team toon in the group, never sent to anyone else." },
 			{ "nodePlacesMap", "toggle", "Show the remembered places on the world map too" },
 			{ "forgetPlaces", "action", "Forget the remembered places", run = function() HB.ForgetNodePlaces() end },
-			{ "nodeSparkles", "toggle", "Sparkles on the herb or ore in front of me",
-				help = "Turns on the game's interact key and its icons on objects while on (only until the game closes); your own settings come back when switched off." },
 			{ "nodeCompass", "toggle", "Compass bar with the nearest remembered places",
 				help = "A bar at the top of the screen: the directions and the remembered herbs and ore within 500 yards, the nearest brightest. Move it in unlock mode." },
 			{ "nodeArrow", "toggle", "Arrow to the nearest remembered herb or ore I can gather",
@@ -932,125 +929,6 @@ function refreshWorldMap()
 	if onWorldMap and onWorldMap:IsShown() then mapProvider:RefreshAllData() end
 end
 
--- ---------------------------------------------------------------- sparkles
--- The herb or ore in front of the toon is the game's soft-interact target. While these
--- CVars hold, the game gives that object an interact nameplate, and the sparkle sits on
--- it. They are set as temporary values, which the game never saves and clears or
--- replaces at every UI load (Blizzard_Gamepad's input mode setup).
--- blizzard: soft-interact-sparkle
-local SPARKLE_CVARS = { SoftTargetInteract = "3", SoftTargetIconGameObject = "1" }
-local SPARKLE_TINT = { h = { 0.45, 1, 0.45 }, o = { 1, 0.82, 0.35 } }
-local STAR_SPOTS = { { -9, 3 }, { 9, -3 }, { 0, 11 } }
-local heldCVars = {}   -- name -> its value before ours, while our temporary value is on
-local platesShown = {}   -- nameplate tokens the game shows now
-local sparkle, probe
-
--- The gamepad mode keeps temporary values of its own in these CVars, so none are held
--- then; its values give objects their interact plates too.
--- blizzard: soft-interact-sparkle
-local function gamepadMode()
-	local types = Enum and Enum.InputDeviceInterfaceType
-	local style = C_InputInterfaceStyle and HB.Call(C_InputInterfaceStyle.GetCurrentStyle)
-	return types ~= nil and style ~= nil and style == types.Gamepad
-end
-
--- blizzard: soft-interact-sparkle
-local function holdCVars()
-	if not HB.db.nodeSparkles or gamepadMode() then return end
-	for name, want in pairs(SPARKLE_CVARS) do
-		local was = heldCVars[name] == nil and C_CVar.GetCVar(name)
-		if was then
-			heldCVars[name] = was
-			C_CVar.SetTempCVar(name, want)
-		end
-	end
-end
-
--- Only a value still ours goes; what lay under it comes back, the gamepad mode's
--- temporary value included.
--- blizzard: soft-interact-sparkle
-local function giveBackCVars()
-	for name, was in pairs(heldCVars) do
-		if C_CVar.GetCVar(name) == SPARKLE_CVARS[name] then
-			C_CVar.RemoveTempCVar(name)
-			if C_CVar.GetCVar(name) ~= was then C_CVar.SetTempCVar(name, was) end
-		end
-	end
-	heldCVars = {}
-end
-
-local function makeSparkle()
-	sparkle = CreateFrame("Frame", nil, UIParent)
-	sparkle:SetSize(40, 40)
-	sparkle:Hide()
-	sparkle.stars = {}
-	for i, at in ipairs(STAR_SPOTS) do
-		local t = sparkle:CreateTexture(nil, "OVERLAY")
-		t:SetTexture("Interface\\Cooldown\\star4")
-		t:SetBlendMode("ADD")
-		t:SetPoint("CENTER", sparkle, "CENTER", at[1], at[2])
-		sparkle.stars[i] = t
-	end
-	probe = sparkle:CreateTexture()
-	probe:Hide()
-	local clock = 0
-	sparkle:SetScript("OnUpdate", function(_, dt)
-		clock = clock + (dt or 0)
-		for i, t in ipairs(sparkle.stars) do
-			local phase = (clock * 1.5 + i / #STAR_SPOTS) % 1
-			t:SetAlpha(math.sin(phase * math.pi))
-			t:SetSize(12 + 14 * phase, 12 + 14 * phase)
-		end
-	end)
-end
-
--- the shown plate whose unit is the soft-interact object; a secret answer is not it
--- blizzard: soft-interact-sparkle
-local function softObject()
-	for token in pairs(platesShown) do
-		if HB.Call(UnitIsUnit, token, "softinteract") == true and HB.Call(UnitIsGameObject, token) == true then
-			return token
-		end
-	end
-end
-
-local function pathKind(v)
-	if type(v) ~= "string" or HB.secret(v) then return nil end
-	v = v:lower()
-	if v:find("herb", 1, true) then return "h" end
-	if v:find("mine", 1, true) or v:find("mining", 1, true) then return "o" end
-end
-
--- what the game's interact icon for the object shows, else its name
--- blizzard: soft-interact-sparkle
-local function objectKind(token)
-	if HB.Call(SetUnitCursorTexture, probe, token, nil, true, true) == true then
-		local kind = pathKind(probe:GetTexture()) or pathKind(probe:GetAtlas())
-		if kind then return kind end
-	end
-	local name = HB.Call(GetUnitName, token, false)
-	return type(name) == "string" and kindOf(name) or nil
-end
-
--- blizzard: soft-interact-sparkle
-local function updateSparkle()
-	if not (HB.db.nodeSparkles or sparkle) then return end
-	if not sparkle then makeSparkle() end
-	local token = HB.db.nodeSparkles and softObject()
-	local kind = token and objectKind(token)
-	local plate = kind and kindShown(kind) and HB.Call(C_NamePlate.GetNamePlateForUnit, token)
-	if not (plate and HB.Skins.AnchorSafe(plate)) then
-		sparkle:Hide()
-		return
-	end
-	for _, t in ipairs(sparkle.stars) do t:SetVertexColor(unpack(SPARKLE_TINT[kind])) end
-	sparkle:ClearAllPoints()
-	sparkle:SetPoint("CENTER", plate, "CENTER", 0, 0)
-	sparkle:Show()
-end
-
-function HB.Test.NodeSparkle() return sparkle end
-
 -- ---------------------------------------------------------------- compass bar
 local COMPASS_W, COMPASS_H = 400, 24
 local COMPASS_RANGE = 500   -- yards
@@ -1306,38 +1184,16 @@ function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "nodeShare" and not value then clearNodeQueue() end
 		if key == "nodePlaces" and not value then placeEpoch = placeEpoch + 1 end
-		if key == "nodeSparkles" then
-			if value then holdCVars() else giveBackCVars() end
-		end
 		if key:match("^node") and not switching then
 			HB.RefreshNodePins()
 			placeMapProvider()
 			refreshWorldMap()
-			updateSparkle()
 			placeCompass()
 			placeArrow()
 			placeFinder()
 		end
 	end)
 	placeFinder()
-	-- blizzard: soft-interact-sparkle
-	self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(token)
-		platesShown[token] = true
-		updateSparkle()
-	end)
-	self:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(token)
-		platesShown[token] = nil
-		updateSparkle()
-	end)
-	self:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED", updateSparkle)
-	-- after the game's own setup of these CVars at VARIABLES_LOADED
-	self:RegisterEvent("PLAYER_LOGIN", holdCVars)
-	-- an input mode change hands the CVars to the game's own transition; held again on
-	-- the next frame, after its handlers
-	self:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION", function()
-		heldCVars = {}
-		C_Timer.After(0, holdCVars)
-	end)
 	self:RegisterEvent("ADDON_LOADED", function(name) if name == "Blizzard_WorldMap" then placeMapProvider() end end)
 	self:RegisterComm("N", onNodeReport)
 	self:RegisterComm("Np", onPlace)
@@ -1372,7 +1228,6 @@ function M:OnEnable()
 		refresh()
 		placeMapProvider()
 		refreshWorldMap()
-		updateSparkle()
 		HB.Unlock.PlaceWindow(compass)
 		placeCompass()
 		HB.Unlock.PlaceWindow(nodeArrow)

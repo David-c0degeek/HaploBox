@@ -103,6 +103,8 @@ Meters.lua
 SpellMacros.lua
 Nodes.lua
 Nodes.xml
+Glow\Effects.lua
+InteractGlow.lua
 Rares.lua
 EnemyPlayers.lua
 EnemyGuild.lua

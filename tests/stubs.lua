@@ -191,14 +191,19 @@ function UnitIsUnit(a, b)
 	end
 	return unitName(a) == unitName(b)
 end
--- game objects with a nameplate: W.objects[token] = { name, cursor (the interact icon's texture) }
+-- game objects with a nameplate: W.objects[token] = { name, cursor (the interact icon's texture
+-- path), fileID (its file ID), inRange (true, false, nil: the game does not say) }
 function UnitIsGameObject(u) return W.objects ~= nil and W.objects[u] ~= nil end
+function UnitIsInInteractRange(u) local o = W.objects and W.objects[u] return o and o.inRange end
 function SetUnitCursorTexture(t, u)
 	local o = W.objects and W.objects[u]
-	if not (o and o.cursor) then return false end
+	if not (o and (o.cursor or o.fileID)) then return false end
 	t:SetTexture(o.cursor)
+	t.fileID = o.fileID
 	return true
 end
+-- W.fileIDs[path]: the file ID of a game file
+function GetFileIDFromPath(path) return W.fileIDs and W.fileIDs[path] end
 -- W.vignettes: { guid = { info table, pos = { x, y } } , ... } in order (W.vignetteOrder);
 -- W.vignettesSecret makes the list itself secret
 C_VignetteInfo = {
@@ -1333,7 +1338,9 @@ frameMethods.GetOwner = function(self) return self.owner end
 frameMethods.IsOwned = function(self, f) return self.owner == f and self.shown ~= false end
 -- as the game: a new owner starts an empty tooltip
 frameMethods.SetOwner = function(self, o) self.owner, self.lines, self.text = o, {}, nil end
-frameMethods.SetTexture = function(self, t) self.texture, self.atlas = t, nil end
+frameMethods.SetTexture = function(self, t) self.texture, self.atlas, self.fileID = t, nil, nil end
+frameMethods.GetTexture = function(self) return self.texture end
+frameMethods.GetTextureFileID = function(self) return self.fileID end
 frameMethods.AddLine = function(self, t) self.lines = self.lines or {} table.insert(self.lines, t) end
 frameMethods.AddDoubleLine = function(self, l, r) self.lines = self.lines or {} table.insert(self.lines, l .. " | " .. r) end
 

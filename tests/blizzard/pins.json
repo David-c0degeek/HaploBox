@@ -75,6 +75,7 @@
   "GetCursorInfo",
   "GetCursorPosition",
   "GetErrorCallstackHeight",
+  "GetFileIDFromPath",
   "GetFramerate",
   "GetInstanceInfo",
   "GetInventorySlotInfo",
@@ -287,6 +288,7 @@
   "UnitIsGameObject",
   "UnitIsGhost",
   "UnitIsGroupLeader",
+  "UnitIsInInteractRange",
   "UnitIsOtherPlayersPet",
   "UnitIsPlayer",
   "UnitIsUnit",
@@ -809,6 +811,30 @@
    ],
    "hash": "1e4bbf7aa860"
   },
+  "C_Calendar.GetDayEvent": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "aae853ae282f"
+  },
+  "C_Calendar.GetMonthInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c4983d543d30"
+  },
+  "C_Calendar.GetNumDayEvents": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "954c3d4a04f2"
+  },
+  "C_Calendar.OpenCalendar": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "883f8136e9c5"
+  },
   "C_ChatInfo.RegisterAddonMessagePrefix": {
    "files": [
     "API documentation"
@@ -892,6 +918,12 @@
     "API documentation"
    ],
    "hash": "cd2045b4b06b"
+  },
+  "C_DateAndTime.GetCurrentCalendarTime": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8c6a64aba55f"
   },
   "C_EditMode.GetLayouts": {
    "files": [
@@ -2382,6 +2414,12 @@
     "API documentation"
    ],
    "hash": "31b97933af2c"
+  },
+  "GetFileIDFromPath": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ab1b94f41972"
   },
   "GetFramerate": {
    "files": [
@@ -5519,6 +5557,12 @@
    ],
    "hash": "d6cf991db8e8"
   },
+  "UnitIsInInteractRange": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "c1cf677fc0c1"
+  },
   "UnitIsOtherPlayersPet": {
    "files": [
     "API documentation"
@@ -5825,6 +5869,12 @@
     "API documentation"
    ],
    "hash": "8a0b2a37e3d2"
+  },
+  "event CALENDAR_UPDATE_EVENT_LIST": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dc70347211d5"
   },
   "event CHAT_MSG_SYSTEM": {
    "files": [
@@ -7007,6 +7057,12 @@
     "API documentation"
    ],
    "hash": "91f347e97d06"
+  },
+  "method GetTextureFileID": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d36b8005359a"
   },
   "method GetTop": {
    "files": [

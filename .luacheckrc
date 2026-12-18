@@ -14,7 +14,7 @@ ignore = {
 -- HaploBox's own globals: the addon table and the SavedVariables, read anywhere; a field is
 -- written only by the file that owns it
 read_globals = {
-	"C_VignetteInfo", "GetGuildInfo", "IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo", "GetZoneText", "UnitIsEnemy",
+	"C_VignetteInfo", "GetFileIDFromPath", "UnitIsInInteractRange", "GetGuildInfo", "IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo", "GetZoneText", "UnitIsEnemy",
 	HaploBox = { other_fields = true },
 	HaploBoxDB = { other_fields = true },
 	HaploBoxCharDB = { other_fields = true },

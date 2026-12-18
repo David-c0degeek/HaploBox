@@ -3,7 +3,7 @@
 | Box ID | Owner | Action | Source subject | Status | Deferral rationale |
 |---|---|---|---|---|---|
 | 00.9 | product-owner | Answer the scope questions below. | 00 | DONE 2026-12-18 (D002-D016) | |
-| 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | TODO: ready (the Seasonal events part on, then /reload) | |
+| 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | PARTLY DONE 2026-12-18: during Winter Veil the calendar title matched (texture 235484) and the event showed on; still open: once with no event, and the Darkmoon Faire site | |
 | 01.7 | product-owner | In game: event givers show during an event and not after; the escorts that were hidden show; no event quest out of season. | 01 | TODO | |
 | 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. | 02 | TODO: ready (e.g. `/hb buffprobe party1 <Arcane Intellect rank IDs>`, watch the box, then fight) | |
 | 02.9 | product-owner | In game: the buff watch with the team (missing and present, food and sleeping bag buff below 60, click to cast), in and out of combat, no blocked action. | 02 | TODO | |
@@ -31,3 +31,4 @@
 
 ### Answers (2026-12-18)
 0 yes; 1 yes, if quests that are not available stay reliably hidden (D003); 2 a with c as manual override; 3 b; 4 a; 5 c, plus the owner's own buffs (food buff, sleeping bag buff below 60); 6 b falling back to a; 7 b (a leader's click cannot make a follower cast: the client casts only from its own key or click); 8 a now, b later; 9 a; 10 yes; 11 a; 12 a plus b on the team frame; 13 c; 14 yes.
+| 04.5 | product-owner | In game: herbs, ore, a chest, a quest object and the bobber glow in their colours; dim, flash and grey states; a few effects; nothing left changed after the part is switched off and /reload. | 04 | TODO: after 04.3 | |
