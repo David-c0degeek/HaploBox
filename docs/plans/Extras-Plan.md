@@ -99,6 +99,7 @@ Out of scope: the visual styling pass (another session); dungeon navigation and 
 | docs/roadmap.md | Program file: plan order, notes (buff watch, profession guides, event quests), decisions, lessons, backlog |
 | docs/code-rules.md | Shared helpers, review checklist; updated when a helper is added or removed |
 | docs/design-notes.md (S-1..S-8), docs/compliance.md | Forever API standard, one-click rule |
+| docs/plans/extras/pre-mortem.md | Subject 02 pre-mortem: PM-1, PM-2 with their guardrails and resolutions |
 | docs/plans/extras/research.md | Subject 00 findings with evidence, proposed subjects, owner questions |
 | docs/plans/Questing-Plan.md and docs/plans/questing/ | The guide, its window, its picker and the quest pins this plan extends |
 | The owner's installed addons (QuestieDB read at runtime; What's Training's recipe data, MIT) | Data sources; read only |
@@ -204,6 +205,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 27. **Replace, then hide, then retire.** A HaploBox part that replaces an addon's feature names that addon; while both are loaded, only one acts (the part stays passive where both would, and says so). The owner uninstalls a replaced addon only after checking the HaploBox version in game (manual action).
 28. **Runtime data, not copies.** No table from a GPL or proprietary addon is shipped (skill thresholds, holiday quest lists, buff lists). Data comes from the game at runtime, QuestieDB read at runtime, What's Training's MIT tables with their notice, or HaploBox's own tables written from our own play and the game's reports; quest and spell IDs are facts, checked in game.
 29. **The team is the point.** Every subject says what the team adds over a single-client addon (the leader sees every toon's missing buffs and skills; event quests for the whole team), or records why nothing does.
+30. **Pre-Mortem obligations** live in docs/plans/extras/pre-mortem.md; every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.
 
 ---
 
@@ -248,6 +250,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 - [x] Branch next-features merged into all-in-one after the visual pass landed (2026-12-18, D018); all-in-one merged to main only by the owner's decision.
 - [ ] docs/roadmap.md updated: plan row DONE with closing commit and plan-level Captain Hindsight summary; lasting decisions and lessons moved there; refactor-backlog items recorded for anything earlier work should change; change-log row.
 - [ ] No compatibility path left: grep the addon for migrations, old-format readers and "older build" tolerance; zero hits after triage.
+- [ ] If docs/plans/extras/pre-mortem.md exists, every PM-* risk has a terminal Resolution; Captain Hindsight calibration is recorded for every risk whose outcome is observable; unelapsed observation horizons are Inconclusive rather than false positives; every CH-MISS-* row has a future lesson.
 - [ ] Plan handed to reviewer for §8 sign-off
 
 ---
@@ -287,6 +290,7 @@ Check specifically for:
 - Licence and clean room: no code copied from all-rights-reserved addons; no Syndicator or LegacyTracker source opened.
 - Plan references that leaked into shipped code, tests, comments, identifiers,
   commit messages, branch names, PR titles, or PR descriptions.
+- If docs/plans/extras/pre-mortem.md exists, calibrate the PM-* risks relevant to this review target and append any unpredicted material failure as the next CH-MISS-*; do not rewrite the original prediction fields.
 
 Before returning a verdict, confirm the claimed verification against the
 artefacts: rerun the relevant verification command or cite its recorded output.

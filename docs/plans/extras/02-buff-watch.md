@@ -11,14 +11,14 @@ One row per team member with the buffs that member should have as icons, present
 - **Risks:** pre-mortem 02.0.
 
 ## Boxes
-- [ ] **02.0** (agent) Pre-mortem: secure buttons in combat and on roster changes, the retired setting, aura reads in combat; register in docs/plans/extras/pre-mortem.md.
-- [ ] **02.1** (agent) Probe: an aura container slot limited to a buff's spell IDs on a party member's unit (`/hb buffprobe`), reporting what it draws in and out of combat.
+- [x] **02.0** (agent) Pre-mortem: secure buttons in combat and on roster changes, the retired setting, aura reads in combat; register in docs/plans/extras/pre-mortem.md.
+- [x] **02.1** (agent) Probe: an aura container slot limited to a buff's spell IDs on a party member's unit (`/hb buffprobe`), reporting what it draws in and out of combat.
 - [ ] **02.2** (product-owner) In game: run the probe on a buffed and an unbuffed member, in and out of combat; report its lines.
-- [ ] **02.3** (agent) Buff families by spell ID: buffs cast on others and self-buffs per class, every rank and group version, exclusive families; and which of them this toon can cast, sent to the team.
-- [ ] **02.4** (agent) The watch window: the Team buffs window as one row per member, missing in red on the left, present on the right, out of combat from live reads.
+- [ ] **02.3** (agent) Buff families by spell ID: buffs cast on others and self-buffs per class, every rank and group version, exclusive families; and which of them this toon can cast, sent to the team. Aura reads keep the spell ID, secret-safe (PM-2).
+- [ ] **02.4** (agent) The watch window: the Team buffs window as one row per member, missing in red on the left, present on the right, out of combat from live reads. Three states: present, missing, unknown (no read, secret, out of sight, incomplete list); only missing is red; tests per family and per unknown cause (PM-2).
 - [ ] **02.5** (agent) The owner's buff list: buffs by name or spell ID (food, the sleeping bag buff and the like), a condition (below level N) and the members; a switch per buff per member; "Buffs everyone should have" retired with its code, tests and docs.
 - [ ] **02.6** (agent) In combat: the game's drawing over the red icons if 02.2 shows it works, else the last list, dimmed (D008).
-- [ ] **02.7** (agent) Click to cast: secure icons, set out of combat, casting on that member from the clicking toon's own client; disarmed by a roster change in combat; docs/compliance.md row (D009).
+- [ ] **02.7** (agent) Click to cast: the icons stay plain textures; a fixed set of secure click buttons, given spell and unit and shown only out of combat, disarmed by a combat state driver on entering combat, re-placed out of combat after a roster or list change; casting on that member from the clicking toon's own client; a test that nothing secure changes in combat; docs/compliance.md row (D009, PM-1).
 - [ ] **02.8** (agent) Blessings: any blessing counts (D010).
 - [ ] **02.9** (product-owner) In game: the watch with the team, missing and present buffs, a food buff and the sleeping bag buff below 60, a click on a missing buff, in and out of combat, no blocked action.
 
@@ -28,3 +28,5 @@ One row per team member with the buffs that member should have as icons, present
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-18, 1, 02.0: pre-mortem in docs/plans/extras/pre-mortem.md: PM-1 (secure icons rearranged or retargeted in combat) and PM-2 (red for buffs present or unreadable), verdict PROCEED WITH GUARDRAILS; guardrails put into 02.3, 02.4, 02.7.
+- 2026-12-18, 2, 02.1: /hb buffprobe <unit> <spell IDs> (Auras.lua, temporary, out of combat only): a box with an aura container slot limited to those IDs (includeSpellIDs) on the unit; lines on the command, at combat start and end and on that unit's aura changes (once a second at most): the slot frame's IsShown when readable, else "unreadable", and our own read of the unit's buffs by spell ID (or "secret"). The owner's look at the box is the evidence; no child counting (pair review). Test in test_auras; the stub's AddAuraSlot returns the slot frame as the game does.

@@ -631,6 +631,7 @@ local frameMethods = {
 		local ab = setmetatable({}, getmetatable(self))
 		self.slots[key] = { filter = filter, filters = opts.candidateFilters, button = ab }
 		if opts.initializeFrame then opts.initializeFrame(ab) end
+		return ab   -- the slot's frame, as the game returns it
 	end,
 	-- aura groups: the game makes a first batch of buttons up front
 	AddAuraGroup = function(self, key, filter, opts)
@@ -696,6 +697,7 @@ local frameMethods = {
 	end,
 	SetAuraSlotCandidateFilters = function(self, key, f)
 		if W.combat then error("aura container filters changed in combat") end
+		if W.failAuraSlotFilters then error("filters refused") end
 		self.slots[key].filters = f
 	end,
 	IsProtected = function() return false end,

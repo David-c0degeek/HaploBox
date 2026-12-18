@@ -397,6 +397,82 @@ local function refreshAuraOverviews()
 end
 HB.Test.AuraOverview = function(kind) return overviews[kind] end
 
+-- ---------------------------------------------------------------- buff probe
+-- Temporary: whether the game draws a buff limited to spell IDs on a member's unit in
+-- combat (an aura container slot with includeSpellIDs). /hb buffprobe <unit> <id>[,<id>...]
+-- out of combat; /hb buffprobe off hides it.
+local probe   -- { holder, container, slot, unit, ids, said }
+
+local function probeRead()
+	if not observable(probe.unit) then return "not known (unit not seen)" end
+	local found, ids, ended = {}, probe.ids, false
+	for i = 1, MAX_AURAS do
+		local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, probe.unit, i, "HELPFUL")
+		if not ok or secret(a) then return "secret" end
+		if not a then ended = true break end
+		local id = HB.ReadField(a, "spellId", "number")
+		if id == nil then return "secret" end
+		if ids[id] then found[#found + 1] = id end
+	end
+	if #found > 0 then return table.concat(found, ",") end
+	return ended and "none" or "not known (too many buffs to read)"
+end
+
+local function probeSay(why)
+	if not (probe and probe.holder:IsShown()) then return end
+	local shown = HB.Read("boolean", probe.slot.IsShown, probe.slot)
+	HB.print(("buff probe (%s): %s, combat %s, the game's slot %s, our read: %s"):format(why, probe.unit,
+		InCombatLockdown() and "yes" or "no", shown == nil and "unreadable" or (shown and "shown" or "hidden"), probeRead()))
+end
+
+local function buffProbe(args)
+	local unit, list = (args or ""):match("^(%S+)%s*(.*)$")
+	if unit == "off" then
+		if probe then probe.holder:Hide() end
+		return
+	end
+	local ids = HB.IdSet(list)
+	if not unit or next(ids) == nil then HB.print("/hb buffprobe <unit> <spell ID>[,<spell ID>...] or /hb buffprobe off") return end
+	if InCombatLockdown() then HB.print("buff probe: out of combat only") return end
+	if not probe then
+		local holder = CreateFrame("Frame", nil, UIParent)
+		holder:Hide()   -- shown only once the unit and the IDs are set
+		holder:SetSize(160, 40)
+		holder:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+		local bg = holder:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(0, 0, 0, 0.6)
+		local label = holder:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		label:SetPoint("LEFT", 44, 0)
+		label:SetText("buff probe")
+		local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")  -- blizzard: aura-templates
+		if not ok or not c then HB.print("buff probe: this client has no aura containers") return end
+		c:SetAllPoints(holder)
+		local okSlot, slot = pcall(c.AddAuraSlot, c, "HB_BUFFPROBE", "HELPFUL", {
+			sortMethod = 0, sortDirection = 0, candidateFilters = { includeSpellIDs = {} },
+			initializeFrame = function(ab)
+				ab:ClearAllPoints()
+				ab:SetSize(32, 32)
+				ab:SetPoint("LEFT", holder, "LEFT", 4, 0)
+			end,
+		})
+		if not okSlot or not slot then HB.print("buff probe: the slot was refused: " .. tostring(slot)) return end
+		probe = { holder = holder, container = c, slot = slot }
+	end
+	probe.holder:Hide()
+	local okSet, err = pcall(function()
+		probe.container:SetUnit(unit)
+		probe.container:SetAuraSlotCandidateFilters("HB_BUFFPROBE", { includeSpellIDs = ids })
+	end)
+	if not okSet then   -- half set: hidden until a command sets both again
+		HB.print("buff probe: " .. tostring(err))
+		return
+	end
+	probe.unit, probe.ids = unit, ids
+	probe.holder:Show()
+	probeSay("set")
+end
+
 -- unlock mode: one mover per window
 local function unlockElement(kind)
 	return HB.Unlock.CornerElement(kind == "buffs" and "Team buffs" or "Team debuffs", POS_KEY[kind],
@@ -417,8 +493,18 @@ table.insert(HB.RowHooks.enable, function(team)
 	team:RegisterCallback("MainViewChanged", refreshAuraOverviews)   -- where they show (teamAuraShowOn)
 	team:RegisterCallback("TeamChanged", refreshAuraOverviews)
 	team:RegisterEvent("GROUP_ROSTER_UPDATE", function() last = {} end)   -- another roster: no old buffs
+	team:RegisterSlash("buffprobe", buffProbe, "<unit> <spell IDs> - temporary: does the game draw these buffs in combat")
+	team:RegisterEvent("PLAYER_REGEN_DISABLED", function() probeSay("combat starts") end)
+	team:RegisterEvent("UNIT_AURA", function(unit)
+		if not (probe and unit == probe.unit) then return end
+		local now = GetTime()
+		if probe.said and now - probe.said < 1 then return end
+		probe.said = now
+		probeSay("aura change")
+	end)
 	-- a fight's end: the next one starts from what is read before it, not this one's list
 	team:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		probeSay("combat ends")
 		last = {}
 		for _, r in ipairs(HB.ShownRows()) do if not r.stale then updateRow(r) end end
 		refreshAuraOverviews()

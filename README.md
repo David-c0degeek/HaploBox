@@ -406,6 +406,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb nodes [clear]` | Gathering nodes the followers found (part off by default). |
 | `/hb enemies` | Show or hide the enemy players seen nearby and in the last hour, and the ignore list (Enemy players part, off by default). |
 | `/hb rares probe` | Lists the vignettes and rare units the client gives where you stand, marking each value the game keeps secret (Rares part, off by default; temporary). |
+| `/hb buffprobe <unit> <spell IDs>` | Shows a small box where the game draws only those buffs on that unit (for example `/hb buffprobe party1 1459,1460,1461`), and prints what it shows, in and out of combat; `/hb buffprobe off` hides it (team frame part; temporary). |
 | `/hb ffa` | Set free-for-all loot (group leader only). Warns when someone outside the team is in the group. |
 | `/hb share` | Share every quest in your log with the group. |
 | `/hb tracker` | Switch HaploBox's quest tracker off or on. |
