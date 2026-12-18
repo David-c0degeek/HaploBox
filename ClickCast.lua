@@ -21,6 +21,7 @@ local HB = HaploBox
 local BuildClickEditor  -- defined further down, called earlier
 
 local M = HB.NewModule("clickcast", {
+	shortTitle = "Click casting",
 	title = "Click-casting on HaploBox frames",
 	help = "Click a team or unit frame with a mouse button (and keys) to cast a chosen spell on that unit.",
 	defaults = {

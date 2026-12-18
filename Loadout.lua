@@ -8,6 +8,8 @@
 local HB = HaploBox
 
 local M = HB.NewModule("loadout", {
+	shortTitle = "Bars, keys & macros",
+	home = "profiles",
 	title = "Bars, keys and macros between toons",
 	help = "Copy action bars, key bindings and macros from one toon to another.",
 	default = false,

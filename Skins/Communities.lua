@@ -4,9 +4,11 @@ local K = HaploBox.Skins
 
 local BUTTONS = { "InviteButton", "GuildLogButton", "CommunitiesControlFrame.GuildControlButton",
 	"CommunitiesControlFrame.GuildRecruitmentButton", "InvitationFrame.AcceptButton", "InvitationFrame.DeclineButton",
+	"GuildPreferredPlaySettingsFrame.LocaleApplyButton", "GuildPreferredPlaySettingsFrame.DatacenterApplyButton",
 	"GuildMemberDetailFrame.RemoveButton", "GuildMemberDetailFrame.GroupInviteButton" }
 local TABS = { "ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab" }
-local DROPDOWNS = { "StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown", "CommunityMemberListDropdown" }
+local DROPDOWNS = { "GuildPreferredPlaySettingsFrame.LocaleDropdown", "GuildPreferredPlaySettingsFrame.DatacenterDropdown",
+	"StreamDropdown", "CommunitiesListDropdown", "GuildMemberListDropdown", "CommunityMemberListDropdown" }
 local SCROLLBARS = { "CommunitiesList.ScrollBar", "MemberList.ScrollBar", "Chat.ScrollBar",
 	"GuildBenefitsFrame.Perks.ScrollBar", "GuildBenefitsFrame.Rewards.ScrollBar", "GuildDetailsFrame.News.ScrollBar" }
 local ART = { "CommunitiesList", "CommunitiesList.FilligreeOverlay", "CommunitiesList.InsetFrame", "MemberList",
@@ -19,6 +21,7 @@ K.Add("Blizzard_Communities", function()
 	local f = CommunitiesFrame
 	K.Panel(f)
 	K.MaxMin(K.Find(f, "MaximizeMinimizeFrame"))
+	K.Title(K.Find(f, "GuildPreferredPlaySettingsFrame.Title"))
 	for _, path in ipairs(ART) do K.Strip(K.Find(f, path)) end
 	-- the stripped areas get our inner background. The list shares the window's frame level,
 	-- so its backdrop goes on its scroll box, one level up and under the rows, inside the
@@ -31,7 +34,11 @@ K.Add("Blizzard_Communities", function()
 	for _, path in ipairs(SCROLLBARS) do K.ScrollBar(K.Find(f, path)) end
 	K.Edit(K.Find(f, "ChatEditBox"))
 	K.Check(K.Find(f, "MemberList.ShowOfflineButton"))
-	K.Rows(K.Find(f, "CommunitiesList.ScrollBox"), function(row) K.Fade(K.Find(row, "Background")) end)
+	K.Rows(K.Find(f, "CommunitiesList.ScrollBox"), function(row)
+		K.Fade(K.Find(row, "Background"))
+		local selection = K.Find(row, "Selection")
+		if selection then selection:SetAlpha(0.45) end
+	end)
 	K.Pool(K.Find(f, "MemberList.ColumnDisplay"), "LayoutColumns", "columnHeaders", K.Button)
 
 	-- the guild log: its title and Close button have only global names; the log's box stays

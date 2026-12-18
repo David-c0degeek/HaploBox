@@ -1056,7 +1056,7 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	local rows, menu = openMenu(b)
 	local names = {}
 	for _, r in ipairs(rows) do if not r.text:find(" > ", 1, true) then names[#names + 1] = r.text end end
-	eq(table.concat(names, ","), "Objectives,Turn-ins,Quests to take,Low-level quests,Repeatable quests,Town services,Profession trainers,Minimap pins,World map pins,Settings", "the rows")
+	eq(table.concat(names, ","), "World map pins (off),Minimap pins (on),Objectives,Turn-ins,Quests to take,Low-level quests,Repeatable quests,Town services,Profession trainers,Settings", "the rows")
 	eq(menu["Objectives"].on(), true, "ticked as the setting")
 	menu["Objectives"].set()
 	eq(HB.db.questPinObjectives, false, "unticked: off")
@@ -1075,10 +1075,10 @@ test("the world map button's menu: Questie's quick switches, town services in a 
 	eq(HB.db.questPinTrainerFirstAid, true, "each profession in its own submenu")
 	HB.SetOption("questPinObjectives", true)
 	eq(#shown() > 0, true, "pins on the minimap")
-	menu["Minimap pins"].set()
+	menu["Minimap pins (on)"].set()
 	tick()
 	eq(#shown(), 0, "the minimap master switch off: none")
-	menu["Minimap pins"].set()
+	menu["Minimap pins (on)"].set()
 	tick()
 	eq(#shown() > 0, true, "on again")
 	menu["Settings"].click()
@@ -1507,5 +1507,35 @@ test("Shift pressed or let go redraws an open pin tooltip; another owner's toolt
 	fire("MODIFIER_STATE_CHANGED", "RSHIFT", 1)
 	eq(GameTooltip.lines[1], "someone else's", "not ours: untouched")
 	W.shift = nil
+	finish()
+end)
+
+test("trainer filters and map visibility are independent", function()
+	start({ questPinWorldMap = false }, { before = function()
+		WorldMapFrame = mapWithButtons(1)
+	end })
+	HB.TownServices.Places = function(kind)
+		if kind == "trainer:Alchemy" then return { { map = 1429, x = 0.51, y = 0.51, name = "Alchemist" } } end
+	end
+	HB.SetOption("questPinTrainerAlchemy", true)
+	local function trainer(list)
+		for _, f in ipairs(list) do if f.questPoint.title == "Alchemist" then return true end end
+		return false
+	end
+	tick()
+	eq(trainer(HB.Test.QuestPinsShown()), true, "visible on minimap")
+	eq(trainer(WorldMapFrame.pins), false, "hidden on map")
+	local b = HB.Test.QuestPinsButton()
+	eq(b.icon.desaturated, true, "map button shows off")
+	local _, menu = openMenu(b)
+	local mapSwitch = menu["World map pins (off)"]
+	mapSwitch.set()
+	eq(mapSwitch.row.label.text, "World map pins (on)", "label refreshed")
+	eq(b.icon.desaturated, false, "active icon")
+	eq(trainer(WorldMapFrame.pins), true, "world map draws immediately")
+	mapSwitch.set()
+	eq(trainer(WorldMapFrame.pins), false, "hidden again")
+	tick()
+	eq(trainer(HB.Test.QuestPinsShown()), true, "minimap unaffected")
 	finish()
 end)

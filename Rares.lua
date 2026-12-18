@@ -4,6 +4,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("rares", {
+	home = "screen",
 	title = "Rares",
 	help = "Rare NPCs, treasures and events near you. For now only a probe: /hb rares probe.",
 	default = false,

@@ -9,6 +9,7 @@ local HB = HaploBox
 local Kit = HB.Kit
 
 local M = HB.NewModule("buffs", {
+	home = "unitframes",
 	title = "Your buffs and debuffs",
 	help = "Your buffs and debuffs in HaploBox windows in place of the game's.",
 	default = false,

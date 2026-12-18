@@ -515,7 +515,7 @@ function G.Running() return running end
 
 -- list: summary() -> live players, newest change; each(fn(kind, name, at, off)); take(kind,
 -- name, at, off) -> true when taken; changed() after a message's changes were taken.
-function G.Start(module, list)
+function G.StartSync(module, list)
 	if running then return end
 	if C_AddOns.IsAddOnLoaded("SpyGuildKOS") then
 		HB.print("Enemy players: Spy Guild KOS Sync is loaded, so HaploBox's guild sync stays off until it is disabled.")
@@ -535,7 +535,7 @@ function G.Start(module, list)
 	ticker = C_Timer.NewTicker(HELLO_EVERY, hello)
 end
 
-function G.Stop()
+function G.StopSync()
 	if not running then return end
 	running = false
 	reset()

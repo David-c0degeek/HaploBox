@@ -20,6 +20,7 @@ local HB = HaploBox
 local OnRoleControlsPending  -- defined further down, called earlier
 
 local M = HB.NewModule("lead", {
+	shortTitle = "Lead & follow",
 	title = "Leader handover and follow/assist keys",
 	help = "Hand the leader role to another toon, and keys for follow and assist.",
 	defaults = {

@@ -28,13 +28,16 @@ local TEAL = { 0.047, 0.824, 0.616 }  -- #0CD29D
 -- Colour tokens. The team frame's status colours live here too, so every frame
 -- reads one table.
 S.COLORS = {
-	bg       = { 0.06, 0.06, 0.07, 0.92 },  -- window and tooltip background
-	bgSolid  = { 0.06, 0.06, 0.07, 1.00 },  -- bg for a page over the game's own content, which must not show through
+	bg       = { 0.06, 0.063, 0.071, 0.99 },  -- window and tooltip background
+	bgSolid  = { 0.06, 0.063, 0.071, 1.00 },  -- bg for a page over the game's own content, which must not show through
 	none     = { 0.00, 0.00, 0.00, 0.00 },  -- no fill (a border without a background)
 	border   = { 0.00, 0.00, 0.00, 1.00 },  -- one-pixel frame edge
 	text     = { 1.00, 1.00, 1.00 },
-	textDim  = { 0.60, 0.60, 0.60 },
-	rowBg    = { 0.16, 0.17, 0.20, 0.92 },
+	textDim  = { 0.63, 0.65, 0.69 },
+	control  = { 0.125, 0.137, 0.161, 1 },
+	hover    = { 0.165, 0.18, 0.208, 1 },
+	divider  = { 0.19, 0.20, 0.23, 1 },
+	rowBg    = { 0.14, 0.15, 0.18, 0.95 },
 	health   = { 0.98, 0.55, 0.13 },
 	healthBg = { 0.30, 0.17, 0.08, 0.90 },
 	power    = { 0.30, 0.55, 0.95 },
@@ -45,8 +48,10 @@ S.COLORS = {
 	paused   = { 0.55, 0.38, 0.08, 0.95 },
 	broken   = { 0.55, 0.16, 0.14, 0.95 },
 	unknown  = { 0.25, 0.25, 0.28, 0.95 },
-	xp       = { 0.65, 0.30, 0.90 },
-	rested   = { 0.25, 0.47, 0.86 },
+	pet      = { 0.45, 0.70, 0.35 },
+	aggro    = { 1.00, 0.18, 0.12 },
+	xp       = { 0.49, 0.31, 0.68 },
+	rested   = { 0.24, 0.39, 0.62 },
 	xpBg     = { 0.16, 0.12, 0.22, 0.90 },
 	footer   = { 0.10, 0.11, 0.13, 0.95 },
 	gold     = { 1.00, 0.82, 0.30 },
@@ -109,7 +114,7 @@ local known = setmetatable({}, { __mode = "k" })
 
 -- the size of one screen pixel in frame's coordinates (UIParent when nil). A frame whose
 -- scale the game hides (in combat) is taken at its scale relative to UIParent when last read.
-local function pixel(frame)
+function S.Pixel(frame)
 	local _, h = GetPhysicalScreenSize()
 	local target = frame or UIParent
 	local scale = HB.Read("number", target.GetEffectiveScale, target)
@@ -131,7 +136,6 @@ local function lines(n)
 	if type(h) ~= "number" or h <= 0 then return n end
 	return math.max(1, math.floor(n * h / REF_LINES + 0.5))
 end
-HB.Test.StylePixel = pixel
 HB.Test.StyleLines = lines
 
 -- The width of a line of n pixels (as on a 1440-line screen, lines) in frame's units:
@@ -149,7 +153,7 @@ end
 function S.Thick(frame, n)
 	local _, h = GetPhysicalScreenSize()
 	if type(h) ~= "number" or h <= 0 then return n, 1 end
-	local scaled, px = 768 / h * lines(n), pixel(frame)
+	local scaled, px = 768 / h * lines(n), S.Pixel(frame)
 	if px <= scaled then return scaled, 1 end
 	return px, math.min(1, n * 768 / REF_LINES / px)
 end
@@ -223,6 +227,14 @@ end
 local TEMPLATES = { "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",
 	"GameFontNormalLarge", "GameFontDisableSmall" }
 local objects = {}
+local titles = setmetatable({}, { __mode = "k" })
+
+function S.Title(parent, size)
+	local fs = parent:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormal" .. (size or ""))
+	fs:SetTextColor(S.Color("accent"))
+	titles[fs] = true
+	return fs
+end
 -- blizzard: game-font-objects
 for _, name in ipairs(TEMPLATES) do
 	local o = CreateFont("HaploBox" .. name)
@@ -265,6 +277,7 @@ end
 -- Runs once the settings are loaded and after a style setting changes.
 -- blizzard: game-font-objects
 function S.Apply()
+	for fs in pairs(titles) do fs:SetTextColor(S.Color("accent")) end
 	for name, o in pairs(objects) do
 		local base = _G[name]
 		local basePath, size, flags
@@ -283,7 +296,7 @@ end
 -- the edges of a border for the pixels now
 local function sizeBorder(frame)
 	local b = frame.hbBorder
-	local px = pixel(frame)
+	local px = S.Pixel(frame)
 	if b.thick or b.strength then
 		local strength = 1
 		if b.thick then px, strength = S.Thick(frame, b.thick) end
@@ -320,18 +333,17 @@ function S.Border(frame, bgToken, borderToken, thick, guard)
 	return b
 end
 
--- A region one screen pixel inside frame's edge (an icon inside its border), sized again
--- with the borders
-local insets = setmetatable({}, { __mode = "k" })   -- region -> frame
-local function inset(region, frame)
-	local px = pixel(frame)
+-- Match a border's thickness on resize, defaulting to one screen pixel.
+local insets = setmetatable({}, { __mode = "k" })
+local function inset(region, frame, thick)
+	local px = thick and S.Thick(frame, thick) or S.Pixel(frame)
 	region:ClearAllPoints()
 	region:SetPoint("TOPLEFT", frame, "TOPLEFT", px, -px)
 	region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -px, px)
 end
-function S.Inset(region, frame)
-	insets[region] = frame
-	inset(region, frame)
+function S.Inset(region, frame, thick)
+	insets[region] = { frame = frame, thick = thick }
+	inset(region, frame, thick)
 end
 
 -- ---------------------------------------------------------------- new pixels
@@ -366,8 +378,8 @@ local function repixel()
 	end
 	for frame, guard in pairs(bordered) do again(borderAgain, frame, guard) end
 	for frame in pairs(shadowed) do again(layShadow, frame) end
-	for region, frame in pairs(insets) do
-		if not fight or touchable(frame) then again(inset, region, frame) end
+	for region, spec in pairs(insets) do
+		if not fight or touchable(spec.frame) then again(inset, region, spec.frame, spec.thick) end
 	end
 	if fight then HB.AfterCombat("stylePixels", repixel) return end
 	HB.Notify("PixelsChanged")

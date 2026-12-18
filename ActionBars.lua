@@ -421,8 +421,13 @@ local function syncKeybind()
 	end
 end
 
--- The game's stance or pet button, its clicks the game's own. The pet button's own events
--- go (Bartender4 does the same): HaploBox paints it.
+local function actionText(fs)
+	local _, size = fs:GetFont()
+	S.SetFont(fs, size, "OUTLINE")
+	S.TextShadow(fs, true)
+end
+
+-- HaploBox paints pet actions, but the game still handles stance and pet clicks.
 local function makeSmallButton(bar, i)
 	local kind = bar.def.kind
 	local b = CreateFrame("CheckButton", "HaploBoxAction" .. bar.def.id .. i, bar, KINDS[kind].template)
@@ -430,7 +435,7 @@ local function makeSmallButton(bar, i)
 	b:SetID(i)
 	b.commandName = bar.def.bind .. i
 	b.count, b.hotkey = b.Count, b.HotKey
-	S.TextShadow(b.hotkey, true)
+	actionText(b.hotkey)
 	if kind == "pet" then
 		b:UnregisterAllEvents()
 		b:SetScript("OnEvent", nil)
@@ -519,9 +524,9 @@ local function makeButton(bar, i)
 	b:RegisterForDrag("LeftButton")
 	-- the template's own icon, cooldown, count and key text
 	b.count, b.hotkey, b.name = b.Count, b.HotKey, b.Name
-	S.TextShadow(b.count, true)
-	S.TextShadow(b.hotkey, true)
-	if b.name then S.TextShadow(b.name, true) end
+	actionText(b.count)
+	actionText(b.hotkey)
+	if b.name then actionText(b.name) end
 	b:SetScript("OnDragStart", dragStart)
 	b:SetScript("OnReceiveDrag", receive)
 	b:SetScript("PostClick", paint)

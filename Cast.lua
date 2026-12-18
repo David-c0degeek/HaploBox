@@ -42,6 +42,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("cast", {
+	home = "combat",
 	title = "Assisted casting (/click HaploBoxAssist, HaploBoxHelp, HaploBoxHealTank)",
 	help = "Hidden buttons for your macros: attack the leader's target, help a teammate or heal the tank.",
 	defaults = {

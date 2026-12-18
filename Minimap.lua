@@ -149,14 +149,17 @@ local function sysButton(s)
 		b:SetAttribute("macrotext", "/click " .. s[1])
 	end
 	b:SetNormalTexture(s.icon)
-	b:GetNormalTexture():SetVertexColor(0.8, 0.8, 0.8)
-	b:SetHighlightTexture(s.icon, "ADD")
+	local icon = b:GetNormalTexture()
+	local function idle() icon:SetVertexColor(HB.Style.Color("textDim")) end
+	idle()
+	b:SetScript("OnHide", idle)
 	b:SetScript("OnEnter", function(self)
+		icon:SetVertexColor(HB.Style.Color("accent"))
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText(game and game.tooltipText or s[2])
 		GameTooltip:Show()
 	end)
-	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	b:SetScript("OnLeave", function() idle() GameTooltip:Hide() end)
 	sysButtons[s[1]] = b
 	return b
 end

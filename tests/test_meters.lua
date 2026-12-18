@@ -939,3 +939,14 @@ test("dragging a docked meter window by its title moves its whole unit and keeps
 	eq(child:GetLeft(), l0 + 110, "the dragged window where it was dropped")
 	UIParent.width, UIParent.height = nil, nil
 end)
+
+test("Clear fits its label after a font change and the empty meter is quieter", function()
+	W.textWidth = function() return 41 end
+	setup({ meter = {} })
+	local w = win(1)
+	assert(w.clear:GetWidth() >= 53, "room for the label and both insets")
+	assert(w.hbBorder.bg.alpha < 0.5, "idle surface")
+	W.textWidth = function() return 47 end
+	HB.SetOption("styleFont", "atkinson")
+	assert(w.clear:GetWidth() >= 59, "fits the new font")
+end)

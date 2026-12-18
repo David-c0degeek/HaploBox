@@ -6,6 +6,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("questtips", {
+	home = "quests",
 	title = "Quest objectives on tooltips",
 	help = "Mobs, objects and items your quests need show the quest and your progress in their tooltip.",
 })

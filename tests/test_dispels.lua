@@ -523,3 +523,23 @@ test("another pet behind the same token in combat hides that colour until combat
 	eq(p.cue.container.boundTo, "Cat", "rebound after combat")
 	eq(p.cue.holder.alpha, 1, "shown again")
 end)
+
+test("decurse edges survive shrinking the client in combat", function()
+	W.screenH = 1440
+	setup("MAGE", { 475 }, { decurseSize = "80" })
+	local c = kidFor("party1")
+	W.combat = true
+	W.screenH = 348
+	c.scale = 0.75
+	fire("DISPLAY_SIZE_CHANGED")
+	local px = 768 / 348 / c.scale
+	near(c.inner.points.BOTTOMRIGHT[5], px, "bottom inset is one physical pixel")
+	near(c.inner.points.TOPLEFT[4], px, "left inset matches")
+	eq(c.border.snap, false, "outer edge is unsnapped")
+	eq(c.inner.snap, false, "inner edge is unsnapped")
+	eq(c.cue.holder.points.BOTTOMRIGHT[2], c.inner, "cue follows the inset")
+	eq(c.width, 80, "secure click target unchanged")
+	W.screenH = 1440
+	fire("DISPLAY_SIZE_CHANGED")
+	near(c.inner.points.BOTTOMRIGHT[5], 3 * 768 / 1440, "large client restores a thicker class edge")
+end)

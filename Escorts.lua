@@ -11,6 +11,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("escorts", {
+	home = "quests",
 	title = "Escort readiness",
 	help = "Before an escort the leader sees whether each follower is on the same step: the quests before it turned in, the escort not taken yet, close by.",
 	defaults = {},

@@ -6,7 +6,8 @@
 -- part writes nothing there.
 local HB = HaploBox
 
-local M = HB.NewModule("items", { title = "Item data",
+local M = HB.NewModule("items", {
+	home = "bags", title = "Item data",
 	help = "Each character records its bags, bank, mail and gold, for the bag window and item search." })
 
 local FORMAT = 1

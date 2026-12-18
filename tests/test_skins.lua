@@ -254,6 +254,12 @@ end)
 -- SetChecked), a sidebar check button, a gear slot and the stats rows
 test("character: side tabs follow the game's selection, gear slots and stat rows in our look", function()
 	local f = frame("Frame", "CharacterFrame")
+	f.TitleContainer = { TitleText = frame() }
+	f.UpdateTitle = function(self) self.TitleContainer.TitleText:SetTextColor(1, 1, 0) end
+	f.RightPaneToggleButton = frame("Button")
+	f.RightPaneToggleButton.normalTex = tex(f.RightPaneToggleButton)
+	f.IsRightPaneCollapsed = function(self) return self.collapsed end
+	f.UpdateRightPaneToggleButton = function() end
 	f.LeftPaneHost = frame()
 	local doll = tex(f.LeftPaneHost)
 	f.ModeTabs = frame()
@@ -282,6 +288,14 @@ test("character: side tabs follow the game's selection, gear slots and stat rows
 	box.ScrollBox.ForEachFrame = function(_, fn) fn(heading) fn(line) end
 	box.ScrollBox.Update = function() end
 	on()
+	f:UpdateTitle()
+	eq(f.TitleContainer.TitleText:GetTextColor(), HB.Style.Color("accent"), "title after page switch")
+	local b = f.RightPaneToggleButton
+	eq(b.normalTex.alpha, 0, "gold button faded")
+	local left = b.textures[2].rotation
+	f.collapsed = true
+	f:UpdateRightPaneToggleButton()
+	eq(b.textures[2].rotation, -left, "reopen arrow")
 	eq(doll.alpha, 0, "the paper doll's backdrop")
 	eq(chosen.Background.alpha .. chosen.SelectedTexture.alpha, "00", "a mode tab's art")
 	eq(chosen.Icon.alpha, nil, "its icon stays")
@@ -591,6 +605,8 @@ test("system: dressing room, game menu, loot, help, settings and click binding i
 	menu.Header = frame()
 	menu.Header.CenterBG, menu.Header.Text = tex(menu.Header), frame()
 	local first, second = frame("Button"), frame("Button")
+	first.caption = frame()
+	first.GetFontString = function(self) return self.caption end
 	first.Center, second.Center = tex(first), tex(second)
 	local active = { [first] = true }
 	menu.buttonPool = { EnumerateActive = function() return pairs(active) end }
@@ -600,7 +616,26 @@ test("system: dressing room, game menu, loot, help, settings and click binding i
 	local help = frame("Frame", "HelpFrame")
 	local helpArt = tex(help)
 	local settings = frame("Frame", "SettingsPanel")
-	local divider = tex(settings)
+	local divider, otherArt = tex(settings), tex(settings)
+	divider.GetAtlas = function() return "Options_InnerFrame" end
+	local function box(settingRow)
+		local b = frame()
+		b.ForEachFrame = function(_, fn) fn(settingRow) end
+		b.Update = function() end
+		return b
+	end
+	local header, settingRow = frame(), frame()
+	header.Background, header.Label = tex(header), frame()
+	settings.CategoryList = { ScrollBox = box(header) }
+	settings.Container = { SettingsList = { ScrollBox = box(settingRow) } }
+	settingRow.Checkbox = frame("CheckButton")
+	settingRow.Checkbox.normalTex = tex(settingRow.Checkbox)
+	settingRow.Control = { Dropdown = frame(), DecrementButton = frame("Button"), IncrementButton = frame("Button") }
+	local prev = settingRow.Control.DecrementButton
+	prev.Icon = tex(prev)
+	local slider = frame("Slider")
+	slider.Middle, slider.Thumb = tex(slider), tex(slider)
+	settingRow.SliderWithSteppers = { Slider = slider, Back = frame("Button"), Forward = frame("Button") }
 	settings.NineSlice = frame()
 	local edge = tex(settings.NineSlice)
 	settings.NineSlice.Text = frame()
@@ -620,6 +655,8 @@ test("system: dressing room, game menu, loot, help, settings and click binding i
 	eq(dressArt.alpha .. DressUpFrameResetButton.Middle.alpha .. dress.LinkButton.Middle.alpha, "000", "the dressing room and its buttons")
 	eq(menu.Border.alpha .. menu.Header.CenterBG.alpha, "00", "the game menu's border and header")
 	eq(menu.Header.Text.font, HB.Style.Font("bold"), "its title in our font")
+	eq(menu.Header.Text.fontSize, 16, "menu title")
+	eq(first.caption.fontSize, 14, "menu button")
 	eq(first.Center.alpha, 0, "a pooled button")
 	active[second] = true
 	menu:InitButtons()
@@ -628,7 +665,15 @@ test("system: dressing room, game menu, loot, help, settings and click binding i
 	eq(edge.alpha, 0, "a settings edge piece")
 	eq(settings.NineSlice.alpha, nil, "the edge frame, which holds the title, kept")
 	eq(settings.NineSlice.Text.font, HB.Style.Font("bold"), "the title in our font")
-	eq(divider.alpha, nil, "the inner divider kept")
+	eq(divider.alpha, 0, "inner gold border")
+	eq(otherArt.alpha, nil, "other art untouched")
+	eq(header.Background.alpha, 0, "category header")
+	eq(settingRow.Checkbox.normalTex.alpha, 0, "checkbox")
+	eq(prev.Icon.alpha, 0, "previous choice")
+	eq(slider.Middle.alpha, 0, "slider track")
+	eq(slider.Thumb.alpha, nil, "interactive thumb")
+	settings.Container.SettingsList.ScrollBox:Update()
+	eq(#slider.textures, 3, "one track after recycling")
 	local game, other = settings.GameTab, settings.AddOnsTab
 	eq(game.Middle.alpha, 0, "a minimal tab's piece")
 	edgeIs(game, "accent", "the selected tab lit")
@@ -976,7 +1021,16 @@ end
 test("quest: a quest opened from the log and the world map with its quest log; the map canvas kept", function()
 	questInfo()
 	local popup, map, canvas = questWindows()
+	local scroll = map.QuestLog.QuestsFrame.ScrollFrame
+	local headers = {}
+	scroll.headerFramePool = { EnumerateActive = function() return pairs(headers) end }
+	scroll.UpdateBackground = function() end
 	on()
+	local header = frame("Button")
+	header:SetNormalTexture("header")
+	headers[header] = true
+	scroll:UpdateBackground()
+	eq(header:GetNormalTexture().alpha, 0, "pooled quest header art faded")
 	eq(popup.Bg.alpha .. popup.SealMaterialBG.alpha .. popup.AbandonButton.Middle.alpha, "000", "the popup's parchment, seal and button")
 	local b, log = map.BorderFrame, map.QuestLog
 	eq(b.NineSlice.alpha .. b.Bg.alpha .. log.QuestsFrame.ScrollFrame.Background.alpha .. log.QuestsFrame.DetailsFrame.Bg.alpha,
@@ -1055,4 +1109,103 @@ test("the Legacy window: skinned when the game loads it", function()
 	fire("ADDON_LOADED", "Blizzard_LegacySystem")
 	eq(f.Bg.alpha, 0, "skinned")
 	LegacySystemFrame = nil
+end)
+
+test("character pane keeps other child art and guild selection remains visible", function()
+	local f = frame("Frame", "CharacterFrame")
+	f.RightPaneHost = frame()
+	local child = frame()
+	f.RightPaneHost.GetChildren = function() return child end
+	local divider, keep = tex(child), tex(child)
+	divider.GetAtlas = function() return "common-framedivider" end
+	keep.GetAtlas = function() return "other" end
+	local guild, box, entry = frame("Frame", "CommunitiesFrame"), frame(), frame()
+	guild.CommunitiesList = { ScrollBox = box }
+	box.ForEachFrame = function(_, visit) visit(entry) end
+	box.Update = function() end
+	entry.Selection = tex(entry)
+	on()
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	eq(divider.alpha, 0, "divider faded")
+	eq(keep.alpha, nil, "unrelated texture left alone")
+	assert(entry.Selection.alpha > 0 and entry.Selection.alpha < 1, "selection dimmed")
+end)
+
+test("guild preferences use styled dropdowns and apply buttons", function()
+	local f = frame("Frame", "CommunitiesFrame")
+	local p = frame()
+	f.GuildPreferredPlaySettingsFrame = p
+	for _, key in ipairs({ "Locale", "Datacenter" }) do
+		local d, b = frame("DropdownButton"), frame("Button")
+		d.Background, d.Arrow, b.Middle = tex(d), tex(d), tex(b)
+		p[key .. "Dropdown"], p[key .. "ApplyButton"] = d, b
+	end
+	on()
+	fire("ADDON_LOADED", "Blizzard_Communities")
+	for _, key in ipairs({ "Locale", "Datacenter" }) do
+		local d = p[key .. "Dropdown"]
+		eq(d.Background.alpha, 0, "gold frame faded")
+		eq(d.Arrow.alpha, 0, "gold arrow replaced")
+		eq(p[key .. "ApplyButton"].Middle.alpha, 0, "apply button")
+	end
+end)
+
+test("scroll buttons keep the native actions and update chevrons with button state", function()
+	local sb, back, forward = frame(), frame("Button"), frame("Button")
+	sb.Back, sb.Forward = back, forward
+	for _, b in ipairs({ back, forward }) do
+		b.Texture, b.Overlay = tex(b), tex(b)
+		b.OnButtonStateChanged = function(self) self.ran = true end
+	end
+	HB.Skins.ScrollBar(sb)
+	eq(back.Texture.alpha, 0, "native arrow")
+	eq(forward.Overlay.alpha, 0, "trim highlight")
+	local up, down = back.textures[3], forward.textures[3]
+	eq(up.rotation, -down.rotation, "opposite directions")
+	back.over = true
+	back:OnButtonStateChanged()
+	eq(back.ran, true, "game still handles state")
+	eq(up.color[1], HB.Style.Color("accent"), "hover")
+	back.disabled = true
+	back:OnButtonStateChanged()
+	assert(up.alpha < 1, "disabled")
+	HB.Skins.ScrollBar(sb)
+	eq(#back.textures, 4, "only one chevron")
+end)
+
+test("statistics uses the character lists and PvP dresses only reward rows", function()
+	local page = frame("Frame", "StatisticsFrame")
+	page.ScrollBox, page.ScrollBar = frame(), frame()
+	local h, child = frame("Button"), frame()
+	h.StateIcon = tex(h)
+	page.ScrollBox.ForEachFrame = function(_, fn) fn(h) end
+	page.ScrollBox.Update = function() end
+	page.ScrollBox.GetChildren = function() return child end
+	local line, other = tex(child), tex(child)
+	line.GetAtlas = function() return "UI-Character-Info-ScrollLine-Long" end
+	local btn = frame("Button")
+	page.ScrollBar.Back = btn
+	btn.Texture = tex(btn)
+	local pvp = frame("Frame", "PVPRankFrame")
+	local dial = tex(pvp)
+	local detail, heading, reward = frame(), frame(), frame()
+	pvp.DetailFrame = detail
+	heading.Background, heading.Label = tex(heading), frame()
+	reward.IconSlot, reward.Icon = tex(reward), tex(reward)
+	local active = { [heading] = true }
+	detail.rowPools = { EnumerateActive = function() return pairs(active) end }
+	detail.LayoutRows = function() end
+	on()
+	fire("ADDON_LOADED", "Blizzard_Statistics")
+	eq(btn.Texture.alpha, 0, "native scrollbar arrow")
+	eq(h.StateIcon.desaturated, true, "expand state preserved")
+	eq(line.alpha, 0, "scroll decoration")
+	eq(other.alpha, nil, "unrelated art stays")
+	eq(heading.Background.alpha, 0, "PvP reward header")
+	active[reward] = true
+	detail:LayoutRows()
+	eq(reward.IconSlot.alpha, 0, "item surround")
+	eq(reward.Icon.alpha, nil, "item icon stays")
+	eq(dial.alpha, nil, "rank dial stays")
+	StatisticsFrame, PVPRankFrame = nil, nil
 end)

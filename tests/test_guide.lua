@@ -1167,3 +1167,17 @@ test("a dungeon pick with the team: the leader's step waits for every toon; one 
 	eq(HB.Guide.Steps()[1].id, "accept:2", "everyone past it: the next one")
 	eq(payload(), "accept|2", "asked about it")
 end)
+
+test("guide window shows a multi-word name once before the objective", function()
+	start({ logRow(33) }, { team = true, modules = { guides = true, guidewindow = true },
+		log = { { title = "Wolves", id = 33, objs = { { 1, 5 } } } } })
+	settle()
+	reply("Elya", "behind")
+	reply("Nyra", "unknown")
+	advance(3)
+	HB.Guide.TeamStates()[1].name = "Hapla Dawn"
+	local lines = table.concat(windowLines(), ";")
+	assert(lines:find("Hapla Dawn", 1, true), lines)
+	assert(lines:find("Waiting for 3 of 3", 1, true), lines)
+	assert(not lines:find(": Dawn ", 1, true), lines)
+end)

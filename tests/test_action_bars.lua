@@ -179,6 +179,8 @@ test("keys bound to the game's buttons press the HaploBox buttons; a rebind foll
 	eq(W.overrides["SHIFT-1"].button, "HaploBoxActionmain1", "also Shift-1")
 	eq(W.overrides["F3"].button, "HaploBoxActionbottomleft3", "F3 presses bottom left 3")
 	eq(btn("main", 1).hotkey.text, "1", "key text")
+	HB.SetOption("styleFont", "atkinson")
+	eq(btn("main", 1).hotkey.font, HB.Style.Font("normal"), "key follows the chosen font")
 	W.bindings = { ACTIONBUTTON2 = { "Q" } }
 	fire("UPDATE_BINDINGS")
 	eq(W.overrides["1"], nil, "the old key is let go")

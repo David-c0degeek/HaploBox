@@ -5,6 +5,7 @@
 
 local function declare(id, def)
 	def = def or {}
+	def.home = "advanced"
 	local calls = { enable = 0, login = 0, slash = 0 }
 	def.OnEnable = function(m)
 		calls.enable = calls.enable + 1
@@ -50,7 +51,7 @@ end)
 test("a module that fails to start leaves no handlers, and the next module can take its word", function()
 	local m, calls = declare("probe", { fail = true })
 	local next = { slash = 0 }
-	HB.NewModule("probe2", { OnEnable = function(m2)
+	HB.NewModule("probe2", { home = "advanced", OnEnable = function(m2)
 		m2:RegisterSlash("probe", function() next.slash = next.slash + 1 end)
 	end })
 	HaploBoxDB, HaploBoxTeam = {}, standardTeam()
@@ -68,10 +69,10 @@ end)
 test("a word or message kind has one owner: a second claim and a core claim are refused", function()
 	local _, first = declare("probe")
 	local tries = {}
-	HB.NewModule("probe2", { OnEnable = function(m) m:RegisterSlash("probe", function() end) end })
-	HB.NewModule("probe3", { OnEnable = function(m) m:RegisterSlash("leader", function() end) end })
-	HB.NewModule("probe4", { OnEnable = function(m) m:RegisterComm("F", function() tries.f = true end) end })
-	HB.NewModule("probe5", { OnEnable = function(m) m:RegisterComm("Z", function() end) end })
+	HB.NewModule("probe2", { home = "advanced", OnEnable = function(m) m:RegisterSlash("probe", function() end) end })
+	HB.NewModule("probe3", { home = "advanced", OnEnable = function(m) m:RegisterSlash("leader", function() end) end })
+	HB.NewModule("probe4", { home = "advanced", OnEnable = function(m) m:RegisterComm("F", function() tries.f = true end) end })
+	HB.NewModule("probe5", { home = "advanced", OnEnable = function(m) m:RegisterComm("Z", function() end) end })
 	login({}, standardTeam())
 	eq(HB.GetModule("probe2").enabled, false, "second claim on a word refused")
 	eq(HB.GetModule("probe3").enabled, false, "a word the core still handles refused")
@@ -97,7 +98,7 @@ test("a module that is off by default stays off until switched on, and switching
 end)
 
 test("module settings join the saved settings and an explicit false stays false", function()
-	HB.NewModule("probe", { defaults = { probeShown = true, probeSize = 3 } })
+	HB.NewModule("probe", { home = "advanced", defaults = { probeShown = true, probeSize = 3 } })
 	login({ probeShown = false }, standardTeam())
 	eq(HB.db.probeShown, false, "explicit false kept")
 	eq(HB.db.probeSize, 3, "missing value from the module default")
@@ -272,11 +273,11 @@ end)
 
 test("a module callback runs only for a module that started", function()
 	local got = {}
-	HB.NewModule("probe", { OnEnable = function(m)
+	HB.NewModule("probe", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("FollowChanged", function(_, code) got[#got + 1] = code end)
 		error("probe failure")
 	end })
-	HB.NewModule("probe2", { OnEnable = function(m)
+	HB.NewModule("probe2", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("FollowChanged", function(_, code) got[#got + 1] = "2" .. code end)
 	end })
 	party("Elya", "Nyra")

@@ -14,6 +14,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("teamquests", {
+	home = "quests",
 	title = "Team quest state",
 	help = "Each toon tells the leader its quests and their progress, for the leader's quest views.",
 	defaults = {},
@@ -305,17 +306,20 @@ function T.State(name, questID)
 	return "on", q, false
 end
 
--- A follower's state on a quest as one line: its name, then each objective's have/need,
+-- A follower's objectives as have/need,
 -- "done", "-" (not on it) or "?" (not known)
-function T.Line(name, questID)
+function T.Progress(name, questID)
 	local kind, q = T.State(name, questID)
-	local who = HB.ShortName(name) .. " "
-	if kind == "done" then return who .. "|cff4ce64cdone|r" end
-	if kind == "none" then return who .. "-" end
-	if kind ~= "on" or not q.objectives then return who .. "?" end
+	if kind == "done" then return "|cff4ce64cdone|r" end
+	if kind == "none" then return "-" end
+	if kind ~= "on" or not q.objectives then return "?" end
 	local parts = {}
 	for _, o in ipairs(q.objectives) do parts[#parts + 1] = o.have .. "/" .. o.need end
-	return who .. (#parts > 0 and table.concat(parts, " ") or "?")
+	return (#parts > 0 and table.concat(parts, " ") or "?")
+end
+
+function T.Line(name, questID)
+	return HB.ShortName(name) .. " " .. T.Progress(name, questID)
 end
 
 HB.Test.TeamQuestsReport = get

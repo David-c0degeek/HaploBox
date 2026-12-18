@@ -135,7 +135,7 @@ end)
 
 test("a view switch while unlock mode is open closes it and takes effect at once", function()
 	local seen
-	HB.NewModule("probeView", { OnEnable = function(m)
+	HB.NewModule("probeView", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("MainViewChanged", function()
 			seen = { HB.Profiles.IsMainView(), P.LayoutKind(), HB.layout == HaploBoxDB.layouts.main, HB.Unlock.IsActive() }
 		end)

@@ -648,3 +648,22 @@ test("switched off, the quest log is the game's", function()
 	show({ a })
 	eq(mark(a), nil, "no mark")
 end)
+
+test("the guide's two map tabs use the skin and keep their selection", function()
+	local create = CreateFrame
+	CreateFrame = function(kind, name, parent, template)
+		local f = create(kind, name, parent, template)
+		if template == "LargeSideTabButtonTemplate" then
+			f.HasAnySecretAspect = function() return false end
+			f.Background = f:CreateTexture()
+		end
+		return f
+	end
+	local page, tabs = guideLog({ db = { modules = { questlog = true, guides = true, skins = true } } })
+	CreateFrame = create
+	eq(tabs.quests.Background.alpha, 0, "quest tab")
+	eq(tabs.guide.Background.alpha, 0, "guide tab")
+	click(tabs.guide)
+	eq(tabs.guide.checked, true, "selection retained")
+	eq(page:IsShown(), true, "guide opens")
+end)

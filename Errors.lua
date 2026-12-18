@@ -5,6 +5,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("errors", {
+	home = "advanced",
 	title = "Error catcher",
 	help = "Keeps the Lua errors, blocked actions and warnings of each session, with a count, in a window; /hb errors.",
 	default = false,

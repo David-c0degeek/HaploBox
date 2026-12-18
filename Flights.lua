@@ -3,6 +3,7 @@ local HB = HaploBox
 local Kit = HB.Kit
 
 local M = HB.NewModule("flights", {
+	home = "screen",
 	title = "Flights",
 	help = "Followers take the leader's flight, and a bar counts the flight down.",
 	defaults = {

@@ -234,7 +234,7 @@ end)
 
 test("a switch does what each changed setting does when set by hand, and only for changed ones", function()
 	local told = {}
-	HB.NewModule("probe", { OnEnable = function(m)
+	HB.NewModule("probe", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("SettingChanged", function(key, value, switching)
 			told[#told + 1] = key .. "=" .. tostring(value) .. (switching and " switching" or "")
 		end)
@@ -283,7 +283,7 @@ end)
 test("a changed setting reaches only the parts that run", function()
 	local calls = { on = 0, off = 0 }
 	for id in pairs(calls) do
-		HB.NewModule("probe" .. id, { OnEnable = function(m)
+		HB.NewModule("probe" .. id, { home = "advanced", OnEnable = function(m)
 			m:RegisterCallback("SettingChanged", function() calls[id] = calls[id] + 1 end)
 		end })
 	end
@@ -455,7 +455,7 @@ end)
 test("the view button swaps the profile and layout, and tells the parts once with both in place", function()
 	party("Elya", "Nyra")
 	local seen = {}
-	HB.NewModule("probeView", { OnEnable = function(m)
+	HB.NewModule("probeView", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("MainViewChanged", function(main)
 			seen[#seen + 1] = tostring(main) .. " " .. P.Active() .. " " .. P.LayoutKind()
 		end)

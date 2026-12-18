@@ -3,6 +3,8 @@ local HB = HaploBox
 
 local openPage
 local M = HB.NewModule("spellmacros", {
+	shortTitle = "Spell macros",
+	home = "combat",
 	title = "Spell macros from the spellbook",
 	help = "Builds ordinary macros from your spellbook when you ask.",
 	options = {

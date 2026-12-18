@@ -28,6 +28,7 @@
   "CharacterModelScene",
   "ChatEdit_InsertLink",
   "ChatFrame1",
+  "ChatFrameUtil",
   "ChatTypeInfo",
   "ClearCursor",
   "ClearItemButtonOverlay",
@@ -118,6 +119,7 @@
   "IsEncounterSuppressingRelease",
   "IsFalling",
   "IsFlying",
+  "IsInGuild",
   "IsInInstance",
   "IsIndoors",
   "IsOutOfBounds",
@@ -233,6 +235,7 @@
   "StaticPopup_Hide",
   "StaticPopup_Show",
   "StaticPopup_Visible",
+  "StatisticsFrame",
   "StatusTrackingBarManager",
   "TabardFrame",
   "TabardFrameCustomizationBorder",
@@ -1466,11 +1469,47 @@
    ],
    "hash": "1166edd64829"
   },
+  "CharacterFrameMixin:IsRightPaneCollapsed": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "38b8ca574cec"
+  },
+  "CharacterFrameMixin:UpdateRightPaneToggleButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "977abb6311fa"
+  },
+  "CharacterFrameMixin:UpdateTitle": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "2fd92756bda6"
+  },
   "CharacterFrameModeSideTabTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
    ],
    "hash": "7a16c617ae89"
+  },
+  "CharacterFrameSidePaneCategoryTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "4c85d983f01d"
+  },
+  "CharacterFrameSidePaneIconRowTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
+   ],
+   "hash": "f9e541909d8b"
+  },
+  "CharacterFrameSidePaneMixin:LayoutRows": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua"
+   ],
+   "hash": "96b1fc34d797"
   },
   "CharacterFrameSidePaneTemplate": {
    "files": [
@@ -1543,6 +1582,12 @@
     "Interface/AddOns/Blizzard_ChatFrameBase/Mainline/FloatingChatFrame.xml"
    ],
    "hash": "61c7b68036d3"
+  },
+  "ChatFrameUtil.OpenChat": {
+   "files": [
+    "Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua"
+   ],
+   "hash": "b5e9d780bd81"
   },
   "ChatTypeInfo": {
    "files": [
@@ -1731,6 +1776,12 @@
     "Interface/AddOns/Blizzard_Communities/GuildInfo.xml"
    ],
    "hash": "3357fd2dfd38"
+  },
+  "CommunitiesGuildPreferredPlaySettingsFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Communities/GuildPreferredPlaySettings.xml"
+   ],
+   "hash": "87716743ec7b"
   },
   "CommunitiesListDropdownTemplate": {
    "files": [
@@ -1923,6 +1974,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/LoadSystem/LoadSystemTemplates.xml"
    ],
    "hash": "ed8a6e21b34d"
+  },
+  "DropdownWithSteppersTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
+   ],
+   "hash": "0f03a45029eb"
   },
   "EJMicroButton": {
    "files": [
@@ -2686,6 +2743,12 @@
    ],
    "hash": "9a4ea7c80e9b"
   },
+  "IsInGuild": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cc6b1fdd783a"
+  },
   "IsInInstance": {
    "files": [
     "API documentation"
@@ -2859,6 +2922,12 @@
     "Interface/AddOns/Blizzard_SharedXML/LinkUtil.lua"
    ],
    "hash": "67a3e022659a"
+  },
+  "ListHeaderVisualTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/ListTemplates.xml"
+   ],
+   "hash": "3bea069c6d9b"
   },
   "LootFrame": {
    "files": [
@@ -3172,6 +3241,12 @@
    ],
    "hash": "0a0a739d2e53"
   },
+  "Metal2DropdownWithSteppersAndLabelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.xml"
+   ],
+   "hash": "119e767684b0"
+  },
   "MicroMenu": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Camelot/MainMenuBarMicroMenu.xml"
@@ -3195,6 +3270,30 @@
     "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml"
    ],
    "hash": "bb67c5055423"
+  },
+  "MinimalScrollBarStepperScripts": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml"
+   ],
+   "hash": "75eba062f296"
+  },
+  "MinimalScrollBarStepperScriptsMixin:OnButtonStateChanged": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.lua"
+   ],
+   "hash": "2ed9adbdb32e"
+  },
+  "MinimalSliderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Slider/MinimalSlider.xml"
+   ],
+   "hash": "24a1bd236abb"
+  },
+  "MinimalSliderWithSteppersTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Slider/MinimalSlider.xml"
+   ],
+   "hash": "853653d168d2"
   },
   "MinimalTabMixin": {
    "files": [
@@ -4004,6 +4103,12 @@
    ],
    "hash": "eb654e66203a"
   },
+  "QuestLogHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml"
+   ],
+   "hash": "82d10082c70d"
+  },
   "QuestLogMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
@@ -4021,6 +4126,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
    ],
    "hash": "ed762b83ee1e"
+  },
+  "QuestLogScrollFrameMixin:UpdateBackground": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua"
+   ],
+   "hash": "d72535f2a293"
   },
   "QuestLogTabButtonTemplate": {
    "files": [
@@ -4514,11 +4625,41 @@
    ],
    "hash": "9b0fc857c127"
   },
+  "SettingsCategoryListHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_CategoryList.xml"
+   ],
+   "hash": "ce804c880d57"
+  },
   "SettingsCategoryListTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_CategoryList.xml"
    ],
    "hash": "0bc821e17811"
+  },
+  "SettingsCheckboxControlMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua"
+   ],
+   "hash": "8a03517d8416"
+  },
+  "SettingsCheckboxTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.xml"
+   ],
+   "hash": "652e7c4d8ac4"
+  },
+  "SettingsDropdownControlMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua"
+   ],
+   "hash": "328681b7fcac"
+  },
+  "SettingsDropdownWithButtonsTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.xml"
+   ],
+   "hash": "3a7210cb5ff9"
   },
   "SettingsFrameTemplate": {
    "files": [
@@ -4543,6 +4684,12 @@
     "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua"
    ],
    "hash": "cf718ce7c0c0"
+  },
+  "SettingsSliderControlMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_Settings_Shared/Blizzard_SettingControls.lua"
+   ],
+   "hash": "693ea3b32b62"
   },
   "SharedButtonSmallTemplate": {
    "files": [
@@ -4807,6 +4954,24 @@
     "Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua"
    ],
    "hash": "424ec10f1541"
+  },
+  "StatisticsFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.xml"
+   ],
+   "hash": "e75ee1f3bb9b"
+  },
+  "StatisticsHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.xml"
+   ],
+   "hash": "81aaa3a43ad6"
+  },
+  "StatisticsSubHeaderTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.xml"
+   ],
+   "hash": "6b7e48b40894"
   },
   "StatusTrackingBarManager": {
    "files": [
@@ -5535,11 +5700,35 @@
    ],
    "hash": "b72f2031dddf"
   },
+  "WowStyle2DropdownTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/MenuTemplates.xml"
+   ],
+   "hash": "2140e4df4da5"
+  },
+  "WowStyle2IconButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/MenuTemplates.xml"
+   ],
+   "hash": "44083d4cea6f"
+  },
   "WowTrimScrollBar": {
    "files": [
     "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/TrimScrollBar.xml"
    ],
    "hash": "1a0c501ba45c"
+  },
+  "WowTrimScrollBarStepperMixin:OnButtonStateChanged": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/TrimScrollBar.lua"
+   ],
+   "hash": "6cacf4f343cd"
+  },
+  "WowTrimScrollBarStepperScripts": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/TrimScrollBar.xml"
+   ],
+   "hash": "5bde5187dff4"
   },
   "event ACTIONBAR_SLOT_CHANGED": {
    "files": [
@@ -5739,6 +5928,12 @@
    ],
    "hash": "3c8ed2b92f50"
   },
+  "event GLOBAL_MOUSE_UP": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ad107f68a173"
+  },
   "event GOSSIP_CLOSED": {
    "files": [
     "API documentation"
@@ -5756,6 +5951,12 @@
     "API documentation"
    ],
    "hash": "3d6fb07205d0"
+  },
+  "event GUILD_ROSTER_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e65930659408"
   },
   "event INPUT_DEVICE_INTERFACE_TRANSITION": {
    "files": [
@@ -6656,6 +6857,12 @@
     "API documentation"
    ],
    "hash": "250f5908c1c0"
+  },
+  "method GetFontString": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7b1799e63228"
   },
   "method GetFrameLevel": {
    "files": [

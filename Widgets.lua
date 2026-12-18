@@ -44,7 +44,7 @@ end
 function UI.Button(parent, text, w, h, name)
 	local b = CreateFrame("Button", name, parent)
 	b:SetSize(w or 120, h or 22)
-	S.Border(b, "footer", "unknown")
+	S.Border(b, "control", "unknown")
 	b.label = label(b)
 	b.label:SetJustifyH("CENTER")
 	b.SetText = function(self, t) self.label:SetText(t) self.text = t end
@@ -52,7 +52,8 @@ function UI.Button(parent, text, w, h, name)
 	b:SetText(text or "")
 	b.highlight = false
 	b.Paint = function(self)
-		local hot = self.hover or self.highlight
+		local hot = self:IsEnabled() and (self.hover or self.highlight)
+		self.hbBorder.bg:SetColorTexture(S.Color(hot and "hover" or "control"))
 		edge(self, hot and "accent" or "unknown")
 		if hot then self.label:SetTextColor(S.Color("accent")) else self.label:SetTextColor(S.Color("text")) end
 		self:SetAlpha(self:IsEnabled() and 1 or 0.45)
@@ -67,6 +68,24 @@ function UI.Button(parent, text, w, h, name)
 		if original then b[method] = function(self, ...) original(self, ...) self:Paint() end end
 	end
 	b:Paint()
+	return b
+end
+
+-- thin strokes of our own on a small button: each turn (radians) a line across its middle
+local GLYPHS = { x = { math.pi / 4, -math.pi / 4 }, plus = { 0, math.pi / 2 }, minus = { 0 } }
+function UI.Glyph(parent, kind)
+	for _, turn in ipairs(GLYPHS[kind]) do
+		local l = parent:CreateTexture(nil, "OVERLAY")
+		l:SetPoint("CENTER")
+		l:SetSize(10, (S.Thick(parent, 2)))
+		l:SetRotation(turn)
+		l:SetColorTexture(S.Color("text"))
+	end
+end
+
+function UI.CloseButton(parent, size)
+	local b = UI.Button(parent, "", size, size)
+	UI.Glyph(b, "x")
 	return b
 end
 
@@ -223,6 +242,7 @@ function fillMenu(m)
 		y = y - h
 		local left = it.checked and (BOX + 12) or 6
 		r.label:ClearAllPoints()
+		r.label:SetJustifyH((it.checked or it.submenu) and "LEFT" or "CENTER")
 		r.label:SetPoint("LEFT", left, 0)
 		r.label:SetPoint("RIGHT", it.submenu and -18 or -6, 0)
 		r.label:SetText(it.divider and "" or it.title or it.text or "")
@@ -236,7 +256,7 @@ function fillMenu(m)
 		end
 		r.arrow:SetText(it.submenu and (m == menu and menu.leftward and "<" or ">") or "")
 		r.line:SetShown(it.divider == true)
-		if it.divider then r.line:SetColorTexture(S.Color("unknown")) end
+		if it.divider then r.line:SetColorTexture(S.Color("divider")) end
 		r:SetEnabled(not (it.title or it.divider or it.disabled))
 		hot(r, false)
 		r:Show()
@@ -280,6 +300,34 @@ function UI.ShowMenu(owner, items, opts)
 	menu:Show()
 end
 
+-- A dropdown uses the right edge. A directional button centres the same two strokes.
+function UI.Chevron(parent, direction)
+	local strokes = {}
+	local horizontal = direction == "left" or direction == "right"
+	for _, side in ipairs({ -1, 1 }) do
+		local stroke = parent:CreateTexture(nil, "ARTWORK")
+		strokes[side] = stroke
+		if horizontal then
+			stroke:SetPoint("CENTER", parent, "CENTER", 0, side * 2)
+		elseif direction then
+			stroke:SetPoint("CENTER", parent, "CENTER", side * 2, 0)
+		else
+			stroke:SetPoint("CENTER", parent, "RIGHT", -10 + side * 2, 0)
+		end
+		stroke:SetSize(7, (S.Thick(parent, 2)))
+	end
+	local function paint(dir, token, alpha)
+		local sign = (dir == "up" or dir == "right") and -1 or 1
+		for side, stroke in pairs(strokes) do
+			stroke:SetRotation(sign * side * math.pi / 4)
+			stroke:SetColorTexture(S.Color(token or "textDim"))
+			stroke:SetAlpha(alpha or 1)
+		end
+	end
+	paint(direction)
+	return paint
+end
+
 -- A box showing the current choice and an arrow; a click opens the list of choices.
 function UI.Dropdown(parent, w, choices, text, pick)
 	local d = UI.Button(parent, "", w or 140, 20)
@@ -287,10 +335,7 @@ function UI.Dropdown(parent, w, choices, text, pick)
 	d.label:SetPoint("LEFT", 6, 0)
 	d.label:SetPoint("RIGHT", -16, 0)
 	d.label:SetJustifyH("LEFT")
-	local arrow = d:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	arrow:SetPoint("RIGHT", -6, 0)
-	arrow:SetText("v")
-	d.arrow = arrow
+	UI.Chevron(d)
 	d.choices, d.choiceText = choices, text
 	-- reads the current choiceText, so an owner may swap the list and its labels
 	d.SetValue = function(self, v)
@@ -316,7 +361,7 @@ function UI.Input(parent, w, placeholder)
 	e:SetAutoFocus(false)
 	e:SetFontObject("HaploBoxGameFontHighlight")
 	e:SetTextInsets(6, 6, 0, 0)
-	S.Border(e, "footer", "unknown")
+	S.Border(e, "control", "unknown")
 	if placeholder then
 		e.placeholder = e:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 		e.placeholder:SetPoint("LEFT", 6, 0)
@@ -440,7 +485,7 @@ function UI.SectionHeader(parent, text, y, width)
 	local line = parent:CreateTexture(nil, "ARTWORK")
 	line:SetPoint("TOPLEFT", 8, y - 24)
 	line:SetSize(width - 16, 1)
-	line:SetColorTexture(S.Color("unknown"))
+	line:SetColorTexture(S.Color("divider"))
 	return y - 32, fs
 end
 
@@ -474,7 +519,7 @@ local function createAsk()
 	f:SetFrameStrata("FULLSCREEN_DIALOG")  -- above the settings window
 	f:EnableMouse(true)
 	S.Border(f, "footer", "accent")
-	f.title = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
+	f.title = S.Title(f)
 	f.title:SetPoint("TOPLEFT", 12, -10)
 	f.title:SetText("HaploBox")
 	f.text = f:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
@@ -563,7 +608,7 @@ local function present(a)
 		end)
 	end
 	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80 + ((a.q.money or a.q.input) and 30 or 0)))
-	askFrame.title:SetTextColor(S.Color("accent"))
+
 	edge(askFrame, "accent")
 	askFrame:Show()
 end

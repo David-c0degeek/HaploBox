@@ -5,6 +5,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("gossip", {
+	home = "vendor",
 	title = "NPC gossip",
 	help = "Talking to a vendor opens its goods, to a flight master its flight map, to a banker the bank and to a trainer its list, at once. Hold Shift to talk instead.",
 	defaults = {

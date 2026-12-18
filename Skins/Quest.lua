@@ -147,6 +147,10 @@ K.Add("login", function()
 			buttons = { details .. "BackFrame.BackButton", details .. "AbandonButton", details .. "ShareButton", details .. "TrackButton" },
 			edits = { log .. "QuestsFrame.ScrollFrame.SearchBox" },
 			scrollbars = { log .. "QuestsFrame.ScrollFrame.ScrollBar", details .. "ScrollFrame.ScrollBar" } })
+		local list = K.Find(map, "QuestLog.QuestsFrame.ScrollFrame")
+		if list and type(list.UpdateBackground) == "function" then
+			K.Pool(list, "UpdateBackground", "headerFramePool", K.Button)
+		end
 		took(map)
 	end
 end)

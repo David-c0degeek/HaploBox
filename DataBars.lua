@@ -10,6 +10,7 @@ local Kit = HB.Kit
 local commas = HB.Commas
 
 local M = HB.NewModule("databars", {
+	home = "unitframes",
 	title = "XP and reputation bars",
 	help = "Thin XP and reputation bars in place of the game's.",
 	default = false,

@@ -10,8 +10,9 @@
 local HB = HaploBox
 
 local M = HB.NewModule("streamer", {
+	home = "advanced",
 	title = "Streamer mode",
-	help = "A key hides the whole interface except the unit frames, action bars, cast bars, team frame, decurse bar and the game's questions (resurrect, summon, trade, invites, ready checks; nameplates stay); the leader's team key does it on the followers. Every login starts with the normal screen.",
+	help = "Hide the interface while keeping combat frames, action bars, the decurse bar, nameplates and game prompts visible. Each login starts with the normal screen. Assign keys in Esc > Options > Game > Keybindings > AddOns > HaploBox.",
 	default = false,
 })
 

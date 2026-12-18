@@ -175,7 +175,7 @@ end)
 
 test("a report expires, and goes when the toon leaves the group; the leader asks after a change", function()
 	local changed = {}
-	HB.NewModule("probe", { OnEnable = function(self)
+	HB.NewModule("probe", { home = "advanced", OnEnable = function(self)
 		self:RegisterCallback("TeamQuestsChanged", function(name) changed[#changed + 1] = name end)
 	end })
 	asLeader()

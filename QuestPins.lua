@@ -34,6 +34,7 @@ for _, t in ipairs(TRAINERS) do
 end
 
 local M = HB.NewModule("questpins", {
+	shortTitle = "Quest pins",
 	title = "Quest pins on the minimap and world map",
 	help = "Your quests' mobs, objects, turn-ins, the givers of quests you can take and town services show on the minimap and, switched on, the world map.",
 	defaults = withTrainers({
@@ -855,14 +856,23 @@ local button
 local function flip(key) HB.SetOption(key, not HB.db[key]) end
 
 local function menu(owner)
-	local function check(text, key)
-		return { text = text, checked = function() return HB.db[key] == true end, toggle = function() flip(key) end }
+	local function check(text, key, showState)
+		local item = { checked = function() return HB.db[key] == true end }
+		local function label()
+			item.text = showState and (text .. (item.checked() and " (on)" or " (off)")) or text
+		end
+		item.toggle = function() flip(key) label() end
+		label()
+		return item
 	end
 	local town, trainers = {}, {}
 	for _, t in ipairs(TOWN) do town[#town + 1] = check(t[3], t[2]) end
 	for _, t in ipairs(TRAINERS) do trainers[#trainers + 1] = check(t.profession, t[2]) end
 	HB.UI.ShowMenu(owner, {
 		{ title = "Quest pins" },
+		check("World map pins", "questPinWorldMap", true),
+		check("Minimap pins", "questPinMinimap", true),
+		{ divider = true },
 		check("Objectives", "questPinObjectives"),
 		check("Turn-ins", "questPinTurnIns"),
 		check("Quests to take", "questPinGivers"),
@@ -873,8 +883,6 @@ local function menu(owner)
 		{ text = "Town services", submenu = town },
 		{ text = "Profession trainers", submenu = trainers },
 		{ divider = true },
-		check("Minimap pins", "questPinMinimap"),
-		check("World map pins", "questPinWorldMap"),
 		{ text = "Settings", pick = function() HB.OpenOptions(M.id) end },
 	}, { point = "TOPRIGHT", relativePoint = "TOPLEFT", x = -2, y = 0 })
 end
@@ -883,7 +891,8 @@ local function buttonTip(f)
 	if not GameTooltip then return end
 	GameTooltip:SetOwner(f, "ANCHOR_LEFT")
 	GameTooltip:SetText("HaploBox quest pins")
-	GameTooltip:AddLine("Left click: show or hide the map pins", 1, 1, 1)
+	GameTooltip:AddLine(HB.db.questPinWorldMap and "World map pins on" or "World map pins off", 1, 1, 1)
+	GameTooltip:AddLine("Left click to toggle world map pins", 1, 1, 1)
 	GameTooltip:AddLine("Right click: menu", 1, 1, 1)
 	GameTooltip:Show()
 end
@@ -933,6 +942,9 @@ local function placeButton()
 		button:HookScript("OnEnter", buttonTip)
 		button:HookScript("OnLeave", hideTip)
 	end
+	button.icon:SetDesaturated(not HB.db.questPinWorldMap)
+	button.highlight = HB.db.questPinWorldMap
+	button:Paint()
 	button:Show()
 end
 

@@ -382,24 +382,19 @@ test("bars are dark by default, brighter on Bright", function()
 	eq(HaploBoxPlayerFrame.health.barColor[2] > dark[2], true, "brighter green")
 end)
 
-test("the frames' border is two pixels thick, the parts inside it", function()
-	start(nil, { target = "Boar" })
-	local b = HaploBoxPlayerFrame.hbBorder
-	local px = HB.Test.StylePixel(HaploBoxPlayerFrame)
-	eq(b.top.height, 2 * px, "two pixels")
-	eq(HaploBoxPlayerFrame.portrait.frame.width, 46 - 4 * px, "the portrait fits inside")
-end)
-
--- the frames are made once per session: each window height in its own test
-for _, case in ipairs({ { 1440, 2, 4 }, { 348, 1, 1 } }) do
-	test("border and shadow keep their share of the window: " .. case[1] .. " lines", function()
+for _, case in ipairs({ { 1440, 4 }, { 348, 1 }, { 2160, 6 } }) do
+	test("unit frames use single-pixel edges and scaled shadows at " .. case[1] .. " lines", function()
 		W.screenH = case[1]
 		start(nil, { target = "Boar" })
-		local f = HaploBoxPlayerFrame
-		local px = HB.Test.StylePixel(f)
-		eq(f.hbBorder.top.height, case[2] * px, "border")
-		eq(f.portrait.frame.width, 46 - 2 * case[2] * px, "the portrait inside it")
-		eq(#f.hbShadow, case[3], "shadow rings")
+		local px = 768 / case[1]
+		for _, f in ipairs({ HaploBoxPlayerFrame, HaploBoxTargetFrame }) do
+			near(f.hbBorder.top.height, px, "outer edge")
+			near(f.portrait.frame.width, 46 - 2 * px, "portrait")
+			near(f.power.points.TOPLEFT[5], -px, "health and power divider")
+			local gap = f.def.portrait == "LEFT" and f.health.points.TOPLEFT[4] or -f.health.points.RIGHT[4]
+			near(gap - px - f.portrait.frame.width, px, "portrait divider")
+			eq(#f.hbShadow, case[2], "shadow rings")
+		end
 		W.screenH = nil
 	end)
 end
@@ -411,11 +406,12 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	local f = HaploBoxPlayerFrame
 	-- border: the width in frame units; spread: the shadow's whole width
 	local function check(border, rings, spread, what, strength)
-		strength = strength or { 1, 1 }
+		strength = strength or 1
 		near(f.hbBorder.top.height, border, what .. ": border")
-		near(f.hbBorder.top.alpha, strength[1], what .. ": border strength")
-		near(f.hbShadow[1].top.color[4], 0.55 * strength[2], what .. ": first shadow ring strength")
+		near(f.hbBorder.top.alpha or 1, 1, what .. ": border strength")
+		near(f.hbShadow[1].top.color[4], 0.55 * strength, what .. ": first shadow ring strength")
 		near(f.portrait.frame.width, 46 - 2 * border, what .. ": the portrait inside it")
+		near(f.power.points.TOPLEFT[5], -border, what .. ": health divider")
 		near(f.power.point[5], border, what .. ": the power bar inside the border")
 		local shown = 0
 		for _, ring in ipairs(f.hbShadow) do if ring.top:IsShown() then shown = shown + 1 end end
@@ -427,18 +423,18 @@ test("a UI scale or window size change after login sizes the border, shadow and 
 	f.scale = 0.65
 	fire("UI_SCALE_CHANGED")
 	-- one pixel is wider than the line should be: drawn fainter instead
-	local faint = { 2 * 348 * 0.65 / 1440, 4 * 348 * 0.65 / 1440 }
+	local faint = 4 * 348 * 0.65 / 1440
 	check(small, 1, small, "the UI scale applied: never under one screen pixel", faint)
 	W.screenH = 1392
 	W.combat = true
 	fire("DISPLAY_SIZE_CHANGED")
-	near(f.hbBorder.top.height, 768 / 1392 * 2, "in combat: the border follows at once")
+	near(f.hbBorder.top.height, 768 / 1392 / 0.65, "in combat: the border follows at once")
 	near(f.hbShadow[1].top.height * 4, 768 / 1392 * 4, "in combat: the shadow follows at once")
+	near(f.power.points.TOPLEFT[5], -small, "divider waits for combat to end")
 	near(f.portrait.frame.width, 46 - 2 * small, "in combat: the parts inside wait")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
-	-- the druid's look as made before the UI scale applied: 2 and 4 lines of 768/1392
-	check(768 / 1392 * 2, 4, 768 / 1392 * 4, "the big window, after combat")
+	check(768 / 1392 / 0.65, 4, 768 / 1392 * 4, "the big window, after combat")
 	W.screenH = 348
 	fire("DISPLAY_SIZE_CHANGED")
 	check(small, 1, small, "back in the small window: the other rings hidden", faint)

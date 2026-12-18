@@ -7,9 +7,12 @@
 local HB = HaploBox
 local S = HB.Style
 
-local Tips = HB.NewModule("itemowners", { title = "Item owners on tooltips",
+local Tips = HB.NewModule("itemowners", {
+	shortTitle = "Item owners",
+	home = "bags", title = "Item owners on tooltips",
 	help = "Item tooltips list which of your characters have the item, and where." })
-local Search = HB.NewModule("itemsearch", { title = "Item search",
+local Search = HB.NewModule("itemsearch", {
+	home = "bags", title = "Item search",
 	help = "A window that finds an item by name across all your characters." })
 
 local HEARTHSTONE = 6948

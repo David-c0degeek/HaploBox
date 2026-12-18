@@ -9,6 +9,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("loot", {
+	home = "bags",
 	title = "Loot",
 	help = "Free-for-all loot while only the team is grouped, faster auto loot and the bind-on-pickup questions for loot you took.",
 	defaults = {

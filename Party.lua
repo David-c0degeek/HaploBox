@@ -40,15 +40,10 @@ local M = HB.NewModule("teamframe", {
 	options = {
 		frame = {
 			{ "teamFrame", "cycle", "Show the team frame", choices = { "auto", "show", "hide" },
-				text = { auto = "leader, healer, dps", show = "always", hide = "never" },
-				help = "leader, healer, dps: shown on the team leader, and while the view is by role also on the healer (Mini Heal) and on a dps follower (Simple). Also /hb frame auto|show|hide." },
+				text = { auto = "Automatic", show = "Always", hide = "Never" },
+				help = "Automatic: shown on the team leader, and while the view is by role also on the healer (Mini Heal) and on a dps follower (Simple). Also /hb frame auto|show|hide." },
 			{ "teamFrameView", "cycle", "View", choices = { "role", "main", "mini", "simple" }, text = { role = "by role", main = "main", mini = "Mini Heal", simple = "Simple" },
 				help = "Mini Heal: one big health tile per member, the healer frame. Simple: small name and health rows (target, buff, right click for trade or whisper). By role: the main view in this character's Main view; in the Follower view Mini Heal when this character's team role is healer, Simple on a dps follower, else main; with Show on 'auto' the frame then shows on the healer and the dps followers too. Click to target, [@mouseover] heals work. Also a key binding and /hb frame main|mini|simple|role." },
-			{ "teamMiniRow", "toggle", "Mini Heal: members in a row" },
-			{ "teamMiniDeficit", "toggle", "Mini Heal: missing health instead of percent" },
-			{ "teamMiniAggro", "toggle", "Mini Heal: red edge on a member with aggro" },
-			{ "teamMiniPets", "toggle", "Mini Heal: pets as their own tiles" },
-			{ "teamMiniNames", "toggle", "Mini Heal: names on the tiles" },
 			{ "teamHideBlizzard", "toggle", "Hide Blizzard's party and raid frames while the team frame shows them",
 				help = "The raid manager (markers, ready check, leader tools) always stays." },
 			{ "teamRaid", "toggle", "Raid frames",
@@ -57,13 +52,13 @@ local M = HB.NewModule("teamframe", {
 				help = "Kept with the frame's place in this view's layout: the Main view and each role's Follower view can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
 			{ "teamClassColors", "toggle", "Class colours" },
-			{ "teamShowXP", "toggle", "Level and XP bar" },
+			{ heading = "Main view", "teamShowXP", "toggle", "Level and XP bar" },
 			{ "teamShowGold", "toggle", "Gold per character and team total" },
 			{ "teamShowBags", "toggle", "Free bag slots per character and team total" },
 			{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
 				help = "Shown after the bag slots. Amber at the low mark, red when out." },
 			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
-			{ "teamHealPrediction", "toggle", "Incoming heals on the health bars",
+			{ heading = "Health bars", "teamHealPrediction", "toggle", "Incoming heals on the health bars",
 				help = "From the game where it reports them, else from the team's own healers (estimates)." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
 			{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
@@ -71,12 +66,17 @@ local M = HB.NewModule("teamframe", {
 				help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
 			{ "teamRequiredBuffs", "text", "Buffs everyone should have",
 				help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
-			{ "teamBuffOverview", "toggle", "Window: every member's buffs" },
+			{ heading = "Team windows", "teamBuffOverview", "toggle", "Window: every member's buffs" },
 			{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
 			{ "teamAuraShowOn", "cycle", "Buffs and debuffs windows show on", choices = { "main", "leader", "all" },
 				text = { main = "the Main view", leader = "the leader only", all = "every character" },
 				help = "The Main view: characters you switched to the Main view. The leader only: the character that leads now, in either view." },
-			{ "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
+			{ heading = "Mini Heal", "teamMiniRow", "toggle", "Members in a row" },
+			{ "teamMiniDeficit", "toggle", "Missing health instead of percent" },
+			{ "teamMiniAggro", "toggle", "Red edge on a member with aggro" },
+			{ "teamMiniPets", "toggle", "Pets as their own tiles" },
+			{ "teamMiniNames", "toggle", "Names on the tiles" },
+			{ heading = "Layout", "reset", "action", "Reset position and size", run = function() HB.ResetPartyPosition() end },
 		},
 		advanced = {
 			{ "teamHeader", "toggle", "Secure team rows in a party (turn off if the team frame misbehaves)",
@@ -179,7 +179,7 @@ local function sharedPrefix(names)
 	return #names > 1 and first or nil
 end
 
-local function displayName(name)
+function HB.TeamDisplayName(name)
 	if displayPrefix then
 		local rest = name:match("^" .. displayPrefix:gsub("(%W)", "%%%1") .. "%s+(.+)$")
 		if rest then return rest end
@@ -268,11 +268,34 @@ local function classFileFor(r) return HB.ClassOf(r.name, r.unit) end
 
 local classColor = HB.Style.ClassColor
 
+local function tileBar(parent, color)
+	local health = HB.Kit.Bar(parent, color, C.healthBg)
+	-- Follow the fill texture without reading the unit's health in Lua.
+	local fill = health:GetStatusBarTexture()
+	local stripe = HB.Kit.Solid(health, "ARTWORK", color)
+	stripe:SetPoint("TOPRIGHT", fill, "TOPRIGHT")
+	stripe:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT")
+	stripe:SetWidth(2)
+	health.stripe = stripe
+	return health
+end
+
+local function paintTile(health, cr, cg, cb)
+	health:SetStatusBarColor(cr * 0.65, cg * 0.65, cb * 0.65)
+	health.back:SetColorTexture(HB.Style.Color("footer"))
+	health.stripe:SetColorTexture(cr, cg, cb, 1)
+end
+
 local function updateColors(r)
 	if r.stale then return end
 	local cr, cg, cb
 	if HB.db.teamClassColors then cr, cg, cb = classColor(classFileFor(r)) end
 	if not cr then cr, cg, cb = C.health[1], C.health[2], C.health[3] end
+	if mini() then
+		paintTile(r.health, cr, cg, cb)
+		r.nameText:SetTextColor(HB.Style.Color("text"))
+		return
+	end
 	r.health:SetStatusBarColor(cr, cg, cb)
 	r.health.back:SetColorTexture(cr * 0.28, cg * 0.28, cb * 0.28, 0.9)
 	if HB.db.teamClassColors then
@@ -305,6 +328,7 @@ local function sizeRow(r)
 	r:SetSize(W + (small and 0 or GAP) + boxW(), FH)
 	r.bg:SetSize(W, FH)
 	r.focusMaxW = math.floor(W * 0.45)
+	r.health.stripe:SetShown(small)
 	r.health:ClearAllPoints()
 	r.nameText:ClearAllPoints()
 	if small then
@@ -374,7 +398,7 @@ local function createRow(i, existing, plain)
 	r.focusIcon:SetTexture(MEDIA .. "focus")
 	r.focusIcon:SetVertexColor(1, 0.82, 0.3)
 
-	r.health = bar(r, C.health, C.healthBg)
+	r.health = tileBar(r, C.health)
 	r.health:SetPoint("TOPLEFT", 6, -19)
 	r.focusText:SetPoint("BOTTOMRIGHT", r.health, "TOPRIGHT", 0, 3)
 	r.focusIcon:SetPoint("RIGHT", r.focusText, "LEFT", -3, 0)
@@ -422,7 +446,7 @@ local function createRow(i, existing, plain)
 	r.aggro = {}
 	for side, pt in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
 		{ "TOPLEFT", "BOTTOMLEFT", 2, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 } }) do
-		local t = solid(r.health, "OVERLAY", { 0.95, 0.15, 0.1, 1 })
+		local t = solid(r.health, "OVERLAY", C.aggro)
 		t:SetPoint(pt[1], r.health, pt[1])
 		t:SetPoint(pt[2], r.health, pt[2])
 		if pt[3] > 0 then t:SetWidth(pt[3]) else t:SetHeight(pt[4]) end
@@ -461,7 +485,7 @@ local function chainMoving(target)
 end
 
 local function shortLabel(name)
-	local n = displayName(name or "?")
+	local n = HB.TeamDisplayName(name or "?")
 	if #n > 9 then n = n:sub(1, 9) end
 	return "> " .. n:upper()
 end
@@ -511,7 +535,7 @@ end
 
 local function updatePower(r)
 	if r.stale then return end
-	Kit.PaintPower(r.power, r.unit)
+	Kit.PaintPower(r.power, r.unit, 0.8)
 end
 
 local function updateStatus(r)
@@ -566,7 +590,7 @@ local function updateFocus(r)
 	local f = HB.focus and HB.focus[HB.Norm(r.name)]
 	-- size the text to its content so the crosshair sits right before the name
 	r.focusText:SetWidth(0)
-	r.focusText:SetText(f and displayName(f) or "|cff777777-|r")
+	r.focusText:SetText(f and HB.TeamDisplayName(f) or "|cff777777-|r")
 	local w = r.focusText.GetUnboundedStringWidth and r.focusText:GetUnboundedStringWidth() or r.focusText:GetStringWidth()
 	if type(w) ~= "number" or secret(w) then w = r.focusMaxW or 100 end
 	r.focusText:SetWidth(math.min(math.ceil(w) + 2, r.focusMaxW or 100))
@@ -592,7 +616,7 @@ local function updateStats(r)
 	if r.stale then return end
 	local s = HB.stats and HB.stats[HB.Norm(r.name)]
 	local lvl = HB.db.teamShowXP and s and s.lvl
-	r.nameText:SetText((lvl and ("|cffffdc78" .. lvl .. "|r ") or "") .. displayName(r.name))
+	r.nameText:SetText((lvl and ("|cffffdc78" .. lvl .. "|r ") or "") .. HB.TeamDisplayName(r.name))
 	if s and s.xpMax and s.xpMax > 0 and s.xp then
 		r.rested:SetMinMaxValues(0, s.xpMax)
 		r.rested:SetValue(math.min(s.xpMax, s.xp + (s.rest or 0)))
@@ -1049,7 +1073,7 @@ function bindKid(r, unit)
 	if r.name ~= name or r.unit ~= unit then runHooks("clear", r) end
 	r.unit, r.name, r.stale = unit, name, nil
 	if unit then unitRow[unit] = r end
-	r.nameText:SetText(name and displayName(name) or "")
+	r.nameText:SetText(name and HB.TeamDisplayName(name) or "")
 	r:SetAlpha(1)
 	if unit and r:IsShown() then updateRow(r) end
 end
@@ -1157,7 +1181,8 @@ local function createPetTile(p)
 	p.petTile = true
 	p.bg = solid(p, "BACKGROUND", C.rowBg)
 	p.bg:SetAllPoints()
-	p.health = bar(p, C.pet or { 0.45, 0.7, 0.35 }, C.healthBg)
+	p.health = tileBar(p, C.pet)
+	paintTile(p.health, HB.Style.Color("pet"))
 	p.health:SetPoint("TOPLEFT", 1, -1)
 	p.health:SetPoint("BOTTOMRIGHT", -1, 1)
 	-- pets have no class colour: the name tells them apart
@@ -1268,7 +1293,7 @@ local function layoutHeader(names)
 		awayRows[i] = r
 		if r.name ~= n then runHooks("clear", r) end
 		r.name, r.unit, r.stale = n, nil, nil
-		r.nameText:SetText(displayName(n))
+		r.nameText:SetText(HB.TeamDisplayName(n))
 		r:Show()
 		rows[#rows + 1] = r
 	end
@@ -1433,7 +1458,7 @@ function HB.LayoutPartyFrame()
 			r.stale = nil
 			r.unit = unit
 			r:SetAttribute("unit", r.unit)
-			r.nameText:SetText(displayName(name))
+			r.nameText:SetText(HB.TeamDisplayName(name))
 			unitRow[r.unit] = r
 			r:Show()
 		else
@@ -1442,7 +1467,7 @@ function HB.LayoutPartyFrame()
 			awayRows[awayN] = r
 			if r.name ~= name then runHooks("clear", r) end
 			r.name, r.unit, r.stale = name, nil, nil
-			r.nameText:SetText(displayName(name))
+			r.nameText:SetText(HB.TeamDisplayName(name))
 			r:Show()
 			rows[i] = r
 		end

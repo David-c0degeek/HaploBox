@@ -207,7 +207,7 @@ local function look(f, name, on)
 			own.edit:SetPoint("LEFT", area, "LEFT")
 			own.edit:SetPoint("RIGHT", area, "RIGHT")
 			own.edit:SetFrameLevel(math.max(0, (eb:GetFrameLevel() or 1) - 1))
-			S.Border(own.edit, "footer", "border")
+			S.Border(own.edit, "control", "divider")
 		end
 		skins[f] = own
 	end

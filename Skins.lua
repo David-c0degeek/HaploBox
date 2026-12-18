@@ -78,7 +78,11 @@ end
 -- the edge in the accent while the mouse is on a control or it is the selected tab
 local function paint(b)
 	local bd = skinned[b]
-	if bd and bd ~= true then UI.Edge(bd, (hot[b] or selected[b]) and "accent" or "border") end
+	if not bd or bd == true then return end
+	local active = hot[b] or selected[b]
+	UI.Edge(bd, active and "accent" or "border")
+	local border = bd.hbBorder
+	border.bg:SetColorTexture(St.Color(active and "hover" or border.bgToken))
 end
 local function hover(b)
 	b:HookScript("OnEnter", function(self) hot[self] = true paint(self) end)
@@ -96,22 +100,14 @@ function K.Button(b)
 	if not usable(b) or skinned[b] then return end
 	for _, key in ipairs({ "Left", "Middle", "Right", "Center" }) do K.Fade(field(b, key)) end
 	fadeStates(b)
-	if K.Backdrop(b, "footer") then hover(b) end
+	if K.Backdrop(b, "control") then hover(b) end
 end
 
--- thin strokes of our own on a small button: each turn (radians) a line across its middle
-local GLYPHS = { x = { math.pi / 4, -math.pi / 4 }, plus = { 0, math.pi / 2 }, minus = { 0 } }
 local function glyph(b, kind)
 	fadeStates(b)
-	local bd = K.Backdrop(b, "footer", -4)
+	local bd = K.Backdrop(b, "control", -4)
 	if not bd then return end
-	for _, turn in ipairs(GLYPHS[kind]) do
-		local l = bd:CreateTexture(nil, "OVERLAY")
-		l:SetPoint("CENTER")
-		l:SetSize(10, St.Thick(bd, 2))
-		l:SetRotation(turn)
-		l:SetColorTexture(St.Color("text"))
-	end
+	UI.Glyph(bd, kind)
 	hover(b)
 end
 
@@ -185,7 +181,38 @@ function K.MiniTab(tab)
 	tabState(tab, HB.Call(tab.IsSelected, tab) == true)
 end
 
--- a scroll bar: its track and thumb as ours; the arrows keep the game's look
+-- EventButton steppers redraw their atlas through OnButtonStateChanged. Ordinary
+-- buttons expose the same states through scripts. The game owns the repeat action.
+-- blizzard: skins
+function K.Arrow(b, direction)
+	if not usable(b) or skinned[b] then return end
+	local stepper = field(b, "Texture") and type(b.OnButtonStateChanged) == "function"
+	if stepper then
+		K.Fade(field(b, "Texture"))
+		K.Fade(field(b, "Overlay"))
+		skinned[b] = true
+	else
+		K.Strip(b)
+		K.Button(b)
+	end
+	local draw = UI.Chevron(b, direction)
+	local function update(dir)
+		if not usable(b) then return end
+		if dir then direction = dir end
+		local enabled = HB.Call(b.IsEnabled, b) ~= false
+		local over = hot[b] or (stepper and HB.ReadField(b, "over", "boolean"))
+		draw(direction, enabled and over and "accent" or "textDim", enabled and 1 or 0.4)
+	end
+	local function refresh() update() end
+	if stepper then
+		hooksecurefunc(b, "OnButtonStateChanged", refresh)
+	else
+		for _, event in ipairs({ "OnEnter", "OnLeave", "OnEnable", "OnDisable" }) do b:HookScript(event, refresh) end
+	end
+	update()
+	return update
+end
+
 -- blizzard: skins
 function K.ScrollBar(sb)
 	if not usable(sb) or skinned[sb] then return end
@@ -194,6 +221,9 @@ function K.ScrollBar(sb)
 	K.Strip(track)
 	local thumb = field(track, "Thumb")
 	K.Strip(thumb)
+	local horizontal = HB.ReadField(thumb, "isHorizontal", "boolean")
+	K.Arrow(field(sb, "Back"), horizontal and "left" or "up")
+	K.Arrow(field(sb, "Forward"), horizontal and "right" or "down")
 	if K.Backdrop(thumb, "border") then hover(thumb) end
 	skinned[sb] = true
 end
@@ -204,7 +234,7 @@ end
 function K.Edit(e)
 	if not usable(e) or skinned[e] then return end
 	for _, key in ipairs({ "Left", "Middle", "Mid", "Right", "NineSlice", "Background" }) do K.Fade(field(e, key)) end
-	K.Backdrop(e, "footer")
+	K.Backdrop(e, "control")
 end
 
 -- the gold, silver and copper boxes of a money input (MoneyInputFrameTemplate)
@@ -213,12 +243,19 @@ function K.MoneyInput(m)
 	for _, key in ipairs({ "gold", "silver", "copper" }) do K.Edit(field(m, key)) end
 end
 
--- a drop-down (WowStyle1DropdownTemplate): its background faded; the arrow stays
+-- WowStyle1DropdownTemplate anchors its text to the arrow even when the art is faded.
 -- blizzard: skins
 function K.Dropdown(d)
 	if not usable(d) or skinned[d] then return end
+	local bd = K.Backdrop(d, "control")
+	if not bd then return end
 	K.Fade(field(d, "Background"))
-	if K.Backdrop(d, "footer") then hover(d) end
+	local arrow = field(d, "Arrow")
+	if arrow then
+		K.Fade(arrow)
+		UI.Chevron(bd)
+	end
+	hover(d)
 end
 
 -- a check box (UICheckButtonTemplate): its box art faded; the tick stays
@@ -334,13 +371,15 @@ function K.Panel(f, keep)
 	return bd
 end
 
--- a window's title in our bold font, its size and flags kept
+-- Titles keep their flags and use the native size unless a height is given.
 -- blizzard: skins
-function K.Title(fs)
+function K.Title(fs, height)
 	local font = St.Font("bold")
-	if not (usable(fs) and font) then return end
+	if not usable(fs) then return end
+	fs:SetTextColor(St.Color("accent"))
+	if not font then return end
 	local _, size, flags = fs:GetFont()
-	fs:SetFont(font, size, flags)
+	fs:SetFont(font, height or size, flags)
 end
 
 -- fn skins a window at login ("login") or when the game's addon that makes it loads
@@ -357,7 +396,8 @@ local function run(addon)
 	adapters[addon] = nil
 end
 
-local M = HB.NewModule("skins", { title = "Skins", default = false,
+local M = HB.NewModule("skins", {
+	home = "look", title = "Skins", default = false,
 	help = "The game's windows in the HaploBox look. A /reload switches it." })
 
 function M:OnEnable()

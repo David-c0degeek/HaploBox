@@ -17,6 +17,8 @@
 local HB = HaploBox
 
 local M = HB.NewModule("heals", {
+	shortTitle = "Incoming heals",
+	home = "combat",
 	title = "Incoming heals from the team",
 	help = "Heals on the way from the team's own healers, shown on the team frame.",
 	defaults = {

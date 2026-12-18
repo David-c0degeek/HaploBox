@@ -1,8 +1,53 @@
 -- The dressing room, game menu, loot, help, settings and click-binding windows. The
--- dressing room's model backdrop, the loot cards, the help browser, the settings' inner
--- divider and rows, and the click-binding portraits keep the game's look; the add-on list is
+-- dressing room's model backdrop, the loot cards, the help browser, the settings' key
+-- binding controls and the click-binding portraits keep the game's look; the add-on list is
 -- not skinned.
-local K = HaploBox.Skins
+local HB = HaploBox
+local K = HB.Skins
+
+-- blizzard: skins-system
+local function menuButton(b)
+	K.Button(b)
+	local text = HB.Call(b.GetFontString, b)
+	if K.AnchorSafe(text) then
+		local _, _, flags = text:GetFont()
+		HB.Style.SetFont(text, 14, flags)
+	end
+end
+
+-- blizzard: skins-system
+local function setting(row)
+	K.Check(K.Find(row, "Checkbox"))
+	local control = K.Find(row, "Control")
+	if K.Find(control, "Dropdown") then
+		K.Dropdown(control.Dropdown)
+		K.Arrow(K.Find(control, "DecrementButton"), "left")
+		K.Arrow(K.Find(control, "IncrementButton"), "right")
+	end
+	local steps = K.Find(row, "SliderWithSteppers")
+	if steps then
+		K.Arrow(K.Find(steps, "Back"), "left")
+		K.Arrow(K.Find(steps, "Forward"), "right")
+		local slider = K.Find(steps, "Slider")
+		if K.AnchorSafe(slider) then
+			for _, key in ipairs({ "Left", "Middle", "Right" }) do K.Fade(K.Find(slider, key)) end
+			local track = slider:CreateTexture(nil, "BACKGROUND")
+			track:SetPoint("LEFT")
+			track:SetPoint("RIGHT")
+			track:SetHeight(4)
+			track:SetColorTexture(HB.Style.Color("border"))
+		end
+	end
+end
+
+-- blizzard: skins-system
+local function category(row)
+	if K.Find(row, "Background") and K.Find(row, "Label") then
+		K.Fade(row.Background)
+		K.Title(row.Label)
+		K.Backdrop(row, "footer")
+	end
+end
 
 -- blizzard: skins-system
 K.Add("login", function()
@@ -23,17 +68,21 @@ K.Add("login", function()
 	local menu = GameMenuFrame
 	if K.Backdrop(menu) then
 		for _, path in ipairs({ "Border", "Header.LeftBG", "Header.RightBG", "Header.CenterBG" }) do K.Fade(K.Find(menu, path)) end
-		K.Title(K.Find(menu, "Header.Text"))
-		K.Pool(menu, "InitButtons", "buttonPool", K.Button)
+		K.Title(K.Find(menu, "Header.Text"), 16)
+		K.Pool(menu, "InitButtons", "buttonPool", menuButton)
 	end
 
-	-- the settings: the title sits on the edge frame, so only the edge's pieces fade; the
-	-- frame's own textures are its inner divider
+	-- The settings title belongs to the edge frame.
 	local settings = SettingsPanel
 	if not K.Backdrop(settings) then return end
 	K.Strip(K.Find(settings, "NineSlice"))
 	K.Fade(K.Find(settings, "Bg"))
-	K.Title(K.Find(settings, "NineSlice.Text"))
+	K.Title(K.Find(settings, "NineSlice.Text"), 16)
+	for _, region in ipairs({ settings:GetRegions() }) do
+		if HB.Read("string", region.GetAtlas, region) == "Options_InnerFrame" then K.Fade(region) end
+	end
+	K.Rows(K.Find(settings, "CategoryList.ScrollBox"), category)
+	K.Rows(K.Find(settings, "Container.SettingsList.ScrollBox"), setting)
 	K.Close(K.Find(settings, "ClosePanelButton"))
 	for _, key in ipairs({ "GameTab", "AddOnsTab" }) do K.MiniTab(K.Find(settings, key)) end
 	for _, path in ipairs({ "CloseButton", "ApplyButton", "Container.SettingsList.Header.DefaultsButton" }) do

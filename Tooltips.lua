@@ -7,7 +7,8 @@
 -- a secure mixin and is left alone.
 local HB = HaploBox
 
-local M = HB.NewModule("tooltips", { title = "Tooltip look",
+local M = HB.NewModule("tooltips", {
+	home = "look", title = "Tooltip look",
 	help = "The game's tooltips in the HaploBox look, with class-coloured names." })
 
 -- the comparison tooltips next to a linked item are ItemRefShoppingTooltip1/2
@@ -118,7 +119,7 @@ local function styleCloseButton()
 		art:SetFrameLevel(level + 1)
 	end)
 	if not placed then return end
-	HB.Style.Border(art, "footer", "unknown")
+	HB.Style.Border(art, "control", "unknown")
 	art.label = HB.Style.Text(art, 12)
 	art.label:SetPoint("CENTER", 0, 1)
 	art.label:SetText("x")

@@ -7,6 +7,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("questlog", {
+	home = "quests",
 	title = "Team in the quest log",
 	help = "The leader's quest log shows each follower's state on every quest: + done, objectives done of all, - not on it, ? not known yet. Hover a quest for each follower's objectives.",
 	default = false,
@@ -253,6 +254,7 @@ local function buildGuide()
 	for key, t in pairs(tabs) do
 		local icon = key == "quests" and "questlog-tab-icon-quest" or "questlog-tab-icon-maplegend"
 		t.activeAtlas, t.inactiveAtlas = icon, icon .. "-inactive"
+		if on("skins") then HB.Skins.SideTab(t) end
 		t.tooltipText = key == "quests" and "Quests" or "Guide"
 		t:SetCustomOnMouseUpHandler(function(_, button, upInside)
 			if button == "LeftButton" and upInside then showGuide(key == "guide") end

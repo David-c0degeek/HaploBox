@@ -375,3 +375,14 @@ test("a team aura window drags by its title outside unlock mode and keeps its pl
 	HB.Unlock.Close()
 	UIParent.width, UIParent.height = nil, nil
 end)
+
+test("buff overview uses the same distinct names as the team frame", function()
+	W.me = "Hapla Wildheart"
+	party("Hapla Dawn", "Hapla Night")
+	login({ teamBuffOverview = true }, {
+		leader = W.me, order = { W.me, "Hapla Dawn", "Hapla Night" },
+		roles = { [W.me] = "tank", ["Hapla Dawn"] = "healer", ["Hapla Night"] = "dps" },
+	})
+	advance(1)
+	eq(HB.Test.AuraOverview("buffs").lines[2].name.text, "Dawn", "shared prefix removed")
+end)

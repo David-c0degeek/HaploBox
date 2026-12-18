@@ -298,8 +298,6 @@ local petHeader   -- the pets' header once its buttons exist; false: none on thi
 local kids = {}   -- every button: the members' first, then the pets'
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
 local function size() return math.floor(HB.Clamp(tonumber(HB.Option("decurseSize")), 12, 160, 20)) end
-local function edge(sz) return sz >= 36 and 3 or 2 end
-
 -- The outer edge shows the class colour of whoever the button casts on now (also in
 -- combat: only a texture colour changes); grey when the class cannot be read.
 local function recolor(b)
@@ -310,22 +308,9 @@ local function recolor(b)
 		local ok, _, class = pcall(UnitClass, unit)
 		if ok and type(class) == "string" and not HB.secret(class) then r, g, bl = HB.Style.ClassColor(class) end
 	end
-	if r then b.border:SetColorTexture(r, g, bl, 1) else b.border:SetColorTexture(0.35, 0.35, 0.38, 1) end
+	if r then b.border:SetColorTexture(r, g, bl, 0.65) else b.border:SetColorTexture(0.35, 0.35, 0.38, 1) end
 end
 recolorAll = function() for _, b in ipairs(kids) do recolor(b) end end
-
--- the dark square and the dispel colour inside the class-coloured edge
-local function inset(b, sz)
-	local e = edge(sz)
-	b.inner:ClearAllPoints()
-	b.inner:SetPoint("TOPLEFT", b, "TOPLEFT", e, -e)
-	b.inner:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -e, e)
-	if b.cue then
-		b.cue.holder:ClearAllPoints()
-		b.cue.holder:SetPoint("TOPLEFT", b, "TOPLEFT", e, -e)
-		b.cue.holder:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -e, e)
-	end
-end
 
 local function tooltip(b)
 	if not GameTooltip then return end
@@ -343,19 +328,29 @@ local function tooltip(b)
 	GameTooltip:Show()
 end
 
-local function decorate(b, pet)
-	local sz = size()
+local function sizeButton(b, sz)
 	b:SetSize(sz, sz)
+	HB.Style.Inset(b.inner, b, sz >= 36 and 3 or 2)
+end
+
+local function decorate(b, pet)
 	-- both edges: the secure button acts on the one the game's "cast on key down"
 	-- setting picks, so one press is one cast either way
 	b:RegisterForClicks("AnyUp", "AnyDown")
-	b.border = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+	b.border = HB.Style.Unsnapped(b:CreateTexture(nil, "BACKGROUND", nil, -1))
 	b.border:SetAllPoints()
-	b.inner = b:CreateTexture(nil, "BACKGROUND")
-	b.inner:SetColorTexture(0.1, 0.1, 0.12, 0.85)
+	b.inner = HB.Style.Unsnapped(b:CreateTexture(nil, "BACKGROUND"))
+	sizeButton(b, size())
+	b.inner:SetColorTexture(HB.Style.Color("footer"))
 	b.cue = newCue(b, function() return b:GetAttribute("unit") end, true)
-	if b.cue then b.cue.isBar, b.cue.isPet = true, pet end
-	inset(b, sz)
+	if b.cue then
+		b.cue.isBar, b.cue.isPet = true, pet
+		-- The texture follows screen pixels during a client resize, even in combat.
+		local holder = b.cue.holder
+		holder:ClearAllPoints()
+		holder:SetPoint("TOPLEFT", b.inner, "TOPLEFT")
+		holder:SetPoint("BOTTOMRIGHT", b.inner, "BOTTOMRIGHT")
+	end
 	recolor(b)
 	b:SetScript("OnEnter", tooltip)
 	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -499,8 +494,7 @@ local function layoutBar()
 	end
 	local sz = size()
 	for _, c in ipairs(kids) do
-		c:SetSize(sz, sz)
-		inset(c, sz)
+		sizeButton(c, sz)
 	end
 	local n = petsOn() and 2 * MAX or MAX
 	bar:SetSize(vertical and sz or n * (sz + GAP), vertical and n * (sz + GAP) or sz)

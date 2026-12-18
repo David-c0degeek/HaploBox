@@ -9,6 +9,7 @@
 local HB = HaploBox
 
 local M = HB.NewModule("guidewindow", {
+	home = "quests",
 	title = "Guide window",
 	help = "A movable window with the guide's current step as directions: whom to talk to, what to do and where. Needs the Guides part. /hb guide window opens it.",
 	default = false,
@@ -124,11 +125,11 @@ end
 local ANSWER = { done = "|cff4ce64cdone|r", cannot = "cannot take it", unknown = "not known", [false] = "no answer" }
 local BEHIND = { accept = "to take", turnin = "to hand in" }
 local function teamLine(t, s)
-	local who = HB.Style.ClassText(HB.ClassOf(t.name), HB.ShortName(t.name)) .. ": "
+	local who = HB.Style.ClassText(HB.ClassOf(t.name), HB.TeamDisplayName(t.name)) .. ": "
 	if t.state ~= "behind" then return who .. ANSWER[t.state or false] end
 	if s.kind ~= "do" then return who .. BEHIND[s.kind] end
 	local parts = {}
-	for _, id in ipairs(s.quests) do parts[#parts + 1] = HB.TeamQuests.Line(t.name, id):match("^%S+ (.*)$") end
+	for _, id in ipairs(s.quests) do parts[#parts + 1] = HB.TeamQuests.Progress(t.name, id) end
 	return who .. table.concat(parts, ", ")
 end
 
@@ -266,11 +267,13 @@ local function draw()
 			win.bar:Show()
 			text.y = text.y + BAR_H + 4
 		end
-		local waiting = HB.Guide.WaitingText()
-		-- a newer ask runs: the names are from the last one, so the window says it asks
-		if type(HB.Guide.Waiting()) == "table" and not HB.Guide.TeamStates() then waiting = "Asking the team" end
-		if waiting then add(waiting, GREY, 0) end
-		for _, t in ipairs(HB.Guide.TeamStates() or {}) do add(teamLine(t, s), WHITE, 10) end
+		local waiting, states = HB.Guide.Waiting(), HB.Guide.TeamStates()
+		if states then
+			if #waiting > 0 then add("Waiting for " .. #waiting .. " of " .. (#states + 1), GREY, 0) end
+			for _, t in ipairs(states) do add(teamLine(t, s), WHITE, 10) end
+		elseif waiting then
+			add("Asking the team", GREY, 0)
+		end
 		if steps[2] then add("Then:", GREY, 0) end
 		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, 10) end
 	end

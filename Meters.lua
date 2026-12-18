@@ -237,12 +237,13 @@ local function paint(i)
 	local kind, seg = kindOf(i), segOf(i)
 	w.title:SetText(KIND_TEXT[kind] .. (kind ~= "threat" and (seg == "overall" and " - all fights" or " - this fight") or "")
 		.. (i > (tonumber(HB.db.meterWindows) or 0) and " (off)" or ""))
-	local ok = pcall(kind == "threat" and paintThreat or paintMeter, w, kind, seg)
+	local ok, count = pcall(kind == "threat" and paintThreat or paintMeter, w, kind, seg)
 	if not ok then   -- nothing half-painted stays: rows and the death line go
 		for r = 1, MAXROWS do w.rows[r]:Hide() end
 		w.foot:SetText("")
 		w.foot:Hide()
 	end
+	w.hbBorder.bg:SetAlpha(ok and (count > 0 or w.foot:IsShown()) and 1 or 0.38)
 end
 local function paintAll() for i = 1, MAXWIN do paint(i) end end
 HB.Test.PaintMeters = paintAll
@@ -447,6 +448,12 @@ local function showClearButtons()
 	for _, w in pairs(windows) do w.clear:SetShown(not InCombatLockdown()) end
 end
 
+local function fitClear(b)
+	local fs = b.label
+	local width = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+	b:SetWidth(math.max(44, math.ceil(width) + 14))
+end
+
 function create(i)
 	if windows[i] then return windows[i] end
 	local w = CreateFrame("Frame", "HaploBoxMeter" .. i, UIParent)
@@ -461,10 +468,12 @@ function create(i)
 	w.titleButton = title
 	w:SetClampedToScreen(true)
 	HB.Unlock.DragBy(title, w, "meter" .. i)
-	w.title = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+	HB.Kit.Solid(title, "BACKGROUND", HB.Style.COLORS.footer):SetAllPoints()
+	w.title = HB.Style.Title(title, "Small")
 	w.title:SetPoint("LEFT", title, "LEFT", 6, 0)
-	w.clear = HB.UI.Button(title, "Clear", 36, TITLEH - 4)
+	w.clear = HB.UI.Button(title, "Clear", 48, TITLEH - 2)
 	w.clear.label:SetFontObject("HaploBoxGameFontHighlightSmall")
+	fitClear(w.clear)
 	w.clear:SetPoint("RIGHT", title, "RIGHT", -3, 0)
 	w.clear:SetScript("OnClick", clearMeters)
 	w.clear:HookScript("OnEnter", function(self)
@@ -793,6 +802,9 @@ local function unlockElement(i)
 end
 
 function M:OnEnable()
+	self:RegisterCallback("StyleChanged", function()
+		for _, w in pairs(windows) do fitClear(w.clear) end
+	end)
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
 		if key == "meterAutoClear" and not HB.db.meterAutoClear then stopAutoClear() end
 		if key:match("^meter") and not switching then update() end

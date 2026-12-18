@@ -9,7 +9,8 @@
 -- Wire format: docs/item-data.md.
 local HB = HaploBox
 
-local M = HB.NewModule("itemsync", { title = "Item data from the team",
+local M = HB.NewModule("itemsync", {
+	home = "bags", title = "Item data from the team",
 	help = "Team members swap item records, so each toon knows what the others carry." })
 
 local LIMIT = 128          -- pieces in one record (about 29 KB)

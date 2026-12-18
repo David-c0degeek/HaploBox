@@ -704,7 +704,12 @@ def read_pinned():
 
 
 def write_pinned(texts):
-    PINNED.write_text("".join("=== %s ===\n%s\n" % (k, texts[k].rstrip("\n")) for k in sorted(texts)), encoding="utf-8")
+    # Keep upstream indentation on content lines without committing trailing spaces.
+    sections = []
+    for key in sorted(texts):
+        body = "\n".join(line.rstrip() for line in texts[key].rstrip("\n").split("\n"))
+        sections.append("=== %s ===\n%s\n" % (key, body))
+    PINNED.write_text("".join(sections), encoding="utf-8")
 
 
 def patch_check(ui, update):
@@ -793,11 +798,18 @@ def contract_lines():
     for path in addon_files():
         scan = scan_xml if path.suffix.lower() == ".xml" else scan_lua
         touches, covered = scan(path, names)
-        lines = {ln for ln, _ in touches} or set()
+        lines = {ln for ln, _ in touches}
+        # Engine calls can have a contract without a frame or hook touch point.
+        first, matched = {}, set()
         for ln, ids in covered.items():
-            if ln in lines or not touches:
-                for cid in ids:
+            for cid in ids:
+                first.setdefault(cid, ln)
+                if not lines or ln in lines:
                     out.setdefault(cid, []).append("%s:%d" % (path.name, ln))
+                    matched.add(cid)
+        for cid, ln in first.items():
+            if cid not in matched:
+                out.setdefault(cid, []).append("%s:%d" % (path.name, ln))
     return out
 
 

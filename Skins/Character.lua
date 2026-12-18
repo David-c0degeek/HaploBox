@@ -1,6 +1,6 @@
 -- The character window: its panes, tabs, model backdrop, gear slots, stats and the
--- reputation, skills, currency and PvP pages. The model, the pane toggle and the PvP rank
--- dial keep the game's look.
+-- reputation, skills, statistics, currency and PvP pages. The model and
+-- the PvP rank dial keep the game's look.
 local K = HaploBox.Skins
 
 local SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs",
@@ -41,10 +41,26 @@ local function row(r)
 	grey(toggle and HaploBox.Call(toggle.GetNormalTexture, toggle))
 end
 
+-- The dividers sit in unnamed children alongside other artwork.
+-- blizzard: skins-character
+local function fadeChildAtlas(parent, atlas)
+	if K.AnchorSafe(parent) then
+		for _, child in ipairs({ parent:GetChildren() }) do
+			if K.AnchorSafe(child) then
+				for _, region in ipairs({ child:GetRegions() }) do
+					if HaploBox.Read("string", region.GetAtlas, region) == atlas then K.Fade(region) end
+				end
+			end
+		end
+	end
+end
+
 -- blizzard: skins-character
 local function list(page)
 	K.ScrollBar(K.Find(page, "ScrollBar"))
-	K.Rows(K.Find(page, "ScrollBox"), row)
+	local box = K.Find(page, "ScrollBox")
+	fadeChildAtlas(box, "UI-Character-Info-ScrollLine-Long")
+	K.Rows(box, row)
 end
 
 -- a page's detail pane (CharacterFrameSidePaneTemplate)
@@ -56,9 +72,24 @@ end
 
 -- blizzard: skins-character
 K.Add("login", function()
-	K.Panel(CharacterFrame)
+	if K.Panel(CharacterFrame) then
+		local f = CharacterFrame
+		if f.UpdateTitle then
+			hooksecurefunc(f, "UpdateTitle", function() K.Title(K.Find(f, "TitleContainer.TitleText")) end)
+		end
+		local arrow = K.Arrow(K.Find(f, "RightPaneToggleButton"), "left")
+		if arrow then
+			local function refresh()
+				arrow(HaploBox.Call(f.IsRightPaneCollapsed, f) and "right" or "left")
+			end
+			hooksecurefunc(f, "UpdateRightPaneToggleButton", refresh)
+			refresh()
+		end
+	end
 	K.Strip(K.Find(CharacterFrame, "LeftPaneHost"))
-	K.Strip(K.Find(CharacterFrame, "RightPaneHost"))
+	local right = K.Find(CharacterFrame, "RightPaneHost")
+	K.Strip(right)
+	fadeChildAtlas(right, "common-framedivider")
 	for _, tab in ipairs(K.Find(CharacterFrame, "ModeTabs.Tabs") or {}) do K.SideTab(tab) end
 	for i = 1, 4 do K.SideTab(_G["PaperDollSidebarTab" .. i]) end
 	for _, slot in ipairs(SLOTS) do
@@ -104,7 +135,17 @@ K.Add("login", function()
 	pane(skill)
 	bar(K.Find(skill, "RankBar"))
 
-	pane(K.Find(PVPRankFrame, "DetailFrame"))
+	local pvp = K.Find(PVPRankFrame, "DetailFrame")
+	pane(pvp)
+	if K.Find(pvp, "rowPools") then
+		K.Pool(pvp, "LayoutRows", "rowPools", function(r)
+			K.Fade(K.Find(r, "IconSlot"))
+			if K.Find(r, "Background") and K.Find(r, "Label") then
+				K.Fade(r.Background)
+				K.Backdrop(r, "footer")
+			end
+		end)
+	end
 end)
 
 -- blizzard: skins-character
@@ -115,3 +156,6 @@ K.Add("Blizzard_TokenUI", function()
 	K.Check(K.Find(detail, "InactiveCheckbox"))
 	K.Check(K.Find(detail, "BackpackCheckbox"))
 end)
+
+-- blizzard: skins-character
+K.Add("Blizzard_Statistics", function() list(StatisticsFrame) end)

@@ -145,3 +145,15 @@ test("tall tiles get bigger name and health text, and main rows the plain fonts 
 	HB.SetOption("teamFrameView", "mini")
 	HB.SetOption("teamMiniH", 46)
 end)
+
+test("large health tiles keep a class stripe and a quieter fill, main restores the full colour", function()
+	local r = setup()
+	local full = r.health.barColor
+	HB.SetOption("teamFrameView", "mini")
+	assert(r.health.barColor[3] < full[3], "muted tile")
+	eq(r.health.stripe.color[3], full[3], "class stripe")
+	eq(r.health.stripe:IsShown(), true, "visible")
+	HB.SetOption("teamFrameView", "main")
+	eq(r.health.stripe:IsShown(), false, "no stripe on main")
+	eq(r.health.barColor[3], full[3], "main fill restored")
+end)

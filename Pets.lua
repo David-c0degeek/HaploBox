@@ -6,6 +6,7 @@ local HB = HaploBox
 local secret = HB.secret
 
 local M = HB.NewModule("pets", {
+	home = "combat",
 	title = "Pets",
 	help = "Hunter pet happiness and missing pets, on the team frame and for the leader.",
 	defaults = {

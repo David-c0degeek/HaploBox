@@ -23,9 +23,9 @@ local WHO = {
 -- settings that modules declare in HB.NewModule(id, { options = { [section id] =
 -- { items } } }); a module's page shows them under those headings while it runs.
 local SECTIONS = {
-	{ id = "team", title = "Team & roles", team = true,
+	{ id = "team", title = "Team & roles", shortTitle = "Leader & roles", team = true,
 		search = { "My role: tank, healer or damage", "Leader and team", "Make this character the leader" } },
-	{ id = "profiles", title = "Profiles", profiles = true,
+	{ id = "profiles", title = "Profiles", shortTitle = "Manage profiles", profiles = true,
 		search = { "Profile in use on this character", "Profile by role: main view, tank, healer, damage", "Main view or Follower view",
 			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
 	{ id = "look", title = "Look", items = {
@@ -82,11 +82,29 @@ local SECTIONS = {
 		{ "mountOff", "Passenger mount: off" },
 	} },
 	{ id = "modules", title = "Parts on or off", modules = true },
-	{ id = "advanced", title = "Advanced", items = {
+	{ id = "advanced", title = "Advanced", shortTitle = "General", items = {
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
 	} },
 }
 for _, section in ipairs(SECTIONS) do HB.RegisterChoices(section.items) end   -- their allowed values
+local categories = {
+	{ title = "Appearance", "look", "system" },
+	{ title = "Frames & bars", "unitframes", "actionbars" },
+	{ title = "Combat", "combat" },
+	{ title = "Bags & loot", "bags", "give" },
+	{ title = "Towns & NPCs", "vendor", "town", "trainers" },
+	{ title = "Maps & travel", "screen", "nodes" },
+	{ title = "Quests & guides", "quests" },
+	{ title = "Chat & sound", "chat", "whispers", "sounds" },
+	{ title = "Team & roles", "team", "group", "frame", "follow" },
+	{ title = "Profiles", "profiles" },
+	{ title = "Advanced", "advanced" },
+	{ title = "Modules", "modules" },
+}
+local bySection = {}
+for _, group in ipairs(categories) do
+	for _, id in ipairs(group) do bySection[id] = group end
+end
 local sectionById = {}
 for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
 
@@ -103,12 +121,23 @@ local function moduleGroups(m)
 	return out
 end
 
+-- A module keeps its place even when disabled. Its first section in display
+-- order supplies the home unless the module specifies a different one.
+local function homeSection(m)
+	if m.home then return m.home end
+	for _, sec in ipairs(SECTIONS) do
+		if m.options and m.options[sec.id] then return sec.id end
+	end
+end
+
 -- every section a module names must exist
 local function checkModuleSections()
 	for _, m in ipairs(HB.modules) do
 		for secId in pairs(m.options or {}) do
 			assert(sectionById[secId], "module " .. m.id .. ": no settings section " .. tostring(secId))
 		end
+		local home = homeSection(m)
+		assert(sectionById[home] and bySection[home], "module " .. m.id .. ": no settings category for " .. tostring(home))
 	end
 end
 
@@ -129,6 +158,9 @@ local function settingPages()
 	end
 	for _, m in ipairs(partsByTitle()) do
 		pages[#pages + 1] = { id = m.id, title = m.title or m.id, module = m, groups = m.enabled and moduleGroups(m) or {} }
+	end
+	for _, page in ipairs(pages) do
+		page.shortTitle = (page.module or page.sec).shortTitle or page.title:gsub(" %(.+%)$", "")
 	end
 	return pages
 end
@@ -802,22 +834,22 @@ local function soundSection(pane, width, sec, refreshers)
 end
 
 -- ---------------------------------------------------------------- the window
-local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 200, 58, 44, 22
+local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 208, 58, 44, 24
 local CONTENT_W = WIN_W - SIDE_W - 44
 
 -- old section names still open the page that holds those settings now
 local ALIASES = { frame = "teamframe", follow = "alerts", config = "team", profile = "profiles" }
 
-local win, scroll, sideRows, searchBox, results
+local win, scroll, sideRows, searchBox, results, sideScroll, expanded
 local pages, pageById, panes, current, lastPage = nil, {}, {}, nil, "team"
 local refreshers = {}  -- page id -> list of refreshers of that page
-
-local function accentText(fs) fs:SetTextColor(HB.Style.Color("accent")) end
 
 -- settings items as rows from y down; their refreshers go to list
 local function addItems(body, items, y, list)
 	for _, it in ipairs(items) do
 		local r, c1, c2
+		if it.heading then y = UI.SectionHeader(body, it.heading, y, CONTENT_W) end
+		body.offsets[it[1]] = -y
 		y, r, c1, c2 = control(body, it, y, CONTENT_W)
 		if r then list[#list + 1] = r end
 		controls[it[1]] = controls[it[1]] or {}
@@ -834,7 +866,27 @@ local function modulePage(body, page, list)
 	if not m.enabled then
 		return note(body, y - 4, CONTENT_W, "Switched off. Switch it on and /reload to change its settings.")
 	end
-	if #page.groups == 0 then return note(body, y - 4, CONTENT_W, "Nothing to set.") end
+	if m.id == "streamer" then
+		y = UI.SectionHeader(body, "Keybindings", y, CONTENT_W)
+		local values = {}
+		HB.Test.StreamerBindings = values
+		local function binding(command, label)
+			local row = settingRow(body, y, CONTENT_W, 28, 200)
+			row.label:SetText(label)
+			local value = row:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+			value:SetPoint("RIGHT", -8, 0)
+			values[command] = value
+			list[#list + 1] = function()
+				local keys = { GetBindingKey(command) }
+				value:SetText(#keys > 0 and table.concat(keys, " / ") or "Unbound")
+			end
+			y = y - 28
+		end
+		binding("HAPLOBOX_STREAMER", BINDING_NAME_HAPLOBOX_STREAMER)
+		binding("HAPLOBOX_STREAMER_TEAM", BINDING_NAME_HAPLOBOX_STREAMER_TEAM)
+		return y
+	end
+	if #page.groups == 0 then return y end
 	for _, g in ipairs(page.groups) do
 		y = UI.SectionHeader(body, g.sec.title, y, CONTENT_W)
 		y = addItems(body, g.items, y, list)
@@ -850,14 +902,16 @@ local function buildPage(page)
 	local pane = CreateFrame("Frame", nil, scroll)
 	pane:SetSize(CONTENT_W, 400)
 	pane:Hide()
-	local head = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	local head = HB.Style.Title(pane, "Large")
 	head:SetPoint("TOPLEFT", 8, -4)
 	head:SetText(page.title)
-	local list = { function() accentText(head) end }
+	local list = {}
 	local body = CreateFrame("Frame", nil, pane)
 	body:SetPoint("TOPLEFT", 0, -30)
 	body:SetPoint("RIGHT", pane, "RIGHT")
 	body:SetHeight(1)
+	pane.offsets = {}
+	body.offsets = pane.offsets
 	local y
 	if page.module then
 		y = modulePage(body, page, list)
@@ -881,6 +935,11 @@ end
 -- accent while on, grey while off, amber while a switch waits for /reload.
 local function refreshSide()
 	local r, g, b = HB.Style.Color("accent")
+	for _, group in ipairs(categories) do
+		local button = group.button
+		button.highlight = button == expanded
+		button:Paint()
+	end
 	for id, row in pairs(sideRows) do
 		local open = id == current
 		row.bg:SetColorTexture(r, g, b, open and 0.12 or 0)
@@ -907,22 +966,58 @@ local function refresh()
 		or pending and "|cffffaa00Parts switched on or off: reload to apply|r" or "")
 	win.reload.highlight = pending
 	win.reload:Paint()
-	accentText(win.title)
+
 	refreshSide()
 	for _, fn in ipairs(current and refreshers[current] or {}) do fn() end
 end
 
-local function showPage(id)
+local function expand(category, selected)
+	expanded = category
+	local y, target = 6, 0
+	for _, group in ipairs(categories) do
+		local button = group.button
+		button:ClearAllPoints()
+		button:SetPoint("TOPLEFT", 4, -y)
+		if category == button then target = y end
+		y = y + 31
+		for _, row in ipairs(group.rows) do
+			local visible = category == button and #group.rows > 1
+			row:SetShown(visible)
+			if visible then
+				row:ClearAllPoints()
+				row:SetPoint("TOPLEFT", 14, -y)
+				if row == selected then target = y end
+				y = y + ROW_H
+			end
+		end
+	end
+	win.sideList:SetHeight(y + 6)
+	local top = sideScroll:GetVerticalScroll() or 0
+	local height = WIN_H - HEAD_H - 10
+	sideScroll:SetVerticalScroll(math.max(0, math.min(y + 6 - height, target, math.max(top, target + 40 - height))))
+	sideScroll:UpdateBar()
+end
+
+local clearingSearch = false
+local function showPage(id, key)
 	local page = pageById[id]
 	if not page then return end
+	if searchBox:GetText() ~= "" then
+		clearingSearch = true
+		searchBox:SetText("")
+		clearingSearch = false
+	end
 	UI.CloseMenus()
 	for pid, pane in pairs(panes) do if pid ~= id then pane:Hide() end end
 	if results then results:Hide() end
 	local pane = panes[id] or buildPage(page)
 	pane:Show()
 	scroll:SetScrollChild(pane)
-	scroll:SetVerticalScroll(0)
+	local offset = pane.offsets[key] or 0
+	scroll:SetVerticalScroll(math.min(offset, math.max(0, pane:GetHeight() - (WIN_H - HEAD_H - FOOT_H - 14))))
 	scroll:UpdateBar()
+	local row = sideRows[id]
+	expand(row.category, row)
 	current, lastPage = id, id
 	refresh()
 end
@@ -932,14 +1027,18 @@ end
 local function searchItems(query)
 	local q, out = query:lower(), {}
 	local function consider(page, sectionTitle, it)
-		local hay = ((it[3] or "") .. " " .. (it.help or "") .. " " .. page.title .. " " .. (sectionTitle or "")):lower()
+		local hay = table.concat({ page.id, sectionTitle or "", it[3] or "", it.help or "", page.title, page.shortTitle }, " "):lower()
 		if hay:find(q, 1, true) then out[#out + 1] = { page = page, item = it } end
 	end
 	for _, page in ipairs(pages or settingPages()) do
 		if page.module then
 			consider(page, nil, { "module:" .. page.module.id, "module", page.title .. ": on or off", help = page.module.help })
 			for _, g in ipairs(page.groups) do
-				for _, it in ipairs(g.items) do consider(page, g.sec.title, it) end
+				local heading = ""
+				for _, it in ipairs(g.items) do
+					heading = it.heading or heading
+					consider(page, g.sec.title .. " " .. heading, it)
+				end
 			end
 		elseif page.sec.items then
 			for _, it in ipairs(page.sec.items) do consider(page, nil, it) end
@@ -954,11 +1053,12 @@ end
 HB.Test.SearchSettings = searchItems
 
 local function showResults(query)
+	if clearingSearch then return end
 	if query == "" then showPage(lastPage) return end
 	if not results then
 		results = CreateFrame("Frame", nil, scroll)
 		results:SetSize(CONTENT_W, 400)
-		results.head = results:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+		results.head = HB.Style.Title(results, "Large")
 		results.head:SetPoint("TOPLEFT", 8, -4)
 		results.rows = {}
 	end
@@ -966,7 +1066,7 @@ local function showResults(query)
 	for _, pane in pairs(panes) do pane:Hide() end
 	current = nil
 	results.head:SetText(#found == 0 and "Nothing found" or ("Found " .. #found))
-	accentText(results.head)
+
 	for i = 1, math.max(#found, #results.rows) do
 		local row = results.rows[i]
 		local hit = found[i]
@@ -986,12 +1086,12 @@ local function showResults(query)
 				row:SetScript("OnEnter", function(self) local r, g, b = HB.Style.Color("accent") self.hl:SetColorTexture(r, g, b, 0.12) end)
 				row:SetScript("OnLeave", function(self) self.hl:SetColorTexture(1, 1, 1, 0) end)
 				row:SetScript("OnClick", function(self)
-					if searchBox then searchBox:SetText("") searchBox:ClearFocus() end
-					showPage(self.pageId)
+					searchBox:ClearFocus()
+					showPage(self.pageId, self.key)
 				end)
 				results.rows[i] = row
 			end
-			row.pageId = hit.page.id
+			row.pageId, row.key = hit.page.id, hit.item[1]
 			row.label:SetText(hit.item[3] .. "  |cff888888" .. hit.page.title .. "|r")
 			row:Show()
 		elseif row then
@@ -1020,7 +1120,7 @@ local function createWindow()
 	win:SetMovable(true)
 	win:EnableMouse(true)
 	win:Hide()
-	HB.Style.Border(win, "bg", "border")
+	HB.Style.Border(win, "bgSolid", "border")
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxSettings") end  -- Esc closes it
 
 	local head = CreateFrame("Frame", nil, win)
@@ -1031,12 +1131,12 @@ local function createWindow()
 	head:RegisterForDrag("LeftButton")
 	head:SetScript("OnDragStart", function() win:StartMoving() end)
 	head:SetScript("OnDragStop", function() win:StopMovingOrSizing() end)
-	win.title = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	win.title = HB.Style.Title(head, "Large")
 	win.title:SetPoint("TOPLEFT", 16, -12)
 	win.title:SetText("HaploBox")
 	local sub = head:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	sub:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -4)
-	sub:SetText("Saved for this WoW account, not sent to the team. Grey notes say where a setting does something.")
+	sub:SetText("Saved for this WoW account, not sent to the team.")
 	local line = head:CreateTexture(nil, "ARTWORK")
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
@@ -1044,7 +1144,7 @@ local function createWindow()
 	line:SetColorTexture(HB.Style.Color("unknown"))
 	win.head = head
 	-- on the header, so the header's drag area does not take its clicks
-	local close = UI.Button(head, "X", 24, 24)
+	local close = UI.CloseButton(head, 24)
 	close:SetPoint("TOPRIGHT", -10, -10)
 	close:SetScript("OnClick", function() win:Hide() end)
 	win.close = close
@@ -1060,7 +1160,7 @@ local function createWindow()
 	side:SetWidth(SIDE_W)
 	HB.Style.Border(side, "footer", "none")
 	-- the page list scrolls, so any number of parts fits
-	local sideScroll = UI.ScrollArea(side)
+	sideScroll = UI.ScrollArea(side)
 	sideScroll:SetPoint("TOPLEFT", 0, -4)
 	sideScroll:SetPoint("BOTTOMRIGHT", -12, 4)
 	local list = CreateFrame("Frame", nil, sideScroll)
@@ -1068,21 +1168,27 @@ local function createWindow()
 	sideScroll:SetScrollChild(list)
 	win.sideList = list
 	sideRows = {}
-	local y = -6
-	local function groupLabel(text)
-		local l = list:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
-		l:SetPoint("TOPLEFT", 12, y - 8)
-		l:SetText(text)
-		l:SetTextColor(HB.Style.Color("textDim"))
-		y = y - ROW_H - 4
+	for _, group in ipairs(categories) do
+		local button = UI.Button(list, group.title, SIDE_W - 20, 28)
+		button.label:SetJustifyH("LEFT")
+		group.button, group.rows = button, {}
+		button:SetScript("OnClick", function()
+			if not current or #group.rows == 1 then
+				local last = sideRows[lastPage]
+				showPage(last.category == button and lastPage or group.rows[1].pageId)
+			else
+				expand(expanded ~= button and button or nil)
+				refreshSide()
+			end
+		end)
 	end
-	local inParts = false
-	groupLabel("GENERAL")
 	for _, p in ipairs(pages) do
-		if p.module and not inParts then inParts = true groupLabel("PARTS") end
+		local section = p.sec and p.sec.id or homeSection(p.module)
+		local group = assert(bySection[section], "no settings category for " .. p.id)
 		local row = CreateFrame("Button", nil, list)
-		row:SetSize(SIDE_W - 16, ROW_H)
-		row:SetPoint("TOPLEFT", 4, y)
+		row.category, row.pageId = group.button, p.id
+		table.insert(group.rows, row)
+		row:SetSize(SIDE_W - 30, ROW_H)
 		row.bg = row:CreateTexture(nil, "BACKGROUND")
 		row.bg:SetAllPoints()
 		row.bar = row:CreateTexture(nil, "ARTWORK")
@@ -1099,16 +1205,11 @@ local function createWindow()
 		row.label:SetPoint("RIGHT", p.module and -20 or -4, 0)
 		row.label:SetJustifyH("LEFT")
 		row.label:SetWordWrap(false)  -- one line per row; a long name ends in "..." and shows whole on hover
-		row.label:SetText(p.title)
+		row.label:SetText(p.shortTitle)
 		tooltip(row, p.title)
-		row:SetScript("OnClick", function()
-			if searchBox:GetText() ~= "" then searchBox:SetText("") end
-			showPage(p.id)
-		end)
+		row:SetScript("OnClick", function() showPage(p.id) end)
 		sideRows[p.id] = row
-		y = y - ROW_H
 	end
-	list:SetHeight(-y + 6)
 
 	local foot = CreateFrame("Frame", nil, win)
 	foot:SetPoint("BOTTOMLEFT", side, "BOTTOMRIGHT", 0, 0)
@@ -1159,7 +1260,7 @@ function HB.CreateOptions()
 	checkModuleSections()
 	local outer = CreateFrame("Frame", "HaploBoxOptions")
 	outer.name = "HaploBox"
-	local title = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalLarge")
+	local title = HB.Style.Title(outer, "Large")
 	title:SetPoint("TOPLEFT", 16, -16)
 	title:SetText("HaploBox")
 	local text = outer:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
@@ -1177,7 +1278,7 @@ end
 
 -- ---------------------------------------------------------------- quick settings
 local quick
-local QUICK_W = 300
+local QUICK_W = 360
 
 local function createQuick()
 	quick = CreateFrame("Frame", "HaploBoxQuickSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)  -- blizzard: backdrop
@@ -1190,14 +1291,14 @@ local function createQuick()
 	local edge = quick:CreateTexture(nil, "BORDER")
 	edge:SetPoint("TOPLEFT") edge:SetPoint("TOPRIGHT") edge:SetHeight(1)
 	quick.edge = edge
-	local title = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormal")
+	local title = HB.Style.Title(quick)
 	title:SetPoint("TOPLEFT", 10, -8)
 	title:SetText("Team frame")
 	quick.title = title
 	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	scope:SetPoint("TOPRIGHT", -28, -10)
 	scope:SetText("this account only")
-	local close = UI.Button(quick, "X", 18, 18)
+	local close = UI.CloseButton(quick, 18)
 	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() quick:Hide() end)
 
@@ -1229,7 +1330,7 @@ local function createQuick()
 
 	quick.refresh = function()
 		quick.edge:SetColorTexture(HB.Style.Color("accent"))
-		quick.title:SetTextColor(HB.Style.Color("accent"))
+
 		quick.deferred:SetText(HB.SettingsDeferred() and "|cffffaa00In combat: changes apply after combat|r" or "")
 		for _, r in ipairs(quickRefreshers) do r() end
 	end

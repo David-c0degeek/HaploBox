@@ -175,7 +175,7 @@ def patch_day():
     ours = tmp / "Ours.lua"
     ours.write_text(lua('''
         local b = CreateFrame("Button", nil, UIParent, "FakeTemplate")  -- blizzard: fake
-        FakeGlobal()
+        FakeGlobal()  -- blizzard: engine
         '''), encoding="utf-8")
     ours_xml = tmp / "Ours.xml"
     ours_xml.write_text(lua('''
@@ -185,7 +185,9 @@ def patch_day():
             inherits = 'FakeTemplate'/>
         </Ui>
         '''), encoding="utf-8")
-    check.addon_files = lambda: [ours, ours_xml]
+    calls = tmp / "Calls.lua"
+    calls.write_text("a()  -- blizzard: manual\nb()  -- blizzard: manual\n", encoding="utf-8")
+    check.addon_files = lambda: [ours, ours_xml, calls]
     check.read_globals = lambda: ["FakeGlobal"]
     out = []
     check.print = lambda *a: out.append(" ".join(str(x) for x in a))
@@ -202,6 +204,9 @@ def patch_day():
             "why": "w", "symbols": ["FakeMixin:Update", "FakeFrame"], "unchecked": ["FAKE_STRING"],
             "uncalled": ["FakeMixin:Detach"], "called": ["FakeMixin:Update"]}}}), encoding="utf-8")
         assert check.patch_check(ui, update=True) == 0
+        sites = check.contract_lines()
+        assert sites.get("engine") == ["Ours.lua:2"], sites
+        assert sites.get("manual") == ["Calls.lua:1", "Calls.lua:2"], sites
         assert check.patch_check(ui, update=False) == 0
         pins = json.loads(check.PINS.read_text(encoding="utf-8"))["symbols"]
         assert {"FakeTemplate", "FakeGlobal", "FakeFrame", "FakeMixin:Update"} <= set(pins), sorted(pins)
@@ -271,6 +276,8 @@ def patch_day():
         text = "\n".join(out)
         assert "MISSING FakeTemplate" not in text and "MISSING FakeGlobal" not in text, text
         assert "the source does not define: FakeFrame" in text, text
+        check.write_pinned({"sample": "first \n\t\nlast\n"})
+        assert check.read_pinned()["sample"] == "first\n\nlast"
     finally:
         del check.print
         check.CONTRACTS, check.PINS, check.PINNED, check.NAMES, check.addon_files, check.read_globals = saved

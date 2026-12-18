@@ -130,7 +130,7 @@ test("search finds settings by label, help text and page, and a result opens its
 end)
 
 test("a long list of parts scrolls in the sidebar, every part has a row", function()
-	for i = 1, 30 do HB.NewModule("probe" .. i, { title = "Probe " .. i }) end
+	for i = 1, 30 do HB.NewModule("probe" .. i, { home = "advanced", title = "Probe " .. i }) end
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions()
 	local rows, n = HB.Test.SettingsSideRows(), 0
@@ -138,7 +138,12 @@ test("a long list of parts scrolls in the sidebar, every part has a row", functi
 	eq(n, #HB.Test.SettingPages(), "one row per page")
 	assert(rows.probe30, "the last part")
 	for id, row in pairs(rows) do eq(row.label.wordWrap, false, id .. ": one line, long names do not overlap the next row") end
-	assert(HB.Test.SettingsWindow().sideList:GetHeight() >= n * 20, "the list is as tall as its rows")
+	eq(rows.probe30:IsShown(), false, "other categories start collapsed")
+	rows.advanced.category.scripts.OnClick()
+	local count = 0
+	for _, row in pairs(rows) do if row:IsShown() then count = count + 1 end end
+	assert(count >= 31 and count < n, "all advanced rows and no other categories")
+	assert(HB.Test.SettingsWindow().sideList:GetHeight() >= count * 20, "expanded rows fit the scroll child")
 	HB.OpenOptions("probe30")
 	eq(HB.Test.SettingsPage(), "probe30", "and opens")
 end)
@@ -173,4 +178,81 @@ test("a text setting saves once when it loses focus and keeps its own focus pain
 	eq(saves, 1, "saved once")
 	eq(eb.focused, false, "painted as not focused")
 	HB.SetOption = set
+end)
+
+test("navigation groups settings by task and reveals disabled parts and search hits", function()
+	login({ modules = { skins = false } }, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local rows = HB.Test.SettingsSideRows()
+	eq(rows.skins.category, rows.look.category, "skins under appearance")
+	eq(rows.skins:IsShown(), true, "off but discoverable")
+	eq(rows.teamframe:IsShown(), false, "other groups collapsed")
+	HB.Test.ShowSettingsSearch("Mini Heal red edge")
+	eq(HB.Test.SettingsResults().rows[1].key, "teamMiniAggro", "search uses the section heading")
+	for _, row in ipairs(HB.Test.SettingsResults().rows) do
+		if row.pageId == "teamframe" then row.scripts.OnClick(row) break end
+	end
+	eq(HB.Test.SettingsPage(), "teamframe", "search opens the page")
+	eq(rows.teamframe:IsShown(), true, "search expands the right group")
+	eq(rows.teamframe.category, rows.team.category, "team settings together")
+	eq(rows.skins:IsShown(), false, "previous group collapsed")
+end)
+
+test("a switch without a home is reported when options are registered", function()
+	login({}, standardTeam("Haplo"))
+	HB.NewModule("unplaced", { title = "Unplaced" })
+	local ok, err = pcall(HB.CreateOptions)
+	assert(not ok and tostring(err):find("module unplaced: no settings category"), tostring(err))
+end)
+
+test("a category click during search reveals its pages even for the previous category", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("teamframe")
+	local rows = HB.Test.SettingsSideRows()
+	HB.Test.ShowSettingsSearch("aggro")
+	rows.team.category.scripts.OnClick()
+	eq(rows.teamframe:IsShown(), true, "still expanded")
+	eq(HB.Test.SettingsResults():IsShown(), false, "left search")
+	eq(HB.Test.SettingsPage(), "teamframe", "returned to the last page in that category")
+end)
+
+test("sidebar labels distinguish the category from the page and keep long titles searchable", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("team")
+	local rows = HB.Test.SettingsSideRows()
+	eq(rows.team.label.text, "Leader & roles", "distinct from Team & roles")
+	eq(rows.profiles.label.text, "Manage profiles", "distinct from Profiles")
+	eq(rows.lead.label.text, "Lead & follow", "short label")
+	eq(rows.loadout.label.text, "Bars, keys & macros", "short label")
+	assert(#HB.Test.SearchSettings("Leader handover") > 0, "full name")
+	assert(#HB.Test.SearchSettings("Lead & follow") > 0, "short name")
+end)
+
+test("streamer mode lists both bindings and updates the assigned keys", function()
+	login({ modules = { streamer = true } }, standardTeam("Haplo"))
+	W.bindings = { HAPLOBOX_STREAMER = { "ALT-A", "ALT-B" } }
+	HB.OpenOptions("streamer")
+	local rows = HB.Test.SettingsSideRows()
+	eq(HB.Test.StreamerBindings.HAPLOBOX_STREAMER.text, "ALT-A / ALT-B", "both local keys")
+	eq(HB.Test.StreamerBindings.HAPLOBOX_STREAMER_TEAM.text, "Unbound", "team key")
+	W.bindings.HAPLOBOX_STREAMER_TEAM = { "ALT-C" }
+	HB.RefreshSettingsViews()
+	eq(HB.Test.StreamerBindings.HAPLOBOX_STREAMER_TEAM.text, "ALT-C", "team binding refreshed")
+	eq(rows.advanced.label.text, "General", "distinct from the category")
+	assert(#HB.Test.SearchSettings("Keybindings") > 0, "binding directions searchable")
+end)
+
+test("search opens the world map switch without changing either map", function()
+	login({ questPinMinimap = true, questPinWorldMap = false }, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	HB.Test.ShowSettingsSearch("Also on the world map")
+	local hit = HB.Test.SettingsResults().rows[1]
+	hit.scripts.OnClick(hit)
+	eq(HB.Test.SettingsPage(), "questpins", "quest pin settings")
+	local body = HB.Test.SettingControls.questPinWorldMap[1]:GetParent():GetParent()
+	local scroll = body:GetParent():GetParent()
+	local offset = scroll:GetVerticalScroll()
+	assert(offset > 0 and offset <= body.offsets.questPinWorldMap, "scrolled to the map switch")
+	eq(HB.db.questPinWorldMap, false, "map still off")
+	eq(HB.db.questPinMinimap, true, "minimap still on")
 end)

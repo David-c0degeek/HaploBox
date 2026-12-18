@@ -598,7 +598,7 @@ local function pruneRemovals()
 	while makeRoom(kos, oldRemoval) do end
 end
 
--- the kill-on-sight list as guild sync reads and changes it (see HB.EnemyGuild.Start)
+-- the kill-on-sight list as guild sync reads and changes it (see HB.EnemyGuild.StartSync)
 local guildList = {
 	summary = function()
 		local n, t = 0, 0
@@ -929,8 +929,8 @@ function M:OnEnable()
 	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
 	self:RegisterCallback("SettingChanged", function(key, value)
 		if key ~= "enemyGuildSync" then return end
-		if value then HB.EnemyGuild.Start(self, guildList) else HB.EnemyGuild.Stop() end
+		if value then HB.EnemyGuild.StartSync(self, guildList) else HB.EnemyGuild.StopSync() end
 	end)
-	if HB.db.enemyGuildSync then HB.EnemyGuild.Start(self, guildList) end
+	if HB.db.enemyGuildSync then HB.EnemyGuild.StartSync(self, guildList) end
 	C_Timer.NewTicker(REREAD, readAll)
 end

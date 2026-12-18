@@ -85,7 +85,7 @@ read_globals = {
 	"MacroFrame", "MacroFrameTab1", "MacroFrameTab2", "MacroFrameTextBackground", "MacroFrameScrollFrame",
 	"TradeFrameTradeButton", "TradeFrameCancelButton",
 	"CharacterModelScene", "PaperDollFrame", "PetPaperDollFrameExpBar", "ReputationFrame", "SkillsFrame", "TokenFrame",
-	"PVPRankFrame", "MerchantFrame", "MerchantFrameTab1", "MerchantFrameTab2", "GuildRegistrarFrameEditBox", "TabardFrame",
+	"PVPRankFrame", "StatisticsFrame", "MerchantFrame", "MerchantFrameTab1", "MerchantFrameTab2", "GuildRegistrarFrameEditBox", "TabardFrame",
 	"TabardFrameEmblemTopRight", "TabardFrameEmblemBottomRight", "TabardFrameEmblemTopLeft", "TabardFrameEmblemBottomLeft",
 	"TabardFrameCustomizationBorder", "AuctionHouseFrame", "FriendsFrame", "RaidParentFrame", "DressUpFrameCancelButton", "DressUpFrameResetButton", "HelpFrame", "ClickBindingFrame", "ItemSocketingFrame", "ItemUpgradeFrame", "AchievementFrame",
 	"AchievementFrameCloseButton", "TransmogFrame", "ProfessionsFrame", "InspectRecipeFrame", "QuestLogPopupDetailFrame", "LegacySystemFrame", "ProfessionsCustomerOrdersFrame", "LFGParentFrame",
@@ -151,6 +151,7 @@ files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.lead
 files["Loadout.lua"] = { globals = { "HaploBoxCharDB.loadoutBackup" } }
 files["Minimap.lua"] = { globals = { "GetMinimapShape" } }
 files["Nodes.lua"] = { globals = { "HaploBoxDB.gatherPlaces", "HaploBoxNodeMapPinMixin" } }
+files["Options.lua"] = { read_globals = { "BINDING_NAME_HAPLOBOX_STREAMER", "BINDING_NAME_HAPLOBOX_STREAMER_TEAM" } }
 files["QuestPins.lua"] = { globals = { "HaploBoxQuestMapPinMixin" } }
 files["Team.lua"] = { globals = { "HaploBoxTeam.roles", "HaploBoxTeam.order", "HaploBoxTeam.sentWire" } }
 files["Training.lua"] = { globals = { "HaploBoxCharDB.trainers" } }

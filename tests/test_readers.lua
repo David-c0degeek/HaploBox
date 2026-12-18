@@ -6,7 +6,7 @@ local heard
 local function start()
 	W.itemInfo, W.itemRequests = {}, {}
 	heard = {}
-	HB.NewModule("probeItems", { OnEnable = function(m)
+	HB.NewModule("probeItems", { home = "advanced", OnEnable = function(m)
 		m:RegisterCallback("ItemInfoLoaded", function(id) heard[#heard + 1] = id end)
 	end })
 	login({ modules = { probeItems = true } }, standardTeam("Haplo"))

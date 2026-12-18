@@ -73,7 +73,7 @@ end)
 
 test("a style change tells the modules and refuses unknown values", function()
 	local seen = 0
-	HB.NewModule("probe", { OnEnable = function(m) m:RegisterCallback("StyleChanged", function() seen = seen + 1 end) end })
+	HB.NewModule("probe", { home = "advanced", OnEnable = function(m) m:RegisterCallback("StyleChanged", function() seen = seen + 1 end) end })
 	login({}, standardTeam("Haplo"))
 	eq(HB.SetOption("styleAccent", "class"), "class", "class accepted")
 	eq(seen, 1, "StyleChanged once")
@@ -85,7 +85,7 @@ end)
 test("one screen pixel and a one-pixel border", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440
-	near(HB.Test.StylePixel(), 768 / 1440, "pixel at scale 1")
+	near(HB.Style.Pixel(), 768 / 1440, "pixel at scale 1")
 	local f = CreateFrame("Frame", nil, UIParent)
 	local b = HB.Style.Border(f)
 	near(b.top.height, 768 / 1440, "top edge one pixel high")

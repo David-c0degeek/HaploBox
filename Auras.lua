@@ -286,10 +286,9 @@ local function createOverview(kind)
 	local tbg = title:CreateTexture(nil, "BACKGROUND")
 	tbg:SetAllPoints()
 	tbg:SetColorTexture(T.footer[1], T.footer[2], T.footer[3], 1)
-	local text = title:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontNormalSmall")
+	local text = HB.Style.Title(title, "Small")
 	text:SetPoint("LEFT", 6, 0)
 	text:SetText(kind == "buffs" and "Team buffs" or "Team debuffs")
-	text:SetTextColor(T.gold[1], T.gold[2], T.gold[3])
 	o.title = title
 	title:EnableMouse(true)   -- the title drags the window; the rest lets clicks through
 	HB.Unlock.DragBy(title, o, kind)
@@ -326,7 +325,7 @@ local function overviewLine(o, i)
 end
 
 local function fillLine(o, l, r)
-	l.name:SetText((HB.ShortName(r.name)))
+	l.name:SetText(HB.TeamDisplayName(r.name))
 	local list, complete, remembered
 	if r.unit and not r.stale then
 		if o.kind == "buffs" then

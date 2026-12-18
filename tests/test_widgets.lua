@@ -248,3 +248,16 @@ test("a button hidden while hovered is cold again for its next showing", functio
 	local tr, tg, tb = HB.Style.Color("text")
 	assert(sameColor(b.label.textColor, tr, tg, tb), "cold again for its next showing")
 end)
+
+test("window titles follow the accent and buttons return to graphite after hover", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local win = HB.Test.SettingsWindow()
+	HB.SetOption("styleAccent", "class")
+	assert(sameColor(win.title.textColor, HB.Style.Color("accent")))
+	local b = win.reload
+	b.scripts.OnEnter(b)
+	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("hover")))
+	b.scripts.OnLeave(b)
+	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("control")))
+end)
