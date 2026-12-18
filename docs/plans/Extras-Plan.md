@@ -110,7 +110,7 @@ Out of scope: the visual styling pass (another session); dungeon navigation and 
 | Purpose | Command | Notes |
 |---|---|---|
 | Build | n/a | WoW addon: no build step; the game loads the Lua files |
-| Test | `python tests/run.py` | Lint (luacheck, 0 warnings), syntax, bindings and the behaviour harness; baseline recorded in 00.3 |
+| Test | `python tests/run.py` | Lint (luacheck, 0 warnings), syntax, bindings and the behaviour harness; baseline 2028/2028 at the start of this plan (00.3) |
 | Lint/format | run inside the Test command (luacheck) | 0 warnings |
 | Blizzard touch points | run inside the Test command | Every tagged game touch point against its contract (docs/code-rules.md) |
 | In game | owner checks in manual-actions.md | Behaviour the harness cannot show |
