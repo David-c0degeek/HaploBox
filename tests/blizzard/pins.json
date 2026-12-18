@@ -1315,6 +1315,12 @@
    ],
    "hash": "37349f5fee46"
   },
+  "C_QuestLog.UnitIsRelatedToActiveQuest": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4765470921d0"
+  },
   "C_Reputation.GetFactionDataByID": {
    "files": [
     "API documentation"
@@ -1332,6 +1338,12 @@
     "API documentation"
    ],
    "hash": "29d5efdef5e6"
+  },
+  "C_SkillInfo.GetNumSkillLines": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "fa1559c54139"
   },
   "C_SkillInfo.GetSkillLineInfoByID": {
    "files": [

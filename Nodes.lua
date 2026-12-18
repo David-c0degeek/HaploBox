@@ -387,14 +387,9 @@ local SKILL_LINE = { h = { 182, "Herbalism" }, o = { 186, "Mining" } }   -- skil
 -- name and rank (with bonuses) of this toon's gathering skill, rank 0 without it; nil
 -- when the client gives no readable answer
 local function mySkill(kind)
-	local id, fallback = SKILL_LINE[kind][1], SKILL_LINE[kind][2]
-	local ok, info = pcall(C_SkillInfo.GetSkillLineInfoByID, id)   -- blizzard: node-skill
-	if not ok or HB.secret(info) then return nil end
-	if info == nil then return fallback, 0 end
-	local rank, bonus, name = info.rank, info.modifier, info.name
-	if HB.secret(rank) or HB.secret(bonus) or type(rank) ~= "number" then return nil end
-	if HB.secret(name) or type(name) ~= "string" then name = fallback end
-	return name, rank + (type(bonus) == "number" and bonus or 0)
+	local rank, name = HB.SkillRank(SKILL_LINE[kind][1])
+	if not rank then return nil end
+	return name or SKILL_LINE[kind][2], rank
 end
 
 -- the requirement in the game's difficulty colours: below it, then orange up to 25 above,

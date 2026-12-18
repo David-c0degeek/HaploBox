@@ -10,6 +10,7 @@ end
 
 local CURSOR = "Interface\\Cursor\\"
 local function setup(db)
+	W.skills = W.skills or { [182] = { rank = 1 }, [186] = { rank = 1 } }
 	party("Elya", "Nyra")
 	login(db or {}, standardTeam("Haplo"))
 end
@@ -41,7 +42,35 @@ end
 -- n frames of a tenth of a second: the glow reads reach every 0.12 s, so every other frame
 local function frames(n) for _ = 1, n do frame(0.1) end end
 
-local function clear() W.objects, W.plates, W.softInteract, W.softSecret, W.secrets = nil, nil, nil, nil, nil end
+local function clear()
+	W.objects, W.plates, W.softInteract, W.softSecret, W.secrets, W.skills, W.channels = nil, nil, nil, nil, nil, nil, nil
+end
+
+-- a game object's GUID carries its object ID; W.objects[token].quest: the game ties it to a quest
+local baseGUID = UnitGUID
+function UnitGUID(u)
+	local o = W.objects and W.objects[u]
+	if o then return o.id and ("GameObject-0-1-2-3-" .. o.id .. "-0000ABCD") or nil end
+	return baseGUID(u)
+end
+C_QuestLog.UnitIsRelatedToActiveQuest = function(u) local o = W.objects and W.objects[u] return o and o.quest end
+-- the open loot: W.lootSlots = { { source = object ID, quest = a quest item } }; W.fishLoot
+function GetNumLootItems() return #(W.lootSlots or {}) end
+function GetLootSlotInfo(i) return 1, "item", 1, nil, 1, false, W.lootSlots[i].quest == true end
+function GetLootSourceInfo(i) return "GameObject-0-1-2-3-" .. W.lootSlots[i].source .. "-" .. (W.lootSlots[i].spawn or "0000ABCD"), 1 end
+function IsFishingLoot() return W.fishLoot == true end
+-- W.lootSlots[i].quest = "secret": a quest flag that does not read
+local baseLootSlot = GetLootSlotInfo
+function GetLootSlotInfo(i)
+	local q = W.lootSlots[i].quest
+	if q == "secret" then
+		local s = {}
+		W.secrets = W.secrets or {}
+		W.secrets[s] = true
+		return 1, "item", 1, nil, 1, false, s
+	end
+	return baseLootSlot(i)
+end
 
 test("the object in front of the toon glows on its plate by its kind; kinds switch off; a creature, a lost plate or a secret answer gets none", function()
 	setup()
@@ -184,6 +213,12 @@ test("the interact CVars are held as temporary values from login; the reach foll
 	eq(W.cvarSaved.SoftTargetInteract .. "," .. W.cvarSaved.SoftTargetInteractRange, "2,10", "the saved values untouched")
 	HB.SetOption("glowRange", 8)
 	eq(cvar("SoftTargetInteractRange"), "8", "the reach follows the setting")
+	W.combat = true
+	HB.SetOption("glowRange", 7)
+	eq(cvar("SoftTargetInteractRange"), "8", "not written in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(cvar("SoftTargetInteractRange"), "7", "written once combat ends")
 	W.cvarTemp.SoftTargetInteractRange = "12"   -- someone else changes it meanwhile
 	HB.SetOption("glowRange", 9)
 	eq(cvar("SoftTargetInteractRange"), "12", "someone else's change left alone")
@@ -223,4 +258,127 @@ test("a farther plate distance of the player's stays; the gamepad mode keeps its
 	eq(cvar("SoftTargetInteract"), "3", "held again")
 	eq(cvar("SoftTargetInteractOnlyInRange"), "0", "still ours")
 	W.cvarSaved, W.cvarTemp = nil, nil
+end)
+
+test("a quest object: the game ties it to a quest, or an unfinished objective needs its object ID or name", function()
+	local CAMP, CRATE = 34, 500
+	W.quests = { { title = "The Camp", id = CAMP } }
+	questieDB({ [CAMP] = 8 }, nil, { [CAMP] = { objectives = { nil, { { CRATE } } }, finishedBy = { {} } } },
+		{ Object = { [CRATE] = { name = "Supply Crate", spawns = {} } } })
+	local crate = { text = "Supply Crate: 0/1", type = "object", finished = false }
+	local restore = C_QuestLog.GetQuestObjectives
+	C_QuestLog.GetQuestObjectives = function(id) if id == CAMP then return { crate } end return {} end
+	setup()
+	advance(1)
+	plateFor("nameplate1", { name = "Scroll", cursor = CURSOR .. "Interact", quest = true })
+	target("nameplate1")
+	eq(glow().kind, "quest", "the game says so")
+	plateFor("nameplate2", { name = "Supply Crate", id = CRATE, cursor = CURSOR .. "Interact" })
+	target("nameplate2")
+	eq(glow().kind, "quest", "an unfinished objective's object")
+	plateFor("nameplate3", { name = "Supply Crate", id = 777, cursor = CURSOR .. "Interact" })
+	target("nameplate3")
+	eq(glow().kind, "quest", "by its name")
+	crate.finished = true
+	fire("QUEST_LOG_UPDATE")
+	advance(1)
+	target("nameplate2")
+	eq(shown(), false, "the objective done: another object, off by default")
+	HB.SetOption("glowQuest", false)
+	target("nameplate1")
+	eq(shown(), false, "quest objects switched off")
+	C_QuestLog.GetQuestObjectives = restore
+	LibQuestieDB, W.quests = nil, nil
+	clear()
+end)
+
+test("a chest by its name, or by having been looted; not from quest-only loot, fishing loot or long after", function()
+	setup()
+	plateFor("nameplate1", { name = "Battered Chest", id = 801, cursor = CURSOR .. "Interact" })
+	target("nameplate1")
+	eq(glow().kind, "chest", "by its name")
+	local barrel = plateFor("nameplate2", { name = "Barrel of Milk", id = 900, cursor = CURSOR .. "Interact" })
+	target("nameplate2")
+	eq(shown(), false, "a barrel: nothing says it is a container yet")
+	W.lootSlots = { { source = 900, quest = true } }
+	fire("LOOT_READY")
+	eq(shown(), false, "quest-only loot teaches nothing")
+	W.lootSlots = { { source = 900, quest = "secret" }, { source = 900 } }
+	fire("LOOT_READY")
+	target("nameplate2")
+	eq(shown(), false, "a quest flag that does not read decides nothing")
+	W.lootSlots = { { source = 901 } }
+	fire("LOOT_READY")
+	target("nameplate2")
+	eq(shown(), false, "loot from another object teaches nothing")
+	W.lootSlots = { { source = 900, spawn = "0000FFFF" } }
+	fire("LOOT_READY")
+	target("nameplate2")
+	eq(shown(), false, "loot from another object of the same kind teaches nothing")
+	W.lootSlots = { { source = 900, quest = true } }
+	W.fishLoot = true
+	W.lootSlots = { { source = 900 } }
+	fire("LOOT_READY")
+	W.fishLoot = nil
+	target("nameplate2")
+	eq(shown(), false, "fishing loot teaches nothing")
+	fire("LOOT_READY")
+	target("nameplate2")
+	eq(glow().kind, "chest", "looted: a container from now on")
+	eq(HaploBoxDB.glowContainers[900], true, "kept for every character")
+	plateFor("nameplate3", { name = "Keg", id = 901, cursor = CURSOR .. "Interact" })
+	target("nameplate3")
+	advance(11)
+	W.lootSlots = { { source = 901 } }
+	fire("LOOT_READY")
+	target("nameplate3")
+	eq(shown(), false, "loot opened long after picking it teaches nothing")
+	W.lootSlots = nil
+	eq(barrel ~= nil, true, "the barrel's plate")
+	clear()
+end)
+
+test("the bobber: its object ID while this character fishes; switched off with its kind", function()
+	setup()
+	plateFor("nameplate1", { name = "Fishing Bobber", id = 35591, cursor = CURSOR .. "Interact" })
+	target("nameplate1")
+	eq(shown(), false, "not fishing: someone else's, another object, off")
+	W.channels = { player = { "Fishing", 0, 0, icon = 136245 } }
+	target("nameplate1")
+	eq(glow().kind, "bobber", "fishing: mine")
+	plateFor("nameplate2", { name = "Bobber", cursor = CURSOR .. "Interact" })
+	target("nameplate2")
+	eq(shown(), false, "no object ID while fishing: not taken for the bobber")
+	plateFor("nameplate3", { name = "Bobber", cursor = CURSOR .. "Fishing" })
+	target("nameplate3")
+	eq(glow().kind, "bobber", "the Fishing cursor while fishing")
+	W.channels = nil
+	target("nameplate3")
+	eq(shown(), false, "the Fishing cursor, not fishing: not mine")
+	W.channels = { player = { "Fishing", 0, 0, icon = 136245 } }
+	target("nameplate1")
+	HB.SetOption("glowBobber", false)
+	eq(shown(), false, "switched off")
+	clear()
+end)
+
+test("herbs and ore this character cannot gather are skipped, unless that is switched off; not before the skills are known", function()
+	W.skills = { [186] = { rank = 75 } }
+	setup()
+	plateFor("nameplate1", { name = "Peacebloom", cursor = CURSOR .. "GatherHerbs" })
+	plateFor("nameplate2", { name = "Copper Vein", cursor = CURSOR .. "Mine" })
+	target("nameplate1")
+	eq(shown(), false, "no Herbalism: skipped")
+	target("nameplate2")
+	eq(glow().kind, "ore", "Mining: shown")
+	target("nameplate1")
+	HB.SetOption("glowSkipUntrained", false)
+	eq(glow().kind, "herb", "switched off: shown")
+	HB.SetOption("glowSkipUntrained", true)
+	eq(shown(), false, "skipped again")
+	C_SkillInfo.GetNumSkillLines = function() return 0 end
+	fire("PLAYER_SOFT_INTERACT_CHANGED")
+	eq(glow().kind, "herb", "skills not listed yet: not skipped")
+	C_SkillInfo.GetNumSkillLines = nil
+	clear()
 end)

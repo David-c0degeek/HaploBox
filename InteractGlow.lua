@@ -15,7 +15,8 @@ local COLOR = {
 	chest = { 0.45, 0.78, 1.00 }, bobber = { 1.00, 0.45, 0.40 }, other = { 0.90, 0.90, 0.94 },
 }
 
-local defaults = { glowEffect = "aura", glowSize = 120, glowBrightness = 100, glowHeight = -45, glowRange = 15 }
+local defaults = { glowEffect = "aura", glowSize = 120, glowBrightness = 100, glowHeight = -45, glowRange = 15,
+	glowSkipUntrained = true }
 local items = {
 	{ "glowEffect", "cycle", "Effect", choices = FX.EFFECT_ORDER, text = { aura = "Aura", subtle = "Subtle", sigil = "Sigil", brackets = "Brackets", vortex = "Vortex", rift = "Rift", flame = "Flame", storm = "Storm", beam = "Beam", geyser = "Geyser", beacon = "Beacon", orbit = "Orbit", spirit = "Spirit", ripple = "Ripple", sparkle = "Sparkle" } },
 	{ "glowSize", "slider", "Size", range = { 40, 300 }, step = 5 },
@@ -29,6 +30,8 @@ for _, kind in ipairs(KINDS) do
 	defaults[key] = kind ~= "other"
 	items[#items + 1] = { key, "toggle", KIND_LABEL[kind] }
 end
+items[#items + 1] = { "glowSkipUntrained", "toggle", "Skip herbs and ore this character cannot gather",
+	help = "Without Herbalism no herb glows, without Mining no ore." }
 
 local M = HB.NewModule("interactglow", {
 	title = "Interact glow",
@@ -51,7 +54,8 @@ local function kindOn(kind) return HB.db["glow" .. kind:sub(1, 1):upper() .. kin
 local GAMEPAD = { SoftTargetInteract = true, SoftTargetInteractRange = true, SoftTargetInteractArc = true,
 	SoftTargetIconGameObject = true, SoftTargetIconInteract = true, SoftTargetNameplateInteract = true }
 local PLATE_RANGE = 60   -- yards an object's plate shows at, for a bobber the game picks farther out
-local held = {}   -- name -> { was = its value before ours, ours = the value we set }
+local held = {}   -- name -> { was = its value before ours, asked = the value we set, ours = what the client kept of it }
+local holdAfterCombat = false
 
 local function wanted()
 	local mine = held.nameplateGameObjectMaxDistance
@@ -72,19 +76,25 @@ local function gamepadMode()
 	return types ~= nil and style ~= nil and style == types.Gamepad
 end
 
+-- The client may clamp a value it is given (the reach): what it kept counts as ours. Not
+-- written in combat: held once it ends.
 -- blizzard: interact-glow
 local function holdCVars()
+	if InCombatLockdown() then
+		holdAfterCombat = true
+		return
+	end
 	local pad = gamepadMode()
 	for name, want in pairs(wanted()) do
 		local mine = held[name]
-		if mine and mine.ours ~= want and C_CVar.GetCVar(name) == mine.ours then
-			mine.ours = want
+		if mine and mine.asked ~= want and C_CVar.GetCVar(name) == mine.ours then
 			C_CVar.SetTempCVar(name, want)
+			mine.asked, mine.ours = want, C_CVar.GetCVar(name)
 		elseif not mine and not (pad and GAMEPAD[name]) then
 			local was = C_CVar.GetCVar(name)
 			if was then
-				held[name] = { was = was, ours = want }
 				C_CVar.SetTempCVar(name, want)
+				held[name] = { was = was, asked = want, ours = C_CVar.GetCVar(name) }
 			end
 		end
 	end
@@ -149,28 +159,149 @@ local function fromName(text)
 	return nil, blocked
 end
 
--- the object's kind and whether the game refuses it now; nil kind: none to glow, also
--- when the game draws a cursor HaploBox cannot read
+-- what the object's interact cursor says: its kind (nil when unknown) and whether the game
+-- refuses it now; first false when nothing of the cursor reads
 -- blizzard: interact-glow
-local function classify(unit)
-	if HB.Call(SetUnitCursorTexture, probe, unit, nil, true, false) ~= true then return nil end
+local function readCursor(unit)
+	if HB.Call(SetUnitCursorTexture, probe, unit, nil, true, false) ~= true then return false end
 	local id = probe.GetTextureFileID and HB.Read("number", probe.GetTextureFileID, probe)
 	local texture = HB.Read("string", probe.GetTexture, probe)
 	local atlas = probe.GetAtlas and HB.Read("string", probe.GetAtlas, probe)
 	local known = id and byFile[id]
-	local kind, blocked
-	if known then
-		kind, blocked = known[1], known[2]
-	else
-		kind, blocked = fromName(texture)
-		if not kind then
-			local k, b = fromName(atlas)
-			kind, blocked = k, blocked or b
+	if known then return true, known[1], known[2] end
+	local kind, blocked = fromName(texture)
+	if not kind then
+		local k, b = fromName(atlas)
+		kind, blocked = k, blocked or b
+	end
+	return (id or texture or atlas) ~= nil, kind, blocked or false
+end
+
+-- ---------------------------------------------------------------- quests, chests, the bobber
+local BOBBER = 35591   -- the fishing bobber's object ID, the same for every line: the player's while fishing
+local FISHING_ICON = 136245   -- the Fishing spell's icon, in every client language
+local CHEST_WORDS = { "chest", "footlocker", "strongbox", "lockbox", "coffer" }
+local LEARN_DELAY = 10   -- seconds at most between picking an object and opening its loot
+local questIDs, questNames = {}, {}   -- objects an unfinished objective of a quest in the log needs
+local lastObject   -- { id, guid, at } of the object last picked: loot that opens next may be its
+local gathered = {}   -- IDs of the herbs and ore picked since the UI loaded
+
+local OBJECT = { GameObject = true }
+
+-- blizzard: interact-glow
+-- the object ID (nil when not a readable game object GUID) and the GUID
+local function objectID(unit)
+	local guid = HB.Read("string", UnitGUID, unit)
+	return guid and HB.NpcIDFromGUID(guid, OBJECT), guid
+end
+
+local function readQuests()
+	questIDs, questNames = {}, {}
+	local T = HB.QuestTargets
+	for _, q in ipairs(T.Quests()) do
+		if q.complete == false then
+			for _, rec in ipairs(q.records) do
+				local row = T.ObjectiveRow(rec)
+				if not (row and row.finished) then
+					for _, id in ipairs(rec.objects) do
+						questIDs[id] = true
+						local name = rec.names[id]
+						if type(name) == "string" then questNames[name:lower()] = true end
+					end
+				end
+			end
 		end
 	end
-	if not (id or texture or atlas) then return nil end
-	if kind == "service" or not kind then kind = "other" end
+end
+
+-- the game ties it to a quest in the log, or an unfinished objective needs an object of
+-- its ID or name
+-- blizzard: interact-glow
+local function questObject(unit, id, name)
+	if HB.Read("boolean", C_QuestLog.UnitIsRelatedToActiveQuest, unit) == true then return true end
+	return id ~= nil and questIDs[id] == true or name ~= nil and questNames[name:lower()] == true
+end
+
+-- the player is fishing: a channel known by the spell's icon
+-- blizzard: interact-glow
+local function fishing()
+	local ok, _, _, icon = pcall(UnitChannelInfo, "player")
+	if not ok or HB.secret(icon) then return false end
+	return icon == FISHING_ICON or (type(icon) == "string" and icon:lower():find("trade_fishing", 1, true) ~= nil)
+end
+
+-- A chest has no cursor of its own: an object this character looted before, or a word of
+-- its name that begins or ends like a chest's
+local function container(id, name)
+	local learned = HaploBoxDB.glowContainers
+	if id and learned and learned[id] then return true end
+	if not name then return false end
+	for word in name:lower():gmatch("[^%s%p]+") do
+		for _, chest in ipairs(CHEST_WORDS) do
+			if word:sub(1, #chest) == chest or word:sub(-#chest) == chest then return true end
+		end
+	end
+	return false
+end
+
+-- Loot opened within a few seconds of picking an object, with slots from that object: the
+-- object is a container (a crate or barrel says so by nothing else) when a slot of it is
+-- surely no quest item, and none when all of them are quest items (a quest crate). Not
+-- fishing loot, the bobber, a herb or ore; a slot whose quest flag does not read decides
+-- nothing.
+-- blizzard: interact-glow
+local function learnContainer()
+	local id = lastObject and GetTime() - lastObject.at <= LEARN_DELAY and lastObject.id
+	if not id or id == BOBBER or gathered[id] or HB.Read("boolean", IsFishingLoot) ~= false then return end
+	local found, plain = false, false
+	for slot = 1, HB.Read("number", GetNumLootItems) or 0 do
+		if HB.Read("string", GetLootSourceInfo, slot) == lastObject.guid then
+			local ok, _, _, _, _, _, _, isQuestItem = pcall(GetLootSlotInfo, slot)
+			if not ok or HB.secret(isQuestItem) or type(isQuestItem) ~= "boolean" then return end
+			found, plain = true, plain or not isQuestItem
+		end
+	end
+	if not found then return end
+	local learned = HaploBoxDB.glowContainers or {}
+	learned[id] = plain or nil
+	HaploBoxDB.glowContainers = learned
+end
+
+-- the skill line a kind is gathered with
+local GATHER_LINE = { herb = 182, ore = 186 }
+
+-- the object's kind and whether the game refuses it now; nil kind: none to glow, also when
+-- nothing tells what it is
+local function classify(unit)
+	local readable, kind, blocked = readCursor(unit)
+	local name = HB.Read("string", GetUnitName, unit, false)
+	local id, guid = objectID(unit)
+	local service = kind == "service"
+	if id == BOBBER or kind == "bobber" then
+		kind = fishing() and "bobber" or "other"   -- not fishing: someone else's
+	elseif kind ~= "ore" and kind ~= "herb" and kind ~= "bobber" then
+		if questObject(unit, id, name) then
+			kind = "quest"
+		elseif service then
+			kind = "other"
+		elseif (kind == nil or kind == "other") and container(id, name) then
+			kind = "chest"
+		end
+	end
+	if kind == "service" or (not kind and readable) then kind = "other" end
+	if id then
+		lastObject = { id = id, guid = guid, at = GetTime() }
+		if kind == "ore" or kind == "herb" then gathered[id] = true end
+	end
 	return kind, blocked or false
+end
+
+-- not known before the game has listed this character's skills (just after login): trained
+-- blizzard: interact-glow
+local function trained(kind)
+	local line = GATHER_LINE[kind]
+	if not line or HB.Read("number", C_SkillInfo.GetNumSkillLines) == 0 then return true end
+	return HB.SkillRank(line) ~= 0
 end
 
 -- "ready": in reach; "locked": in reach but refused; "far": out of reach, or the game
@@ -377,7 +508,8 @@ function evaluate()
 	local unit, plate = target()
 	local kind, blocked
 	if unit then kind, blocked = classify(unit) end
-	if not (kind and kindOn(kind) and plate and HB.Skins.AnchorSafe(plate)) then
+	if not (kind and kindOn(kind) and (trained(kind) or not HB.db.glowSkipUntrained)
+		and plate and HB.Skins.AnchorSafe(plate)) then
 		release()
 		return
 	end
@@ -427,11 +559,22 @@ function M:OnEnable()
 		evaluate()
 	end)
 	self:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED", evaluate)
+	self:RegisterEvent("LOOT_READY", learnContainer)
+	HB.QuestTargets.Use(function()
+		readQuests()
+		evaluate()
+	end)
 	-- after the game's own setup of these CVars at VARIABLES_LOADED
 	self:RegisterEvent("PLAYER_LOGIN", holdCVars)
 	-- an input mode change hands the gamepad's CVars to the game's own transition; held
 	-- again on the next frame, after its handlers
 	self:RegisterEvent("PLAYER_LOGOUT", giveBackCVars)
+	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		if holdAfterCombat then
+			holdAfterCombat = false
+			holdCVars()
+		end
+	end)
 	self:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION", function()
 		for name in pairs(GAMEPAD) do held[name] = nil end
 		C_Timer.After(0, holdCVars)

@@ -3390,12 +3390,16 @@ CLASS_ICON_TCOORDS = {
 {Name="SetAbandonQuest",Type="Function"}
 === C_QuestLog.SetSelectedQuest ===
 {Arguments={1={Name="questID",Nilable=false,Type="number"}},Name="SetSelectedQuest",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_QuestLog.UnitIsRelatedToActiveQuest ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsRelatedToActiveQuest",Returns={1={Name="isRelatedToActiveQuest",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.GetFactionDataByID ===
 {Arguments={1={Name="factionID",Nilable=false,Type="number"}},Name="GetFactionDataByID",Returns={1={Name="factionData",Nilable=true,Type="FactionData"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Reputation.GetWatchedFactionData ===
 {Name="GetWatchedFactionData",Returns={1={Name="watchedFactionData",Nilable=true,Type="FactionData"}},Type="Function"}
 === C_RestrictedActions.GetAddOnRestrictionState ===
 {Arguments={1={Name="type",Nilable=false,Type="AddOnRestrictionType"}},Documentation={1="Returns the current state of an addon restriction type."},Name="GetAddOnRestrictionState",Returns={1={Name="state",Nilable=false,Type="AddOnRestrictionState"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SkillInfo.GetNumSkillLines ===
+{Name="GetNumSkillLines",Returns={1={Name="numSkillLines",Nilable=false,Type="number"}},Type="Function"}
 === C_SkillInfo.GetSkillLineInfoByID ===
 {Arguments={1={Name="ID",Nilable=false,Type="number"}},Name="GetSkillLineInfoByID",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Spell.GetSpellDescription ===

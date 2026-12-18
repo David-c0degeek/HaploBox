@@ -111,6 +111,18 @@ end
 -- fn's first result as HB.Call gives it, when it is of this kind; else nil
 function HB.Read(kind, fn, ...) return readable(HB.Call(fn, ...), kind) end
 
+-- This toon's rank in a skill line with its bonuses, 0 without the skill, and the skill's
+-- name when readable; nil when the client gives no readable answer
+function HB.SkillRank(lineID)
+	local ok, info = pcall(C_SkillInfo.GetSkillLineInfoByID, lineID)   -- blizzard: node-skill
+	if not ok or secret(info) then return nil end
+	if info == nil then return 0 end
+	local rank, bonus, name = info.rank, info.modifier, info.name
+	if secret(rank) or secret(bonus) or type(rank) ~= "number" then return nil end
+	if secret(name) or type(name) ~= "string" then name = nil end
+	return rank + (type(bonus) == "number" and bonus or 0), name
+end
+
 -- pcall(fn, ...) when fn is a function, else false: for a caller that tells a failed
 -- call from a nil result
 function HB.PCall(fn, ...)

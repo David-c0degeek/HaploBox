@@ -14,7 +14,7 @@ ignore = {
 -- HaploBox's own globals: the addon table and the SavedVariables, read anywhere; a field is
 -- written only by the file that owns it
 read_globals = {
-	"C_VignetteInfo", "GetFileIDFromPath", "UnitIsInInteractRange", "GetGuildInfo", "IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo", "GetZoneText", "UnitIsEnemy",
+	"C_VignetteInfo", "IsFishingLoot", "GetLootSourceInfo", "GetFileIDFromPath", "UnitIsInInteractRange", "GetGuildInfo", "IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo", "GetZoneText", "UnitIsEnemy",
 	HaploBox = { other_fields = true },
 	HaploBoxDB = { other_fields = true },
 	HaploBoxCharDB = { other_fields = true },
@@ -148,6 +148,7 @@ files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["GuideArrow.lua"] = { globals = { "HaploBoxDB.guideCrossings", "HaploBoxDB.guidePaths" } }
 files["Items.lua"] = { globals = { "HaploBoxItems" } }
 files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }
+files["InteractGlow.lua"] = { globals = { "HaploBoxDB.glowContainers" } }
 files["Loadout.lua"] = { globals = { "HaploBoxCharDB.loadoutBackup" } }
 files["Minimap.lua"] = { globals = { "GetMinimapShape" } }
 files["Nodes.lua"] = { globals = { "HaploBoxDB.gatherPlaces", "HaploBoxNodeMapPinMixin" } }
