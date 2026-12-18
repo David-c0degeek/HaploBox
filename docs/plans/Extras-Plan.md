@@ -156,7 +156,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
-| [ ] | 00 | `docs/plans/extras/00-tooling-research-and-readiness.md` | IN PROGRESS: research written 2026-12-18; waits for the owner's answers (00.9) | agent: 8, product-owner: 1 | yes (00.9) |
+| [x] | 00 | `docs/plans/extras/00-tooling-research-and-readiness.md` | DONE 2026-12-18 (owner answers D002-D016; hindsight CLOSE) | agent: 8, product-owner: 1 | yes (00.9) |
 | [ ] | 01 | `docs/plans/extras/01-event-quests.md` | TODO | agent: 6, product-owner: 2 | yes (01.4, 01.7) |
 | [ ] | 02 | `docs/plans/extras/02-buff-watch.md` | TODO | agent: 8, product-owner: 2 | yes (02.2, 02.9) |
 | [ ] | 03 | `docs/plans/extras/03-profession-guides.md` | TODO | agent: 6, product-owner: 3 | yes (03.3, 03.5, 03.8) |

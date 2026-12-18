@@ -80,5 +80,11 @@ Subject 00 findings, 2026-12-18. Evidence as path:line. Repo paths are relative 
 - C_Calendar.OpenCalendar, then CALENDAR_UPDATE_EVENT_LIST (CalendarDocumentation.lua:821, :974); GetNumDayEvents, GetDayEvent (:544, SecretInChatMessagingLockdown :547), GetHolidayInfo (:657, :1145-1154). Titles are localized: match holidays on their texture fileID. Blizzard_Calendar is load on demand. SetMonth/SetAbsMonth change the shared calendar view. Darkmoon Faire hidden from GetDayEvent when the player's calendarShowDarkmoon filter is off (Camelot/CalendarFilterData.lua:5-12).
 - Questie (GPL, ideas only) uses fixed dates for holidays and calendar textures 235446-235448 for the Darkmoon Faire, and flips the Darkmoon CVar (HaploBox will not).
 
-## 4. Owner questions
+## 4. Capability discovery (00.6, 2026-12-18) and harness gaps (00.7)
+- Buffwatch Classic (CurseForge, WoWInterface): no licence stated; ideas only. Buffomat (github kvakvs/buffomat2), ForeverBuffChecker (CurseForge): ideas only unless a licence is checked first; nothing adopted.
+- Profession levelling addons (Profplus, Classic Profession Guide, Guidelime and others): data partly from MIT and GPL sources mixed; none adopted (D011: our own records and play; What's Training's MIT recipe tables, D012).
+- Holiday detection: calendar addons (Ultimate Calendar) and Questie read the calendar or fixed dates; no event quest list with a usable licence; HaploBox's own table (D003).
+- Harness (tests/stubs.lua): C_SpellBook.IsSpellKnown (:235-241) and AddAuraSlot with candidateFilters (:609-612) exist; missing and to add with the subject that needs them: C_Calendar (OpenCalendar, GetNumDayEvents, GetDayEvent, GetHolidayInfo, CALENDAR_UPDATE_EVENT_LIST; 01.3), C_TradeSkillUI and GetProfessions/GetProfessionInfo (03.2), aura slot includeSpellIDs drawing (02.1, 02.6).
+
+## 5. Owner questions
 See manual-actions.md 00.9.
