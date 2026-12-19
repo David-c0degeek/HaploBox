@@ -420,6 +420,28 @@ internal static class SelfTest
             Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
                 "A file that does not read back right is put back as it was, and merging stops");
             Reset();
+            before = File.ReadAllBytes(path1);
+            ItemMerge.TestReadBack = null;
+            // ERROR_UNABLE_TO_MOVE_REPLACEMENT_2: the live file renamed to the backup name, the new one not moved in
+            ItemMerge.TestReplace = (_, live, backup) => { File.Move(live, backup!, true); throw new IOException("1177"); };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestReplace = null;
+            Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A replace that fails after moving the live file away puts it back, and merging stops");
+
+            Reset();
+            before = File.ReadAllBytes(path1);
+            var replaces = 0;
+            ItemMerge.TestReadBack = bytes => [.. bytes.Take(bytes.Length - 2)];
+            // the undo's replace has no backup name: ERROR_UNABLE_TO_MOVE_REPLACEMENT leaves no live file
+            ItemMerge.TestReplace = (from, live, backup) => { if (++replaces == 1) { File.Replace(from, live, backup); return; } File.Delete(live); throw new IOException("1176"); };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestReplace = null;
+            Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "An undo whose replace fails after removing the live file puts the old file back, and merging stops");
+            ItemMerge.TestReadBack = bytes => [.. bytes.Take(bytes.Length - 2)];
+
+            Reset();
             var running = false;
             ItemMerge.TestStep = step => { if (step == "replaced") running = true; };
             result = ItemMerge.Run(root, () => running, lines.Add);
@@ -457,7 +479,7 @@ internal static class SelfTest
             schedule.Stopped = true;
             Check(!schedule.Due(true, false, true, 70000), "A stopped merge stays stopped");
         }
-        finally { ItemMerge.TestStep = null; ItemMerge.TestReadBack = null; }
+        finally { ItemMerge.TestStep = null; ItemMerge.TestReadBack = null; ItemMerge.TestReplace = null; }
     }
 
     private static void TeamGroup(Context context)

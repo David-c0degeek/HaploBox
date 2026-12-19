@@ -46,6 +46,7 @@ internal static class ItemMerge
     /// <summary>Test seams: a named step of the write ("staged", "before-replace", "replaced"), and the bytes a read-back sees.</summary>
     internal static Action<string>? TestStep;
     internal static Func<byte[], byte[]>? TestReadBack;
+    internal static Action<string, string, string?>? TestReplace;
 
     /// <summary>Is any WoW client running (any process with one of the WoW process names).</summary>
     internal static bool ClientRunning(IEnumerable<string> processNames)
@@ -186,13 +187,16 @@ internal static class ItemMerge
             if (!File.ReadAllBytes(account.Path).AsSpan().SequenceEqual(account.Bytes)) return Skip(account, temp, log, "the file changed since it was read");
             if (clientRunning()) return Skip(account, temp, log, "a WoW client started");
             TestStep?.Invoke("before-replace");
-            File.Replace(temp, account.Path, backup);
+            (TestReplace ?? File.Replace)(temp, account.Path, backup);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             TryDelete(temp);
             log($"item merge: {account.Name} not written ({ex.GetType().Name})");
-            return Outcome.Skipped;
+            if (File.Exists(account.Path)) return Outcome.Skipped;
+            // ReplaceFile can fail after it renamed the live file to the backup name
+            PutBack(account, backup, log);
+            return Outcome.Stop;
         }
         TestStep?.Invoke("replaced");
         try
@@ -231,7 +235,7 @@ internal static class ItemMerge
             if (File.ReadAllBytes(temp).AsSpan().SequenceEqual(displaced)
                 && File.ReadAllBytes(account.Path).AsSpan().SequenceEqual(output) && !clientRunning())
             {
-                File.Replace(temp, account.Path, null);
+                (TestReplace ?? File.Replace)(temp, account.Path, null);
                 log($"item merge: {account.Name} put back as it was (the written file did not check out)");
                 return Outcome.Stop;
             }
@@ -239,10 +243,26 @@ internal static class ItemMerge
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             log($"item merge: {account.Name} could not be put back ({ex.GetType().Name})");
+            // without a backup name ReplaceFile can fail after it removed the live file
+            if (!File.Exists(account.Path)) PutBack(account, backup, log);
         }
         TryDelete(temp);
         log($"item merge: {account.Name} left as it is; the old file is {BackupName}");
         return Outcome.Stop;
+    }
+
+    /// <summary>A live file that a failed replace left missing is copied back from the backup, which stays.</summary>
+    private static void PutBack(Account account, string backup, Action<string> log)
+    {
+        try
+        {
+            File.Copy(backup, account.Path);
+            log($"item merge: {account.Name} put back from {BackupName}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log($"item merge: {account.Name} is missing ({ex.GetType().Name}); the old file is {BackupName}");
+        }
     }
 
     private static void TryDelete(string path)
