@@ -276,7 +276,7 @@ end
 
 -- ---------------------------------------------------------------- what a profile holds
 -- Only these, each checked: the settings (as the settings window sets them), the
--- sounds, the part switches and the frame positions and sizes. Unknown keys and bad
+-- sounds and the frame positions and sizes. Unknown keys and bad
 -- values are left out; a value left out is the default.
 local POINTS = {}
 for p in ("TOPLEFT TOP TOPRIGHT LEFT CENTER RIGHT BOTTOMLEFT BOTTOM BOTTOMRIGHT"):gmatch("%S+") do POINTS[p] = true end
@@ -684,7 +684,7 @@ function P.Delete(name)
 	return name
 end
 
--- back to the defaults: settings, sounds, part switches and positions
+-- back to the defaults: settings, sounds and positions
 function P.Reset(name)
 	if InCombatLockdown() then return nil, "not in combat" end
 	name = name or active

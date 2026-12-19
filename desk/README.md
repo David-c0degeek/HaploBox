@@ -378,7 +378,7 @@ client is moved or restyled. While a restart is pending, the same button reads
 | **Another startup error** (for example, hotkeys could not be enabled) | Not a settings problem; details are in `app.log`. Check that no other tool blocks low-level keyboard hooks, and restart the app. |
 | **Tray warning: active window tracking is off** | The app could not write `window-tracking.restore` or change the Windows setting. Hover focus still works through the app's own activation; keep the application folder writable and restart to restore the faster path. |
 | **One client stays large, will not swap, or shows its frame again** | Its graphics device was probably reset (WoW's `Logs/gx.log` shows `Device context was lost`); Reapply layout does not fix it. Select its slot and click **Restart client** (see below). |
-| **Windows remain borderless after a crash** | Relaunch the app and exit normally, or restart the game clients. |
+| **Windows remain borderless after a crash** | Restart the game clients. A relaunch of the app after a crash takes the borderless windows as they were, so exiting it does not bring the frames back. |
 
 Mouse focus uses Windows' active window tracking. Keyboard swaps and the hover
 fallback use foreground activation with a temporary input-thread attachment, run on
@@ -407,8 +407,8 @@ profile changes, settings validation, and restoration of styles and positions.
 They do not attach to real WoW clients.
 
 Self-test groups, in run order: `settings`, `fixtures`, `tracking-marker`, `team`, `roles`,
-`swaps`, `hotkeys`, `hover`, `activation`, `assignment`, `controls-ui`, `hooks`, `live-tracking`
-and `restart`. The first five need no windows: `.\test.ps1 -Groups settings,fixtures,tracking-marker,team,roles`
+`item-merge`, `swaps`, `hotkeys`, `hover`, `activation`, `assignment`, `controls-ui`, `hooks`,
+`live-tracking` and `restart`. The first six need no windows: `.\test.ps1 -Groups settings,fixtures,tracking-marker,team,roles,item-merge`
 is a quick run that never moves a window. Each other group starts the same three mock clients
 first, so it can also run alone; in a full run, later groups reuse what earlier
 ones left behind (more clients, the 10-man profile, edited settings).

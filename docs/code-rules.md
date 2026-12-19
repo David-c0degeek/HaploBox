@@ -31,7 +31,7 @@ checks the ones a tool can check; the review checks the rest.
 | Need | Use | Where |
 |---|---|---|
 | Run something once combat ends | `HB.AfterCombat(key, fn)`, `HB.CancelAfterCombat(key)` | Core.lua |
-| An event several parts may answer, only one of them (GOSSIP_SHOW: the automatic choices, then HaploBox's dialog): by order, the first handler that returns true takes it | `M:RegisterClaim(event, order, fn)` | Core.lua, Quests.lua, Gossip.lua, OwnDialog.lua |
+| An event several parts may answer, only one of them (GOSSIP_SHOW: the automatic choices, then HaploBox's dialog): by order, the first handler that returns true takes it | `M:RegisterClaim(event, order, fn)` | Core.lua, Quests.lua, Gossip.lua |
 | Party units that exist (the player first with `true`) | `HB.PartyUnits(withMe)` | Core.lua |
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
 | A unit token that is the player or a party or raid member (a UNIT_NAME_UPDATE filter) | `HB.IsGroupUnit(unit)` | Core.lua |
@@ -39,7 +39,7 @@ checks the ones a tool can check; the review checks the rest.
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
 | The item or spell IDs typed in a setting ("123, 456") as a set | `HB.IdSet(text)` | Core.lua, Vendor.lua, Hazards.lua |
-| Train all at the trainer shown (every available skill within the money), and whether the vendor part offers it | `HB.Vendor.TrainAll()`, `HB.Vendor.TrainAllOn()` | Vendor.lua, OwnTrainer.lua |
+| Train all at the trainer shown (every available skill within the money), and whether the vendor part offers it | `HB.Vendor.TrainAll()`, `HB.Vendor.TrainAllOn()` | Vendor.lua |
 | Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil; a value addons may read (not secret, not a secret table) of a Lua type, or one field of such a table, else nil | `HB.secret(v)`, `HB.Str(v)`, `HB.Readable(v, type)`, `HB.ReadField(t, key, type)` | Core.lua |
 | Call a game function that may be missing, error or answer a secret: its first result, else nil; that result only when readable and of one kind; or pcall's status and results when a nil result must be told from a failed call | `HB.Call(fn, ...)`, `HB.Read(kind, fn, ...)`, `HB.PCall(fn, ...)` | Core.lua |
 | Report an error caught so the other handlers still run (an event, hook or callback dispatcher): to the game's error handler, the chat when there is none | `HB.ReportError(where, err)` | Core.lua |

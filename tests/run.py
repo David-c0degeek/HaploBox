@@ -2,7 +2,7 @@
 
 Usage: python tests/run.py
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
-dialect WoW clients run. Three stages:
+dialect WoW clients run. Five stages; behaviour runs only when the first four pass:
   0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
      every Lua file under tests/; any warning fails. luacheck is found through the LUACHECK variable, then PATH,
      then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. Set HAPLOBOX_SKIP_LINT=1
@@ -11,12 +11,13 @@ dialect WoW clients run. Three stages:
      key binding in Bindings.xml must compile, call an existing function and
      have a name for the keybinding menu. Shipped files may only define test
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
-  2. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
-     WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it.
-  Also: the message formats of other addons HaploBox speaks are pinned (tests/wire/).
-  Also: every Blizzard touch point is tagged with a contract (tests/blizzard/check.py,
-  whose own self-test runs first); the patch check against a new UI source is run by
-  hand (docs/code-rules.md, "Blizzard touch points").
+  2. Blizzard touch points: each is tagged with a contract (tests/blizzard/check.py,
+     whose own self-test runs first); the patch check against a new UI source is run by
+     hand (docs/code-rules.md, "Blizzard touch points").
+  3. Wire: the message formats of other addons HaploBox speaks are pinned (tests/wire/).
+  4. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
+     WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it; an
+     error that reaches the game's error handler fails the test too.
 This checks logic only. Drawing, taint and real server behaviour need the game.
 """
 import os

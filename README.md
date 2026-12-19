@@ -280,7 +280,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Whispers | followers forward whispers to the leader; `/hb r` answers | on |
 | Leader alerts | follow alerts, followers' cast errors, full bags, low ammo, a team member's level-up (on every team client) | on |
 | Flights | followers fly where the leader flew; a flight timer bar | on |
-| Free-for-all loot | free for all for the team, group loot with outsiders; `/hb ffa`; faster auto loot takes everything at once | on |
+| Loot | free for all for the team, group loot with outsiders; `/hb ffa`; faster auto loot takes everything at once; the bind-on-pickup questions for loot you took | on |
 | Team death controls | Release team and Rezz team buttons on the leader | on |
 | Team frame | the team frame, Mini Heal, buff and debuff windows, quick settings | on |
 | Unit frames | HaploBox's own player, pet, target, target of target and focus frames in place of the game's (see below) | off |
@@ -296,6 +296,12 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Cast bars | HaploBox's own cast bars for you, your target and your focus in place of the game's (see below) | off |
 | Action bars | HaploBox's own action bars on the game's action slots, with your key bindings (see below) | off |
 | Quests | share, accept and abandon quests with the team; followers tell the leader which quests they took (one line per quest, escort quests too); `/hb share`. **Say Yes to the leader's escort for the followers** (off by default): when the leader accepts a quest that starts for the whole group (an escort QuestieDB knows), each follower with it on says Yes to the game's prompt to join, only for that quest and only when the leader started it; if the game refuses, a line says so and the follower clicks Yes itself | on |
+| Escort readiness | before an escort, the leader's chat shows whether each follower is on the same step; `/hb escort <questID>` (see Quests above) | on |
+| Team quest state | each toon tells the leader its quests and their progress, for the leader's quest views | on |
+| Quest objectives on tooltips | mobs, objects and items your quests need show the quest and your progress in their tooltip | on |
+| Quest pins | your quests' mobs, objects, turn-ins, the givers of quests you can take and town services on the minimap and, switched on, the world map | on |
+| Guides | the next quest steps worked out from the QuestieDB addon, the game's arrow at the current one; never accepts or turns in anything (see above) | off |
+| Seasonal events | quest givers of a seasonal event's quests show while the event runs: the game's calendar says when, or switch an event on or off by hand | off |
 | NPC gossip | a vendor's goods, a flight master's flight map, the bank or a trainer's list open without the gossip when that is the only option of its kind and the NPC has no quests (hold Shift for the gossip; a switch for each) | on |
 | Quest tracker | HaploBox's quest tracker with the team's progress, in place of Blizzard's; `/hb tracker` | on |
 | Team in the quest log | the leader's quest log beside the world map shows each follower's state on every quest, and each follower's objectives when you hover a quest; the row menu's team actions; a Guide page in the log (see below) | off |
@@ -349,7 +355,7 @@ window by role: the leader in the main window, the healer in a slot you pick.
 1. **Install** HaploBox on every account (see [Install](#install)).
 2. **Group up** with your team.
 3. On the **leader**, open the settings (`/hb options`) and click **Make this character the leader** under Team & roles. The current group becomes your team and is sent to every character. (Or type `/hb team`.)
-4. Each follower shows a popup: **Haplo wants to lead your team**. Click **Accept** on each one (one click if you mirror clicks to all windows). A character only takes a team from the leader it already knows, so nobody else in your group can take over your characters. (Or type `/hb accept`, or use the key binding.) The first offer stays until you answer it: an offer from someone else meanwhile is ignored with a chat line (unless the first one left the group). When several HaploBox questions come at once, they show one after another.
+4. Each follower shows a popup: **Haplo wants to lead your team**. Click **Accept** on each one. A character only takes a team from the leader it already knows, so nobody else in your group can take over your characters. (Or type `/hb accept`, or use the key binding.) The first offer stays until you answer it: an offer from someone else meanwhile is ignored with a chat line (unless the first one left the group). When several HaploBox questions come at once, they show one after another.
 5. On each character, pick its role in the same panel: **tank**, **healer** or **dps**. The toon with the healer role is the one followers can follow. (Or type `/hb role healer`.)
 
 Group members who are not on the team yet are named in a confirmation popup first. Add only your own characters: team members are trusted with team messages. If the group changes before you click, nothing is added and you press the button again.
@@ -432,7 +438,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 
 ## Key bindings
 
-Prefer keys to typing? Bind them under **Esc > Options > Keybindings > AddOns > HaploBox**. If you send key presses to all characters at once, one press sets up the whole team.
+Prefer keys to typing? Bind them under **Esc > Options > Keybindings > AddOns > HaploBox**.
 
 | Binding | What it does |
 |---|---|

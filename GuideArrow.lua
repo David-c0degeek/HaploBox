@@ -22,7 +22,7 @@ local M = HB.NewModule("guidearrow", {
 			{ "guideArrowShown", "toggle", "Show the guide arrow",
 				help = "Hides or shows the arrow at once, without a reload. Also /hb guidearrow or a key binding you set." },
 			{ "guideArrowPaths", "toggle", "Follow the ways my toons walk",
-				help = "The arrow remembers where your toons walk on foot and leads along such a way inside a zone, around what a straight line would run into. Off: it records nothing and points straight." },
+				help = "The arrow remembers where your toons walk on foot and leads along such a way inside a zone, around what a straight line would run into. Off: it records no walks and points straight inside a zone; the zone crossings it learns still lead it from zone to zone." },
 			{ "guideArrowGameWaypoint", "toggle", "Also use the game's waypoint",
 				help = "With the guide arrow on, the guide also sets the game's waypoint (its map pin and on-screen marker) at the current step, as it does without the arrow." },
 		},
