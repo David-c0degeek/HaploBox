@@ -277,7 +277,7 @@ Not over-engineered (checked): the module staging (Core.lua:1192-1299), Profiles
 - **Triage:** fix now.
 
 ### S9. The previous audit report is shipped and partly stale
-- **Where:** docs/cleanup-audit-2026-12-02.md (and the Desk one).
+- **Where:** docs/reviews/cleanup-audit-2026-12-02.md (and the Desk one).
 - **Evidence:** its fix-now items are done (e.g. `HB.SavePartyPosition`, `HB.SHARE_FIELDS` no longer exist); its line numbers have moved (OptionsSelect is Options.lua:942, not 929); its open items live on as roadmap R001/R002.
 - **Triage:** won't fix by default (history the roadmap links to); question for the owner whether audits belong in docs/ or docs/plans/.
 

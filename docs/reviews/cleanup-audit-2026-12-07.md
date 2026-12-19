@@ -1,6 +1,6 @@
 # Cleanup audit, 2026-12-07 (Frames plan gate)
 
-Whole-repo teardown review of the HaploBox addon (all shipped Lua, Bindings.xml, the TOC, Media, README and docs/code-rules.md) and its tests, after the Frames work (unit frames, cast bars, raid frame, action bars, bars between toons, fonts). Report only; fixes are routed below. Previous whole-repo audit: docs/cleanup-audit-2026-12-05.md (Inventory plan gate, Desk included).
+Whole-repo teardown review of the HaploBox addon (all shipped Lua, Bindings.xml, the TOC, Media, README and docs/code-rules.md) and its tests, after the Frames work (unit frames, cast bars, raid frame, action bars, bars between toons, fonts). Report only; fixes are routed below. Previous whole-repo audit: docs/reviews/cleanup-audit-2026-12-05.md (Inventory plan gate, Desk included).
 
 ## 1. Executive summary
 

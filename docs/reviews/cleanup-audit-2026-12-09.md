@@ -1,6 +1,6 @@
 # Cleanup audit, 2026-12-09 (screen info work)
 
-Whole-repo teardown review of the HaploBox addon after the screen info work (minimap, button bag, data bars, chat, vendor, interface, world map, gatherer map, buffs, flight bar, bag bar, loot prompts, layout corners). Report only; nothing in the code was changed. Previous whole-repo audit: docs/cleanup-audit-2026-12-07.md. Its F1 to F5 are closed (F4: Profiles.lua:228-234 now only notifies `ProfileChanged`; F5: CastProbe.lua and its TOC line are gone) and none has come back.
+Whole-repo teardown review of the HaploBox addon after the screen info work (minimap, button bag, data bars, chat, vendor, interface, world map, gatherer map, buffs, flight bar, bag bar, loot prompts, layout corners). Report only; nothing in the code was changed. Previous whole-repo audit: docs/reviews/cleanup-audit-2026-12-07.md. Its F1 to F5 are closed (F4: Profiles.lua:228-234 now only notifies `ProfileChanged`; F5: CastProbe.lua and its TOC line are gone) and none has come back.
 
 ## 1. Executive summary
 
@@ -81,7 +81,7 @@ Result: 8 high-confidence, 8 medium-confidence and 1 risky finding. Nothing is o
 
 **R1. Entry points a player's macro may call** (look unused, keep).
 - Where: `HB.CastCommand` Cast.lua:292, `HB.PrintRoleControls` Lead.lua:342, `HB.ToggleLoadout` Loadout.lua:883, `HB.TeamDeathAction` Death.lua:39.
-- Evidence: each has callers only in its own file (slash word, settings action button, click script) and in tests. Like `HB.ToggleSpellMacros` (triaged "won't fix (public API)" in docs/cleanup-audit-2026-12-03.md R1), they are the kind of function a `/run HaploBox.X()` macro calls, which no search can see.
+- Evidence: each has callers only in its own file (slash word, settings action button, click script) and in tests. Like `HB.ToggleSpellMacros` (triaged "won't fix (public API)" in docs/reviews/cleanup-audit-2026-12-03.md R1), they are the kind of function a `/run HaploBox.X()` macro calls, which no search can see.
 - Confidence Low that they are unused. Risk Medium.
 - Action: keep unless the owner says `_G.HaploBox` is not a macro API. If it is not, treat them as M1.
 - Triage: won't fix now: kept until the owner rules on the macro API (open question 1, R017).

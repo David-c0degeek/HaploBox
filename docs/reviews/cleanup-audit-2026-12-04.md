@@ -2,7 +2,7 @@
 
 Read-only teardown review of D:/repos/HaploBox-dev at 5c8416e ("Close out the combat features after the owner's in-game checks"). Nothing in the repository was changed except this report. The report recommends; it does not delete. The working tree had two uncommitted plan files (docs/plans/combat/manual-actions.md, pre-mortem.md); they are out of scope.
 
-Earlier reports were read first: docs/cleanup-audit-2026-12-03.md (its Outcome and triage) and docs/code-review-2026-12-04.md. Items triaged there are not reported again. Deferred to a new plan: P3, P4/P5, P6/O2. Won't fix: M3, M4, R1-R3, P7, P10, S9, S10. Where a finding here touches one of those, it says so and only adds what is new.
+Earlier reports were read first: docs/reviews/cleanup-audit-2026-12-03.md (its Outcome and triage) and docs/reviews/code-review-2026-12-04.md. Items triaged there are not reported again. Deferred to a new plan: P3, P4/P5, P6/O2. Won't fix: M3, M4, R1-R3, P7, P10, S9, S10. Where a finding here touches one of those, it says so and only adds what is new.
 
 
 ## Outcome (2026-12-04)
@@ -244,7 +244,7 @@ Not over-engineered (checked): `HB.AfterCombat` with `CancelAfterCombat` (small,
 - **Triage:** owner decision; won't fix as a sweep.
 
 ### S5. Plan labels in an older audit report
-- **Where:** docs/cleanup-audit-2026-12-02-desk.md:220 and 284 ("PM-2").
+- **Where:** docs/reviews/cleanup-audit-2026-12-02-desk.md:220 and 284 ("PM-2").
 - **Evidence:** the only plan labels in shipped files. It is a historical report about desk/, covered by the earlier S9 (where audit reports belong).
 - **Triage:** won't fix (S9); no other plan labels found.
 

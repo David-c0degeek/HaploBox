@@ -258,7 +258,7 @@ Hidden-usage channels checked for every finding: reflection (none in the project
 
 ## Triage (2026-12-02, Desk plan gate)
 
-Run together with the Foundation sweep of the same day (docs/cleanup-audit-2026-12-02.md), which covers the addon; no addon code changed since (only README text and one test).
+Run together with the Foundation sweep of the same day (docs/reviews/cleanup-audit-2026-12-02.md), which covers the addon; no addon code changed since (only README text and one test).
 
 | Finding | Decision |
 |---|---|

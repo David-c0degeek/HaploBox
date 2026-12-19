@@ -1,6 +1,6 @@
 # Cleanup audit, 2026-12-10 (questing work)
 
-Whole-repo teardown review of the HaploBox addon after the questing work (quest automation, team quests and escorts, quest tracker, map pins and tooltips, training, quest windows, guides). Report only; the fixes are a separate change. Previous whole-repo audit: docs/cleanup-audit-2026-12-09.md (base 3606bee); its items are closed or stay as triaged there.
+Whole-repo teardown review of the HaploBox addon after the questing work (quest automation, team quests and escorts, quest tracker, map pins and tooltips, training, quest windows, guides). Report only; the fixes are a separate change. Previous whole-repo audit: docs/reviews/cleanup-audit-2026-12-09.md (base 3606bee); its items are closed or stay as triaged there.
 
 ## 1. Executive summary
 

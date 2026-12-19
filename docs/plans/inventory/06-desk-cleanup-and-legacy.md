@@ -5,7 +5,7 @@ The Desk audit's safe items are done (H1-H7, M1-M10 as triaged) and the WoWWindo
 
 ## Integration analysis
 Recorded before the first box:
-- docs/cleanup-audit-2026-12-02-desk.md H/M/R3/R5/R6 with locations.
+- docs/reviews/cleanup-audit-2026-12-02-desk.md H/M/R3/R5/R6 with locations.
 - Removal order from audit R3: chooser and carry-over, marker reconciliation and tray items, legacy control window, lease last.
 - 06.4: pre-mortem in docs/plans/inventory/pre-mortem.md (PM-1 settings keys, PM-2 own tracking record, PM-3 first start); verdict PROCEED WITH GUARDRAILS.
 - Split into three review units: 06.5 + 06.0; 06.1; 06.4 then 06.2.
