@@ -68,6 +68,20 @@ test("a burst of roster events in one frame lays the frame out once, on the next
 	eq(n, 1, "and not again")
 end)
 
+test("plain rows: a member who moved to another unit shows stale until the next frame's layout", function()
+	W.header = false
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local function rowOf(name) for _, r in ipairs(HB.ShownRows()) do if r.name == name then return r end end end
+	eq(rowOf("Elya").unit, "party1", "Elya on party1")
+	party("Nyra", "Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	eq(rowOf("Elya").stale, true, "party1 is Nyra now: Elya's row stale at once, no unit update paints it")
+	advance(0)
+	eq(rowOf("Elya").unit, "party2", "laid out: Elya on party2")
+	eq(rowOf("Elya").stale, nil, "and no longer stale")
+end)
+
 test("a roster burst in combat lays the frame out once after combat", function()
 	party("Elya")
 	login({}, standardTeam("Haplo"))

@@ -1644,7 +1644,12 @@ function onEvent(event, arg1, ...)
 	elseif event ~= "UNIT_NAME_UPDATE" or HB.IsGroupUnit(arg1) then
 		-- GROUP_ROSTER_UPDATE, PLAYER_ENTERING_WORLD, a group member's name. In combat the call only
 		-- marks moved rows stale (cheap, and needed at once); out of combat the layout waits a frame.
-		if InCombatLockdown() then HB.LayoutPartyFrame() else layoutSoon() end
+		if InCombatLockdown() then
+			HB.LayoutPartyFrame()
+		else
+			markStaleRows()   -- until the layout, a row whose unit is someone else now shows stale
+			layoutSoon()
+		end
 	end
 end
 
