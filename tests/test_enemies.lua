@@ -880,6 +880,7 @@ test("unlock mode resizes the window within its bounds; the tabs and rows follow
 	eq(HB.Profiles.InLayout("enemiesPos"), true, "and the place")
 	eq(HB.Profiles.CheckLayout("enemiesSize", { 9999, 200 }), nil, "an imported size out of bounds is refused")
 	eq(win.empty.points.RIGHT ~= nil, true, "the empty-list text ends at the window's edge")
-	eq(win.guildNote.points.RIGHT ~= nil and win.guildNote.wordWrap, false, "the guild status is cut short at the edge, on one line")
+	eq(win.guildNote.points.RIGHT ~= nil, true, "the guild status ends at the window's edge")
+	eq(win.guildNote.wordWrap, false, "on one line, cut short")
 	HB.Unlock.Close()
 end)
