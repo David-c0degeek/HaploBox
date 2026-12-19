@@ -286,9 +286,17 @@ local function watch(i)
 	return states, order, line
 end
 
+-- the built-in Well Fed and Well-Rested switched off on the three members, for the tests of
+-- the other buffs
+local function noBuiltIns()
+	local off = { ["list:well fed"] = true, ["list:well-rested"] = true }
+	HB.db.teamWatchOff = { haplo = off, elya = off, nyra = off }
+end
+
 -- me a Mage with Arcane Intellect and Mage Armor; Elya a Priest with Fortitude
 local function watchSetup()
 	setup({ teamBuffOverview = true })
+	noBuiltIns()
 	W.known = { [1459] = true, [6117] = true }
 	addon("Elya", "S|" .. ("|"):rep(16) .. tostring(fam("fortitude").bit))
 end
@@ -366,6 +374,7 @@ end)
 
 test("only present, online casters make a buff watched; nothing watched shows a dash", function()
 	setup({ teamBuffOverview = true })
+	noBuiltIns()
 	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
 	HB.Test.RefreshAuraOverviews()
 	local _, _, line = watch(2)
@@ -490,6 +499,7 @@ end)
 -- ---------------------------------------------------------------- the owner's list and the switches
 test("the list in the settings: by name, by spell ID, below a level", function()
 	watchSetup()
+	HB.db.teamWatchOff = nil
 	HB.SetOption("teamWatchList", " Well Fed, 24755 , Rested <60")
 	W.levels = { player = 60, party1 = 30 }
 	W.auras = {
@@ -514,42 +524,90 @@ test("the list in the settings: by name, by spell ID, below a level", function()
 	W.levels, W.known = nil, nil
 end)
 
+-- the switches' grid: { [member name] = { [key] = icon } }
+local function gridOf(g)
+	local out = {}
+	for _, b in ipairs(g.icons) do
+		if b.shown then
+			out[b.member] = out[b.member] or {}
+			out[b.member][b.key] = b
+		end
+	end
+	return out
+end
+
 test("a buff switched off for one member is not watched on it, only on it", function()
 	watchSetup()
-	HB.SetOption("teamWatchList", "Well Fed")
+	HB.db.teamWatchOff = nil
+	W.classes = { party1 = "PRIEST" }
+	local class = UnitClass
+	UnitClass = function(u) if u == "party2" then return nil end return class(u) end
+	if HB.db.classCache then HB.db.classCache.nyra = nil end
 	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
-	local y, refresh, ed = HB.WatchSwitches(CreateFrame("Frame"), 0, 400)
-	eq(y, -48, "its height")
-	eq(ed.member.value, "Haplo", "the first member")
-	ed.member.scripts.OnClick(ed.member)
-	ed.member:SetValue("Elya")
-	refresh()
-	ed.buff:SetValue("intellect")
-	refresh()
-	eq(ed.on:GetChecked(), true, "watched by default")
-	ed.on:SetChecked(false)
-	ed.on.scripts.OnClick(ed.on)
-	eq(HB.db.teamWatchOff.elya.intellect, true, "saved")
-	assert(ed.status.text:find("Arcane Intellect"), "listed: " .. tostring(ed.status.text))
+	local parent = CreateFrame("Frame", nil, CreateFrame("Frame"))
+	local y, refresh, g = HB.WatchSwitches(parent, 0, 500)
+	eq(y, -(4 * 24 + 3 * 4) - 8, "a line per member; Nyra's, with every self buff, wraps once")
+	local grid = gridOf(g)
+	eq(grid.Elya.intellect.shown, true, "a buff for others on every member")
+	eq(grid.Elya.innerFire ~= nil, true, "Inner Fire on the priest")
+	eq(grid.Elya.mageArmor, nil, "a mage armour not on the priest")
+	eq(grid.Haplo.mageArmor ~= nil and grid.Haplo.innerFire == nil, true, "and the reverse on the mage")
+	eq(grid.Nyra.mageArmor ~= nil and grid.Nyra.innerFire ~= nil, true, "a class not known yet: every self buff")
+	UnitClass = class
+	eq(grid.Elya["list:well fed"] ~= nil and grid.Elya["list:well-rested"] ~= nil, true, "the built-in buffs")
+	grid.Elya.intellect.scripts.OnClick(grid.Elya.intellect)
+	eq(HB.db.teamWatchOff.elya.intellect, true, "a click: off, saved")
+	grid = gridOf(g)
+	eq(grid.Elya.intellect.tex.desaturated, true, "shown off")
 	HB.Test.RefreshAuraOverviews()
 	eq(watch(2).intellect, nil, "off on Elya")
 	eq(watch(3).intellect, "missing", "still on Nyra")
-	ed.buff:SetValue("list:well fed")
+	grid.Elya.intellect.scripts.OnClick(grid.Elya.intellect)
+	eq(HB.db.teamWatchOff.elya, nil, "on again: nothing kept")
+	HB.SetOption("teamWatchList", "a, b, c, d, e, f, g, h, i, j, k")
 	refresh()
-	ed.on:SetChecked(false)
-	ed.on.scripts.OnClick(ed.on)
+	eq(g.height > 4 * 24 + 3 * 4, true, "a longer list: the lines wrap and the block grows")
+	eq(parent:GetParent().height, -0 + g.height + 70, "and the page with it")
+	W.known, W.classes = nil, nil
+end)
+
+test("Well Fed and Well-Rested below 60 are watched on everyone; a list entry of the same name replaces one", function()
+	setup({ teamBuffOverview = true })
+	W.levels = { player = 60, party1 = 30, party2 = 30 }
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { aura("Well Fed", 600) } }, party2 = { HELPFUL = {} } }
 	HB.Test.RefreshAuraOverviews()
-	eq(watch(2)["list:well fed"], nil, "a list entry off too")
-	ed.buff:SetValue("intellect")
-	refresh()
-	ed.on:SetChecked(true)
-	ed.on.scripts.OnClick(ed.on)
-	ed.buff:SetValue("list:well fed")
-	refresh()
-	ed.on:SetChecked(true)
-	ed.on.scripts.OnClick(ed.on)
-	eq(HB.db.teamWatchOff.elya, nil, "all back on: nothing kept")
-	W.known = nil
+	local me, elya, nyra = watch(1), watch(2), watch(3)
+	eq(me["list:well fed"], "missing", "Well Fed, never set")
+	eq(me["list:well-rested"], nil, "level 60: no Well-Rested")
+	eq(elya["list:well fed"], "present", "fed")
+	eq(nyra["list:well-rested"], "missing", "level 30: Well-Rested")
+	HB.SetOption("teamWatchList", "Well-Rested <20, Well Fed")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3)["list:well-rested"], nil, "the list's level wins")
+	local n = 0
+	for _, s in ipairs(select(2, watch(1))) do if s then n = n + 1 end end
+	eq(n, 1, "Well Fed once")
+	W.levels = nil
+end)
+
+test("a buff watched by name: the food icon for Well Fed until one is seen, then the icon seen", function()
+	setup({ teamBuffOverview = true })
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local function icon()
+		for _, b in ipairs(watch(1) and select(3, watch(1)).icons) do
+			if b.shown and b.family == "list:well fed" then return b.tex.texture end
+		end
+	end
+	eq(icon(), "Interface\\Icons\\Spell_Misc_Food", "never seen: the food icon")
+	local fed = aura("Well Fed", 600)
+	fed.icon = 134062
+	W.auras.player.HELPFUL = { fed }
+	HB.Test.RefreshAuraOverviews()
+	W.auras.player.HELPFUL = {}
+	HB.Test.RefreshAuraOverviews()
+	eq(icon(), 134062, "gone again: the icon seen")
+	eq(HB.db.teamWatchIcons["list:well fed"], 134062, "kept for the account")
 end)
 
 test("the old setting for buffs everyone should have is gone", function()
@@ -698,6 +756,7 @@ end)
 
 test("buff watch: a level of 0 counts as unknown; a repeated entry shows once; a broken switch entry is replaced", function()
 	watchSetup()
+	HB.db.teamWatchOff = nil
 	W.levels = { party1 = 0 }
 	HB.SetOption("teamWatchList", "Well Fed <60, Well Fed")
 	HB.Test.RefreshAuraOverviews()

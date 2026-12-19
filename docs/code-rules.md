@@ -40,7 +40,7 @@ checks the ones a tool can check; the review checks the rest.
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |
-| The buff watch's switches per member as a settings block (a member, a buff, on or off); account-wide, the same in every profile. Returns the next y, a refresh function and the controls | `HB.WatchSwitches(parent, y, width)` | Auras.lua, Party.lua |
+| The buff watch's switches per member as a settings block (a line per member, an icon per buff that can be on it, a click switches it); account-wide, the same in every profile. The last block of its page: it sets the page's height. Returns the next y, a refresh function and the grid | `HB.WatchSwitches(parent, y, width)` | Auras.lua, Party.lua |
 | The item or spell IDs typed in a setting ("123, 456") as a set | `HB.IdSet(text)` | Core.lua, Vendor.lua, Hazards.lua |
 | Train all at the trainer shown (every available skill within the money), and whether the vendor part offers it | `HB.Vendor.TrainAll()`, `HB.Vendor.TrainAllOn()` | Vendor.lua |
 | Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil; a value addons may read (not secret, not a secret table) of a Lua type, or one field of such a table, else nil | `HB.secret(v)`, `HB.Str(v)`, `HB.Readable(v, type)`, `HB.ReadField(t, key, type)` | Core.lua |

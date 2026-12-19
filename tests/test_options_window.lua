@@ -10,7 +10,7 @@ end
 test("pages: the core's pages first, then one per part by title", function()
 	login({}, standardTeam("Haplo"))
 	local ids = pageIds()
-	assert(ids:find("^team,profiles,look,group,sounds,modules,advanced,"), "order: " .. ids)
+	assert(ids:find("^team,profiles,look,buffwatch,group,sounds,modules,advanced,"), "order: " .. ids)
 	local last
 	for _, p in ipairs(HB.Test.SettingPages()) do
 		if p.module then
@@ -255,4 +255,20 @@ test("search opens the world map switch without changing either map", function()
 	assert(offset > 0 and offset <= body.offsets.questPinWorldMap, "scrolled to the map switch")
 	eq(HB.db.questPinWorldMap, false, "map still off")
 	eq(HB.db.questPinMinimap, true, "minimap still on")
+end)
+
+test("a part's own page: shown with its settings while the part runs, a note while it is off", function()
+	login({}, standardTeam("Haplo"))
+	local page
+	for _, p in ipairs(HB.Test.SettingPages()) do if p.id == "buffwatch" then page = p end end
+	eq(page.owner.id, "teamframe", "the team frame's")
+	eq(page.items[1][1], "teamBuffOverview", "its settings")
+	for _, p in ipairs(HB.Test.SettingPages()) do
+		if p.id == "teamframe" then
+			for _, g in ipairs(p.groups) do eq(g.sec.id ~= "buffwatch", true, "not on the team frame's page too") end
+		end
+	end
+	login({ modules = { teamframe = false } }, standardTeam("Haplo"))
+	for _, p in ipairs(HB.Test.SettingPages()) do if p.id == "buffwatch" then page = p end end
+	eq(page.items, nil, "the part off: no settings")
 end)

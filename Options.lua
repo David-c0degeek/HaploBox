@@ -18,7 +18,8 @@ local WHO = {
 
 -- kinds: toggle (checkbox), cycle (a dropdown of choices), scale, text, action (button),
 -- custom (a builder function draws the control).
--- Sections with content of their own are the core's pages. The others (Team frame,
+-- Sections with content of their own are the core's pages. An ownPage section is a page
+-- of the settings one part declares for it, shown while that part runs. The others (Team frame,
 -- Follow & alerts, Gathering, Quests & travel, Whispers) only name and order the
 -- settings that modules declare in HB.NewModule(id, { options = { [section id] =
 -- { items } } }); a module's page shows them under those headings while it runs.
@@ -39,6 +40,7 @@ local SECTIONS = {
 			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
 	} },
 	{ id = "frame", title = "Team frame" },
+	{ id = "buffwatch", title = "Buff watch", ownPage = true },
 	{ id = "unitframes", title = "Unit frames" },
 	{ id = "actionbars", title = "Action bars" },
 	{ id = "screen", title = "Minimap & screen" },
@@ -97,7 +99,7 @@ local categories = {
 	{ title = "Maps & travel", "screen", "nodes" },
 	{ title = "Quests & guides", "quests" },
 	{ title = "Chat & sound", "chat", "whispers", "sounds" },
-	{ title = "Team & roles", "team", "group", "frame", "follow" },
+	{ title = "Team & roles", "team", "group", "frame", "buffwatch", "follow" },
 	{ title = "Profiles", "profiles" },
 	{ title = "Advanced", "advanced" },
 	{ title = "Modules", "modules" },
@@ -112,7 +114,8 @@ for _, sec in ipairs(SECTIONS) do sectionById[sec.id] = sec end
 -- a core page: a section with content of its own
 local function isCorePage(sec) return sec.team or sec.profiles or sec.sounds or sec.modules or (sec.items and #sec.items > 0) end
 
--- a module's settings in section order: { { sec = section, items = items }, ... }
+-- a module's settings in section order: { { sec = section, items = items }, ... }; those of an
+-- ownPage section too, which its own page shows
 local function moduleGroups(m)
 	local out = {}
 	for _, sec in ipairs(SECTIONS) do
@@ -156,9 +159,21 @@ local function settingPages()
 	local pages = {}
 	for _, sec in ipairs(SECTIONS) do
 		if isCorePage(sec) then pages[#pages + 1] = { id = sec.id, title = sec.title, sec = sec } end
+		if sec.ownPage then
+			for _, m in ipairs(HB.modules) do
+				if m.options and m.options[sec.id] then
+					pages[#pages + 1] = { id = sec.id, title = sec.title, sec = sec, owner = m,
+						items = m.enabled and m.options[sec.id] or nil }
+				end
+			end
+		end
 	end
 	for _, m in ipairs(partsByTitle()) do
-		pages[#pages + 1] = { id = m.id, title = m.title or m.id, module = m, groups = m.enabled and moduleGroups(m) or {} }
+		local groups = {}
+		for _, g in ipairs(m.enabled and moduleGroups(m) or {}) do
+			if not g.sec.ownPage then groups[#groups + 1] = g end
+		end
+		pages[#pages + 1] = { id = m.id, title = m.title or m.id, module = m, groups = groups }
 	end
 	for _, page in ipairs(pages) do
 		page.shortTitle = (page.module or page.sec).shortTitle or page.title:gsub(" %(.+%)$", "")
@@ -924,6 +939,9 @@ local function buildPage(page)
 		y = soundSection(body, CONTENT_W, page.sec, list)
 	elseif page.sec.modules then
 		y = moduleSection(body, CONTENT_W, list)
+	elseif page.owner then
+		y = page.items and addItems(body, page.items, -4, list)
+			or note(body, -4, CONTENT_W, "Part of " .. (page.owner.title or page.owner.id) .. ", which is switched off.")
 	else
 		y = addItems(body, page.sec.items, -4, list)
 	end
@@ -1041,6 +1059,8 @@ local function searchItems(query)
 					consider(page, g.sec.title .. " " .. heading, it)
 				end
 			end
+		elseif page.owner then
+			for _, it in ipairs(page.items or {}) do consider(page, nil, it) end
 		elseif page.sec.items then
 			for _, it in ipairs(page.sec.items) do consider(page, nil, it) end
 		elseif page.sec.sounds then

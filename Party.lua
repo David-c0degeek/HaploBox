@@ -38,6 +38,12 @@ local M = HB.NewModule("teamframe", {
 		teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	},
 	options = {
+		buffwatch = {
+			{ "teamBuffOverview", "toggle", "Window: the buff watch (buffs each member should have, missing in red)" },
+			{ "teamWatchList", "text", "The buff watch also watches",
+				help = "Buff names as the game shows them, or spell IDs, comma separated; add <N for members below level N. Well Fed, and Well-Rested below 60, are watched without this; an entry of the same name replaces one." },
+			{ "teamWatchSwitches", "custom", "Buffs watched per member", build = function(...) return HB.WatchSwitches(...) end },
+		},
 		frame = {
 			{ "teamFrame", "cycle", "Show the team frame", choices = { "auto", "show", "hide" },
 				text = { auto = "Automatic", show = "Always", hide = "Never" },
@@ -64,11 +70,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
 			{ "teamHotNames", "text", "Heal-over-time spells",
 				help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
-			{ heading = "Team windows", "teamBuffOverview", "toggle", "Window: the buff watch (buffs each member should have, missing in red)" },
-			{ "teamWatchList", "text", "The buff watch also watches",
-				help = "Buff names as the game shows them, or spell IDs, comma separated; add <N for members below level N. E.g. Well Fed, Rested <60." },
-			{ "teamWatchSwitches", "custom", "Buffs watched per member", build = function(...) return HB.WatchSwitches(...) end },
-			{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
+			{ heading = "Team windows", "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
 			{ "teamAuraShowOn", "cycle", "Buffs and debuffs windows show on", choices = { "main", "leader", "all" },
 				text = { main = "the Main view", leader = "the leader only", all = "every character" },
 				help = "The Main view: characters you switched to the Main view. The leader only: the character that leads now, in either view." },

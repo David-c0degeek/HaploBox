@@ -10,6 +10,7 @@ local HB = HaploBox
 local secret = HB.secret
 
 HB.Profiles.AccountKey("teamWatchOff")   -- the buff watch's switches per member, the same in every profile
+HB.Profiles.AccountKey("teamWatchIcons")   -- the icon last seen on a buff watched by name, by its key
 
 local MAX_AURAS = 40                -- traversal bound, even for a broken API
 local HOT_SIZE, HOT_MAX = 12, 4
@@ -334,7 +335,14 @@ local function sharedFamilies(rows)
 	return set
 end
 
--- the list in the settings: { key, label, id or name (lower case), below }
+-- watched on everyone without a list entry; a list entry of the same name replaces one
+local BUILT_IN = {
+	{ key = "list:well fed", label = "Well Fed", name = "well fed", icon = "Interface\\Icons\\Spell_Misc_Food" },
+	{ key = "list:well-rested", label = "Well-Rested", name = "well-rested", below = 60 },
+}
+
+-- the list in the settings, then the built-in buffs it does not name: { key, label, id or
+-- name (lower case), below, icon }
 local listText, listEntries
 local function watchList()
 	local text = HB.db.teamWatchList or ""
@@ -351,6 +359,9 @@ local function watchList()
 				listEntries[#listEntries + 1] = { key = key, label = what, id = id,
 					name = not id and what:lower() or nil, below = tonumber(below) }
 			end
+		end
+		for _, e in ipairs(BUILT_IN) do
+			if not seen[e.key] then listEntries[#listEntries + 1] = e end
 		end
 	end
 	return listEntries
@@ -370,8 +381,18 @@ local function watchState(item, list, complete)
 	return sure and "missing" or "unknown"
 end
 
+local function seenIcons()
+	if type(HB.db.teamWatchIcons) ~= "table" then HB.db.teamWatchIcons = {} end
+	return HB.db.teamWatchIcons
+end
+
 local itemIcons = {}
 local function itemIcon(item)
+	if item.name then
+		local seenIcon = seenIcons()[item.key]
+		if type(seenIcon) == "number" then return seenIcon end
+		if item.icon then return item.icon end
+	end
 	local icon = itemIcons[item.key]
 	if icon == nil then
 		local get = C_Spell and C_Spell.GetSpellTexture
@@ -392,6 +413,12 @@ local function castable(item, unit)
 	return item.id and HB.SpellKnown(item.id) and HB.Read("boolean", C_Spell.IsSpellHelpful, item.id) and item.id or nil
 end
 
+-- a buff that can be on this member: a self family only on its own class (a class not
+-- known yet: shown)
+local function forMember(item, class)
+	return not item.self or class == nil or item.class == class
+end
+
 local function switchedOff(name)
 	local off = HB.db.teamWatchOff
 	return type(off) == "table" and type(off[HB.Norm(name)]) == "table" and off[HB.Norm(name)] or {}
@@ -399,8 +426,11 @@ end
 
 local function fillWatch(l, r, shared)
 	local bits, off, watched = castBits(r), switchedOff(r.name), {}
+	local class = HB.ClassOf(r.name, r.unit)
 	for _, f in ipairs(HB.BuffFamilies) do
-		if (shared[f] or (f.self and casts(bits, f))) and not off[f.key] then watched[#watched + 1] = f end
+		if (shared[f] or (f.self and casts(bits, f))) and forMember(f, class) and not off[f.key] then
+			watched[#watched + 1] = f
+		end
 	end
 	local level
 	for _, e in ipairs(watchList()) do
@@ -438,6 +468,9 @@ local function fillWatch(l, r, shared)
 				b:Show()
 				return
 			end
+			if e.item.name and e.aura and type(e.aura.icon) == "number" and not HB.secret(e.aura.icon) then
+				seenIcons()[e.item.key] = e.aura.icon
+			end
 			b.state, b.family, b.unit, b.member = state, e.item.key, r.unit, r.name
 			b.cast = state == "missing" and castable(e.item, r.unit) or nil
 			b.tex:SetTexture(e.aura and e.aura.icon or itemIcon(e.item))
@@ -451,8 +484,8 @@ local function fillWatch(l, r, shared)
 	end
 end
 
--- The settings block for the per-member switches: a team member, one of the watchable
--- buffs, and whether the watch shows it on that member.
+-- The settings block for the per-member switches: a line per team member with an icon per
+-- buff that can be on it, dimmed while the watch leaves it out there; a click switches it.
 local function setWatched(name, key, on)
 	local member = HB.Norm(name)
 	if not (member and key) then return end
@@ -465,48 +498,90 @@ end
 
 HB.Test.SetWatched = setWatched
 
-function HB.WatchSwitches(parent, y, width)
-	local UI = HB.UI
-	local ed = {}
-	local row = CreateFrame("Frame", nil, parent)
-	row:SetPoint("TOPLEFT", 8, y)
-	row:SetSize(width - 16, 22)
-	ed.member = UI.Dropdown(row, 150, {}, {}, function(v) ed.member:SetValue(v) ed.refresh() end)
-	ed.member:SetPoint("LEFT")
-	ed.buff = UI.Dropdown(row, 180, {}, {}, function(v) ed.buff:SetValue(v) ed.refresh() end)
-	ed.buff:SetPoint("LEFT", ed.member, "RIGHT", 6, 0)
-	ed.on = UI.Toggle(row)
-	ed.on:SetPoint("LEFT", ed.buff, "RIGHT", 8, 0)
-	ed.on:SetScript("OnClick", function(self)
-		setWatched(ed.member.value, ed.buff.value, self:GetChecked())
-		ed.refresh()
-		refreshAuraOverviews()
-	end)
-	ed.status = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
-	ed.status:SetPoint("TOPLEFT", 8, y - 26)
-	ed.status:SetWidth(width - 16)
-	ed.status:SetJustifyH("LEFT")
-	function ed.refresh()
-		local members, names = {}, {}
-		for i, n in ipairs(HB.TeamOrder()) do members[i] = n names[n] = HB.TeamDisplayName(n) end
-		local buffs, labels = {}, {}
-		for _, f in ipairs(HB.BuffFamilies) do buffs[#buffs + 1] = f.key labels[f.key] = f.label end
-		for _, e in ipairs(watchList()) do buffs[#buffs + 1] = e.key labels[e.key] = e.label end
-		ed.member.choices, ed.member.choiceText = members, names
-		ed.member:SetValue(names[ed.member.value] and ed.member.value or members[1])
-		ed.buff.choices, ed.buff.choiceText = buffs, labels
-		ed.buff:SetValue(labels[ed.buff.value] and ed.buff.value or buffs[1])
-		local off = ed.member.value and switchedOff(ed.member.value) or {}
-		ed.on:SetChecked(not off[ed.buff.value])
-		ed.on:SetEnabled(ed.member.value ~= nil)
-		local list = {}
-		for _, key in ipairs(buffs) do if off[key] then list[#list + 1] = labels[key] end end
-		ed.status:SetText(#members == 0 and "No team yet."
-			or (#list > 0 and ("Not watched on " .. names[ed.member.value] .. ": " .. table.concat(list, ", "))
-			or "Every buff is watched on " .. names[ed.member.value] .. "."))
+local GRID_ICON, GRID_STEP, GRID_NAME = 20, 24, 130
+
+-- the buffs a member's line shows: the families that can be on it, then the list
+local function memberItems(name)
+	local class, out = HB.ClassOf(name), {}
+	for _, f in ipairs(HB.BuffFamilies) do
+		if forMember(f, class) then out[#out + 1] = f end
 	end
-	ed.refresh()
-	return y - 48, ed.refresh, ed
+	for _, e in ipairs(watchList()) do out[#out + 1] = e end
+	return out
+end
+
+-- The block is the last of its page: its height follows the team, and the page with it.
+function HB.WatchSwitches(parent, y, width)
+	local grid = CreateFrame("Frame", nil, parent)
+	grid:SetPoint("TOPLEFT", 8, y)
+	grid:SetSize(width - 16, 1)
+	grid.names, grid.icons = {}, {}
+	grid.none = grid:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	grid.none:SetPoint("TOPLEFT", 0, -4)
+	grid.none:SetText("No team yet.")
+	local perLine = math.max(1, math.floor((width - 16 - GRID_NAME) / GRID_STEP))
+	local function icon(i)
+		local b = grid.icons[i]
+		if b then return b end
+		b = CreateFrame("Button", nil, grid)
+		b:SetSize(GRID_ICON, GRID_ICON)
+		b.tex = b:CreateTexture(nil, "ARTWORK")
+		b.tex:SetAllPoints()
+		b:SetScript("OnClick", function(self)
+			setWatched(self.member, self.key, self.off)
+			grid.refresh()
+			refreshAuraOverviews()
+		end)
+		b:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(self.label)
+			GameTooltip:AddLine(self.off and "Not watched on " .. self.who or "Watched on " .. self.who, 1, 1, 1)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		grid.icons[i] = b
+		return b
+	end
+	function grid.refresh()
+		local top, n = 0, 0
+		for i, name in ipairs(HB.TeamOrder()) do
+			local label = grid.names[i]
+			if not label then
+				label = grid:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
+				label:SetWidth(GRID_NAME - 8)
+				label:SetJustifyH("LEFT")
+				grid.names[i] = label
+			end
+			label:ClearAllPoints()
+			label:SetPoint("TOPLEFT", 0, top - 3)
+			label:SetText(HB.TeamDisplayName(name))
+			label:Show()
+			local off = switchedOff(name)
+			local items = memberItems(name)
+			for k, item in ipairs(items) do
+				n = n + 1
+				local b = icon(n)
+				local line, col = math.floor((k - 1) / perLine), (k - 1) % perLine
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", GRID_NAME + col * GRID_STEP, top - line * GRID_STEP)
+				b.member, b.who, b.key, b.label, b.off = name, HB.TeamDisplayName(name), item.key, item.label, off[item.key] == true
+				b.tex:SetTexture(itemIcon(item))
+				b.tex:SetDesaturated(b.off)
+				b:SetAlpha(b.off and 0.4 or 1)
+				b:Show()
+			end
+			top = top - math.max(1, math.ceil(#items / perLine)) * GRID_STEP - 4
+		end
+		for i = #HB.TeamOrder() + 1, #grid.names do grid.names[i]:Hide() end
+		for i = n + 1, #grid.icons do grid.icons[i]:Hide() end
+		grid.none:SetShown(#HB.TeamOrder() == 0)
+		local h = #HB.TeamOrder() == 0 and GRID_STEP or -top
+		grid:SetHeight(h)
+		local pane = parent:GetParent()
+		if pane and pane.SetHeight then pane:SetHeight(-y + h + 70) end
+	end
+	grid.refresh()
+	return y - grid:GetHeight() - 8, grid.refresh, grid
 end
 
 -- ---------------------------------------------------------------- click to cast

@@ -15,6 +15,8 @@ test("every saved setting appears exactly once in the settings window", function
 	for _, page in ipairs(HB.Test.SettingPages()) do
 		if page.module then
 			for _, g in ipairs(page.groups) do count(g.items) end
+		elseif page.owner then
+			count(page.items)
 		else
 			count(page.sec.items)
 			for _, snd in ipairs(page.sec.sounds or {}) do seen["sound:" .. snd[1]] = (seen["sound:" .. snd[1]] or 0) + 1 end
