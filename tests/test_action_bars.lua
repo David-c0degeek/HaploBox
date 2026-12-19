@@ -166,6 +166,29 @@ test("stealth: a druid's prowl on page 8, a rogue's stealth on page 7", function
 	eq(page(), 9, "bear")
 end)
 
+test("a druid pages by its form, also when the client's bonus bar reads 0 after a double shift", function()
+	start(nil, "DRUID")
+	W.forms = { { spell = 9634 }, { spell = 1066 }, { spell = 768 }, { spell = 783 } }
+	fire("UPDATE_SHAPESHIFT_FORMS")
+	W.form, W.bonusbar = 1, 0
+	eq(page(), 9, "Dire Bear Form, bonus bar 0: the bear page")
+	W.form, W.stealth = 3, true
+	eq(page(), 8, "cat form with prowl")
+	W.stealth = nil
+	eq(page(), 7, "cat form")
+	W.form = 0
+	eq(page(), 1, "caster")
+	W.forms = { { spell = 5487 }, { spell = 768 } }
+	W.combat = true
+	fire("UPDATE_SHAPESHIFT_FORMS")
+	W.form = 2
+	eq(page(), 1, "in combat the driver waits: the form numbers changed")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(page(), 7, "after combat: the new numbers, cat form is 2 now")
+	W.form, W.forms = nil, nil
+end)
+
 test("a rogue in stealth: page 7", function()
 	start(nil, "ROGUE")
 	W.bonusbar, W.stealth = 1, true

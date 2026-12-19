@@ -884,7 +884,7 @@ end
 -- Restricted snippets run as plain Lua with the frame itself as "self".
 -- action bars: W.actions[slot] = { texture, count, usable, inRange, current }, W.cooldowns[slot]
 -- (a duration object), W.bindings[name] = { keys }; override click bindings in W.overrides
--- (key -> { owner, button name }); W.bar (Shift-scroll page), W.bonusbar, W.stealth,
+-- (key -> { owner, button name }); W.bar (Shift-scroll page), W.bonusbar, W.form, W.stealth,
 -- W.vehicle, W.override, W.possess, W.tempShapeshift drive the macro conditions
 local function act(slot) return (W.actions or {})[slot] end
 C_ActionBar = C_ActionBar or {}
@@ -969,6 +969,7 @@ local function condTrue(c)
 	if k == "bar" then return (W.bar or 1) == tonumber(v) end
 	if k == "bonusbar" then return (W.bonusbar or 0) == tonumber(v) end
 	if k == "stealth" then return (W.stealth == true) == (v ~= "0") end
+	if k == "form" then return (W.form or 0) == tonumber(v) end
 	if k == "vehicleui" then return W.vehicle == true end
 	if k == "overridebar" then return W.override == true end
 	if k == "possessbar" then return W.possess == true end

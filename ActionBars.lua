@@ -127,10 +127,27 @@ local bySlot = {}       -- slot -> buttons showing it now (fixed bars, and the m
 -- again, which reads that state's page from the game's own index; then Shift-scroll
 -- paging; stances and forms (a druid's prowl on page 8, as Bartender4); else page 1.
 -- Possession has no page: its controls are the game's own bar, and the main bar pages on.
+-- A druid's cat and bear pages go by the form it is in: after a shift from one form into
+-- another in one key press the client reports the bear form but a bonus bar of 0 (WoW
+-- Forever), so [bonusbar] alone left the bar on page 1. The form numbers follow the forms
+-- the character knows, so the driver is set again when they change.
+local CAT_FORM, BEAR_FORM = { [768] = true }, { [5487] = true, [9634] = true }
+local function druidForms(d)
+	for i = 1, HB.Read("number", GetNumShapeshiftForms) or 0 do
+		local ok, _, _, _, spell = pcall(GetShapeshiftFormInfo, i)
+		if ok and CAT_FORM[spell] then
+			d[#d + 1] = ("[form:%d,stealth:1]8;[form:%d]7"):format(i, i)
+		elseif ok and BEAR_FORM[spell] then
+			d[#d + 1] = ("[form:%d]9"):format(i)
+		end
+	end
+	d[#d + 1] = "[bonusbar:1,stealth:1]8"
+end
+
 local function pageDriver()
 	local d = { "[vehicleui]vehicle", "[overridebar]override", "[shapeshift]temp" }
 	for i = 2, 6 do d[#d + 1] = ("[bar:%d]%d"):format(i, i) end
-	if HB.MyClass() == "DRUID" then d[#d + 1] = "[bonusbar:1,stealth:1]8" end
+	if HB.MyClass() == "DRUID" then druidForms(d) end
 	for i = 1, 4 do d[#d + 1] = ("[bonusbar:%d]%d"):format(i, 6 + i) end
 	d[#d + 1] = "1"
 	return table.concat(d, ";")
@@ -566,7 +583,8 @@ local function buildBar(def)
 	if not def.page and not def.kind then
 		bar:SetAttribute("actionpage", 1)
 		bar:SetAttribute("_onstate-page", PAGE_SNIPPET)
-		RegisterStateDriver(bar, "page", pageDriver())
+		bar.pageDriver = pageDriver()
+		RegisterStateDriver(bar, "page", bar.pageDriver)
 		-- the page changed (the game ran the snippet): repaint the bar's new slots; hooked,
 		-- as the state template owns the script
 		bar:HookScript("OnAttributeChanged", function(self, name)
@@ -685,8 +703,19 @@ function apply()
 	paintAll()
 end
 
+-- out of combat: the stance buttons, and the main bar's paging for the forms known now
+local function formsChanged()
+	showStances()
+	local main = bars.main
+	if not (main and main.pageDriver) then return end
+	local d = pageDriver()
+	if d == main.pageDriver then return end
+	main.pageDriver = d
+	RegisterStateDriver(main, "page", d)
+end
+
 local function stancesChanged()
-	if InCombatLockdown() then HB.AfterCombat("actionbarStances", showStances) else showStances() end
+	if InCombatLockdown() then HB.AfterCombat("actionbarStances", formsChanged) else formsChanged() end
 	paintKind("stance")()
 end
 
