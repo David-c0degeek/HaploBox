@@ -34,7 +34,7 @@ local M = HB.NewModule("lead", {
 	},
 })
 
-local MAX_EPOCH = 4102444800  -- year 2100; anything larger is not a real time
+local AHEAD = 3600   -- seconds a handover's epoch may run ahead of the server's time
 
 local now = HB.ServerTime
 
@@ -193,7 +193,7 @@ end
 local function onHandover(sender, msg)
 	local epoch, hash = msg:match("^H|(%d+)|(%d+)$")
 	epoch = tonumber(epoch)
-	if not epoch or #msg > 40 or epoch > MAX_EPOCH then
+	if not epoch or #msg > 40 or epoch > now() + AHEAD then
 		HB.debug("handover from " .. tostring(sender) .. " ignored: malformed")
 		return
 	end
