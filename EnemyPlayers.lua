@@ -870,6 +870,8 @@ local function build()
 	win.scroll:SetScrollChild(win.content)
 	win.empty = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.empty:SetPoint("TOPLEFT", PAD, -62)
+	win.empty:SetPoint("RIGHT", -PAD, 0)
+	win.empty:SetJustifyH("LEFT")   -- wraps in a narrow window
 	win.empty:SetText("Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
 	win.guild = HB.UI.Button(win, "Sync with the guild", 140, 20)
 	win.guild:SetPoint("BOTTOMLEFT", PAD, PAD)
@@ -878,6 +880,9 @@ local function build()
 	end)
 	win.guildNote = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.guildNote:SetPoint("LEFT", win.guild, "RIGHT", 8, 0)
+	win.guildNote:SetPoint("RIGHT", -PAD, 0)
+	win.guildNote:SetJustifyH("LEFT")
+	win.guildNote:SetWordWrap(false)   -- cut short at the window's edge
 end
 
 local function toggle()
