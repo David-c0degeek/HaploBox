@@ -148,6 +148,7 @@ test("no forward to a leader outside the group or from a toon outside the team",
 	login({}, standardTeam("Haplo"))
 	fire("CHAT_MSG_WHISPER", "selling cloth?", "Bob")
 	eq(#sentMatching("^W|"), 0, "the leader is not in the group: not forwarded")
+	eq(printedMatching("could not forward"), 0, "nor tried and given up on")
 	W.me = "Carl"
 	party("Haplo")
 	login({}, standardTeam("Haplo"))
@@ -166,6 +167,17 @@ test("a queued forward is dropped when the leader leaves the group before it goe
 	advance(5)
 	eq(#sentMatching("^W|"), 0, "never sent to the leader who left")
 	eq(printedMatching("could not forward the whisper from Bob"), 1, "and said so")
+end)
+
+test("the leader's direct whisper is not relayed once the leader left the group", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({}, standardTeam("Haplo"))
+	fire("CHAT_MSG_WHISPER", "hi", "Bob")
+	eq(#sentMatching("^W|"), 1, "forwarded while the leader was here")
+	party("Nyra")
+	fire("CHAT_MSG_WHISPER", "answer", "Haplo")
+	eq(#W.whispers, 0, "not relayed to Bob")
 end)
 
 test("a reply relay from the leader outside the group is ignored", function()
