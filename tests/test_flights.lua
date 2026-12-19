@@ -301,3 +301,56 @@ test("flights: the bar moves to the new layout's place", function()
 	HB.Unlock.PlaceWindow = place
 	assert(moved > 0, "placed again")
 end)
+
+-- ---------------------------------------------------------------- following the leader's flight
+-- a follower whose flight map is closed when the leader's flight comes
+local function follower()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	NumTaxiNodes = function() return W.mapOpen and #NAMES or 0 end
+	TaxiNodeName = function(i) return NAMES[i] end
+	TaxiNodeGetType = function(i) return i == 1 and "CURRENT" or "REACHABLE" end
+	W.took, W.mapOpen = {}, false
+	TakeTaxiNode = function(i) W.took[#W.took + 1] = i end
+	UnitOnTaxi = function() return false end
+	login({}, standardTeam("Haplo"))
+	addon("Haplo", "P|Ironforge")
+end
+
+local function openMap()
+	W.mapOpen = true
+	fire("TAXIMAP_OPENED")
+	advance(0.5)
+end
+
+test("a leader's flight waiting for the flight map is taken when it opens", function()
+	follower()
+	openMap()
+	eq(table.concat(W.took, ","), "2", "Ironforge")
+end)
+
+test("a waiting flight is dropped when the setting goes off, the leader changes or leaves the group", function()
+	follower()
+	HB.SetOption("followFlights", false)
+	openMap()
+	eq(#W.took, 0, "the setting went off")
+	follower()
+	HB.SetLeaderRaw("Nyra")
+	HB.RefreshTeam()
+	openMap()
+	eq(#W.took, 0, "another leader")
+	follower()
+	HB.SetLeaderRaw("Nyra")
+	HB.RefreshTeam()
+	HB.SetLeaderRaw("Haplo")
+	HB.RefreshTeam()
+	openMap()
+	eq(#W.took, 0, "another leader for a moment")
+	follower()
+	party("Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	party("Haplo", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	openMap()
+	eq(#W.took, 0, "the leader left the group, even when back before the map opens")
+end)

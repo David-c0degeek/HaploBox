@@ -23,7 +23,7 @@ local M = HB.NewModule("flights", {
 -- already is, or when it opens within PENDING_FLIGHT seconds. Names are sent instead
 -- of node indexes, because the index list differs per toon (known flight paths).
 local PENDING_FLIGHT = 120
-local pendingFlight, pendingFlightUntil
+local pendingFlight, pendingFlightUntil, pendingFrom
 local taxiNames = {}  -- node index -> name, from the open flight map
 
 -- The open flight map's nodes: { index, name, ok (reachable, or the client gives no type), here
@@ -54,9 +54,15 @@ local function taxiNodes()
 	return list
 end
 
+-- the checks the leader's flight passed on arrival, again before it is taken: the
+-- setting may be off by then, or the leader another or out of the group
+local function pendingHolds()
+	return HB.db.followFlights and HB.IsLeaderName(pendingFrom) and HB.InGroup(pendingFrom) and not HB.IAmLeader()
+end
+
 local function tryPendingFlight()
 	if not pendingFlight then return end
-	if GetTime() > pendingFlightUntil then pendingFlight = nil return end
+	if GetTime() > pendingFlightUntil or not pendingHolds() then pendingFlight = nil return end
 	if UnitOnTaxi and UnitOnTaxi("player") then pendingFlight = nil return end
 	local nodes = taxiNodes()
 	if #nodes == 0 then return end  -- flight map not open yet
@@ -90,7 +96,7 @@ end
 
 local function onLeaderFlight(sender, dest)
 	if not HB.db.followFlights or not HB.IsLeaderName(sender) or not HB.Str(dest) then return end
-	pendingFlight, pendingFlightUntil = dest, GetTime() + PENDING_FLIGHT
+	pendingFlight, pendingFlightUntil, pendingFrom = dest, GetTime() + PENDING_FLIGHT, sender
 	HB.debug("leader flies to " .. dest)
 	tryPendingFlight()
 end
@@ -356,6 +362,10 @@ function HB.Test.FlightBar() return bar end
 function M:OnEnable()
 	self:RegisterComm("P", function(sender, msg) onLeaderFlight(sender, msg:sub(3)) end)
 	self:RegisterEvent("TAXIMAP_OPENED", onTaxiMapOpened)
+	-- a leader that left, even for a moment, or another leader: the waiting flight goes
+	local function dropPending() if pendingFlight and not pendingHolds() then pendingFlight = nil end end
+	self:RegisterEvent("GROUP_ROSTER_UPDATE", dropPending)
+	self:RegisterCallback("TeamChanged", dropPending)
 	buildBar()
 	self:RegisterCallback("ProfileChanged", function()
 		HB.Unlock.PlaceWindow(bar)
