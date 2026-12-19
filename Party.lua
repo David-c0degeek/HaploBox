@@ -59,7 +59,7 @@ local M = HB.NewModule("teamframe", {
 				help = "Shown after the bag slots. Amber at the low mark, red when out." },
 			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
 			{ heading = "Health bars", "teamHealPrediction", "toggle", "Incoming heals on the health bars",
-				help = "From the game where it reports them, else from the team's own healers (estimates)." },
+				help = "The game's own numbers: heals on their way from anyone, also in combat." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
 			{ "teamShowHots", "toggle", "Heal-over-time icons on the health bars" },
 			{ "teamHotNames", "text", "Heal-over-time spells",
