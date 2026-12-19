@@ -1227,7 +1227,18 @@
     "C_QuestLog.GetQuestObjectives"
    ]
   },
-  "guide-zones": {
+  "tradeskill-records": {
+  "why": "The profession records read the open profession window: TRADE_SKILL_SHOW, TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_CLOSE bound the window; C_TradeSkillUI.GetBaseProfessionInfo gives its ProfessionInfo (professionID, professionName, skillLevel, maxSkillLevel); C_TradeSkillUI.GetFilteredRecipeIDs lists the recipe IDs the window shows under its search and filters (the game's own list, Blizzard_Professions.lua GenerateCraftingDataProvider); C_TradeSkillUI.GetRecipeInfo gives a TradeSkillRecipeInfo (name, relativeDifficulty Enum.TradeskillRelativeDifficulty 0 optimal to 3 trivial, maxTrivialLevel, numSkillUps, learned); C_TradeSkillUI.IsNPCCrafting is true for an NPC's crafting window.",
+  "symbols": [
+   "C_TradeSkillUI.GetBaseProfessionInfo",
+   "C_TradeSkillUI.GetRecipeInfo",
+   "C_TradeSkillUI.IsNPCCrafting"
+  ],
+  "unchecked": [
+   "C_TradeSkillUI.GetFilteredRecipeIDs"
+  ]
+ },
+ "guide-zones": {
    "why": "The guide picker lists the zones of the toon's continent: MapUtil.GetMapParentInfo walks C_Map.GetMapInfo parents to the first map of Enum.UIMapType.Continent; C_Map.GetMapChildrenInfo(continent, Enum.UIMapType.Zone, true) returns UiMapDetails (mapID, name) for its zones.",
    "symbols": [
     "MapUtil.GetMapParentInfo",

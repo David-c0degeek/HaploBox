@@ -3435,6 +3435,12 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TimerCallback"}},Name="After",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Timer.NewTicker ===
 {Arguments={1={Name="seconds",Nilable=false,Type="number"},2={Name="callback",Nilable=false,Type="TickerCallback"},3={Name="iterations",Nilable=true,Type="number"}},Name="NewTicker",Returns={1={Name="cbObject",Nilable=false,Type="TickerCallback"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TradeSkillUI.GetBaseProfessionInfo ===
+{Name="GetBaseProfessionInfo",Returns={1={Name="info",Nilable=false,Type="ProfessionInfo"}},Type="Function"}
+=== C_TradeSkillUI.GetRecipeInfo ===
+{Arguments={1={Name="recipeSpellID",Nilable=false,Type="number"},2={Name="recipeLevel",Nilable=true,Type="luaIndex"}},Name="GetRecipeInfo",Returns={1={Name="recipeInfo",Nilable=true,Type="TradeSkillRecipeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TradeSkillUI.IsNPCCrafting ===
+{Name="IsNPCCrafting",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === C_Trainer.GetTrainerType ===
 {Name="GetTrainerType",Returns={1={Name="trainerType",Nilable=false,Type="TrainerType"}},Type="Function"}
 === C_Traits.GetConfigIDByTreeID ===
@@ -35020,6 +35026,12 @@ end
 {LiteralName="TRADE_PLAYER_ITEM_CHANGED",Name="TradePlayerItemChanged",Payload={1={Name="tradeSlotIndex",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_SHOW ===
 {LiteralName="TRADE_SHOW",Name="TradeShow",SynchronousEvent=true,Type="Event"}
+=== event TRADE_SKILL_CLOSE ===
+{LiteralName="TRADE_SKILL_CLOSE",Name="TradeSkillClose",SynchronousEvent=true,Type="Event"}
+=== event TRADE_SKILL_LIST_UPDATE ===
+{LiteralName="TRADE_SKILL_LIST_UPDATE",Name="TradeSkillListUpdate",Type="Event",UniqueEvent=true}
+=== event TRADE_SKILL_SHOW ===
+{LiteralName="TRADE_SKILL_SHOW",Name="TradeSkillShow",SynchronousEvent=true,Type="Event"}
 === event TRADE_TARGET_ITEM_CHANGED ===
 {LiteralName="TRADE_TARGET_ITEM_CHANGED",Name="TradeTargetItemChanged",Payload={1={Name="tradeSlotIndex",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRAINER_CLOSED ===

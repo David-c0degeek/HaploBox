@@ -61,6 +61,7 @@ Training\Rogue.lua
 Training\Shaman.lua
 Training\Warlock.lua
 Training\Warrior.lua
+ProfessionRecords.lua
 Interface.lua
 WorldMap.lua
 Loadout.lua

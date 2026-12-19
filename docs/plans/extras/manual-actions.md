@@ -7,7 +7,7 @@
 | 01.7 | product-owner | In game: event givers show during an event and not after; the escorts that were hidden show; no event quest out of season. | 01 | TODO | |
 | 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. Also `/hb buffids` once on any toon; report its line. | 02 | DONE 2026-12-19: 11 paladin IDs unknown (removed); the probe box stayed empty, combat falls back to the faded list | |
 | 02.9 | product-owner | In game: the buff watch with the team (missing and present, food and sleeping bag buff below 60, click to cast), in and out of combat, no blocked action. | 02 | TODO | |
-| 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: after 03.2 | |
+| 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: ready (03.2 built; switch on the Professions part) | |
 | 03.5 | product-owner | Play a profession along a draft path and note where it was wrong. | 03 | TODO | |
 | 03.8 | product-owner | In game: each profession guide, the pick, the team frame skills. | 03 | TODO | |
 | 04.5 | product-owner | In game: herbs, ore, a chest, a quest object and the bobber glow in their colours; dim, flash and grey states; a few effects; nothing left changed after the part is switched off and /reload. | 04 | TODO: ready (part switched on on this PC; Interact glow settings in Gathering) | |

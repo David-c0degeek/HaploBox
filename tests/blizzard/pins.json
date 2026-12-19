@@ -308,6 +308,7 @@
   "WOW_PROJECT_CAMELOT",
   "WOW_PROJECT_ID",
   "WorldMapFrame",
+  "debugprofilestop",
   "hooksecurefunc",
   "issecretvalue",
   "seterrorhandler",
@@ -1441,6 +1442,24 @@
     "API documentation"
    ],
    "hash": "03dbe6492357"
+  },
+  "C_TradeSkillUI.GetBaseProfessionInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "978f768c8791"
+  },
+  "C_TradeSkillUI.GetRecipeInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4cb650cd5dc3"
+  },
+  "C_TradeSkillUI.IsNPCCrafting": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "44a685f36bdc"
   },
   "C_Trainer.GetTrainerType": {
    "files": [
@@ -6440,6 +6459,24 @@
     "API documentation"
    ],
    "hash": "e3ec4ad7d4ad"
+  },
+  "event TRADE_SKILL_CLOSE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "97009c9b441a"
+  },
+  "event TRADE_SKILL_LIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d4e5374574d8"
+  },
+  "event TRADE_SKILL_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "adb4e08cf55a"
   },
   "event TRADE_TARGET_ITEM_CHANGED": {
    "files": [

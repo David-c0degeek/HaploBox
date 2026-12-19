@@ -12,7 +12,7 @@ Skill-up paths for all 12 professions in the guide window with a profession pick
 
 ## Boxes
 - [ ] **03.1** (agent) Adopt What's Training's Forever recipe tables (Crafting/Recipes/Camelot) with its notice.
-- [ ] **03.2** (agent) Recorder: with a profession window open, each recipe's difficulty, grey level and the toon's skill are kept per character (and unlearned recipes when the window lists them); `/hb profdump` prints them for building the paths.
+- [x] **03.2** (agent) Recorder: with a profession window open, each recipe's difficulty, grey level and the toon's skill are kept per character (and unlearned recipes when the window lists them); `/hb profdump` prints them for building the paths.
 - [ ] **03.3** (product-owner) In game: open each profession window on each toon once (unlearned recipes shown), then run `/hb profdump`; report whether unlearned recipes have a colour.
 - [ ] **03.4** (agent) Path format and steps: train, buy, gather, craft (with a count) in the guide's step model; the guide window and arrow show them.
 - [ ] **03.5** (product-owner + agent) Paths for all 12 professions from the records (03.3) and our own play; the owner plays a profession along a draft path and notes where it was wrong.
@@ -26,3 +26,4 @@ Skill-up paths for all 12 professions in the guide window with a profession pick
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-19, 1: 03.2 the recorder (ProfessionRecords.lua, part "Professions", off by default): the window's profession and every recipe it lists (GetFilteredRecipeIDs; a search or filter adds nothing wrong: recipes are added, never removed, each with the skill and time it was last seen at), /hb profdump one line per profession; contract tradeskill-records. 03.1 stays open: the recipe tables come in with their first reader (03.4/03.5). Navigator challenge #84 (filtered reads must not erase) absorbed before the build.
