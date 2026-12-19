@@ -74,15 +74,11 @@ local function entries()
 	return list
 end
 
--- The quest this toon has that matches. By id when both sides know it; by title
--- only when exactly one quest has that title.
-local function find(id, title)
-	local list, byTitle = entries(), {}
-	for _, q in ipairs(list) do
-		if id and q.id and q.id == id then return q end
-		if q.title == title then byTitle[#byTitle + 1] = q end
+-- The quest with this ID in this toon's log, or nil.
+local function find(id)
+	for _, q in ipairs(entries()) do
+		if q.id == id then return q end
 	end
-	if not id and #byTitle == 1 then return byTitle[1] end
 end
 
 -- The quest log's selected quest ID (it survives entries moving), or nil.
@@ -124,19 +120,16 @@ end
 
 -- key: the lead (HB.LeadingKey) the message must still go out under, else nothing is sent
 local function sendAbandon(q, key)
-	local title = HB.CleanField(q and q.title)
-	if not title or title == "" then return end
-	local msg = "Q|" .. (tonumber(q.id) or "") .. "|" .. title
-	if not key then
-		HB.SendGroup(msg)
-		HB.print("asked the team to abandon |cffffff00" .. title .. "|r")
-		return
-	end
+	local title, id = HB.CleanField(q.title), tonumber(q.id)
+	if not (title and title ~= "" and id) then return end
+	local msg = "Q|" .. id .. "|" .. title
 	HB.SendGroupChecked(msg, nil,
 		function() HB.print("asked the team to abandon |cffffff00" .. title .. "|r") end,
 		function() return HB.LeadingKey() == key end,
 		function() HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (the lead or the group changed)") end)
 end
+
+local function notAsked(title, why) HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (" .. why .. ")") end
 
 local function afterAbandon()
 	if abandoning then return end
@@ -144,6 +137,8 @@ local function afterAbandon()
 	captured = nil
 	if not q or not HB.db or not HB.db.askAbandonQuests then return end
 	if not (HB.IAmLeader() and IsInGroup() and teamInGroup()) then return end
+	local key = HB.LeadingKey()
+	if not key then return end
 	offer = q
 	HB.UI.Ask({
 		id = POPUP,
@@ -153,7 +148,9 @@ local function afterAbandon()
 		accept = function()
 			local o = offer
 			offer = nil
-			if o then sendAbandon(o) end
+			if not o then return end
+			if HB.LeadingKey() ~= key then notAsked(o.title, "the lead or the group changed") return end
+			sendAbandon(o, key)
 		end,
 		decline = function() offer = nil end,
 	})
@@ -186,8 +183,6 @@ local function lostItems(id)
 	abandoning = false
 	return read and names or nil
 end
-
-local function notAsked(title, why) HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (" .. why .. ")") end
 
 -- Abandons the quest here; the followers are asked only once the quest is gone from this
 -- log, under the lead key the action was offered in.
@@ -227,14 +222,14 @@ end
 local RESULT = { done = "abandoned it", missing = "did not have it", off = "has this turned off", failed = "could not abandon it" }
 
 local function onQuestAbandon(sender, msg)
-	local id, title = msg:match("^Q|(%d*)|(.+)$")
+	local id, title = msg:match("^Q|(%d+)|([^|]+)$")
 	if not title then return end
 	id = tonumber(id)
 	local result
 	if not HB.db.followAbandonQuests then
 		result = "off"
 	else
-		local q = find(id, title)
+		local q = find(id)
 		if not q then
 			result = "missing"
 		elseif abandon(q) then
@@ -248,7 +243,7 @@ local function onQuestAbandon(sender, msg)
 end
 
 local function onAbandonResult(sender, msg)
-	local result, title = msg:match("^B|(%a+)|(.+)$")
+	local result, title = msg:match("^B|(%a+)|([^|]+)$")
 	if not RESULT[result] then return end
 	HB.print("|cffffff00" .. HB.ShortName(sender) .. "|r " .. RESULT[result] .. ": " .. title)
 end
