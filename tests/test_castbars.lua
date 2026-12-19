@@ -9,7 +9,7 @@ local function blizzard()
 	end
 end
 
-local function hidden(f) return f.hbHidden == true and f.allEventsOff == true end
+local function hidden(f) return HB.Test.BlizzardHidden(f) and f.allEventsOff == true end
 
 local function start(db, opts)
 	opts = opts or {}

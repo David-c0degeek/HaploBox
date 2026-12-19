@@ -4,7 +4,7 @@ local function blizzard()
 	for _, n in ipairs({ "PlayerFrame", "TargetFrame", "FocusFrame" }) do _G[n] = CreateFrame("Frame", n, UIParent) end
 end
 
-local function hidden(f) return f.hbHidden == true and f.allEventsOff == true and f:GetParent() ~= UIParent end
+local function hidden(f) return HB.Test.BlizzardHidden(f) and f.allEventsOff == true and f:GetParent() ~= UIParent end
 
 local function blizzardAuras()
 	for _, n in ipairs({ "BuffFrame", "DebuffFrame", "ComboFrame" }) do _G[n] = CreateFrame("Frame", n, UIParent) end

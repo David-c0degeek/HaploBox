@@ -584,6 +584,7 @@ local hideStill = {} -- HideBlizzard: frame -> still() or true, kept to hide it 
 local parks = {}     -- ParkBlizzard: frame -> { want, changed }
 local pending = {}   -- WhenSafe: key -> fn
 local parkedFrom = {} -- a parked frame -> the parent it had
+local hiddenFrames = {} -- a hidden frame -> true; it stays hidden
 local exitHooked = false
 local parkNow, later, waitForCombatAndEditMode
 
@@ -605,8 +606,8 @@ local function hideNow(f)
 	hidden()
 	f:UnregisterAllEvents()
 	f:SetParent(hiddenParent)
-	if f.hbHidden then return end
-	f.hbHidden = true
+	if hiddenFrames[f] then return end
+	hiddenFrames[f] = true
 	-- the game can move a hidden frame out again (Edit Mode re-parents the player's cast bar
 	-- on every layout): it is hidden again a frame later, outside the game's call
 	-- blizzard: cast-bars-hide
@@ -683,6 +684,7 @@ end
 
 -- is the frame parked under the hidden frame now (not only wanted there)
 function K.IsParked(f) return f ~= nil and parkedFrom[f] ~= nil end
+function HB.Test.BlizzardHidden(f) return hiddenFrames[f] == true end
 
 -- The player's map (or the given one) and position on it (0..1), as the world map
 -- counts it, or nil where the game gives none (most instances, a map the player is not on).
@@ -705,7 +707,7 @@ function K.WhenSafe(key, fn)
 end
 
 function K.HideBlizzard(f, still)
-	if not f or f.hbHidden then return end
+	if not f or hiddenFrames[f] then return end
 	hideStill[f] = still or true
 	if not InCombatLockdown() and not editModeOpen() then hideNow(f) return end
 	waiting[f] = still or true

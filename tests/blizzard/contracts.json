@@ -999,7 +999,7 @@
    ]
   },
   "tooltip-style": {
-   "why": "The game's tooltips are restyled: their backdrop through SharedTooltip_SetBackdropStyle, their lines by global name (<tooltip>TextLeft1), each hooked OnShow.",
+   "why": "The game's tooltips are restyled: their backdrop through SharedTooltip_SetBackdropStyle, their lines by global name (<tooltip>TextLeft1), each hooked OnShow. Each tooltip's NineSlice holds HaploBox's border in its hbBorder field (HB.Style.Border).",
    "symbols": [
     "GameTooltip",
     "ItemRefTooltip",
@@ -1028,7 +1028,7 @@
    ]
   },
   "click-cast-frames": {
-   "why": "Click casting writes its bindings onto the game's unit frames: the static ones by name (the target-of-target frames are named by TargetFrameMixin:CreateTargetofTarget), the party pool, and compact party and raid frames as the game sets them up (CompactUnitFrame_SetUnit and the party frame's member updates hooked).",
+   "why": "Click casting writes its bindings onto the game's unit frames: the static ones by name (the target-of-target frames are named by TargetFrameMixin:CreateTargetofTarget), the party pool, and compact party and raid frames as the game sets them up (CompactUnitFrame_SetUnit and the party frame's member updates hooked). The Menu click type needs the field hbmenu on each frame it is bound on (a secure action button runs frame[type] for a type it does not know); it is set only where no other addon set one and cleared when the binding goes.",
    "symbols": [
     "PlayerFrame",
     "PetFrame",

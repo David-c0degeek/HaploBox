@@ -1,6 +1,6 @@
 -- Your buffs and debuffs: HaploBox's windows in place of the game's, beside the minimap.
 
-local function hidden(f) return f.hbHidden == true and f.allEventsOff == true and f:GetParent() ~= UIParent end
+local function hidden(f) return HB.Test.BlizzardHidden(f) and f.allEventsOff == true and f:GetParent() ~= UIParent end
 
 local function group(w) return w.container.groups[next(w.container.groups)] end
 
