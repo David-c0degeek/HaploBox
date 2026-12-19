@@ -15,7 +15,7 @@ HB.Profiles.AccountKey("teamWatchIcons")   -- the icon last seen on a buff watch
 local MAX_AURAS = 40                -- traversal bound, even for a broken API
 local HOT_SIZE, HOT_MAX = 12, 4
 local LINE_ICONS, LINE_MAX, ICON = 8, 10, 16
-local WATCH_ICONS = 10   -- the buff watch: 7 families for others and 3 self families at most
+local WATCH_ICONS = 12   -- the buff watch: 7 families for others, 3 self families at most and the 2 built-in buffs
 
 -- ---------------------------------------------------------------- reading
 local function plain(v) return not secret(v) end   -- nil is plain too
@@ -341,6 +341,9 @@ local BUILT_IN = {
 	{ key = "list:well-rested", label = "Well-Rested", name = "well-rested", below = 60 },
 }
 
+local builtInIcon = {}   -- also for a list entry that replaces a built-in buff
+for _, e in ipairs(BUILT_IN) do builtInIcon[e.key] = e.icon end
+
 -- the list in the settings, then the built-in buffs it does not name: { key, label, id or
 -- name (lower case), below, icon }
 local listText, listEntries
@@ -391,7 +394,7 @@ local function itemIcon(item)
 	if item.name then
 		local seenIcon = seenIcons()[item.key]
 		if type(seenIcon) == "number" then return seenIcon end
-		if item.icon then return item.icon end
+		if builtInIcon[item.key] then return builtInIcon[item.key] end
 	end
 	local icon = itemIcons[item.key]
 	if icon == nil then
@@ -451,6 +454,7 @@ local function fillWatch(l, r, shared)
 	for _, item in ipairs(watched) do
 		local state, a = watchState(item, list, complete)
 		if item.below and not level then state, a = "unknown", nil end
+		if item.name and a and type(a.icon) == "number" and not HB.secret(a.icon) then seenIcons()[item.key] = a.icon end
 		table.insert(byState[state], { item = item, aura = a })
 	end
 	local k, total = 0, #watched
@@ -467,9 +471,6 @@ local function fillWatch(l, r, shared)
 				b:SetAlpha(1)
 				b:Show()
 				return
-			end
-			if e.item.name and e.aura and type(e.aura.icon) == "number" and not HB.secret(e.aura.icon) then
-				seenIcons()[e.item.key] = e.aura.icon
 			end
 			b.state, b.family, b.unit, b.member = state, e.item.key, r.unit, r.name
 			b.cast = state == "missing" and castable(e.item, r.unit) or nil

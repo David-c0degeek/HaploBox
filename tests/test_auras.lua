@@ -770,3 +770,27 @@ test("buff watch: a level of 0 counts as unknown; a repeated entry shows once; a
 	eq(HB.db.teamWatchOff[HB.Norm("Elya")].intellect, true, "the junk entry is replaced")
 	W.levels = nil
 end)
+
+test("a list entry named Well Fed keeps the food icon; a member with every default buff shows them all", function()
+	setup({ teamBuffOverview = true })
+	HB.SetOption("teamWatchList", "Well Fed")
+	W.levels = { player = 30 }
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local _, _, line = watch(1)
+	local found
+	for _, b in ipairs(line.icons) do
+		if b.shown and b.family == "list:well fed" then found = b.tex.texture end
+	end
+	eq(found, "Interface\\Icons\\Spell_Misc_Food", "the food icon")
+	-- a hunter with both its self families, every family for others cast in the group
+	local all = 0
+	for _, f in ipairs(HB.BuffFamilies) do if not f.self then all = all + f.bit end end
+	W.class, W.known = "HUNTER", { [19506] = true, [13165] = true }
+	addon("Elya", "S|" .. ("|"):rep(16) .. tostring(all))
+	HB.Test.RefreshAuraOverviews()
+	local states, order = watch(1)
+	eq(#order, 7 + 2 + 2, "every default buff has its icon")
+	eq(states["list:well-rested"] ~= nil and states["list:well fed"] ~= nil, true, "the built-in buffs among them")
+	W.class, W.known, W.levels = nil, nil, nil
+end)
