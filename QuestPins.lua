@@ -493,6 +493,7 @@ function refresh()
 			f:EnableMouse(not through)
 			f:Show()
 		end
+		for _, e in ipairs(candidates) do e.p = nil end   -- the kept entries hold no point past this redraw
 	end
 	for i = used + 1, #pins do pins[i]:Hide() pins[i].questPoint = nil end
 	-- a tooltip open on a pin is redrawn when the same objective's place changes data, and

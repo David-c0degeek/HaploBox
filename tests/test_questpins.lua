@@ -1635,3 +1635,16 @@ test("a redraw keeps each minimap pin's place table; the redraws stop while the 
 	eq(u:IsShown() and #HB.Test.QuestPinsShown() > 0, true, "back on: redraws and pins")
 	finish()
 end)
+
+test("a point the minimap drew is not kept once the points are made again", function()
+	start()
+	tick()
+	local kept = setmetatable({}, { __mode = "v" })
+	kept[1] = HB.Test.QuestPinsShown()[1].questPoint
+	assert(kept[1], "a drawn point")
+	HB.SetOption("questPinMinimap", false)
+	collectgarbage("collect")
+	eq(kept[1], nil, "gone with the old points")
+	HB.SetOption("questPinMinimap", true)
+	finish()
+end)
