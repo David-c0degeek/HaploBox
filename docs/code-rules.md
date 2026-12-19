@@ -35,6 +35,7 @@ checks the ones a tool can check; the review checks the rest.
 | Party units that exist (the player first with `true`) | `HB.PartyUnits(withMe)` | Core.lua |
 | Party or raid units that exist | `HB.GroupUnits()` | Core.lua |
 | A unit token that is the player or a party or raid member (a UNIT_NAME_UPDATE filter) | `HB.IsGroupUnit(unit)` | Core.lua |
+| A sound setting as it is saved and exported (false, a sound kit id, or a text without "\|" of at most 100 letters), else nil | `HB.SoundValue(v)` | Core.lua |
 | Team members in my group, never me | `HB.TeamMembersInGroup("party" \| "raid" \| "any")` | Core.lua |
 | A usable number (not secret, NaN or infinite), in bounds | `HB.Finite(v, lo, hi)`, `HB.Clamp(v, lo, hi, fallback)` | Core.lua |
 | Compare names | `HB.Norm(name)` | Core.lua |

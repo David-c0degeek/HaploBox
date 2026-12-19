@@ -636,15 +636,6 @@ end
 local function clean(n) return (str(n) or ""):gsub("[|;=]", "") end
 HB.CleanName = clean   -- a name for the team message: no | ; =
 
-local function isTeamName(name)
-	local k = HB.Norm(name)
-	if not k then return false end
-	if HB.IsLeaderName(name) then return true end
-	for _, n in ipairs(HaploBoxTeam.order or {}) do if HB.Norm(n) == k then return true end end
-	return false  -- a stored role alone does not make someone part of the team
-end
-HB.IsTeamName = isTeamName
-
 -- true only for a name in the accepted team order (a stored leader name alone is not
 -- enough: with someone outside the team in the party, the leader must be one of us)
 function HB.InTeamOrder(name)
@@ -653,6 +644,10 @@ function HB.InTeamOrder(name)
 	for _, n in ipairs(HaploBoxTeam.order or {}) do if HB.Norm(n) == k then return true end end
 	return false
 end
+
+-- the leader or a name in the team order; a stored role alone does not make someone part of the team
+local function isTeamName(name) return HB.IsLeaderName(name) or HB.InTeamOrder(name) end
+HB.IsTeamName = isTeamName
 
 -- party1-4 that exist, in order (in a raid: my own subgroup); "player" first with withMe
 local function partyUnits(withMe)
@@ -1650,7 +1645,7 @@ end
 
 -- a name that resolves late or a teammate going on- or offline: the same checks
 local function routeEvent(unit)
-	if type(unit) ~= "string" or not (unit:match("^party%d$") or unit:match("^raid%d+$")) then return end
+	if unit == "player" or not HB.IsGroupUnit(unit) then return end
 	if checkRoute() and IsInGroup() then C_Timer.After(2, queryFollowStates) end
 	checkLeaderLeft()
 end
@@ -2171,12 +2166,25 @@ end
 -- true when a team frame change waits for the end of combat
 function HB.SettingsDeferred() return InCombatLockdown() and true or false end
 
+-- A sound setting as it is saved and exported: false (off), a sound kit id, or a text (a
+-- sound name or "file:<id>") without "|" and at most 100 letters; nil for anything else
+function HB.SoundValue(v)
+	if v == false then return false end
+	if type(v) == "number" then return finite(v, 1, 1e8) and math.floor(v) or nil end
+	if type(v) == "string" then
+		v = v:gsub("|", ""):sub(1, 100)
+		if v ~= "" then return v end
+	end
+end
+
+-- the value saved, or nil when key is no sound event or value no sound
 function HB.SetSound(key, value)
 	if DEFAULTS.sounds[key] == nil then return nil end
 	if value == "" or value == "off" or value == nil or value == false then
 		value = false
-	elseif tonumber(value) then
-		value = tonumber(value)
+	else
+		value = HB.SoundValue(tonumber(value) or value)
+		if value == nil then return nil end
 	end
 	HB.db.sounds[key] = value
 	if key:match("^hazard") and HB.RefreshHazards then HB.RefreshHazards() end
@@ -2238,6 +2246,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		end
 		if value == "" then print_(event .. " = " .. tostring(HB.db.sounds[event])) return end
 		value = HB.SetSound(event, value)
+		if value == nil then print_("not a sound: a sound name, a number or off") return end
 		print_(event .. " = " .. tostring(value))
 		HB.PlaySound(event)
 	elseif cmd == "test" then

@@ -525,15 +525,6 @@ function P.PutLayout(kind, content)
 	if set == HB.layout then redraw() end
 end
 
-local function sound(v)
-	if v == false then return false end
-	if type(v) == "number" then return finite(v, 1, 1e8) and math.floor(v) or nil end
-	if type(v) == "string" then
-		v = v:gsub("|", ""):sub(1, 100)
-		if v ~= "" then return v end
-	end
-end
-
 local function setting(k, v, default)
 	if type(v) ~= type(default) then return nil end
 	return HB.CheckOption(k, v)
@@ -552,7 +543,7 @@ function P.Clean(src)
 	if type(src.sounds) == "table" then
 		out.sounds = {}
 		for k in pairs(HB.DEFAULTS.sounds) do
-			local v = sound(src.sounds[k])
+			local v = HB.SoundValue(src.sounds[k])
 			if v ~= nil then out.sounds[k] = v end
 		end
 	end

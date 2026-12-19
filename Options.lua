@@ -345,7 +345,7 @@ function HB.RefreshSettingsViewsSoon()
 end
 combatWatch:SetScript("OnEvent", function(_, event, unit)
 	if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then HB.RefreshSettingsViews() return end
-	if event == "UNIT_NAME_UPDATE" and not (type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$"))) then
+	if event == "UNIT_NAME_UPDATE" and (unit == "player" or not HB.IsGroupUnit(unit)) then
 		return   -- names of group members only (the team list), not every nameplate
 	end
 	HB.RefreshSettingsViewsSoon()
