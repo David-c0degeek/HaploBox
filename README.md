@@ -206,7 +206,7 @@ Followers also send their cast errors (out of range, no line of sight, out of ma
 
 ## Never miss a whisper
 
-Someone whispers your warlock while you play the druid. HaploBox puts the whisper in the leader's chat, with the name of the character that got it. This covers character whispers; Battle.net whispers are not forwarded.
+Someone whispers your warlock while you play the druid. HaploBox puts the whisper in the leader's chat, with the name of the character that got it. This covers character whispers; Battle.net whispers are not forwarded. A whisper is forwarded only while the leader is in the group and the character that got it is in the team; a forward still waiting when the leader leaves the group is not sent, and you see `could not forward the whisper`.
 
 ```
 [Haplina Darkheart] [Bob] whispers: are you selling that cloth?

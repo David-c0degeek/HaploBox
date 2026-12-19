@@ -142,6 +142,41 @@ test("forwarded whispers go to the leader only, never to the group", function()
 	eq(#sentMatching("^W|", "PARTY"), 0, "nothing on the party channel")
 end)
 
+test("no forward to a leader outside the group or from a toon outside the team", function()
+	W.me = "Elya"
+	party("Nyra")
+	login({}, standardTeam("Haplo"))
+	fire("CHAT_MSG_WHISPER", "selling cloth?", "Bob")
+	eq(#sentMatching("^W|"), 0, "the leader is not in the group: not forwarded")
+	W.me = "Carl"
+	party("Haplo")
+	login({}, standardTeam("Haplo"))
+	fire("CHAT_MSG_WHISPER", "selling cloth?", "Bob")
+	eq(#sentMatching("^W|"), 0, "this toon is not in the team: not forwarded")
+end)
+
+test("a queued forward is dropped when the leader leaves the group before it goes out", function()
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({}, standardTeam("Haplo"))
+	W.sendResults = { 3 }  -- throttled once
+	fire("CHAT_MSG_WHISPER", "hello", "Bob")
+	eq(#sentMatching("^W|"), 0, "still queued")
+	party("Nyra")
+	advance(5)
+	eq(#sentMatching("^W|"), 0, "never sent to the leader who left")
+	eq(printedMatching("could not forward the whisper from Bob"), 1, "and said so")
+end)
+
+test("a reply relay from the leader outside the group is ignored", function()
+	W.me = "Elya"
+	party("Nyra")
+	login({}, standardTeam("Haplo"))
+	addon("Haplo", "Y|Elya|Bob|1|1|hi", "WHISPER")
+	eq(#W.whispers, 0, "not relayed")
+	eq(#sentMatching("^K|"), 0, "no result either")
+end)
+
 test("a failed forward is reported locally and not broadcast", function()
 	W.me = "Elya"
 	party("Haplo")

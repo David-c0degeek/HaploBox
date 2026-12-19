@@ -51,6 +51,7 @@ checks the ones a tool can check; the review checks the rest.
 | A whole number read from addon message text (at most 10 digits), else nil | `HB.WireNumber(s)` | Core.lua |
 | A group message from this toon's stored leader, in the group, while this toon does not lead (a question to answer) | `HB.LeaderAsks(sender, channel)` | Core.lua |
 | A follower's addon whispers to the team's leader, queued and spaced, dropped when the leader changes | `HB.LeaderQueue(name, waiting, gap)` | Core.lua |
+| The leader this toon may tell: this toon is in the team and does not lead, the leader is in the group; else nil | `HB.LeaderToTell()` | Core.lua |
 | Speak another addon's prefix: send on the guild lane (its own allowance, only while no team message waits) and hear that prefix from other players | `HB.SendLane(prefix, msg, channel, target, onOk, onFail, check)` (check: made when it goes; false drops it), `HB.OnPrefix(prefix, fn)` | Core.lua |
 | The NPC or object ID in a readable GUID of the kinds in a set (`{ Creature = true, Vehicle = true }`) | `HB.NpcIDFromGUID(guid, kinds)` | Core.lua |
 | A name or role for the team message | `HB.CleanName(name)`, `HB.ValidRole(role)` | Core.lua |

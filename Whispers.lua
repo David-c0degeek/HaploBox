@@ -68,8 +68,8 @@ end
 
 local function onWhisper(text, sender, _, _, _, flag)
 	sender = HB.Str(sender)
-	local leader = HB.Leader()
-	if not sender or not leader or not IsInGroup() or HB.IAmLeader() then return end
+	local leader = HB.LeaderToTell()
+	if not sender or not leader then return end
 	if HB.IsLeaderName(sender) then
 		-- the leader answers a forwarded whisper by whispering this toon
 		if not HB.db.relayReplies or not lastWhisperer or GetTime() - lastWhisperAt > RELAY_WINDOW then return end
@@ -92,10 +92,11 @@ local function onWhisper(text, sender, _, _, _, flag)
 	end
 	local flags = (flag == "GM" or flag == "DEV") and "GM" or ""
 	local function failed() HB.print("|cffff4444could not forward the whisper from " .. HB.ShortName(sender) .. " to the leader|r") end
+	local opts = { check = function() return HB.Norm(HB.LeaderToTell() or "") == HB.Norm(leader) end }
 	if HB.secret(text) or type(text) ~= "string" then
-		HB.SendText(leader, "W|" .. flags .. "H|" .. sender, "", failed, done)
+		HB.SendText(leader, "W|" .. flags .. "H|" .. sender, "", failed, done, opts)
 	else
-		HB.SendText(leader, "W|" .. flags .. "|" .. sender, text, failed, done)
+		HB.SendText(leader, "W|" .. flags .. "|" .. sender, text, failed, done, opts)
 	end
 end
 
@@ -120,7 +121,7 @@ local function onWhisperForward(sender, msg)
 end
 
 local function onReplyRequest(sender, msg)
-	if not HB.IsLeaderName(sender) then return end
+	if HB.Norm(HB.LeaderToTell() or "") ~= HB.Norm(sender) then return end
 	local toon, who, i, n, piece = msg:match("^Y|([^|]*)|([^|]*)|(%d+)|(%d+)|(.*)$")
 	if not who or who == "" or HB.Norm(toon) ~= HB.Norm(HB.UnitIdent("player")) then return end
 	local text = pieces:Add("Y" .. sender, i, n, piece)

@@ -486,6 +486,7 @@ local function leaderToTell()
 	if not leader or not HB.TeamMemberHere(leader) then return nil end
 	return leader
 end
+HB.LeaderToTell = leaderToTell
 
 -- A follower's addon whispers to the team's leader: add(msg) queues one, sent from the next
 -- frame on and gap seconds apart, and returns true; false while this toon has no leader to
