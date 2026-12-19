@@ -261,6 +261,7 @@ internal static class SelfTest
         }
         var imported = AppSettings.Load(Path.Combine(AppContext.BaseDirectory, "settings.default.json"));
         Check(imported.Profiles.Count == 2 && imported.Profiles[0].Slots.Count == 5 && imported.Profiles[1].Slots.Count == 10, "Both imported profile sizes");
+        Check(imported.DisplayName == "HaploBox-Desk" && AppSettings.DefaultDisplayName == "HaploBox-Desk", "The bundled defaults and a settings file without a name call the app HaploBox-Desk");
         Check(imported.Profiles[0].Slots[0].Bounds == new Rectangle(0, 0, 1880, 1392) && imported.Profiles[1].Slots[9].Bounds == new Rectangle(2048, 1152, 512, 288), "Imported 5-man and 10-man geometry");
         Check(imported.Profiles[1].Slots.Select(s => s.Hotkey).SequenceEqual(Enumerable.Range(1, 10).Select(n => "F" + n)), "10-man F1–F10 bindings");
         var settingsPath = Path.Combine(context.Temporary, "settings.json");

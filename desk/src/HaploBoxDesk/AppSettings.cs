@@ -20,7 +20,7 @@ public sealed class LayoutProfile
 
 public sealed class AppSettings
 {
-    internal const string DefaultDisplayName = "Notepad++";
+    internal const string DefaultDisplayName = "HaploBox-Desk";
     public string DisplayName { get; set; } = DefaultDisplayName;
     public string ActiveProfile { get; set; } = "5-man";
     public bool MouseFocus { get; set; } = true;

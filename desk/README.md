@@ -93,7 +93,7 @@ is needed. Pinning is the manual final step.
 4. **Pick your main.** With a managed WoW window active, press F1–F5 or F1–F10.
    Move the pointer between exposed game windows to change focus.
 
-> **First launch:** the display name defaults to **Notepad++**. Change it in
+> **First launch:** the display name defaults to **HaploBox-Desk**. Change it in
 > **Settings & layout → App name**. Look for that name in the controls and tray.
 > The bundled layouts target a 2560 × 1440 desktop; adjust their coordinates in
 > Settings for your own display.
@@ -322,7 +322,7 @@ writable. Saves are validated and atomic, and the previous version is kept as
 
 | JSON key (Settings label) | Type, default | Behavior and validation |
 | --- | --- | --- |
-| `DisplayName` (**App name**) | text, `Notepad++` | Control / Settings titles, tray label and application dialogs; game titles are unaffected. 1–80 characters. |
+| `DisplayName` (**App name**) | text, `HaploBox-Desk` | Control / Settings titles, tray label and application dialogs; game titles are unaffected. 1–80 characters. |
 | `ActiveProfile` (**Layout**) | text, `5-man` | The profile in use; must name one of `Profiles`. |
 | `MouseFocus` (**Focus follows mouse over WoW**) | true/false, `true` | Hover focus on or off; also the toggle key and the controls / tray toggle. |
 | `Borderless` (**Borderless windows**) | true/false, `true` | Removes caption and frame from managed clients while they are in a slot. |
@@ -422,4 +422,3 @@ behavior and rendering after resize require a live-session check.
 
 See [implementation decisions and verification notes](docs/implementation.md)
 for design rationale and known validation limits.
-
