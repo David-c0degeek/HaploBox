@@ -2071,10 +2071,11 @@ function handlers.UNIT_EXITING_VEHICLE(unit)
 	if unit == "player" then HB.PlaySound("mountOff") end
 end
 
--- Temporary: /hb cpu [seconds] times every HaploBox event handler, by event and part, for
--- that long (30 s by default, 5 to 300), then prints the ten costliest with their calls,
--- milliseconds and the memory they made, beside HaploBox's own figure from the client's
--- add-on profiler: what that figure has beyond the events is timers and per-frame updates.
+-- Temporary: /hb cpu [seconds] times the event handlers this dispatcher runs, by event and
+-- part, for that long (30 s by default, 5 to 300), then prints the ten costliest with their
+-- calls, milliseconds and heap growth (net, so a collection inside a handler hides some),
+-- beside the client's rolling add-on profiler figure for HaploBox. Frames with their own
+-- event scripts, timers and per-frame updates are not timed here.
 local cpu   -- while timing: "event part" -> { n, ms, kb }
 
 local function call(event, who, fn, ...)
@@ -2097,17 +2098,17 @@ local function cpuReport(seconds)
 	end
 	cpu = nil
 	table.sort(rows, function(a, b) return a.s.ms > b.s.ms end)
-	print_(("cpu: events %.2f ms a second over %d s"):format(total / seconds, seconds))
+	print_(("cpu: dispatcher events %.2f ms a second over %d s"):format(total / seconds, seconds))
 	local metric = Enum.AddOnProfilerMetric
 	local avg = C_AddOnProfiler and metric
 		and HB.Read("number", C_AddOnProfiler.GetAddOnMetric, "HaploBox", metric.RecentAverageTime)
 	local fps = HB.Read("number", GetFramerate)
 	if avg and fps then
-		print_(("cpu: all of HaploBox %.2f ms a frame at %d fps, %.2f ms a second"):format(avg, fps, avg * fps))
+		print_(("cpu: all of HaploBox (rolling) %.2f ms a frame at %d fps, %.2f ms a second"):format(avg, fps, avg * fps))
 	end
 	for i = 1, math.min(10, #rows) do
 		local s = rows[i].s
-		print_(("  %s: %d calls, %.1f ms, %d KB"):format(rows[i].key, s.n, s.ms, s.kb))
+		print_(("  %s: %d calls, %.1f ms, %d KB heap growth"):format(rows[i].key, s.n, s.ms, s.kb))
 	end
 end
 
@@ -2115,7 +2116,7 @@ local function cpuStart(rest)
 	if cpu then print_("cpu: already timing") return end
 	local seconds = math.max(5, math.min(300, tonumber(rest) or 30))
 	cpu = {}
-	print_(("cpu: timing HaploBox's event handlers for %d s"):format(seconds))
+	print_(("cpu: timing the dispatcher's event handlers for %d s"):format(seconds))
 	C_Timer.After(seconds, function() cpuReport(seconds) end)
 end
 
@@ -2289,7 +2290,7 @@ local function help()
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
-	print_("  /hb cpu [seconds] - temporary: time HaploBox's event handlers (30 s) and print the costliest")
+	print_("  /hb cpu [seconds] - temporary: time the dispatcher's event handlers (30 s) and print the costliest")
 	for _, word in ipairs(slashOrder) do
 		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
 	end
