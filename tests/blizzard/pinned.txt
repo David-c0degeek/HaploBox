@@ -3195,6 +3195,8 @@ CLASS_ICON_TCOORDS = {
 {Name="ShouldShowKeyring",Returns={1={Name="isKeyringEnabled",Nilable=false,Type="bool"}},Type="Function"}
 === C_ActionBar.UsesActionText ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"}},Name="UsesActionText",RequiresValidActionSlot=true,Returns={1={Name="usesActionText",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_AddOnProfiler.GetAddOnMetric ===
+{Arguments={1={Name="name",Nilable=false,Type="cstring"},2={Name="metric",Nilable=false,Type="AddOnProfilerMetric"}},Documentation={1="Gets an AddOn profiler value - all times returned are in milliseconds."},Name="GetAddOnMetric",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_AddOns.GetAddOnMetadata ===
 {Arguments={1={Name="name",Nilable=false,Type="uiAddon"},2={Name="variable",Nilable=false,Type="cstring"}},Name="GetAddOnMetadata",Returns={1={Name="value",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_AddOns.IsAddOnLoaded ===
@@ -8149,6 +8151,8 @@ function EditModeSystemMixin:BreakFromFrameManager()
 		self:UpdateSystemSettingFrameSize();
 	end
 end
+=== Enum.AddOnProfilerMetric ===
+{Fields={1={Documentation={1="Average time since application startup"},EnumValue=0,Name="SessionAverageTime",Type="AddOnProfilerMetric"},10={Documentation={1="Number of ticks where time exceeded 100ms"},EnumValue=9,Name="CountTimeOver100Ms",Type="AddOnProfilerMetric"},11={Documentation={1="Number of ticks where time exceeded 500ms"},EnumValue=10,Name="CountTimeOver500Ms",Type="AddOnProfilerMetric"},12={Documentation={1="Number of ticks where time exceeded 1000ms"},EnumValue=11,Name="CountTimeOver1000Ms",Type="AddOnProfilerMetric"},2={Documentation={1="Average time over the last 60 ticks"},EnumValue=1,Name="RecentAverageTime",Type="AddOnProfilerMetric"},3={Documentation={1="Average time over the duration of a boss encounter"},EnumValue=2,Name="EncounterAverageTime",Type="AddOnProfilerMetric"},4={Documentation={1="Total time in the most recent tick"},EnumValue=3,Name="LastTime",Type="AddOnProfilerMetric"},5={Documentation={1="Highest time recorded since application startup"},EnumValue=4,Name="PeakTime",Type="AddOnProfilerMetric"},6={Documentation={1="Number of ticks where time exceeded 1ms"},EnumValue=5,Name="CountTimeOver1Ms",Type="AddOnProfilerMetric"},7={Documentation={1="Number of ticks where time exceeded 5ms"},EnumValue=6,Name="CountTimeOver5Ms",Type="AddOnProfilerMetric"},8={Documentation={1="Number of ticks where time exceeded 10ms"},EnumValue=7,Name="CountTimeOver10Ms",Type="AddOnProfilerMetric"},9={Documentation={1="Number of ticks where time exceeded 50ms"},EnumValue=8,Name="CountTimeOver50Ms",Type="AddOnProfilerMetric"}},MaxValue=11,MinValue=0,Name="AddOnProfilerMetric",NumValues=12,Type="Enumeration"}
 === Enum.AddOnRestrictionState ===
 {Fields={1={Documentation={1="State used when an addon restriction is not being enforced."},EnumValue=0,Name="Inactive",Type="AddOnRestrictionState"},2={Documentation={1="State used during the dispatch of ADDON_RESTRICTION_STATE_CHANGED to infer that a restriction is about to become active, but won't be enforced until event dispatch has completed."},EnumValue=1,Name="Activating",Type="AddOnRestrictionState"},3={Documentation={1="State used when an addon restriction is presently being enforced."},EnumValue=2,Name="Active",Type="AddOnRestrictionState"}},MaxValue=2,MinValue=0,Name="AddOnRestrictionState",NumValues=3,Type="Enumeration"}
 === Enum.AddOnRestrictionType ===
@@ -34808,6 +34812,8 @@ end
 	</ns0:Frame>
 
 
+=== debugprofilestop ===
+{Documentation={1="Returns the time in milliseconds since the last debugprofilestart call."},Name="debugprofilestop",Returns={1={Name="elapsedMilliseconds",Nilable=false,Type="number"}},Type="Function"}
 === event ACTIONBAR_SLOT_CHANGED ===
 {LiteralName="ACTIONBAR_SLOT_CHANGED",Name="ActionbarSlotChanged",Payload={1={Name="slot",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event ACTIONBAR_UPDATE_COOLDOWN ===

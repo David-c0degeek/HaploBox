@@ -1776,7 +1776,7 @@ local CORE_KINDS = {
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
-	.. "sound test frame who status options config quick debug help profile unlock move view"):gmatch("%S+") do CORE_WORDS[w] = true end
+	.. "sound test frame who status options config quick debug help profile unlock move view cpu"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
 -- OnEnable finishes without an error; a module that fails leaves nothing behind.
@@ -1785,7 +1785,10 @@ local staged
 local Module = {}
 Module.__index = Module
 
-local function addEvent(event, fn)
+local eventOwner = {}   -- handler -> the part that registered it, for /hb cpu
+
+local function addEvent(event, fn, owner)
+	eventOwner[fn] = owner
 	local list = moduleEvents[event]
 	if not list then
 		list = {}
@@ -1800,7 +1803,7 @@ local function register(apply)
 end
 
 function Module:RegisterEvent(event, fn)
-	register(function() addEvent(event, fn) end)
+	register(function() addEvent(event, fn, self.id) end)
 end
 
 -- One event several parts may answer, one of them only (GOSSIP_SHOW: an automatic choice or
@@ -1815,7 +1818,7 @@ function Module:RegisterClaim(event, order, fn)
 			pcall(f.RegisterEvent, f, event)
 		end
 		for _, c in ipairs(list) do assert(c.order ~= order, event .. " claim order " .. order .. " is taken") end
-		list[#list + 1] = { order = order, fn = fn }
+		list[#list + 1] = { order = order, fn = fn, owner = self.id }
 		table.sort(list, function(a, b) return a.order < b.order end)
 	end)
 end
@@ -2068,18 +2071,66 @@ function handlers.UNIT_EXITING_VEHICLE(unit)
 	if unit == "player" then HB.PlaySound("mountOff") end
 end
 
+-- Temporary: /hb cpu [seconds] times every HaploBox event handler, by event and part, for
+-- that long (30 s by default, 5 to 300), then prints the ten costliest with their calls,
+-- milliseconds and the memory they made, beside HaploBox's own figure from the client's
+-- add-on profiler: what that figure has beyond the events is timers and per-frame updates.
+local cpu   -- while timing: "event part" -> { n, ms, kb }
+
+local function call(event, who, fn, ...)
+	if not cpu then return pcall(fn, ...) end
+	local kb, t = collectgarbage("count"), debugprofilestop()
+	local ok, v = pcall(fn, ...)
+	local ms, made = debugprofilestop() - t, collectgarbage("count") - kb
+	local key = event .. " " .. tostring(who)
+	local s = cpu[key] or { n = 0, ms = 0, kb = 0 }
+	cpu[key] = s
+	s.n, s.ms, s.kb = s.n + 1, s.ms + ms, s.kb + math.max(0, made)
+	return ok, v
+end
+
+local function cpuReport(seconds)
+	local rows, total = {}, 0
+	for key, s in pairs(cpu) do
+		rows[#rows + 1] = { key = key, s = s }
+		total = total + s.ms
+	end
+	cpu = nil
+	table.sort(rows, function(a, b) return a.s.ms > b.s.ms end)
+	print_(("cpu: events %.2f ms a second over %d s"):format(total / seconds, seconds))
+	local metric = Enum.AddOnProfilerMetric
+	local avg = C_AddOnProfiler and metric
+		and HB.Read("number", C_AddOnProfiler.GetAddOnMetric, "HaploBox", metric.RecentAverageTime)
+	local fps = HB.Read("number", GetFramerate)
+	if avg and fps then
+		print_(("cpu: all of HaploBox %.2f ms a frame at %d fps, %.2f ms a second"):format(avg, fps, avg * fps))
+	end
+	for i = 1, math.min(10, #rows) do
+		local s = rows[i].s
+		print_(("  %s: %d calls, %.1f ms, %d KB"):format(rows[i].key, s.n, s.ms, s.kb))
+	end
+end
+
+local function cpuStart(rest)
+	if cpu then print_("cpu: already timing") return end
+	local seconds = math.max(5, math.min(300, tonumber(rest) or 30))
+	cpu = {}
+	print_(("cpu: timing HaploBox's event handlers for %d s"):format(seconds))
+	C_Timer.After(seconds, function() cpuReport(seconds) end)
+end
+
 f:SetScript("OnEvent", function(_, event, ...)
 	local h = handlers[event]
 	if h then
-		local ok, err = pcall(h, ...)
+		local ok, err = call(event, "core", h, ...)
 		if not ok then reportError(event, err) end
 	end
 	for _, mh in ipairs(moduleEvents[event] or {}) do
-		local ok, err = pcall(mh, ...)
+		local ok, err = call(event, eventOwner[mh], mh, ...)
 		if not ok then reportError(event, err) end
 	end
 	for _, c in ipairs(moduleClaims[event] or {}) do
-		local ok, took = pcall(c.fn, ...)
+		local ok, took = call(event, c.owner, c.fn, ...)
 		if not ok then reportError(event, took) elseif took then break end
 	end
 end)
@@ -2238,6 +2289,7 @@ local function help()
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
+	print_("  /hb cpu [seconds] - temporary: time HaploBox's event handlers (30 s) and print the costliest")
 	for _, word in ipairs(slashOrder) do
 		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
 	end
@@ -2254,6 +2306,8 @@ SlashCmdList.HAPLOBOX = function(input)
 		if rest ~= "" then HB.SetLeaderName(rest) else HB.SetLeaderName(HB.UnitIdent("target"), true) end
 	elseif cmd == "accept" then
 		HB.AcceptTeam()
+	elseif cmd == "cpu" then
+		cpuStart(rest)
 	elseif cmd == "profile" then
 		HB.Profiles.Slash(rest)
 	elseif cmd == "role" then

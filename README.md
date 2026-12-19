@@ -411,6 +411,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb nodes [clear]` | Gathering nodes the followers found (part off by default). |
 | `/hb enemies` | Show or hide the enemy players seen nearby and in the last hour, and the ignore list (Enemy players part, off by default). |
 | `/hb rares probe` | Lists the vignettes and rare units the client gives where you stand, marking each value the game keeps secret (Rares part, off by default; temporary). |
+| `/hb cpu [seconds]` | Times every HaploBox event handler, by event and part, for that long (30 s by default), then prints the ten costliest with their calls, milliseconds and memory made, beside HaploBox's own figure from the game's add-on profiler (temporary). |
 | `/hb ffa` | Set free-for-all loot (group leader only). Warns when someone outside the team is in the group. |
 | `/hb share` | Share every quest in your log with the group. |
 | `/hb tracker` | Switch HaploBox's quest tracker off or on. |
