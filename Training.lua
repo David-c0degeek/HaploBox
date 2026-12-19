@@ -263,10 +263,11 @@ end
 
 -- for the team summary: class spells and recipes to learn now and their total cost
 -- (level as for Mine)
+-- the counts, and the lists they come from
 local function summary(atLevel)
 	local mine, recipes = HB.Training.Mine(atLevel), HB.Training.Recipes()
 	return { spells = mine and #mine.now.spells or 0, recipes = #recipes.now,
-		cost = (mine and mine.now.cost or 0) + recipes.cost, known = mine ~= nil }
+		cost = (mine and mine.now.cost or 0) + recipes.cost, known = mine ~= nil }, mine, recipes
 end
 
 -- ---------------------------------------------------------------- the team
@@ -276,12 +277,14 @@ local counts
 
 -- quiet: at login the first stats send carries them anyway
 function recount(level, quiet)
-	local s = summary(level)
+	local s, mine, recipes = summary(level)
 	local old = counts
 	counts = s.known and { s.spells, s.recipes, s.cost } or nil
 	local same = (old and counts and old[1] == counts[1] and old[2] == counts[2] and old[3] == counts[3]) or old == counts
 	if not same and not quiet and HB.RecheckStats then HB.RecheckStats() end
-	HB.Training.RedrawTab()
+	-- the shown tab takes these lists rather than working them out again; at a level-up
+	-- (level given) it reads its own, at the level the game reports
+	if level then HB.Training.RedrawTab() else HB.Training.RedrawTab(mine, recipes) end
 end
 
 local function myCounts()
@@ -381,7 +384,8 @@ function M:OnEnable()
 	self:RegisterEvent("TRAINER_UPDATE", changed)
 	self:RegisterEvent("TRAINER_CLOSED", function() session, open = session + 1, false end)
 	self:RegisterEvent("PLAYER_LEVEL_UP", onLevelUp)
-	for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do self:RegisterEvent(e, function() recount() end) end
+	local recountSoon = HB.NextFrame(function() recount() end)
+	for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do self:RegisterEvent(e, recountSoon) end
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", forgetLeavers)
 	HB.TrainingCounts = myCounts
 	recount(nil, true)

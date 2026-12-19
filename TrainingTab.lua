@@ -46,8 +46,9 @@ local function row(page, i)
 	return r
 end
 
--- fills the page: headings and rows, top to bottom
-local function draw(page)
+-- fills the page: headings and rows, top to bottom; mine and recipes as HB.Training.Mine
+-- and Recipes give them, read here when not given
+local function draw(page, mine, recipes)
 	local n, y = 0, 0
 	local function add(text, right, colour, spellID, heading)
 		n = n + 1
@@ -66,7 +67,7 @@ local function draw(page)
 		y = y + ROW + (heading and 4 or 0)
 		r:Show()
 	end
-	local mine, recipes = HB.Training.Mine(), HB.Training.Recipes()
+	if not recipes then mine, recipes = HB.Training.Mine(), HB.Training.Recipes() end
 	local total = (mine and mine.now.cost or 0) + recipes.cost
 	page.total:SetText("Available total: " .. HB.FormatMoney(total))
 	if not mine then

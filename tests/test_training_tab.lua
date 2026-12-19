@@ -113,11 +113,31 @@ test("the book's own tabs, controller paging and search close the page; its refr
 	eq(HaploBoxTrainingPage:IsShown(), false, "a typed search closes it")
 end)
 
+test("a burst of spell events works the lists out once, for the counts and the open tab together", function()
+	open()
+	click()
+	local mine, recipes = HB.Training.Mine, HB.Training.Recipes
+	local m, r = 0, 0
+	HB.Training.Mine = function(...) m = m + 1 return mine(...) end
+	HB.Training.Recipes = function(...) r = r + 1 return recipes(...) end
+	W.known[122] = true
+	fire("SPELLS_CHANGED")
+	fire("SPELLS_CHANGED")
+	fire("LEARNED_SPELL_IN_TAB")
+	eq(m, 0, "nothing in this frame")
+	advance(0)
+	eq(m, 1, "the spells once on the next frame")
+	eq(r, 1, "the recipes once")
+	eq(rowFor(122), nil, "and the open tab shows it")
+	HB.Training.Mine, HB.Training.Recipes = mine, recipes
+end)
+
 test("spells learned while open redraw it; a secret book keeps the page closed", function()
 	open()
 	click()
 	W.known[122] = true
 	fire("SPELLS_CHANGED")
+	advance(0)   -- worked out again on the next frame
 	assert(rowFor(5505), "another spell still listed")
 	eq(rowFor(122), nil, "learned: gone from the list")
 	click()

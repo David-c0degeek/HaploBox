@@ -88,7 +88,8 @@ end
 
 -- A page on the spellbook. spec: name (globals HaploBox<name>Tab and HaploBox<name>Page),
 -- title, icon, tooltip, offset (the tab's height beside the book), shown() (whether the
--- tab is wanted), fill(page) once, draw(page) on each opening and Redraw. page.content
+-- tab is wanted), fill(page) once, draw(page) on each opening and draw(page, ...) on
+-- Redraw(...) while shown, with Redraw's arguments. page.content
 -- is the area under the title. Returns { Attach, Open, IsOpen, Toggle, Redraw }.
 function PB.Add(spec)
 	local p = {}
@@ -126,8 +127,8 @@ function PB.Add(spec)
 		p.tab = tab
 	end
 
-	function p.Redraw()
-		if p.frame and p.frame:IsShown() then spec.draw(p.frame) end
+	function p.Redraw(...)
+		if p.frame and p.frame:IsShown() then spec.draw(p.frame, ...) end
 	end
 
 	-- shows the page; false when it cannot sit on the book
