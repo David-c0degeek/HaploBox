@@ -172,7 +172,8 @@ end
 
 local function maps()
 	local lib = library()
-	if lib and areaMapsOf == lib then return areaMaps end
+	if lib and areaMapsOf == lib then return areaMaps or nil end
+	areaMaps, areaMapsOf = false, lib   -- a failure is not read again for this QuestieDB
 	local support = lib and type(lib.Support) == "table" and lib.Support
 	if not (support and type(support.Get) == "function") then return nil end
 	local ok, zones = pcall(support.Get, "ZoneDB")
@@ -181,7 +182,7 @@ local function maps()
 	local base, over = decode(private.areaIdToUiMapId), decode(private.areaIdToUiMapIdOverride)
 	if not (base and over) then return nil end
 	for area, map in pairs(over) do base[area] = map end
-	areaMaps, areaMapsOf = base, lib
+	areaMaps = base
 	return areaMaps
 end
 
@@ -235,7 +236,8 @@ end
 -- (it is QuestieDB's private data, no contract); a dungeon it lacks is left out.
 function Q.Dungeons()
 	local lib = library()
-	if lib and dungeonsOf == lib then return dungeonList end
+	if lib and dungeonsOf == lib then return dungeonList or nil end
+	dungeonList, dungeonsOf = false, lib   -- a failure is not read again for this QuestieDB
 	local support = lib and type(lib.Support) == "table" and lib.Support
 	local areaMap = maps()
 	if not (support and type(support.Get) == "function" and areaMap) then return nil end
@@ -257,7 +259,7 @@ function Q.Dungeons()
 		end
 	end
 	table.sort(out, function(a, b) return a.name < b.name end)
-	dungeonList, dungeonsOf = out, lib
+	dungeonList = out
 	return out
 end
 
@@ -330,7 +332,8 @@ local templates, templatesOf   -- FactionTemplate id -> the player groups hostil
 -- 4 Horde, 8 monsters); nil when not known
 local function hostileGroups()
 	local lib = library()
-	if lib and templatesOf == lib then return templates end
+	if lib and templatesOf == lib then return templates or nil end
+	templates, templatesOf = false, lib   -- a failure is not read again for this QuestieDB
 	local support = lib and type(lib.Support) == "table" and lib.Support
 	if not (support and type(support.Get) == "function") then return nil end
 	local ok, mod = pcall(support.Get, "QuestieDB")
@@ -339,7 +342,7 @@ local function hostileGroups()
 	for k, v in pairs(t) do
 		if not (whole(k) and (v == 0 or whole(v))) then return nil end
 	end
-	templates, templatesOf = t, lib
+	templates = t
 	return t
 end
 

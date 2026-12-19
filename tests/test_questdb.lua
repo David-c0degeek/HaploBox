@@ -211,3 +211,17 @@ test("quest facts are read once while the same QuestieDB stays loaded", function
 	db({ questLevel = 12 }, { keys = { questLevel = 5 } })
 	eq(Q().Basics(QUEST).questLevel, 12, "another QuestieDB: read again")
 end)
+
+test("unreadable zone tables are read once per QuestieDB", function()
+	login({}, standardTeam("Haplo"))
+	db({}, { zones = { base = "return {", over = "return {}" } })
+	local get, reads = LibQuestieDB.Support.Get, 0
+	LibQuestieDB.Support.Get = function(...) reads = reads + 1 return get(...) end
+	eq(Q().Status(), "maps", "unreadable")
+	local first = reads
+	eq(Q().Status(), "maps", "still unreadable")
+	eq(Q().Dungeons(), nil, "no dungeons")
+	eq(reads, first, "not read again")
+	db()
+	eq(Q().Status(), "ok", "another QuestieDB is read")
+end)
