@@ -101,13 +101,18 @@ local function offsetToMap(sx, sy)
 	return mapID, px + east / w, py - north / h
 end
 
--- Where the player and the minimap are now, read once per refresh.
+-- Where the player and the minimap are now, read once per refresh. One table, filled again
+-- by each call: read it before the next.
+local current = {}
 local function snapshot()
 	local m, px, py, w, h = playerPos()
 	if not m then return end
 	local ypp, f, width = minimapScale()
 	if not ypp then return end
-	return { map = m, px = px, py = py, w = w, h = h, ypp = ypp, c = math.cos(f), s = math.sin(f), radius = width / 2 }
+	local s = current
+	s.map, s.px, s.py, s.w, s.h, s.ypp = m, px, py, w, h, ypp
+	s.c, s.s, s.radius = math.cos(f), math.sin(f), width / 2
+	return s
 end
 
 -- A map position to a minimap offset in pixels, or nil when off this map.
@@ -152,27 +157,30 @@ local function toEdge(sx, sy, half, size)
 	return sx * half / reach, sy * half / reach
 end
 
--- Every frame between a part's redraws: each shown pin that has mapPos = { map, x, y,
--- edge } moves to where that spot is now. Off the visible map it goes on the edge when
--- edge is set, else it hides (and so does its tooltip); a pin of another map than the
--- player's stays as it is until the part's next redraw.
-local function follow(pins)
+-- Every frame between a part's redraws: each shown pin of these lists that has mapPos =
+-- { map, x, y, edge } moves to where that spot is now, the minimap read once for all. Off
+-- the visible map it goes on the edge when edge is set, else it hides (and so does its
+-- tooltip); a pin of another map than the player's stays as it is until the part's next
+-- redraw.
+local function follow(...)
 	local snap
-	for _, f in ipairs(pins) do
-		local at = f.mapPos
-		if at and f:IsShown() then
-			snap = snap or snapshot()
-			if not snap then return end
-			local sx, sy = mapToOffset(at.map, at.x, at.y, snap)
-			if sx then
-				local inside = onMap(sx, sy, snap.radius)
-				if inside or at.edge then
-					if not inside then sx, sy = toEdge(sx, sy, snap.radius, f:GetWidth()) end
-					f:ClearAllPoints()
-					f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
-				else
-					f:Hide()
-					if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end
+	for k = 1, select("#", ...) do
+		for _, f in ipairs((select(k, ...))) do
+			local at = f.mapPos
+			if at and f:IsShown() then
+				snap = snap or snapshot()
+				if not snap then return end
+				local sx, sy = mapToOffset(at.map, at.x, at.y, snap)
+				if sx then
+					local inside = onMap(sx, sy, snap.radius)
+					if inside or at.edge then
+						if not inside then sx, sy = toEdge(sx, sy, snap.radius, f:GetWidth()) end
+						f:ClearAllPoints()
+						f:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
+					else
+						f:Hide()
+						if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end
+					end
 				end
 			end
 		end

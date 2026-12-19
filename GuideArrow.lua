@@ -211,12 +211,13 @@ end
 local function sample()
 	local c, x, y, zone = here()
 	if not (c and onFoot()) then foot, trail = nil, nil return end
-	local last, now = foot, GetTime()
+	local now = GetTime()
 	record(zone, x, y, now)
-	foot = { zone = zone, continent = c, x = x, y = y, at = now }
-	if not last or last.zone == zone or last.continent ~= c or now - last.at > CROSS_GAP
-		or yardsBetween(x, y, last.x, last.y) > CROSS_REACH then return end
-	learn(c, last.zone, last.x, last.y, zone, x, y)
+	local crossed = foot and foot.zone ~= zone and foot.continent == c and now - foot.at <= CROSS_GAP
+		and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH
+	if crossed then learn(c, foot.zone, foot.x, foot.y, zone, x, y) end
+	foot = foot or {}   -- one table, filled again each sample
+	foot.zone, foot.continent, foot.x, foot.y, foot.at = zone, c, x, y, now
 end
 
 -- the shortest way from the player (zone from) to a place (zone to) through the known
@@ -285,6 +286,8 @@ local function dockAt(d)
 	return d.c, d.x, d.y
 end
 
+local shipWays, teleportWays = {}, {}   -- the hops crossing() offers, made once: [ship][1 or 2], [text]
+
 local function crossing(c, px, py, zone, tc, tx, ty, tzone)
 	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
 	local shore   -- the island whose shore lies between the player and the place
@@ -308,15 +311,20 @@ local function crossing(c, px, py, zone, tc, tx, ty, tzone)
 				local ac, ax, ay = dockAt(a)
 				local bc, bx, by = dockAt(b)
 				if ac == c and bc == tc then
-					try({ map = a[2], x = a[3], y = a[4], text = a[1] .. " - " .. s.kind .. " to " .. b[1] },
-						(yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS, b[2])
+					local ways = shipWays[s] or {}
+					shipWays[s] = ways
+					ways[i] = ways[i] or { map = a[2], x = a[3], y = a[4], text = a[1] .. " - " .. s.kind .. " to " .. b[1] }
+					try(ways[i], (yardsBetween(px, py, ax, ay) + yardsBetween(bx, by, tx, ty)) / RUN + SHIP_SECONDS, b[2])
 				end
 			end
 		end
 	end
 	local function teleport(map, text)
 		local dc, dx, dy = HB.MinimapMath.WorldPos(map, 0.5, 0.5)
-		if dc == tc then try({ teleport = true, text = text }, CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN, map) end
+		if dc == tc then
+			teleportWays[text] = teleportWays[text] or { teleport = true, text = text }
+			try(teleportWays[text], CAST_SECONDS + yardsBetween(dx, dy, tx, ty) / RUN, map)
+		end
 	end
 	for id, map in pairs(TELEPORTS) do
 		if HB.SpellKnown(id) then teleport(map, HB.SpellName(id) or "teleport") end

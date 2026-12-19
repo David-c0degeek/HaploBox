@@ -228,3 +228,14 @@ end
 function clickPopup(button)  -- 1 = Accept, 2 = Decline
 	HaploBox.Test.Answer(button == 1)
 end
+
+-- Kilobytes Lua allocates running fn n times, with the collector stopped.
+function allocatedKB(fn, n)
+	collectgarbage("collect")
+	collectgarbage("stop")
+	local before = collectgarbage("count")
+	for _ = 1, n do fn() end
+	local kb = collectgarbage("count") - before
+	collectgarbage("restart")
+	return kb
+end

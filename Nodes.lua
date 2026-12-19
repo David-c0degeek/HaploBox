@@ -799,9 +799,12 @@ local function underMarker(r, mapID)
 	return false
 end
 
--- one pin per place or marker in the minimap circle
-local function place(p, sx, sy, mapPos)
-	p.mapPos = mapPos
+-- one pin per place or marker in the minimap circle; its mapPos table is kept and filled
+-- again on each redraw (a hidden pin is not followed)
+local function place(p, sx, sy, map, x, y)
+	local at = p.mapPos or {}
+	at.map, at.x, at.y = map, x, y
+	p.mapPos = at
 	p:ClearAllPoints()
 	p:SetPoint("CENTER", Minimap, "CENTER", sx, sy)
 	p:EnableMouse(not (HB.MinimapClickThrough and HB.MinimapClickThrough()))   -- the gatherer map is click-through
@@ -839,7 +842,7 @@ function refresh()
 					local p = pin(used)
 					p.marker = m
 					p.icon:SetTexture(ICON[m.kind])
-					place(p, sx, sy, { map = m.map, x = m.x, y = m.y })
+					place(p, sx, sy, m.map, m.x, m.y)
 				end
 			end
 		end
@@ -853,12 +856,12 @@ function refresh()
 				local p = placePin(usedPlaces)
 				p.place = r
 				p.icon:SetTexture(ICON[r.kind])
-				place(p, sx, sy, { map = snap.map, x = r.x, y = r.y })
+				place(p, sx, sy, snap.map, r.x, r.y)
 			end
 		end
 	end
-	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker, pins[i].mapPos = nil, nil end
-	for i = usedPlaces + 1, #placePins do placePins[i]:Hide() placePins[i].place, placePins[i].mapPos = nil, nil end
+	for i = used + 1, #pins do pins[i]:Hide() pins[i].marker = nil end
+	for i = usedPlaces + 1, #placePins do placePins[i]:Hide() placePins[i].place = nil end
 	updater:SetShown(#markers > 0 or (type(list) == "table" and list[1] ~= nil))
 end
 
@@ -948,6 +951,9 @@ local function putOnCompass(region, turn)
 	region:Show()
 end
 
+local inRange, rangeEntries = {}, {}   -- this beat's places in range, from tables kept between beats
+local function nearer(a, b) return a.d < b.d end
+
 -- An unreadable position or facing leaves the bar invisible but running, so it shows
 -- again as soon as they can be read.
 local function drawCompass()
@@ -961,14 +967,19 @@ local function drawCompass()
 	for _, m in ipairs(compass.marks) do
 		putOnCompass(m, MM.TurnTo(0, 0, math.cos(m.bearing), math.sin(m.bearing), facing))
 	end
-	local inRange = {}
+	wipe(inRange)
 	for _, r in ipairs(places()[map] or {}) do
 		if kindShown(r.kind) then
 			local d, north, west = yardsTo(r, px, py, w, h)
-			if d <= COMPASS_RANGE then inRange[#inRange + 1] = { kind = r.kind, d = d, north = north, west = west } end
+			if d <= COMPASS_RANGE then
+				local n = #inRange + 1
+				local e = rangeEntries[n] or {}
+				rangeEntries[n], inRange[n] = e, e
+				e.kind, e.d, e.north, e.west = r.kind, d, north, west
+			end
 		end
 	end
-	table.sort(inRange, function(a, b) return a.d < b.d end)
+	table.sort(inRange, nearer)
 	for i = 1, math.max(COMPASS_MAX, #compass.icons) do
 		local p, t = i <= COMPASS_MAX and inRange[i], compass.icons[i]
 		if p then
@@ -1039,10 +1050,13 @@ local ARROW_TICK = 0.1
 local ARROW_REGROW = 10 * 60   -- seconds a place the team gathered is left out
 local nodeArrow, arrowTicker
 
--- The nearest remembered place on the player's map this toon can gather: its skill read
--- once per kind; an unreadable skill leaves that kind out until it can be read.
+-- The nearest remembered place on the player's map this toon can gather, its distance and
+-- its north and west offsets: its skill read once per kind; an unreadable skill leaves that
+-- kind out until it can be read.
+local rank = {}
 local function arrowTarget(map, px, py, w, h)
-	local rank, best, bestD = {}, nil, nil
+	wipe(rank)
+	local best, bestD, bestNorth, bestWest
 	local cutoff = now() - ARROW_REGROW
 	for _, r in ipairs(places()[map] or {}) do
 		if kindShown(r.kind) and (r.t or 0) <= cutoff then
@@ -1053,17 +1067,17 @@ local function arrowTarget(map, px, py, w, h)
 			local have = rank[r.kind]
 			if have and have > 0 and have >= (SKILL[r.name] or 0) then
 				local d, north, west = yardsTo(r, px, py, w, h)
-				if not bestD or d < bestD then best, bestD = { r = r, north = north, west = west }, d end
+				if not bestD or d < bestD then best, bestD, bestNorth, bestWest = r, d, north, west end
 			end
 		end
 	end
-	return best, bestD
+	return best, bestD, bestNorth, bestWest
 end
 
 local function updateArrow()
 	local map, px, py, w, h = MM.PlayerPos()
-	local target, yards
-	if map then target, yards = arrowTarget(map, px, py, w, h) end
+	local target, yards, north, west
+	if map then target, yards, north, west = arrowTarget(map, px, py, w, h) end
 	if not target then
 		nodeArrow:Hide()
 		return
@@ -1073,8 +1087,8 @@ local function updateArrow()
 		HB.Unlock.PlaceWindow(nodeArrow)
 	end
 	local facing = MM.Facing()
-	nodeArrow.where:SetText(target.r.name)
-	HB.UI.PaintArrow(nodeArrow, yards, facing and MM.TurnTo(0, 0, target.north, target.west, facing), true)
+	nodeArrow.where:SetText(target.name)
+	HB.UI.PaintArrow(nodeArrow, yards, facing and MM.TurnTo(0, 0, north, west, facing), true)
 end
 
 -- the ticker runs while the switch is on, shown or not, so a place that becomes a target
@@ -1208,8 +1222,7 @@ function M:OnEnable()
 	updater:SetScript("OnUpdate", function(_, dt)
 		elapsed = elapsed + (dt or 0)
 		if elapsed < 0.1 then
-			MM.Follow(pins)
-			MM.Follow(placePins)
+			MM.Follow(pins, placePins)
 			return
 		end
 		elapsed = 0

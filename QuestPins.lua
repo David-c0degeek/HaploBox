@@ -428,6 +428,33 @@ end
 -- distance in yards on the player's map, so turning does not change them
 local NEIGHBOUR_YARDS = 500
 
+local candidates, candidateEntries = {}, {}   -- this redraw's minimap pins to be, from tables kept between redraws
+
+local function consider(snap, p, x, y)
+	local sx, sy = MM.ToOffset(snap.map, x, y, snap)
+	local inside = sx and MM.Inside(sx, sy, snap.radius)
+	if sx and (inside or HB.db.questPinEdge) then
+		-- the real distance orders and fades; an edge pin only sits elsewhere
+		local d = sx * sx + sy * sy
+		local alpha = fade(math.sqrt(d) * snap.ypp)
+		if alpha >= 0.01 then   -- faded to nothing (100 yards past questPinFadeFrom): not drawn
+			if not inside then sx, sy = MM.Edge(sx, sy, snap.radius, pinSize(p)) end
+			local n = #candidates + 1
+			local e = candidateEntries[n] or {}
+			candidateEntries[n], candidates[n] = e, e
+			e.p, e.sx, e.sy, e.d, e.inside, e.alpha, e.x, e.y = p, sx, sy, d, inside, alpha, x, y
+		end
+	end
+end
+
+-- on the map before on the edge, quest points before town services, the nearest first
+local function nearFirst(a, b)
+	if a.inside ~= b.inside then return a.inside end
+	local ta, tb = a.p.kind == "town", b.p.kind == "town"
+	if ta ~= tb then return tb end
+	return a.d < b.d
+end
+
 -- the points of the player's map, and the other maps' near it, on the visible minimap
 -- and, floating, beyond its edge: on the map before on the edge (so a pin beside the
 -- player is never pushed out by ones far off), then quest points before town services,
@@ -436,43 +463,27 @@ function refresh()
 	local used = 0
 	local snap = M.enabled and HB.db.questPinMinimap and any and Minimap and MM.Snapshot()
 	if snap then
-		local near = {}
-		local function consider(p, x, y)
-			local sx, sy = MM.ToOffset(snap.map, x, y, snap)
-			local inside = sx and MM.Inside(sx, sy, snap.radius)
-			if sx and (inside or HB.db.questPinEdge) then
-				-- the real distance orders and fades; an edge pin only sits elsewhere
-				local d = sx * sx + sy * sy
-				local alpha = fade(math.sqrt(d) * snap.ypp)
-				if alpha >= 0.01 then   -- faded to nothing (100 yards past questPinFadeFrom): not drawn
-					if not inside then sx, sy = MM.Edge(sx, sy, snap.radius, pinSize(p)) end
-					near[#near + 1] = { p = p, sx = sx, sy = sy, d = d, inside = inside, alpha = alpha,
-						at = { map = snap.map, x = x, y = y, edge = HB.db.questPinEdge } }
-				end
-			end
-		end
-		for _, p in ipairs(points[snap.map] or {}) do consider(p, p.x, p.y) end
+		wipe(candidates)
+		for _, p in ipairs(points[snap.map] or {}) do consider(snap, p, p.x, p.y) end
 		for from, list in pairs(points) do
 			local place = from ~= snap.map and placer(from, snap.map)
 			if place then
 				for _, p in ipairs(list) do
 					local x, y = place(p.x, p.y)
-					if math.abs(x - snap.px) * snap.w + math.abs(y - snap.py) * snap.h < NEIGHBOUR_YARDS then consider(p, x, y) end
+					if math.abs(x - snap.px) * snap.w + math.abs(y - snap.py) * snap.h < NEIGHBOUR_YARDS then consider(snap, p, x, y) end
 				end
 			end
 		end
-		table.sort(near, function(a, b)
-			if a.inside ~= b.inside then return a.inside end
-			local ta, tb = a.p.kind == "town", b.p.kind == "town"
-			if ta ~= tb then return tb end
-			return a.d < b.d
-		end)
+		table.sort(candidates, nearFirst)
 		local through = HB.MinimapClickThrough and HB.MinimapClickThrough()
-		for i = 1, math.min(#near, MAX_PINS) do
-			local n = near[i]
+		for i = 1, math.min(#candidates, MAX_PINS) do
+			local n = candidates[i]
 			used = used + 1
 			local f = pin(used)
-			f.questPoint, f.mapPos = n.p, n.at
+			-- the pin's mapPos table is kept and filled again (a hidden pin is not followed)
+			local at = f.mapPos or {}
+			at.map, at.x, at.y, at.edge = snap.map, n.x, n.y, HB.db.questPinEdge
+			f.questPoint, f.mapPos = n.p, at
 			paint(f.icon, n.p.look)
 			local size = pinSize(n.p)
 			f:SetSize(size, size)
@@ -483,7 +494,7 @@ function refresh()
 			f:Show()
 		end
 	end
-	for i = used + 1, #pins do pins[i]:Hide() pins[i].questPoint, pins[i].mapPos = nil, nil end
+	for i = used + 1, #pins do pins[i]:Hide() pins[i].questPoint = nil end
 	-- a tooltip open on a pin is redrawn when the same objective's place changes data, and
 	-- closes when the pin now shows another one or none
 	local owner = GameTooltip and GameTooltip:GetOwner()
@@ -496,7 +507,7 @@ function refresh()
 			pinTooltip(f)   -- the same point, other pins near it (a zoom, a pin moved in or out)
 		end
 	end
-	if updater then updater:SetShown(M.enabled and any) end
+	if updater then updater:SetShown(M.enabled and any and HB.db.questPinMinimap == true) end
 end
 
 -- ---------------------------------------------------------------- world map

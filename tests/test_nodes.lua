@@ -1357,3 +1357,41 @@ test("the finder switch waits in combat, indoors, standing, on a taxi, dead, cas
 	HB.SetOption("nodeFinderSwitch", false)
 	GetUnitSpeed, C_Minimap = nil, nil
 end)
+
+test("the next-node arrow and the compass bar make no tables per place: 60 places cost what 12 do", function()
+	W.skills = { [182] = { name = "Herbalism", rank = 300, modifier = 0 }, [186] = { name = "Mining", rank = 300, modifier = 0 } }
+	asLeader()
+	W.facing = 0
+	local function fill(n)
+		HB.Test.NodePlaces()[MAP] = nil
+		for i = n, 1, -1 do placeNamed("h", "Peacebloom", 0, 8 * i) end   -- each nearer than the one before
+	end
+	fill(12)
+	local fewArrow, fewCompass = allocatedKB(arrowTick, 100), allocatedKB(compassTick, 100)
+	fill(60)
+	local manyArrow, manyCompass = allocatedKB(arrowTick, 100), allocatedKB(compassTick, 100)
+	eq(HB.Test.NodeArrow().where.text, "Peacebloom", "the arrow still points")
+	eq(#shownIcons(HB.Test.NodeCompass()), 12, "the compass still shows the nearest 12")
+	eq(manyArrow - fewArrow < 1, true, "arrow: " .. manyArrow .. " KB against " .. fewArrow)
+	eq(manyCompass - fewCompass < 1, true, "compass: " .. manyCompass .. " KB against " .. fewCompass)
+	W.skills = nil
+end)
+
+test("between redraws one frame reads the map once for markers and places; a redraw keeps each pin's place table", function()
+	asLeader()
+	addon("Elya", N("h", 5040, 5000, "h", 0, "Peacebloom"), "WHISPER")
+	placeNamed("o", "Copper Vein", 0, 30)
+	HB.RefreshNodePins()
+	local marker, placed = HB.Test.NodePinsShown()[1], HB.Test.NodePlacePinsShown()[1]
+	assert(marker and placed, "a marker and a place shown")
+	local at = placed.mapPos
+	HB.RefreshNodePins()
+	eq(placed.mapPos == at and marker.mapPos ~= nil, true, "the same place table, filled again")
+	eq(HB.MinimapMath.Snapshot() == HB.MinimapMath.Snapshot(), true, "one snapshot table, filled again")
+	local u = HB.Test.NodePinsUpdater()
+	local calls, real = 0, C_Map.GetPlayerMapPosition
+	C_Map.GetPlayerMapPosition = function(...) calls = calls + 1 return real(...) end
+	u.scripts.OnUpdate(u, 0.01)
+	C_Map.GetPlayerMapPosition = real
+	eq(calls, 1, "one position read for both pin lists")
+end)

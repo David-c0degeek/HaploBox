@@ -780,3 +780,15 @@ test("the toggle needs the Guides part", function()
 	eq(printedMatching("needs the Guides and Guide arrow parts"), 1, "told")
 	eq(HB.db.guideArrowShown, true, "nothing changed")
 end)
+
+test("a sample on foot keeps one table for the last sample", function()
+	setup()
+	local sampler = select(3, HB.Test.GuideArrow())
+	HB.db.guideArrowPaths = false   -- no walk recorded: the sample alone
+	local onFoot = allocatedKB(sampler.fn, 500)
+	local flying = IsFlying
+	IsFlying = function() return true end
+	local off = allocatedKB(sampler.fn, 500)
+	IsFlying = flying
+	eq(onFoot - off < 1, true, "on foot: " .. onFoot .. " KB against " .. off)
+end)
