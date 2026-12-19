@@ -39,7 +39,10 @@ TESTS = pathlib.Path(__file__).resolve().parent
 
 def addon_files():
     lines = (ROOT / "HaploBox.toc").read_text(encoding="utf-8").splitlines()
-    return [ROOT / ln.strip() for ln in lines if ln.strip().endswith(".lua")]
+    files = [ROOT / ln.strip() for ln in lines if ln.strip().endswith(".lua")]
+    if not files:
+        sys.exit("HaploBox.toc lists no Lua file: nothing to check")
+    return files
 
 
 def load(lua, path, *args):
@@ -58,10 +61,19 @@ def game_methods():
             for k in pins if k.startswith("method ")}
 
 
+@functools.lru_cache(maxsize=None)
+def hooked_functions():
+    """The game's global functions our hooks hook ("called" in the contracts)."""
+    contracts = json.loads((TESTS / "blizzard" / "contracts.json").read_text(encoding="utf-8"))["contracts"]
+    return sorted({n for c in contracts.values() for n in c.get("called", []) if re.fullmatch(r"\w+", n)})
+
+
 def stubbed():
-    """A Lua 5.1 state with the stubs loaded; they take the game's widget methods from GAME_METHODS."""
+    """A Lua 5.1 state with the stubs loaded; they take the game's widget methods from GAME_METHODS
+    and the global functions our hooks hook from HOOKED_FUNCTIONS."""
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.globals().GAME_METHODS = lua.table_from(game_methods())
+    lua.globals().HOOKED_FUNCTIONS = lua.table_from(hooked_functions())
     load(lua, TESTS / "stubs.lua")
     return lua
 
@@ -205,8 +217,15 @@ def fresh(test_file):
 
 def behaviour():
     failed = total = 0
-    for test_file in sorted(TESTS.glob("test_*.lua")):
+    files = sorted(TESTS.glob("test_*.lua"))
+    if not files:
+        print("FAIL behaviour: no tests/test_*.lua")
+        return 1
+    for test_file in files:
         names = list(fresh(test_file).eval("TEST_NAMES").values())
+        if not names:
+            print("FAIL " + test_file.stem + ": holds no test")
+            failed += 1
         for i, name in enumerate(names, 1):
             total += 1
             lua = fresh(test_file)
@@ -231,7 +250,10 @@ def wire():
     for name, rel in WIRE.items():
         pinned = re.search(r"^sha256: ([0-9a-f]{64})$", (TESTS / "wire" / (name + ".md")).read_text(encoding="utf-8"), re.M)
         installed = ADDONS / rel
-        if not installed.exists():
+        if not pinned:
+            print("FAIL wire %s: tests/wire/%s.md has no sha256: line" % (name, name))
+            bad += 1
+        elif not installed.exists():
             print("SKIP wire %s: %s is not installed here" % (name, rel))
         elif hashlib.sha256(installed.read_bytes()).hexdigest() != pinned.group(1):
             print("FAIL wire %s: the installed %s changed; read its format again (tests/wire/%s.md)" % (name, rel, name))

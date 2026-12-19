@@ -234,8 +234,8 @@ def xml_elements(path):
     ancestor's name, as the game builds it."""
     try:
         root = ET.parse(path).getroot()
-    except ET.ParseError:
-        return
+    except ET.ParseError as e:
+        sys.exit("%s does not parse, so its names cannot be read: %s" % (path, e))
 
     def walk(el, parent):
         name = el.get("name")
@@ -295,6 +295,8 @@ class Source:
         version = ui / "version.txt"
         self.build = version.read_text(encoding="utf-8").strip() if version.exists() else "unknown"
         self.files = loaded_files(ui)
+        if not self.files:
+            sys.exit("no file loads on WoW Forever under %s: is it the UI source?" % (ui / "Interface" / "AddOns"))
         self.kinds = {}     # name -> frame | template | font | mixin
         self.xml = {}       # name -> [(file, element)]
         self.lua_text = {}  # file -> source
@@ -625,7 +627,10 @@ def coverage(names=None, contracts=None, files=None):
                       if k.startswith("method ")}
     if not names:
         problems.append("tests/blizzard/names.txt is missing: run the patch check with --update")
-    for path in addon_files() if files is None else files:
+    files = addon_files() if files is None else files
+    if not files:
+        problems.append("HaploBox.toc lists no file: nothing was checked")
+    for path in files:
         scan = scan_xml if path.suffix.lower() == ".xml" else scan_lua
         touches, covered = scan(path, names)
         for ids in covered.values():

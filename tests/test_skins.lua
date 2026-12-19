@@ -231,6 +231,7 @@ test("guild window: its list, chat, member, info and news areas on our inner bac
 	local f = frame("Frame", "CommunitiesFrame")
 	f.CommunitiesList = frame()
 	f.CommunitiesList.ScrollBox = frame()
+	f.CommunitiesList.ScrollBox.Update = function() end
 	f.Chat, f.MemberList, f.ChatEditBox = frame(), frame(), frame("EditBox")
 	f.GuildDetailsFrame = frame()
 	f.GuildDetailsFrame.Info, f.GuildDetailsFrame.News = frame(), frame()

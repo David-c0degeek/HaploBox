@@ -12,6 +12,8 @@
 -- - Widget methods: a frame has the methods stubbed here, the tooltip methods in
 --   tooltipModel and GAME_METHODS (the game's methods HaploBox calls, from the pins; most
 --   do nothing); any other name is nil, also a real game method HaploBox never calls.
+-- - Hooked functions: the game functions our hooks hook (HOOKED_FUNCTIONS, the contracts'
+--   "called") exist and do nothing unless a stub or a test gives them a body.
 -- - Protection: in combat, frames from a Secure template, their parents and the game
 --   frames a test marks refuse the documented protected methods and SetAttribute;
 --   taint and every other restriction are not checked.
@@ -65,12 +67,12 @@ function CopyTable(t)
 	for k, v in pairs(t) do o[k] = type(v) == "table" and CopyTable(v) or v end
 	return o
 end
--- runs fn after the original, like the game's hooksecurefunc
+-- runs fn after the original, like the game's hooksecurefunc; a missing original raises, as there
 function hooksecurefunc(a, b, c)
 	local t, name, fn = _G, a, b
 	if type(a) == "table" then t, name, fn = a, b, c end
 	local orig = t[name]
-	if type(orig) ~= "function" then return end
+	if type(orig) ~= "function" then error("hooksecurefunc: " .. tostring(name) .. " is not a function", 2) end
 	t[name] = function(...)
 		local r = { orig(...) }
 		fn(...)
@@ -1809,4 +1811,9 @@ for m in pairs(guarded) do
 		end
 		return base(self, ...)
 	end
+end
+
+-- the game's functions our hooks hook, where no stub above gives one: they do nothing
+for _, name in ipairs(HOOKED_FUNCTIONS) do
+	if _G[name] == nil then _G[name] = function() end end
 end
