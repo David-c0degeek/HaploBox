@@ -23,7 +23,6 @@ local function updatePrediction(r)
 	inc:SetValue(incoming)
 	inc:Show()
 end
-HB.UpdateHealPrediction = updatePrediction
 
 -- ---------------------------------------------------------------- cast bar
 -- the unit kit's cast bar driver (HB.Kit.ShowCast) on a slim bar under the health

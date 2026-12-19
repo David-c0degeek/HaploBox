@@ -3402,8 +3402,6 @@ CLASS_ICON_TCOORDS = {
 {Name="GetNumSkillLines",Returns={1={Name="numSkillLines",Nilable=false,Type="number"}},Type="Function"}
 === C_SkillInfo.GetSkillLineInfoByID ===
 {Arguments={1={Name="ID",Nilable=false,Type="number"}},Name="GetSkillLineInfoByID",Returns={1={Name="skillLineAttributes",Nilable=true,Type="SkillLineAttributes"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
-=== C_Spell.GetSpellDescription ===
-{Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellDescription",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="description",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellLink ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"},2={Name="glyphID",NeverSecret=true,Nilable=true,Type="number"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellLink",Returns={1={Name="spellLink",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellName ===
@@ -35391,6 +35389,8 @@ SimpleTextureBaseAPI: {Arguments={1={Name="blendMode",Nilable=false,Type="BlendM
 SimpleCheckboxAPI: {Arguments={1={Default=false,Name="checked",Nilable=false,Type="bool"}},Name="SetChecked",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetClampedToScreen ===
 SimpleFrameAPI: {Arguments={1={Name="clampedToScreen",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetClampedToScreen",SecretArguments="NotAllowed",Type="Function"}
+=== method SetClipsChildren ===
+SimpleFrameAPI: {Arguments={1={Name="clipsChildren",Nilable=false,Type="bool"}},Name="SetClipsChildren",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetColorTexture ===
 SimpleTextureBaseAPI: {Arguments={1={Name="colorR",Nilable=false,Type="number"},2={Name="colorG",Nilable=false,Type="number"},3={Name="colorB",Nilable=false,Type="number"},4={Name="a",Nilable=true,Type="SingleColorValue"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.SetTexture}},Name="SetColorTexture",SecretArguments="AllowedWhenTainted",Type="Function"}
 === method SetCooldownFromDurationObject ===

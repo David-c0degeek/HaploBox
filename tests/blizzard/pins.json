@@ -1346,12 +1346,6 @@
    ],
    "hash": "e3a40764a006"
   },
-  "C_Spell.GetSpellDescription": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "fc9c7c36f944"
-  },
   "C_Spell.GetSpellLink": {
    "files": [
     "API documentation"
@@ -7376,6 +7370,12 @@
     "API documentation"
    ],
    "hash": "835df1ebe056"
+  },
+  "method SetClipsChildren": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "4067cd84a232"
   },
   "method SetColorTexture": {
    "files": [
