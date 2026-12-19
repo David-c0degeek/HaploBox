@@ -1467,23 +1467,45 @@ local function listOf(check)
 		return true
 	end
 end
+local function fields(shape)
+	return function(t)
+		if type(t) ~= "table" then return false end
+		for k, check in pairs(shape) do if not check(t[k]) then return false end end
+		return true
+	end
+end
 local function isPoint(p) return type(p) == "table" and isNumber(p.map) and isNumber(p.x) and isNumber(p.y) end
+-- the last loadout import's undo: what Loadout.Undo reads
+local isBackup = fields({ set = isNumber, slots = isTable, keys = listOf(fields({ key = isString })),
+	created = listOf(fields({ name = isString })) })
+-- continent > "zoneA:zoneB" > the crossings walked between them
+local isCrossings = listOf(listOf(listOf(fields({ ax = isNumber, ay = isNumber, bx = isNumber, by = isNumber, n = isNumber }))))
 local SAVED_SHAPES = {
 	{ "HaploBoxTeam", "leader", isString }, { "HaploBoxTeam", "order", listOf(isString) },
 	{ "HaploBoxTeam", "roles", listOf(isString) }, { "HaploBoxTeam", "leaderEpoch", isNumber },
 	{ "HaploBoxTeam", "leaderEpochName", isString },
-	{ "HaploBoxDB", "spellMacros", isTable },
+	{ "HaploBoxDB", "spellMacros", isTable }, { "HaploBoxDB", "guideCrossings", isCrossings },
 	{ "HaploBoxCharDB", "guideSkips", isTable }, { "HaploBoxCharDB", "guidePoint", isPoint },
-	{ "HaploBoxCharDB", "guideQuest", isNumber }, { "HaploBoxCharDB", "loadoutBackup", isTable },
+	{ "HaploBoxCharDB", "guideQuest", isNumber }, { "HaploBoxCharDB", "loadoutBackup", isBackup },
 }
 
+-- Also makes each saved root a table: missing on a first load, replaced when it is something else.
 local function dropDamaged()
 	local dropped = {}
+	local function root(name, value)
+		if type(value) == "table" then return value end
+		if value ~= nil then dropped[#dropped + 1] = name end
+		return {}
+	end
+	HaploBoxDB = root("HaploBoxDB", HaploBoxDB)
+	HaploBoxTeam = root("HaploBoxTeam", HaploBoxTeam)
+	-- per character: click-casting bindings; kept as it is, made only when missing
+	HaploBoxCharDB = root("HaploBoxCharDB", HaploBoxCharDB)
 	local roots = { HaploBoxTeam = HaploBoxTeam, HaploBoxDB = HaploBoxDB, HaploBoxCharDB = HaploBoxCharDB }
 	for _, s in ipairs(SAVED_SHAPES) do
-		local root, key, check = roots[s[1]], s[2], s[3]
-		if root[key] ~= nil and not check(root[key]) then
-			root[key] = nil
+		local r, key, check = roots[s[1]], s[2], s[3]
+		if r[key] ~= nil and not check(r[key]) then
+			r[key] = nil
 			dropped[#dropped + 1] = s[1] .. "." .. key
 		end
 	end
@@ -1503,10 +1525,6 @@ end
 
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
-	if type(HaploBoxDB) ~= "table" then HaploBoxDB = {} end
-	if type(HaploBoxTeam) ~= "table" then HaploBoxTeam = {} end
-	-- per character: click-casting bindings; kept as it is, made only when missing
-	if type(HaploBoxCharDB) ~= "table" then HaploBoxCharDB = {} end
 	dropDamaged()
 	HB.FillDefaults(HaploBoxDB)
 	HB.db = HaploBoxDB

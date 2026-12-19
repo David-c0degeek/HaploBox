@@ -64,16 +64,16 @@ end
 
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
-	if type(db) ~= "table" then db = nil end
-	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
+	local prep = type(db) == "table"   -- a damaged saved root is passed on as it is
+	if prep and db.profilesSeeded == nil then db.profilesSeeded = true end
 	-- tests written before the standard Main layout: an empty one unless given
-	if db then
+	if prep then
 		db.layouts = db.layouts or {}
 		db.layouts.main = db.layouts.main or {}
 	end
 	-- frame positions and sizes given with the settings: in every layout, so whichever
 	-- one this window uses has them
-	if db then
+	if prep then
 		for _, k in ipairs(LAYOUT_KEYS) do
 			if db[k] ~= nil then
 				db.layouts = db.layouts or {}

@@ -407,10 +407,12 @@ end)
 
 test("saved values of another type are dropped at load and named once in chat", function()
 	party("Elya", "Nyra")
-	HaploBoxCharDB = { guideSkips = 3, guidePoint = { map = "Elwynn", x = 0.5, y = 0.5 }, guideQuest = 7 }
+	HaploBoxCharDB = { guideSkips = 3, guidePoint = { map = "Elwynn", x = 0.5, y = 0.5 }, guideQuest = 7,
+		loadoutBackup = { set = 1 } }
 	local atLoad = {}
 	W.printed = atLoad   -- login clears the chat once it is done
-	login({ spellMacros = { ["Player-1"] = { ["c:Fireball"] = 5 }, ["Player-2"] = { ["c:Frostbolt"] = "HB c Frostbolt" } } },
+	login({ spellMacros = { ["Player-1"] = { ["c:Fireball"] = 5 }, ["Player-2"] = { ["c:Frostbolt"] = "HB c Frostbolt" } },
+		guideCrossings = { [1415] = { ["12:40"] = { 5 } } } },
 		{ leader = "Haplo", order = "Haplo, Elya", roles = { Haplo = "tank" }, leaderEpoch = "soon" })
 	eq(HaploBoxTeam.order, nil, "team order")
 	eq(HaploBoxTeam.leaderEpoch, nil, "epoch")
@@ -418,6 +420,8 @@ test("saved values of another type are dropped at load and named once in chat", 
 	eq(HaploBoxCharDB.guideSkips, nil, "skips")
 	eq(HaploBoxCharDB.guidePoint, nil, "a pin without its numbers")
 	eq(HaploBoxCharDB.guideQuest, 7, "kept")
+	eq(HaploBoxCharDB.loadoutBackup, nil, "an undo without its slots, keys and macros")
+	eq(HaploBoxDB.guideCrossings, nil, "a crossing that is no point pair")
 	eq(HaploBoxDB.spellMacros["Player-1"], nil, "a macro name that is no text")
 	eq(HaploBoxDB.spellMacros["Player-2"]["c:Frostbolt"], "HB c Frostbolt", "kept")
 	W.printed = atLoad
@@ -428,9 +432,30 @@ test("saved values of another type are dropped at load and named once in chat", 
 	HaploBoxCharDB = nil
 end)
 
-test("a saved root of another type starts empty", function()
-	HaploBoxCharDB = nil
+test("a saved root of another type starts empty and is named in chat", function()
+	HaploBoxCharDB = 7
+	local atLoad = {}
+	W.printed = atLoad
 	login("junk", 5)
 	eq(type(HaploBoxDB), "table", "settings")
 	eq(type(HaploBoxTeam), "table", "team")
+	eq(type(HaploBoxCharDB), "table", "character")
+	W.printed = atLoad
+	eq(printedMatching("dropped:|r HaploBoxDB, HaploBoxTeam, HaploBoxCharDB"), 1, "named")
+	HaploBoxCharDB = nil
+end)
+
+test("saved values of the right shape stay as they are", function()
+	local backup = { set = 1, slots = { [1] = false }, keys = { a = { key = "F", before = false } }, created = { { name = "HB x", body = "/y" } } }
+	local walked = { [1415] = { ["12:40"] = { { ax = 1, ay = 2, bx = 3, by = 4, n = 2 } } } }
+	HaploBoxCharDB = { loadoutBackup = backup, guidePoint = { map = 1429, x = 0.5, y = 0.5 } }
+	local atLoad = {}
+	W.printed = atLoad
+	login({ guideCrossings = walked }, standardTeam("Haplo"))
+	eq(HaploBoxCharDB.loadoutBackup, backup, "undo kept")
+	eq(HaploBoxDB.guideCrossings, walked, "crossings kept")
+	eq(HaploBoxCharDB.guidePoint.map, 1429, "pin kept")
+	W.printed = atLoad
+	eq(printedMatching("damaged"), 0, "nothing said")
+	HaploBoxCharDB = nil
 end)
