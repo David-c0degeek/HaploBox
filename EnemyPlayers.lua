@@ -766,7 +766,7 @@ local function row(i)
 	local r = win.rows[i]
 	if r then return r end
 	r = CreateFrame("Button", nil, win.content)
-	r:SetSize(W - 2 * PAD - 12, ROW - 2)
+	r:SetSize(win.content:GetWidth(), ROW - 2)
 	r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW)
 	r:RegisterForClicks("RightButtonUp")
 	S.Border(r)
@@ -836,25 +836,37 @@ local function tick()
 	C_Timer.After(REDRAW, tick)
 end
 
+-- the tabs share the window's width; the rows take the list's
+local function fitWidth(w)
+	if not w.content then return end
+	local inner = w:GetWidth() - 2 * PAD
+	local tw = (inner - 6 * (#w.tabs - 1)) / #w.tabs
+	for i, b in ipairs(w.tabs) do
+		b:SetWidth(tw)
+		b:SetPoint("TOPLEFT", PAD + (i - 1) * (tw + 6), -30)
+	end
+	w.content:SetWidth(inner - 12)
+	for _, r in ipairs(w.rows) do r:SetWidth(inner - 12) end
+end
+
 local function build()
 	win = HB.Unlock.Window("HaploBoxEnemyWindow", { id = "enemies", title = "Enemy players",
-		posKey = "enemiesPos", defaultPoint = { "CENTER", 260, 80 }, onShow = function() if ticking then redraw() else tick() end end })
+		posKey = "enemiesPos", defaultPoint = { "CENTER", 260, 80 }, onShow = function() if ticking then redraw() else tick() end end,
+		sizeKey = "enemiesSize", size = { W, 360 }, minSize = HB.Profiles.ENEMIES.min, maxSize = HB.Profiles.ENEMIES.max,
+		onSize = fitWidth })
 	win.rows, win.tabs = {}, {}
-	win:SetSize(W, 360)
-	local x = PAD
 	for _, t in ipairs(TABS) do
 		local b = HB.UI.Button(win, t[2], 90, 22)
 		b.id = t[1]
-		b:SetPoint("TOPLEFT", x, -30)
 		b:SetScript("OnClick", function() tab = t[1] redraw() end)
 		win.tabs[#win.tabs + 1] = b
-		x = x + 96
 	end
 	win.scroll = HB.UI.ScrollArea(win)
 	win.scroll:SetPoint("TOPLEFT", PAD, -58)
 	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD + 26)
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(W - 2 * PAD - 12, 1)
+	HB.Unlock.PlaceWindow(win)   -- its saved size, and the tabs and list fitted to it
 	win.scroll:SetScrollChild(win.content)
 	win.empty = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.empty:SetPoint("TOPLEFT", PAD, -62)

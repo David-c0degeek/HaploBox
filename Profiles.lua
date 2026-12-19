@@ -292,6 +292,14 @@ local function size(v) return finite(v, 1, 4000) end
 P.METER = { minW = 120, maxW = 500, minRows = 3, maxRows = 20 }
 -- the minimap's size bounds (a square)
 P.MINIMAP = { min = 120, max = 360 }
+-- the enemy players window's size bounds: { width, height }
+P.ENEMIES = { min = { 320, 140 }, max = { 700, 900 } }
+local function enemiesSize(v)
+	if type(v) ~= "table" then return nil end
+	local w = finite(v[1], P.ENEMIES.min[1], P.ENEMIES.max[1])
+	local h = finite(v[2], P.ENEMIES.min[2], P.ENEMIES.max[2])
+	if w and h then return { w, h } end
+end
 local function meterW(v) return finite(v, P.METER.minW, P.METER.maxW) end
 local function meterRows(v)
 	v = finite(v, P.METER.minRows, P.METER.maxRows)
@@ -335,6 +343,7 @@ local LAYOUT = {
 	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, chatCopyPos = corner, errorsPos = corner, errorsCounterPos = corner, flightBarPos = corner, wmPos = corner, nodeCompassPos = corner, nodeArrowPos = corner,
 	teamBuffsPos = corner, teamDebuffsPos = corner, bagBarPos = corner, questTrackerPos = corner, guideWindowPos = corner, guideArrowPos = corner,
+	enemiesPos = corner, enemiesSize = enemiesSize,
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),

@@ -53,6 +53,11 @@ function U.PlaceWindow(w)
 	else
 		w:SetPoint(w.defaultPoint[1], UIParent, w.defaultPoint[1], w.defaultPoint[2], w.defaultPoint[3])
 	end
+	if w.sizeKey then
+		local s, d = HB.layout[w.sizeKey], w.defaultSize
+		w:SetSize(s and s[1] or d[1], s and s[2] or d[2])
+		if w.onSize then w.onSize(w) end
+	end
 end
 
 -- The unlock element of a frame kept at a saved corner (its posKey and defaultPoint, as
@@ -118,9 +123,48 @@ end
 -- and moved in unlock mode. opts = { id (unlock element id), title, label (the unlock
 -- mover's name; default title), posKey, defaultPoint, onShow = fn(w) after placing }.
 -- The caller adds its content and sets its size.
+-- A window's size in unlock mode (its grip): { width, height } under opts.sizeKey, within
+-- opts.minSize and opts.maxSize, its top-left corner kept (saved at the start while still
+-- at its default place, as the minimap does).
+local function resizable(w, opts)
+	local key, pos, lo, hi = opts.sizeKey, opts.posKey, opts.minSize, opts.maxSize
+	local sizing
+	local function clamp(v, a, b) return math.floor(math.min(b, math.max(a, v)) + 0.5) end
+	return {
+		keys = { pos, key },
+		reset = function() HB.Profiles.ResetLayout({ pos, key }) U.PlaceWindow(w) end,
+		resize = {
+			start = function()
+				sizing = { w = w:GetWidth(), h = w:GetHeight(), old = HB.layout[key], oldPos = HB.layout[pos] }
+				if not HB.layout[pos] then
+					local l, b, _, h = U.RectOf(w)
+					if l then HB.layout[pos] = { l, b + h } end
+				end
+			end,
+			-- dx, dy: how far the corner moved, in UIParent units (y up)
+			drag = function(dx, dy)
+				if not sizing then return end
+				HB.layout[key] = { clamp(sizing.w + dx, lo[1], hi[1]), clamp(sizing.h - dy, lo[2], hi[2]) }
+				U.PlaceWindow(w)
+			end,
+			stop = function() sizing = nil end,
+			cancel = function()
+				if not sizing then return end
+				HB.layout[key], HB.layout[pos] = sizing.old, sizing.oldPos
+				sizing = nil
+				U.PlaceWindow(w)
+			end,
+		},
+	}
+end
+
+-- opts: id, title, posKey, defaultPoint, onShow; for a window resized in unlock mode also
+-- sizeKey, size (the default { width, height }), minSize, maxSize and onSize(w), run after
+-- each size is set
 function U.Window(name, opts)
 	local w = CreateFrame("Frame", name, UIParent)
 	w.posKey, w.defaultPoint = opts.posKey, opts.defaultPoint
+	w.sizeKey, w.defaultSize, w.onSize = opts.sizeKey, opts.size, opts.onSize
 	w:SetFrameStrata("HIGH")
 	w:SetClampedToScreen(true)
 	w:EnableMouse(true)
@@ -137,7 +181,8 @@ function U.Window(name, opts)
 		if opts.onShow then opts.onShow(self) end
 	end)
 	if UISpecialFrames then table.insert(UISpecialFrames, name) end
-	U.Register(opts.id, U.CornerElement(opts.label or opts.title, w.posKey, function() return w end))
+	U.Register(opts.id, U.CornerElement(opts.label or opts.title, w.posKey, function() return w end,
+		opts.sizeKey and resizable(w, opts) or nil))
 	U.DragBy(w, w, opts.id)
 	return w
 end
