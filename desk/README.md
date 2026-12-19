@@ -422,6 +422,6 @@ groups. When it is already running, tests skip those groups and use simulated
 pointer / focus input to avoid competing with the live session. Real WoW focus
 behavior and rendering after resize require a live-session check.
 
-See [implementation decisions and verification notes](docs/implementation.md)
+See [the current implementation](docs/implementation.md) and [its dated decisions and verification notes](docs/history.md)
 for design rationale and known validation limits.
 

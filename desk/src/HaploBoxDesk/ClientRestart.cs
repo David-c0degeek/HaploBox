@@ -1,7 +1,7 @@
 namespace HaploBoxDesk;
 
 /// <summary>
-/// Client restart: UI thread only, one reservation at a time (see "Restart this client" in
+/// Client restart: UI thread only, one reservation at a time (see "Current architecture" in
 /// docs/implementation.md). Desk closes the client; the user starts WoW again and logs in.
 /// </summary>
 internal sealed class ClientRestart(WindowManager owner)
