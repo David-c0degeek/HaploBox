@@ -867,8 +867,9 @@
    ]
   },
   "chat-frames": {
-   "why": "The chat frames and their tabs, edit boxes and buttons are restyled by their global names; the chat buttons can be put away; history is read from ChatFrame1. FCFTab_UpdateColors is post-hooked and called: it shows a tab's selected art and sets its name colour (a tab's selectedColorTable or the gold NORMAL_FONT_COLOR), and HaploBox's tab colours and accent line follow it.",
+   "why": "The chat frames and their tabs, edit boxes and buttons are restyled by their global names; the chat buttons can be put away; history is read from ChatFrame1. FCFTab_UpdateColors is post-hooked and called: it shows a tab's selected art and sets its name colour (a tab's selectedColorTable or the gold NORMAL_FONT_COLOR), and HaploBox's tab colours and accent line follow it. ChatTypeInfo[type].sticky is set to 0 for the chat types HaploBox makes non-sticky and put back when switched off; the edit box reads it when a chat type is chosen (ChatFrameEditBox.lua).",
    "symbols": [
+    "ChatTypeInfo",
     "CHAT_FRAMES",
     "ChatFrame1",
     "ChatFrameMenuButton",

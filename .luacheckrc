@@ -137,7 +137,7 @@ read_globals = {
 }
 
 files["ActionBars.lua"] = { globals = { "SlashCmdList.HAPLOBOXKB", "SLASH_HAPLOBOXKB1" } }
-files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory" } }
+files["Chat.lua"] = { globals = { "HaploBoxCharDB.chatHistory", "ChatTypeInfo" } }
 files["Guide.lua"] = { globals = { "HaploBoxCharDB.guidePoint", "HaploBoxCharDB.guideQuest", "HaploBoxCharDB.guideSkips", "HaploBoxCharDB.guidePick" } }
 files["ClickBind.lua"] = { globals = { "HaploBoxCharDB.clickBindHint" } }
 files["ClickCast.lua"] = { globals = { "ClickCastFrames", "HaploBoxCharDB.clickBindings" } }
