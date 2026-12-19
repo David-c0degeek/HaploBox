@@ -468,7 +468,9 @@ end
 -- in this session).
 -- blizzard: guild-roster
 local function readRoster()
-	if running then guildChanged() end
+	-- stopped: read again at the next start
+	if not running then rosterRead = false return end
+	guildChanged()
 	rosterRead, rosterOf = true, myGuild()
 	wipe(roster)
 	for i = 1, (GetNumGuildMembers()) or 0 do

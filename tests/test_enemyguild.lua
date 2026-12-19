@@ -613,3 +613,18 @@ test("another guild while switched off and on: still no member until its roster 
 	from("Bob Stone", { op = "DELTA", v = 2, add = { name = "Foe", added = NOW() } }, "WHISPER")
 	eq(listed(db, "foe"), "Foe", "a member of the new guild after its roster")
 end)
+
+test("switched off, the roster is not read; the next start reads it", function()
+	local db = start()
+	HB.SetOption("enemyGuildSync", false)
+	local real, reads = GetNumGuildMembers, 0
+	GetNumGuildMembers = function() reads = reads + 1 return real() end
+	W.guildRoster = { "Bob Stone", "Haplo" }
+	fire("GUILD_ROSTER_UPDATE")
+	eq(reads, 0, "not read while off")
+	HB.SetOption("enemyGuildSync", true)
+	GetNumGuildMembers = real
+	eq(reads, 1, "read at the start")
+	from("Bob Stone", { op = "DELTA", v = 2, add = { name = "Foe", added = NOW() } }, "WHISPER")
+	eq(listed(db, "foe"), "Foe", "a member by the roster read then")
+end)
