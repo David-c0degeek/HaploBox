@@ -181,6 +181,7 @@ local SKIP_W, LINE, PAD = 48, 14, 8
 local BAND, PICKER_H = 5, 26   -- the picker's level bands; its row's height
 local ZONES_PER_MENU = 15       -- HaploBox's menu does not scroll: longer zone lists go in submenus
 local tabs, page
+local ANY = -1   -- the level choice of every level; saved as 1 to the highest level
 local detail   -- the quest the game's details showed when the page opened
 
 -- blizzard: quest-log-team
@@ -205,10 +206,11 @@ local function drawPage()
 	end
 	page.zone.choiceText = zoneText
 	page.zone:SetValue(pick.dungeon and -pick.dungeon or pick.map or 0)
-	page.levels:SetValue(pick.min or 0)
+	page.levels:SetValue((pick.min == 1 and pick.max == page.top) and ANY or pick.min or 0)
+	page.off:SetText(HB.Guide.Off() and "On" or "Off")
 	page.skip:Hide()
 	add("Guide", BLUE)
-	if #steps == 0 then add("No guide steps", GREY) end
+	if #steps == 0 then add(HB.Guide.Off() and "Guide off" or "No guide steps", GREY) end
 	for i = 1, math.min(#steps, 1 + NEXT) do
 		local skippable = i == 1 and not steps[1].leader   -- the leader's step is not this toon's to skip
 		local top = add(HB.Guide.Text(steps[i]), i == 1 and YELLOW or GREY, i > 1, skippable)
@@ -277,6 +279,8 @@ local function buildGuide()
 			local p = HB.Guide.Pick() or {}
 			if field == "map" then   -- a zone, a dungeon (its area negated) or the current zone
 				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
+			elseif v == ANY then
+				p.min, p.max = 1, page.top
 			else
 				p.min, p.max = v ~= 0 and v or nil, bandHigh[v]
 			end
@@ -284,7 +288,7 @@ local function buildGuide()
 		end
 	end
 	local pickZone = pickWith("map")
-	page.zone = HB.UI.Dropdown(page, 136, {}, {}, pickZone)
+	page.zone = HB.UI.Dropdown(page, 112, {}, {}, pickZone)
 	page.zone:SetPoint("TOPLEFT", PAD, -PAD)
 	page.zone:SetScript("OnClick", function(self)
 		local function item(map, name)
@@ -313,17 +317,21 @@ local function buildGuide()
 		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
 	end)
 	local top = HB.Read("number", GetMaxPlayerLevel) or 60
-	local bands, bandText = { 0 }, { [0] = "Your level" }
+	page.top = top
+	local bands, bandText = { 0, ANY }, { [0] = "Your level", [ANY] = "Any level" }
 	for low = 1, top, BAND do
 		bands[#bands + 1] = low
 		bandHigh[low] = math.min(low + BAND - 1, top)
 		bandText[low] = low .. "-" .. bandHigh[low]
 	end
-	page.levels = HB.UI.Dropdown(page, 84, bands, bandText, pickWith("levels"))
+	page.levels = HB.UI.Dropdown(page, 76, bands, bandText, pickWith("levels"))
 	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
+	page.off = HB.UI.Button(page, "Off", 34, 20)   -- the guide on this character
+	page.off:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
+	page.off:SetScript("OnClick", function() HB.Guide.SetOff(not HB.Guide.Off()) end)
 	if HB.IsModuleOn("guidewindow") then   -- enabled after this part (load order)
-		page.window = HB.UI.Button(page, "Window", 70, 20)
-		page.window:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
+		page.window = HB.UI.Button(page, "Window", 58, 20)
+		page.window:SetPoint("LEFT", page.off, "RIGHT", 6, 0)
 		page.window:SetScript("OnClick", function() HB.GuideWindow.Toggle() end)
 	end
 	page.scroll = HB.UI.ScrollArea(page)

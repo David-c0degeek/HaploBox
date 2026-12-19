@@ -243,7 +243,7 @@ local function draw()
 	win.icon:Hide()
 	win.bar:Hide()
 	if not s then
-		add("No guide steps", GREY, 0)
+		add(HB.Guide.Off() and "Guide off: /hb guide on" or "No guide steps", GREY, 0)
 	else
 		-- the current step: a band with its kind's icon, where, then whom and what
 		local where = whereText(s.place)

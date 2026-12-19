@@ -40,6 +40,10 @@ local ZYGOR = "ZygorGuidesViewerForever"
 
 local steps = {}
 
+-- switched off on this character: no steps and no arrow, the part still loaded and still
+-- answering the leader's asks about its quests
+local function off() return HaploBoxCharDB.guideOff == true end
+
 local function distance(a, x, y) return math.sqrt(((a.x - x) * 1.5) ^ 2 + (a.y - y) ^ 2) end
 
 -- the place nearest to x, y on map, else the first one; nil for none
@@ -476,7 +480,7 @@ local waitingGroup   -- the group (HB.LeadingKey) those names were for
 local rebuild, askTeam
 
 local function teamMode()
-	return HB.db.guideTeam and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
+	return HB.db.guideTeam and not off() and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
 end
 
 local asker = HB.TeamAsk("V", {
@@ -733,8 +737,18 @@ local function pointKey(s)
 	return key
 end
 
+local OFF = {}   -- lastStep while switched off: switching on points again
+
 local function build()
 	leaderStep()   -- drops a held step that no longer holds, also while this toon leads
+	if off() then
+		queue, waiting, restored, steps = {}, nil, nil, {}
+		sendStep()
+		keepSending()
+		if lastStep ~= OFF then release() end
+		lastStep, lastQuests = OFF, {}
+		return
+	end
 	if teamMode() then
 		enqueue(workOut())
 		steps = queue
@@ -804,6 +818,15 @@ function G.SetPick(p)
 	rebuild()
 end
 
+function G.Off() return off() end
+
+-- Switches the guide off or on for this character (saved); off lets go of only the quest and
+-- waypoint the guide set itself.
+function G.SetOff(v)
+	HaploBoxCharDB.guideOff = v and true or nil
+	rebuild()
+end
+
 -- this session's skips, newest last: the keys each one added (a key skipped already is not
 -- its own, so undoing it cannot bring back an earlier skip)
 local undo = {}
@@ -860,14 +883,19 @@ function M:OnEnable()
 	end)
 	self:RegisterSlash("guide", function(rest)
 		if rest == "window" then HB.GuideWindow.Toggle() return end
+		if rest == "off" or rest == "on" then
+			G.SetOff(rest == "off")
+			HB.print(rest == "off" and "guide: off on this character (|cffffff00/hb guide on|r switches it on)" or "guide: on")
+			return
+		end
 		if rest ~= "unskip" then
-			HB.print("|cffffff00/hb guide window|r opens the guide window; |cffffff00/hb guide unskip|r brings back every step you skipped")
+			HB.print("|cffffff00/hb guide window|r opens the guide window; |cffffff00/hb guide off|r and |cffffff00on|r switch it for this character; |cffffff00/hb guide unskip|r brings back every step you skipped")
 			return
 		end
 		HaploBoxCharDB.guideSkips = nil
 		undo = {}
 		rebuild()
 		HB.print("guide: every skipped step is back")
-	end, "window | unskip - open the guide window; bring back the guide steps you skipped")
+	end, "window | off | on | unskip - open the guide window; switch the guide off or on for this character; bring back the guide steps you skipped")
 	HB.QuestTargets.Use(rebuild)
 end
