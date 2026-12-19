@@ -55,3 +55,17 @@ test("unit-event errors reach the game's error handler", function()
 	assert(W.reported[1]:find("boom"), W.reported[1])
 	W.reported = {}
 end)
+
+test("a row whose unit name cannot be read shows no name, also when the team names share a first word", function()
+	W.me = "Sir Haplo"
+	party("Sir Elya", "Sir Nyra")
+	login({}, { leader = "Sir Haplo", order = { "Sir Haplo", "Sir Elya", "Sir Nyra" },
+		roles = { ["Sir Haplo"] = "tank", ["Sir Elya"] = "healer", ["Sir Nyra"] = "dps" } })
+	eq(HB.TeamDisplayName("Sir Elya"), "Elya", "the shared word is hidden")
+	W.secrets = { [777] = true }
+	W.units.party1 = 777   -- a name the game keeps secret
+	fire("GROUP_ROSTER_UPDATE")
+	eq(#W.reported, 0, "no error: " .. tostring(W.reported[1]))
+	eq(HB.TeamDisplayName(nil), "", "no name")
+	W.secrets, W.me = nil, "Haplo"
+end)

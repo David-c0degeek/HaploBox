@@ -181,6 +181,7 @@ local function sharedPrefix(names)
 end
 
 function HB.TeamDisplayName(name)
+	if type(name) ~= "string" then return "" end   -- a unit whose name the game does not give
 	if displayPrefix then
 		local rest = name:match("^" .. displayPrefix:gsub("(%W)", "%%%1") .. "%s+(.+)$")
 		if rest then return rest end
