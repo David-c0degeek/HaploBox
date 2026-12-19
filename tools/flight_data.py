@@ -168,6 +168,10 @@ def main():
         "--   2025-2026 LudiusMaximus; commit %s; full text in Licenses/InFlight-LICENSE.txt)." % commit,
         "HaploBox.FlightData = {",
     ]
+    empty = ["%s %s" % (kind, side) for kind, table in (("legs", legs), ("times", times))
+             for side, _ in SIDES if not table[side]]
+    if empty:
+        sys.exit("FlightData.lua not written: no %s (a source read may have failed)" % ", ".join(empty))
     lua_sides("legs", legs, out)
     lua_sides("times", times, out)
     out.append("}")
@@ -178,4 +182,5 @@ def main():
         count(times, "Alliance"), count(times, "Horde")))
 
 
-main()
+if __name__ == "__main__":
+    main()
