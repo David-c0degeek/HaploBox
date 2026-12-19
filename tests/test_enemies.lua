@@ -406,7 +406,7 @@ end)
 test("the target button: shown for an enemy player; a click, a shift-click for the guild", function()
 	local db = { modules = { enemies = true } }
 	start(db)
-	TargetFrame = CreateFrame("Frame")
+	TargetFrame = CreateFrame("Button", nil, UIParent, "SecureUnitButtonTemplate")   -- as the game's
 	TargetFrame.HasAnySecretAspect = function() return false end
 	enemy("target", "Gank", { guilds = "Reds" })
 	fire("PLAYER_TARGET_CHANGED")
@@ -569,7 +569,7 @@ test("each change is whispered to every team member in the group, a KOS of an ig
 	advance(1)
 	eq(synced("^Ek|i0p")[1].msg, "Ek|i0p" .. (at + 1) .. ",Gank Smith", "a removal in the same second: dated one later")
 	W.sent = {}
-	TargetFrame = CreateFrame("Frame")
+	TargetFrame = CreateFrame("Button", nil, UIParent, "SecureUnitButtonTemplate")   -- as the game's
 	TargetFrame.HasAnySecretAspect = function() return false end
 	enemy("target", "Bo")
 	fire("PLAYER_TARGET_CHANGED")

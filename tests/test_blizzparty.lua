@@ -2,6 +2,7 @@
 
 local function blizzard()
 	PartyFrame = CreateFrame("Frame", "PartyFrame", UIParent)
+	PartyFrame.protectedTree = true   -- the game's holds secure party member buttons
 	PartyFrame.updates = 0
 	PartyFrame.UpdatePartyFrames = function(self) self.updates = self.updates + 1 end
 end

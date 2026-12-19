@@ -1,5 +1,24 @@
 -- Minimal WoW API stubs, enough to load HaploBox in plain Lua 5.1 and drive it with
 -- events. The game world lives in W; a test changes W and calls fire(event, ...).
+--
+-- What the stubs do not model, so a test that passes here can still fail in the game:
+-- - Time: C_Timer.After and NewTimer run on advance(); a ticker is recorded in W.tickers
+--   and never run (a test calls its fn), and no OnUpdate script runs.
+-- - Units: UnitInRange (in range), UnitReaction (4, friendly), IsResting (false) and
+--   UnitIsConnected (true) answer constants unless a test replaces them.
+-- - Secrets: a secret is a plain value listed in W.secrets, so a secret number still
+--   takes arithmetic, comparison and concatenation, which the game refuses; a test that
+--   needs the refusal uses a table as the secret.
+-- - Widget methods: a frame has the methods stubbed here, the tooltip methods in
+--   tooltipModel and GAME_METHODS (the game's methods HaploBox calls, from the pins; most
+--   do nothing); any other name is nil, also a real game method HaploBox never calls.
+-- - Protection: in combat, frames from a Secure template, their parents and the game
+--   frames a test marks refuse the documented protected methods and SetAttribute;
+--   taint and every other restriction are not checked.
+-- - Events: frames get an event in the order they registered; the game promises no order.
+-- - Drawing: sizes and points are what the code set, text is 10 wide unless a test
+--   sets W.textWidth, and a screen position exists only for a frame anchored by
+--   explicit points down to UIParent.
 W = {
 	now = 100, me = "Haplo", realm = "Forever",
 	units = {},          -- unit token -> name, e.g. W.units.party1 = "Elya"
@@ -853,12 +872,12 @@ end
 frameMethods.ClearFocus = function(self) self.focused = false end
 frameMethods.HasFocus = function(self) return self.focused == true end
 local noop = function() end
--- methods are capitalised; any other missing key is plain data (nil), as are the
--- child frames a template would add (nil on a frame made without one)
-local CHILD_KEYS = { NineSlice = true }
+-- GAME_METHODS (set by run.py from the pins): the game's widget methods HaploBox calls,
+-- name -> documented as protected. One of them without a stub here does nothing; any
+-- other missing key is nil, as on a real frame, so calling a method the game does not
+-- have fails here as it does in the game.
 local frameMeta = { __index = function(_, k)
-	if type(k) ~= "string" or CHILD_KEYS[k] then return nil end
-	return frameMethods[k] or (k:match("^%u") and noop) or nil
+	return frameMethods[k] or (GAME_METHODS[k] ~= nil and noop) or nil
 end }
 function newFrame(name)
 	local fr = setmetatable({}, frameMeta)
@@ -1222,6 +1241,7 @@ function UnregisterStateDriver(f, id)
 	if W.combat then error("UnregisterStateDriver in combat") end
 	if f.drivers then f.drivers[id] = nil end
 end
+local tooltipModel   -- a GameTooltip's lines, NineSlice and methods (with the game's tooltips below)
 function CreateFrame(kind, name, parent, template)
 	if kind == "AuraContainer" and W.noAuraContainer then error("unknown frame type AuraContainer") end
 	if template == "SecureGroupHeaderTemplate" or template == "SecureGroupPetHeaderTemplate" then
@@ -1239,6 +1259,7 @@ function CreateFrame(kind, name, parent, template)
 		f.SetChecked = function(self, checked) self.checked = checked end
 		f.SetCustomOnMouseUpHandler = function(self, fn) self.customMouseUpHandler = fn end
 	end
+	if kind == "GameTooltip" then tooltipModel(f, name or tostring(f)) end
 	if kind == "ItemButton" then   -- the intrinsic's children (ItemButtonTemplate.xml); their globals need a name
 		f.icon, f.Count, f.Stock = newFrame(), newFrame(), newFrame()
 		f.Stock.shown = false
@@ -1419,10 +1440,10 @@ GameTooltip = newFrame("GameTooltip")
 function GameTooltip_SetDefaultAnchor(tip, parent) tip:SetOwner(parent, "ANCHOR_NONE") end
 GameTooltipTextLeft1 = newFrame("GameTooltipTextLeft1")
 -- tooltips with their own lines and NineSlice; W.tipPostCalls[type] = { fn, ... }
-for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
-	"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
-	local tip = _G[n] or newFrame(n)
+function tooltipModel(tip, n)
 	tip.frameName = n
+	-- methods of the game's tooltips the API documentation does not list
+	for _, m in ipairs({ "SetAction", "SetBagItem", "SetInventoryItem" }) do tip[m] = tip[m] or noop end
 	tip.NineSlice = newFrame()
 	tip.NineSlice.SetCenterColor = function(self, r, g, b, a) self.center = { r, g, b, a } end
 	tip.NineSlice.SetBorderColor = function(self, r, g, b, a) self.borderColor = { r, g, b, a } end
@@ -1443,6 +1464,10 @@ for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "Shopp
 			fs.SetTextColor = function(self, r, g, b) self.color = { r, g, b } end
 		end
 	end
+end
+for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+	"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do
+	tooltipModel(_G[n] or newFrame(n), n)
 end
 function SharedTooltip_SetBackdropStyle(tip) if tip.NineSlice then tip.NineSlice:SetCenterColor(0.1, 0.1, 0.1, 1) end end
 TooltipDataProcessor = {
@@ -1764,7 +1789,9 @@ SlashCmdList = {}
 ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
 
 -- Protected frames (made from a secure template) and their parents up to UIParent: in
--- combat only restricted code may show, hide, move or change them.
+-- combat only restricted code may call their protected methods: those the API
+-- documentation marks protected (GAME_METHODS), and SetAttribute, which the game refuses
+-- on them in combat without saying so in its documentation.
 function protectUp(f)
 	local p = f.parentFrame
 	while type(p) == "table" and p ~= UIParent do
@@ -1772,9 +1799,10 @@ function protectUp(f)
 		p = p.parentFrame
 	end
 end
-for _, m in ipairs({ "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize",
-	"SetParent", "SetAttribute", "SetFrameLevel" }) do
-	local base = frameMethods[m] or function() end
+local guarded = { SetAttribute = true }
+for m, protected in pairs(GAME_METHODS) do if protected then guarded[m] = true end end
+for m in pairs(guarded) do
+	local base = frameMethods[m] or noop
 	frameMethods[m] = function(self, ...)
 		if W.combat and not W.secureRun and (self.protected or self.protectedTree) then
 			error(m .. " on a protected frame in combat", 2)

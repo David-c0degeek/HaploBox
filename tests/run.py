@@ -17,9 +17,12 @@ dialect WoW clients run. Five stages; behaviour runs only when the first four pa
   3. Wire: the message formats of other addons HaploBox speaks are pinned (tests/wire/).
   4. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it; an
-     error that reaches the game's error handler fails the test too.
+     error that reaches the game's error handler fails the test too. What the stubs do
+     not model is listed at the top of tests/stubs.lua.
 This checks logic only. Drawing, taint and real server behaviour need the game.
 """
+import functools
+import json
 import os
 import pathlib
 import re
@@ -42,6 +45,25 @@ def addon_files():
 def load(lua, path, *args):
     loader = lua.eval("function(s, n) local f, e = loadstring(s, n) if not f then error(e, 0) end return f end")
     return loader(path.read_text(encoding="utf-8"), "@" + path.name)(*args)
+
+
+@functools.lru_cache(maxsize=None)
+def game_methods():
+    """The widget methods the game has that HaploBox calls ("method" keys in the pins):
+    name -> True when the API documentation marks it protected (IsProtectedFunction)."""
+    pins = json.loads((TESTS / "blizzard" / "pins.json").read_text(encoding="utf-8"))["symbols"]
+    parts = re.split(r"^=== (.+) ===$", (TESTS / "blizzard" / "pinned.txt").read_text(encoding="utf-8"), flags=re.M)
+    texts = dict(zip(parts[1::2], parts[2::2]))
+    return {k[len("method "):]: "IsProtectedFunction=true" in texts.get(k, "")
+            for k in pins if k.startswith("method ")}
+
+
+def stubbed():
+    """A Lua 5.1 state with the stubs loaded; they take the game's widget methods from GAME_METHODS."""
+    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    lua.globals().GAME_METHODS = lua.table_from(game_methods())
+    load(lua, TESTS / "stubs.lua")
+    return lua
 
 
 def find_luacheck():
@@ -125,8 +147,7 @@ def test_hooks():
 
 
 def bindings():
-    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
-    load(lua, TESTS / "stubs.lua")
+    lua = stubbed()
     for path in addon_files():
         load(lua, path, "HaploBox")
     compile_error = lua.eval("function(s) local _, e = loadstring(s) return e end")
@@ -151,8 +172,7 @@ def bindings():
 
 
 def fresh(test_file):
-    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
-    load(lua, TESTS / "stubs.lua")
+    lua = stubbed()
     for path in addon_files():
         load(lua, path, "HaploBox")
     # reloadUI() (helpers.lua) runs every file again, as after /reload

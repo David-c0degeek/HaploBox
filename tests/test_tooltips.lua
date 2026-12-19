@@ -49,8 +49,6 @@ end)
 test("a tooltip HaploBox does not manage is left alone", function()
 	login({}, standardTeam("Haplo"))
 	local other = CreateFrame("GameTooltip", "SomeAddonTooltip")
-	other.NineSlice = CreateFrame("Frame")
-	other.NumLines = function() return 1 end
 	showTooltip(other, 1)
 	eq(other.NineSlice.hbBorder, nil, "not styled")
 end)

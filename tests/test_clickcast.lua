@@ -456,6 +456,7 @@ test("party rows shown later and their pet frames are bound", function()
 	cliqueAddon(false)
 	local active = {}
 	PartyFrame = CreateFrame("Frame", "PartyFrame")
+	PartyFrame.protectedTree = true   -- the game's holds secure party member buttons
 	PartyFrame.PartyMemberFramePool = { EnumerateActive = function() local i = 0 return function() i = i + 1 return active[i] end end }
 	PartyFrame.InitializePartyMemberFrames = function() end
 	setup({ { button = 2, mods = "alt-", kind = "spell", value = "Renew" } }, nil, { clique = false })

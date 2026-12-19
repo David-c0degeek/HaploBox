@@ -13,6 +13,7 @@ end
 
 local function blizzard()
 	CompactRaidFrameContainer = CreateFrame("Frame", "CompactRaidFrameContainer", UIParent)
+	CompactRaidFrameContainer.protectedTree = true   -- the game's holds secure unit buttons
 	CompactRaidFrameManager = CreateFrame("Frame", "CompactRaidFrameManager", UIParent)
 	CompactRaidFrameContainer:RegisterEvent("GROUP_ROSTER_UPDATE")
 end

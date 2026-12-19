@@ -190,7 +190,7 @@ end)
 
 test("this toon's changes go to the guild with names and times alone", function()
 	local db = start()
-	TargetFrame = CreateFrame("Frame")
+	TargetFrame = CreateFrame("Button", nil, UIParent, "SecureUnitButtonTemplate")   -- as the game's
 	TargetFrame.HasAnySecretAspect = function() return false end
 	W.units.target, W.enemies, W.guilds = "Ann Smith", { target = true }, { target = "Reds" }
 	fire("PLAYER_TARGET_CHANGED")
@@ -447,7 +447,7 @@ test("several members asking at once: one list at a time, changes go ahead of it
 		from(who, { op = "PING", v = 2 })
 	end
 	advance(6)
-	TargetFrame = CreateFrame("Frame")
+	TargetFrame = CreateFrame("Button", nil, UIParent, "SecureUnitButtonTemplate")   -- as the game's
 	TargetFrame.HasAnySecretAspect = function() return false end
 	W.units.target, W.enemies = "Zed", { target = true }
 	fire("PLAYER_TARGET_CHANGED")
@@ -530,7 +530,7 @@ end)
 test("another guild: what was queued for the first one is dropped", function()
 	W.guilds = { player = "Reds" }
 	start()
-	TargetFrame = CreateFrame("Frame")
+	TargetFrame = CreateFrame("Button", nil, UIParent, "SecureUnitButtonTemplate")   -- as the game's
 	TargetFrame.HasAnySecretAspect = function() return false end
 	local b = select(4, HB.Test.Enemies())
 	for i = 1, 6 do
