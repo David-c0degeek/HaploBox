@@ -1,4 +1,4 @@
--- Team auras beyond the long-buff strip (#12): heal-over-time icons on the rows, and two
+-- Team auras beyond the long-buff strip: heal-over-time icons on the rows, and two
 -- optional windows: the buff watch (the buffs each member should have, missing ones in
 -- red) and every member's debuffs. Additive
 -- displays only (all off or empty by default where they add windows); Blizzard's own

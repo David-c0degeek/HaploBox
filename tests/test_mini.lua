@@ -1,4 +1,4 @@
--- Mini Heal view (#10): a local layout of the same secure rows.
+-- Mini Heal view: a local layout of the same secure rows.
 
 local function rowFor(unit)
 	for i = 1, 10 do

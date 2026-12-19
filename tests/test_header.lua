@@ -1,4 +1,4 @@
--- Team frame rows from the game's secure group header (#2).
+-- Team frame rows from the game's secure group header.
 
 local function kid(i) return HaploBoxHeaderUnitButton1 and _G["HaploBoxHeaderUnitButton" .. i] end
 

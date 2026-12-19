@@ -1,6 +1,6 @@
 -- Extra displays on the team frame rows, all from the game's own unit data (no addon
--- messages): incoming heals on the health bar (#11) and a slim cast/channel bar
--- (#13). Display only: nothing here targets or casts.
+-- messages): incoming heals on the health bar and a slim cast/channel bar.
+-- Display only: nothing here targets or casts.
 -- Values the client marks secret are never compared or used in arithmetic; the
 -- display then shows nothing rather than a guess.
 local HB = HaploBox

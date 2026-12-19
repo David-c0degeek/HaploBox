@@ -1,4 +1,4 @@
--- Heal-over-time icons, the buff watch and the debuff window (#12).
+-- Heal-over-time icons, the buff watch and the debuff window.
 
 local function rowFor(unit)
 	for i = 1, 10 do

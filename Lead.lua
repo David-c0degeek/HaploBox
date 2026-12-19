@@ -1,4 +1,4 @@
--- Leader handover and role controls (#4).
+-- Leader handover and role controls.
 --
 -- Handover: "Take over as leader" (/hb lead, a key binding) makes this toon the
 -- HaploBox leader and keeps the team, its order and its roles. It sends
@@ -24,7 +24,7 @@ local M = HB.NewModule("lead", {
 	title = "Leader handover and follow/assist keys",
 	help = "Hand the leader role to another toon, and keys for follow and assist.",
 	defaults = {
-		leadButton = true,  -- a Lead button on team members that are not the leader (#4)
+		leadButton = true,  -- a Lead button on team members that are not the leader
 	},
 	options = {
 		follow = {

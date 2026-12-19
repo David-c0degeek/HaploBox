@@ -1,4 +1,4 @@
--- Leader handover and role controls (#4).
+-- Leader handover and role controls.
 
 local function team()
 	return { leader = "Haplo", order = { "Haplo", "Elya", "Nyra" },

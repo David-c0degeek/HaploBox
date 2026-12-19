@@ -1,5 +1,4 @@
--- Send queue (F-3), quests (F-4), leaving with the leader (F-5), roles (M-1) and
--- the status line (M-3).
+-- Send queue, quests, leaving with the leader, roles and the status line.
 
 -- ---------------------------------------------------------------- send queue
 test("a burst stays within the allowance and the rest goes out later", function()

@@ -21,7 +21,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's, else the team's own)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
-		teamHeader          = true,   -- party rows from the game's secure group header (#2)
+		teamHeader          = true,   -- party rows from the game's secure group header
 		teamFrameView            = "role", -- team frame on this account: "main", "mini" (Mini Heal: big health tiles), "simple" (small name and health rows) or "role" (main in the Main view; in the Follower view Mini Heal on the healer, simple on a dps follower)
 		teamMiniRow         = false,  -- Mini Heal: members side by side instead of a column
 		teamMiniDeficit     = true,   -- Mini Heal: missing health ("-1200") instead of percent
@@ -1034,7 +1034,7 @@ local function wanted()
 	return #HB.TeamOrder() > 0
 end
 
--- ---------------------------------------------------------------- secure group header (#2)
+-- ---------------------------------------------------------------- secure group header
 -- In a party the rows come from a SecureGroupHeaderTemplate header. The game rebinds
 -- its rows in combat, and each row's label is drawn from the unit the game bound, so
 -- a row cannot show one character and click another. The header lists only the

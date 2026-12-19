@@ -1,5 +1,5 @@
--- Team frame: stale rows after a roster change in combat (F-16), the name-update
--- filter (F-11) and the unit-event error channel (M-4).
+-- Team frame: stale rows after a roster change in combat, the name-update filter and the
+-- unit-event error channel.
 
 local function row(i) return _G["HaploBoxPartyRow" .. i] end
 

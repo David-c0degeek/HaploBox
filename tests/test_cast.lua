@@ -1,4 +1,4 @@
--- Assist-or-cast buttons (#8): /click HaploBoxAssist <spell>, /click HaploBoxHelp <spell>.
+-- Assist-or-cast buttons: /click HaploBoxAssist <spell>, /click HaploBoxHelp <spell>.
 -- clickButton returns what the button would cast: "spell@unit", "spell@" for the
 -- normal target, or nil for nothing.
 

@@ -1,5 +1,4 @@
--- Team trust (F-1), the per-kind sender gate (F-6, M-2) and whisper privacy (F-2, F-15,
--- F-10, F-17, F-8).
+-- Team trust, the per-kind sender gate and whisper privacy.
 
 -- ---------------------------------------------------------------- team messages
 test("M| from a non-leader does not change the team; /hb accept does", function()

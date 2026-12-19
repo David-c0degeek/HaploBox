@@ -1,4 +1,4 @@
--- Settings window (#6) and the team frame quick settings (#9): one list of settings,
+-- Settings window and the team frame quick settings: one list of settings,
 -- one setter, the same values everywhere.
 
 local INTERNAL = {}  -- saved keys that are not settings (none today; position and size are dragged)

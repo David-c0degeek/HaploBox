@@ -1,4 +1,4 @@
--- Assist-or-cast buttons (#8). Not yet checked in the game: do not rely on it.
+-- Assist-or-cast buttons. Not yet checked in the game: do not rely on it.
 --
 -- Three hidden secure buttons take the spell from the player's own macro:
 --   /click HaploBoxAssist Frostbolt        damage

@@ -1,4 +1,4 @@
--- Incoming heals (#11) and cast bars (#13) on the rows.
+-- Incoming heals and cast bars on the rows.
 
 local function rowFor(unit)
 	for i = 1, 10 do

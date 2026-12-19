@@ -1,5 +1,5 @@
--- Loot in mixed groups (#7): free for all only when every member is in the team,
--- group loot as soon as someone from outside is there. Name forms across realms (#1).
+-- Loot in mixed groups: free for all only when every member is in the team,
+-- group loot as soon as someone from outside is there. Name forms across realms.
 
 local FFA, GROUP = 0, 3
 
@@ -242,7 +242,7 @@ test("Send team with only known members needs no confirmation", function()
 	eq(#sentMatching("^M|Haplo|"), 1, "sent")
 end)
 
--- ---------------------------------------------------------------- names (#1)
+-- ---------------------------------------------------------------- names
 test("names match across realm suffix forms", function()
 	-- W.realm is "Forever"; realms with spaces keep their identity without spaces
 	eq(HB.Norm("Haplo-Forever"), HB.Norm("Haplo"), "own realm suffix")
