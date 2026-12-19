@@ -341,6 +341,9 @@ function M:OnEnable()
 		HB.print("Error catcher: BugGrabber is loaded, so HaploBox's catcher stays off until BugGrabber is disabled.")
 		return
 	end
+	-- the registrations that can refuse come before anything is made
+	self:RegisterComm("Er", onReport)
+	self:RegisterSlash("errors", toggle, "- show or hide the errors caught")
 	if type(HaploBoxDB.errors) ~= "table" or type(HaploBoxDB.errors.list) ~= "table" then
 		HaploBoxDB.errors = { session = 0, list = {} }
 	end
@@ -364,8 +367,6 @@ function M:OnEnable()
 		HB.Unlock.PlaceWindow(counter)
 	end)
 	EventRegistry:RegisterCallback("SetItemRef", onLink, M)   -- blizzard: error-chat-link
-	self:RegisterComm("Er", onReport)
-	self:RegisterSlash("errors", toggle, "- show or hide the errors caught")
 	-- last: the handler passes every error on to the one it replaced, so the game still
 	-- logs and shows it
 	local previous = geterrorhandler()
