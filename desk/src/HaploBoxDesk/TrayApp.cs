@@ -255,8 +255,8 @@ internal sealed class TrayApp : ApplicationContext
     }
     private void TogglePause()
     {
-        manager.Paused = !manager.Paused;
-        if (!manager.Paused) { manager.Rescan(); manager.ApplyLayout(); }
+        if (manager.Paused) manager.Resume();
+        else manager.Paused = true;
         UpdateTray();
     }
     internal void ShowControls()

@@ -355,6 +355,16 @@ internal sealed class WindowManager : IDisposable
         }
         finally { Publish(); }
     }
+    /// <summary>
+    /// Ends a pause: attaches the clients that changed meanwhile and lays every client out again, unless a
+    /// restart is pending: then, as in any rescan during a restart, only newly attached clients are placed.
+    /// </summary>
+    internal void Resume()
+    {
+        Paused = false;
+        Rescan();
+        if (Restart.Account == null) ApplyLayout();
+    }
     internal void ResetLayout() { Restart.RequireNone("reapplying the layout"); ApplyLayout(HomeMain); Changed?.Invoke(); }
     /// <summary>
     /// Reports game-driven layout changes without touching client geometry or styles.

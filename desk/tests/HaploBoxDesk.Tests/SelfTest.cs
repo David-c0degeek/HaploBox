@@ -1303,6 +1303,8 @@ internal static class SelfTest
         bool Untouched(IEnumerable<ManagedWindow> windows) => windows.All(w => TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 0, 0) == 0 && TestNative.SendMessage(w.Handle, TestClientForm.CounterMessage, 1, 0) == 0);
         Rectangle Bounds(ManagedWindow w) { Native.GetWindowRect(w.Handle, out var r); return r.Rectangle; }
         bool Refused(Action action) { try { action(); return false; } catch (InvalidOperationException) { return true; } }
+        // the closed client may be gone already when the test gets here
+        static void WaitForExit(int pid) { try { using var p = Process.GetProcessById(pid); p.WaitForExit(5000); } catch (ArgumentException) { } }
 
         // Non-main restart; a client started before the restart (titled "WoW 2") must not take account 2.
         var decoy = StartClient(2);
@@ -1317,8 +1319,18 @@ internal static class SelfTest
         Check(Refused(() => manager.Restart.Begin(3)) && Refused(manager.ResetLayout) && Refused(() => manager.Forget(3)) && Refused(() => manager.SwitchProfile("10-man"))
             && Refused(() => manager.Assign(4, others[0].Handle)) && manager.Settings.ActiveProfile == "5-man" && manager.Restart.Account == 2,
             "A pending restart blocks other restarts, layout, forget, assign and profile changes without side effects");
-        Process.GetProcessById(old.Pid).WaitForExit(5000); Pump(); manager.Rescan();
+        WaitForExit(old.Pid); Pump(); manager.Rescan();
         Check(manager.Restart.AwaitingClient && !manager.Accounts.Values.Any(w => w.Pid == old.Pid), "Restart sees the old client exit and waits for a new one");
+        Check(Untouched(others), "From close to the old client's exit, no other client gets a position or style change");
+        var held = others[0];
+        Native.GetWindowRect(held.Handle, out var heldBefore);
+        Native.SetWindowPos(held.Handle, 0, heldBefore.Left + 31, heldBefore.Top + 17, 0, 0, Native.NoActivate | Native.NoZOrder | Native.SwpNoSize); Pump();
+        var heldMoved = Bounds(held);
+        manager.Paused = true; manager.Resume(); Pump();
+        Check(!manager.Paused && manager.Restart.Account == 2 && heldMoved != heldBefore.Rectangle && Bounds(held) == heldMoved,
+            "Resuming from pause while a restart is pending runs no layout: a client moved by hand stays where it is");
+        Native.SetWindowPos(held.Handle, 0, heldBefore.Left, heldBefore.Top, 0, 0, Native.NoActivate | Native.NoZOrder | Native.SwpNoSize); Pump();
+        ResetCounters();
         eligible.Add(decoy.Id); manager.Rescan(); Pump();
         Check(!manager.Accounts.ContainsKey(2) && manager.Restart.AwaitingClient, "A client started before the restart never takes the reserved account");
         var decoyAccount = manager.Accounts.FirstOrDefault(p => p.Value.Pid == decoy.Id).Key;
@@ -1338,7 +1350,7 @@ internal static class SelfTest
         var otherBounds = others.ToDictionary(w => w.Handle, Bounds);
         ResetCounters();
         manager.Restart.Begin(3);
-        Process.GetProcessById(old.Pid).WaitForExit(5000); Pump(); manager.Rescan();
+        WaitForExit(old.Pid); Pump(); manager.Rescan();
         Check(manager.MainAccount == 3 && !manager.Accounts.ContainsKey(3) && manager.Restart.AwaitingClient, "Restarting the main client keeps it the main account");
         replacement = StartClient(8); eligible.Add(replacement.Id); manager.Rescan(); Pump();
         Check(manager.MainAccount == 3 && manager.Accounts[3].Pid == replacement.Id && Bounds(manager.Accounts[3]) == manager.Settings.Current.Slots[0].Bounds,
