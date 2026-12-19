@@ -821,7 +821,7 @@ HB.stats = {}
 -- tspells, trecipes, tcost (Training.lua): class spells and recipes to learn now and their
 -- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
 local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet",
-	"tspells", "trecipes", "tcost", "portals" }
+	"tspells", "trecipes", "tcost", "portals", "buffs" }
 -- A Mage's city portals for the group, in the order of their bits in the stats' portals field,
 -- with the teleport to the same city and the UiMapID both end on
 HB.Portals = { { spell = 10059, teleport = 3561, map = 1453 }, { spell = 11416, teleport = 3562, map = 1455 },
@@ -1115,6 +1115,7 @@ local function myStats()
 		if HB.SpellKnown(p.spell) then portals = portals + 2 ^ (i - 1) end
 	end
 	s.portals = portals > 0 and portals or nil
+	if HB.BuffCasts then s.buffs = HB.BuffCasts() end
 	return s
 end
 
@@ -1142,6 +1143,8 @@ local function onStats(sender, ...)
 		if n and (n ~= math.floor(n) or n < 0 or n > 9999) then s[k] = nil end
 	end
 	if s.pet and (s.pet ~= math.floor(s.pet) or s.pet < 0 or s.pet > 5) then s.pet = nil end
+	-- one bit per buff family this sender can cast; 0 is a report of none
+	if s.buffs and s.buffs >= 2 ^ #HB.BuffFamilies then s.buffs = nil end
 	for _, k in ipairs(STAT_FIELDS) do  -- every other field: a whole number, not negative
 		local n = s[k]
 		local max = k == "copper" and 1e11 or 2147483647   -- the gold cap is 9,999,999 gold

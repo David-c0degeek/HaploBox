@@ -338,7 +338,7 @@ end)
 local function sentCounts()
 	local s = sentMatching("^S|")
 	local msg = s[#s] and s[#s].msg or ""
-	return msg:match("^S|" .. ("[^|]*|"):rep(12) .. "([^|]*)|([^|]*)|([^|]*)|[^|]*$")
+	return msg:match("^S|" .. ("[^|]*|"):rep(12) .. "([^|]*)|([^|]*)|([^|]*)|[^|]*|[^|]*$")
 end
 
 test("a toon's stats carry its counts; bag changes do not work them out again", function()

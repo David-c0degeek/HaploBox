@@ -24,23 +24,24 @@ local fromGroup = HB.FromGroup
 local function readAuras(unit, filter)
 	local list, now, complete = {}, GetTime(), false
 	for i = 1, MAX_AURAS do  -- no end seen within the bound: complete stays false
-		local name, icon, duration, expires, source, dispel
+		local name, icon, duration, expires, source, dispel, spellId
 		if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
 			local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, filter)
 			if not ok or secret(a) then return nil end
 			if not a then complete = true break end
 			-- the fields are read under protection too: the record can be inaccessible
 			local okRead = pcall(function()
-				name, icon, duration, expires, source, dispel = a.name, a.icon, a.duration, a.expirationTime, a.sourceUnit, a.dispelName
+				name, icon, duration, expires, source, dispel, spellId = a.name, a.icon, a.duration, a.expirationTime,
+					a.sourceUnit, a.dispelName, a.spellId
 			end)
 			if not okRead then return nil end
 		else
 			local api = filter == "HARMFUL" and UnitDebuff or UnitBuff
 			if not api then return nil end
-			local ok, n, ic, _, kind, d, e, src = pcall(api, unit, i)
+			local ok, n, ic, _, kind, d, e, src, _, _, id = pcall(api, unit, i)
 			if not ok then return nil end
 			if not n then complete = true break end
-			name, icon, duration, expires, source, dispel = n, ic, d, e, src, kind
+			name, icon, duration, expires, source, dispel, spellId = n, ic, d, e, src, kind, id
 		end
 		if not (plain(name) and plain(icon) and plain(duration) and plain(expires) and plain(source) and plain(dispel)) then
 			return nil
@@ -50,6 +51,7 @@ local function readAuras(unit, filter)
 		if lasting or expires > now then
 			list[#list + 1] = {
 				name = name, icon = icon, duration = duration, source = source, dispel = dispel,
+				spellId = plain(spellId) and type(spellId) == "number" and spellId or nil,   -- nil: not known
 				expires = not lasting and expires or nil,
 			}
 		end
@@ -473,6 +475,22 @@ local function buffProbe(args)
 	probeSay("set")
 end
 
+-- Temporary: the buff families' spell IDs this client does not know (no spell name).
+local function buffIds()
+	local unknown, n = {}, 0
+	for _, family in ipairs(HB.BuffFamilies) do
+		local ids = {}
+		for _, line in ipairs(family.lines) do for _, id in ipairs(line) do ids[#ids + 1] = id end end
+		for _, id in ipairs(family.also or {}) do ids[#ids + 1] = id end
+		for _, id in ipairs(ids) do
+			n = n + 1
+			if not HB.SpellName(id) then unknown[#unknown + 1] = family.key .. " " .. id end
+		end
+	end
+	HB.print(("buff IDs: %d checked, %d unknown%s"):format(n, #unknown,
+		#unknown > 0 and (": " .. table.concat(unknown, ", ")) or ""))
+end
+
 -- unlock mode: one mover per window
 local function unlockElement(kind)
 	return HB.Unlock.CornerElement(kind == "buffs" and "Team buffs" or "Team debuffs", POS_KEY[kind],
@@ -494,6 +512,7 @@ table.insert(HB.RowHooks.enable, function(team)
 	team:RegisterCallback("TeamChanged", refreshAuraOverviews)
 	team:RegisterEvent("GROUP_ROSTER_UPDATE", function() last = {} end)   -- another roster: no old buffs
 	team:RegisterSlash("buffprobe", buffProbe, "<unit> <spell IDs> - temporary: does the game draw these buffs in combat")
+	team:RegisterSlash("buffids", buffIds, "- temporary: the watched buffs' spell IDs this client does not know")
 	team:RegisterEvent("PLAYER_REGEN_DISABLED", function() probeSay("combat starts") end)
 	team:RegisterEvent("UNIT_AURA", function(unit)
 		if not (probe and unit == probe.unit) then return end

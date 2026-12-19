@@ -158,6 +158,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | D020 | 2026-12-18 | Sparkles retired | Gathering nodes loses its sparkles and their setting; the new part replaces them | Owner: yes to the settings change | 04.4 |
 | D021 | 2026-12-18 | All 15 effects | Every Lueur effect, adopted from Lueur 2.2.1 (MIT per its CurseForge licence page) with its notice | Owner: "all 15" | 04.3 |
 | D022 | 2026-12-18 | Order | Subject 04 now, then the buff watch (02.3 on) | Owner: "now then buff watch" | 04, 02 |
+| D023 | 2026-12-19 | Buff families | 15 families by spell ID: on others Arcane Intellect, Fortitude, Divine Spirit, Shadow Protection, Mark of the Wild, Thorns, any blessing; self Mage/Ice/Frost Armor, Inner Fire, Demon Armor/Skin, Lightning Shield, Trueshot Aura, Battle Shout, any aspect, any paladin aura. A family counts every rank, the group version and its exclusive members; the cast is the first line known, highest rank (preference: Mage Armor, Ice, Frost; Demon Armor; Kings, Might, Wisdom; Hawk; Devotion). Out: situational or proc buffs (Amplify/Dampen Magic, Unending Breath, Righteous Fury), weapon poisons and imbues (not auras). Every ID is checked in game with /hb buffids; 22 of the 147 are not in the Forever trainer data | Agent, pair challenge: D007 means every maintained family, including Battle Shout, aspects and auras; per-member switches turn off what is not wanted | 02.3 |
 
 ## 5. Master progress tracker
 

@@ -65,6 +65,7 @@ checks the ones a tool can check; the review checks the rest.
 | This character's item data key; which bags, bank tabs and account bank tabs exist and their usable slots (keyring: `GetKeyRingSize`); can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.ContainerSlots(bag)`, `HB.AccountBankShown()` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A text without its leading and trailing spaces; seconds as minutes:seconds | `HB.Trim(s)`, `HB.MinSec(seconds)` | Core.lua, Auras.lua, Nodes.lua, ProfileShare.lua, Profiles.lua, Meters.lua, Flights.lua |
+| A buff's family by spell ID (every rank, group version, exclusive set; nil for others or a secret); the spell this toon casts for a family; the families it can cast as bits (the team's stats field "buffs") | `HB.BuffFamily(id)`, `HB.BuffCast(family)`, `HB.BuffCasts()`, `HB.BuffFamilies` | BuffFamilies.lua; Core, Auras |
 | This toon's rank in a skill line with its bonuses (0 without the skill) and the skill's name when readable; nil when the client gives no readable answer | `HB.SkillRank(lineID)` | Core.lua; Nodes, InteractGlow |
 | Free and total slots of the general bags; money as text with coin icons and thousands commas (compact: the bigger coins only); a whole number with thousands commas | `HB.BagSpace()`, `HB.FormatMoney(copper, compact, coins)`, `HB.Commas(n)` | Core.lua, Minimap.lua, Bags.lua, DataBars.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
