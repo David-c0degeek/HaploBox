@@ -579,7 +579,6 @@ end
 
 local function views() if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end end
 
--- puts content in place of a profile's settings (account things stay)
 -- Runs fn while profiles are written: no automatic switch comes in between (one that
 -- waits is looked at by the caller afterwards). Errors are raised again after.
 function P.Hold(fn, ...)
@@ -590,6 +589,7 @@ function P.Hold(fn, ...)
 	return a, b
 end
 
+-- puts content in place of a profile's settings (account things stay)
 local function replace(name, content)
 	local isActive = name == active
 	-- unlock mode closes on the profile as it was, before anything is written

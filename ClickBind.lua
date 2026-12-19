@@ -139,8 +139,6 @@ HB.RefreshClickBindLabels = refreshLabels
 
 local function say(msg) HB.print("click-casting: " .. msg) end
 
--- a click on a spell: bind that button and those keys to it, or remove the binding
--- when it is already exactly that
 -- bind this button and the held keys to kind/value, or remove that binding when it is
 -- already exactly that
 local function toggleBinding(n, kind, value)

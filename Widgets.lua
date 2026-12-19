@@ -380,8 +380,6 @@ function UI.Input(parent, w, placeholder)
 end
 
 -- ---------------------------------------------------------------- scroll area
--- A scroll frame with the mouse wheel and a thin bar on the right: the thumb shows
--- where you are and can be dragged. The bar hides while everything fits.
 -- Lines of text laid out top down in parent from a pool of font strings of size: t:Start()
 -- before each layout, t:Add(text, colour, x, width) puts one at x under the last and returns
 -- it and its top, t.y is the height so far (a caller may add a gap to it), t:End() hides
@@ -414,6 +412,8 @@ function UI.TextLines(parent, size, minHeight)
 	return t
 end
 
+-- A scroll frame with the mouse wheel and a thin bar on the right: the thumb shows
+-- where you are and can be dragged. The bar hides while everything fits.
 function UI.ScrollArea(parent)
 	local sf = CreateFrame("ScrollFrame", nil, parent)
 	sf:EnableMouseWheel(true)
@@ -575,13 +575,6 @@ local function createAsk()
 	askFrame = f
 end
 
--- q: id, text, accept(data, value), decline(data) (a click on the second button), dismiss(data)
--- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data,
--- delay (seconds before the first button can be clicked), money (true: gold, silver and
--- copper boxes under the text, their amount in copper passed to accept as value), input (the
--- most letters: a text box under the text, its text passed to accept as value; Accept and
--- Enter wait for some text).
--- Keep the text short (a few lines): the buttons stay below it.
 local function hideQuietly()
 	quiet = true
 	askFrame:Hide()
@@ -625,6 +618,13 @@ local function replaced(old, new)
 	if old.q.dismiss and not (new.data ~= nil and old.data == new.data) then old.q.dismiss(old.data) end
 end
 
+-- q: id, text, accept(data, value), decline(data) (a click on the second button), dismiss(data)
+-- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data,
+-- delay (seconds before the first button can be clicked), money (true: gold, silver and
+-- copper boxes under the text, their amount in copper passed to accept as value), input (the
+-- most letters: a text box under the text, its text passed to accept as value; Accept and
+-- Enter wait for some text).
+-- Keep the text short (a few lines): the buttons stay below it.
 function UI.Ask(q)
 	if not askFrame then createAsk() end
 	local item = { which = q.id, text = q.text, data = q.data, q = q }

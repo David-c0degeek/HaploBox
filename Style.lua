@@ -138,10 +138,6 @@ local function lines(n)
 end
 HB.Test.StyleLines = lines
 
--- The width of a line of n pixels (as on a 1440-line screen, lines) in frame's units:
--- it shrinks with the UI scale like the rest of the frame, but never below one screen
--- pixel. Second value: the line's strength (alpha), below 1 where that one pixel is wider
--- than the line should be (a small window), so the line looks thinner instead of thicker.
 -- A texture drawn where it is, not moved to whole pixels: thin lines that start between
 -- pixels, and pictures that move a fraction of a pixel a frame. Returns the texture.
 function S.Unsnapped(t)
@@ -150,6 +146,10 @@ function S.Unsnapped(t)
 	return t
 end
 
+-- The width of a line of n pixels (as on a 1440-line screen, lines) in frame's units:
+-- it shrinks with the UI scale like the rest of the frame, but never below one screen
+-- pixel. Second value: the line's strength (alpha), below 1 where that one pixel is wider
+-- than the line should be (a small window), so the line looks thinner instead of thicker.
 function S.Thick(frame, n)
 	local _, h = GetPhysicalScreenSize()
 	if type(h) ~= "number" or h <= 0 then return n, 1 end

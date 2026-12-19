@@ -780,9 +780,9 @@ end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
 -- TeamChanged(): the leader or a role changed (after the profile check)
 -- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
+--   (the target's cast bar sits under the target frame, the frame's auras under the bar)
 -- LootSlotClicked(slot): HaploBox's loot window looted that slot on a click (OwnLoot.lua)
 -- PixelsChanged(): the window size or UI scale changed and every border was sized again (HB.Style)
--- (the target's cast bar sits under the target frame, the frame's auras under the bar)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
 -- they follow. Messages: F|S|<target> and F|X on a change, F|? asks everyone,
@@ -826,7 +826,7 @@ function handlers.PLAYER_FOCUS_CHANGED()
 end
 
 -- Level, XP, money and bag space of every team member. The game only gives these
--- for your own character, so each toon sends S|level|xp|xpMax|rested|copper|free|slots|ammo
+-- for your own character, so each toon sends S| with STAT_FIELDS below
 -- when one of them changes (at most once a second; ammo alone at most every 5 seconds)
 -- and when asked with F|?. ammo is empty when unknown or not used.
 HB.stats = {}
@@ -919,9 +919,6 @@ local function steadyBagSpace()
 	return free, total
 end
 
--- Ammo left: the count of the item in the ammo slot (the game counts every stack of
--- it in the bags). Nothing there: 0 when the ranged weapon takes ammo (bow, gun,
--- crossbow), else nil. nil also when the client or the item data cannot tell.
 -- ---------------------------------------------------------------- item info
 -- The game's item info, shared by every part that names items. HB.ItemInfo(item) ->
 -- name, quality, level, icon, price, classID, each nil when it cannot be read; item is
@@ -1087,6 +1084,9 @@ local function itemId(slot)
 	local ok, id = pcall(GetInventoryItemID, "player", slot)
 	return ok and num(id) or nil
 end
+-- Ammo left: the count of the item in the ammo slot (the game counts every stack of
+-- it in the bags). Nothing there: 0 when the ranged weapon takes ammo (bow, gun,
+-- crossbow), else nil. nil also when the client or the item data cannot tell.
 local function ammoCount()
 	local slot = slotId("AmmoSlot")
 	if not slot or not GetInventoryItemCount then return nil end
@@ -1687,7 +1687,7 @@ end
 --   F     toon -> group        F|S|<target>, F|X: follow changes;      team
 --                              F|? asks all; F|s|<target>, F|x answer
 --   T     toon -> group        T|<focus name> (empty: no focus)        team
---   S     toon -> group        S|lvl|xp|xpMax|rested|copper|free|slots|ammo|water|food|stones|pet|tspells|trecipes|tcost team
+--   S     toon -> group        S|<each of STAT_FIELDS, in order>         team
 --   E     follower -> group    E|<error code> (see Alerts.lua)         team
 --   P     leader -> group      P|<flight destination name>             leader
 --   D     leader -> group      D|release or D|resurrect                 leader

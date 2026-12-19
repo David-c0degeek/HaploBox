@@ -3,7 +3,7 @@
 -- C_UnitAuras.AddAuraSound, so it works in combat with no addon code running then.
 -- HaploBox only registers the sounds while the client allows it (not in combat, an
 -- encounter, a challenge mode or a PvP match) and registers them again when that ends.
--- The hazard list is HaploBox's own (Hazards data below), tunable with /hb hazards.
+-- The hazard list is HaploBox's own (HazardData.lua), tunable with /hb hazards.
 local HB = HaploBox
 
 local M = HB.NewModule("hazards", {

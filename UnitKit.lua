@@ -34,12 +34,11 @@ end
 
 
 -- ---------------------------------------------------------------- painters
--- Health into a bar and its text: "offline", "dead", the percent, or with deficit the
--- missing health ("-1234"); the game's own numbers when the values are secret.
 -- stands in for a text a caller does not show (text nil)
 local noText = { SetText = function() end, SetFormattedText = function() end }
 
--- The bar, and when given its text: percent, or missing health (deficit).
+-- Health into a bar and, when given, its text: "offline", "dead", the percent, or with
+-- deficit the missing health ("-1234"); the game's own numbers when the values are secret.
 function K.PaintHealth(bar, text, u, deficit)
 	text = text or noText
 	if not u or not UnitExists(u) then
@@ -145,8 +144,8 @@ function K.PaintValue(text, u, kind, withPercent, prefix)
 	if not ok then text:SetText("") end
 end
 
--- A unit's face: the 3D model when the client has one, else the game's 2D portrait.
--- a 3D face, with a flat one on the same spot for when the game refuses the model
+-- A unit's face: the 3D model when the client has one, with the game's 2D portrait on the
+-- same spot for when the game refuses the model.
 function K.Portrait(parent)
 	local t = parent:CreateTexture(nil, "ARTWORK")
 	t:SetTexCoord(0.15, 0.85, 0.15, 0.85)
@@ -685,8 +684,6 @@ end
 -- is the frame parked under the hidden frame now (not only wanted there)
 function K.IsParked(f) return f ~= nil and parkedFrom[f] ~= nil end
 
--- Runs fn now when out of combat and Edit Mode is closed, else once both have ended
--- (only the newest fn per key): for moving game frames Edit Mode lays out.
 -- The player's map (or the given one) and position on it (0..1), as the world map
 -- counts it, or nil where the game gives none (most instances, a map the player is not on).
 function K.PlayerMapPosition(onMap)
@@ -699,6 +696,8 @@ function K.PlayerMapPosition(onMap)
 	return mapID, pos.x, pos.y
 end
 
+-- Runs fn now when out of combat and Edit Mode is closed, else once both have ended
+-- (only the newest fn per key): for moving game frames Edit Mode lays out.
 function K.WhenSafe(key, fn)
 	if not InCombatLockdown() and not editModeOpen() then pending[key] = nil fn() return end
 	pending[key] = fn

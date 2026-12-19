@@ -154,7 +154,8 @@ function HB.TeamOrder()
 	for n in pairs(team.roles or {}) do extra[#extra + 1] = n end
 	table.sort(extra)
 	for _, n in ipairs(extra) do add(n) end
-	-- group members who are not in the team list (a swapped-in toon) still get a row
+	-- group members who are not in the team list (a swapped-in toon) come last: the plain
+	-- rows show them, the secure header lists the team only
 	if IsInGroup() and not IsInRaid() then
 		add(HB.UnitIdent("player"))
 		for _, u in ipairs(HB.PartyUnits()) do add(HB.UnitIdent(u)) end
