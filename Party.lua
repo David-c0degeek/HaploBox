@@ -33,7 +33,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamRequiredBuffs   = "",     -- buff names every member should have, comma separated; empty = off
-		teamBuffOverview    = true,   -- separate window: every member's buffs
+		teamBuffOverview    = true,   -- separate window: the buff watch
 		teamAuraShowOn      = "all",  -- where the buffs and debuffs windows show
 		teamDebuffOverview  = false,  -- separate window: every member's debuffs
 	},
@@ -66,7 +66,7 @@ local M = HB.NewModule("teamframe", {
 				help = "Spell names, comma separated. Empty: Renew, Rejuvenation, Regrowth, Lifebloom, Wild Growth, Riptide." },
 			{ "teamRequiredBuffs", "text", "Buffs everyone should have",
 				help = "Buff names, comma separated, e.g. Power Word: Fortitude, Arcane Intellect. A row names the missing ones. Empty: off." },
-			{ heading = "Team windows", "teamBuffOverview", "toggle", "Window: every member's buffs" },
+			{ heading = "Team windows", "teamBuffOverview", "toggle", "Window: the buff watch (buffs each member should have, missing in red)" },
 			{ "teamDebuffOverview", "toggle", "Window: every member's debuffs" },
 			{ "teamAuraShowOn", "cycle", "Buffs and debuffs windows show on", choices = { "main", "leader", "all" },
 				text = { main = "the Main view", leader = "the leader only", all = "every character" },

@@ -1,9 +1,10 @@
 -- Team auras beyond the long-buff strip (#12): heal-over-time icons and missing
--- required buffs on the rows, and two optional overview windows listing every
--- member's buffs or debuffs. Additive displays only (all off or empty by default
--- where they add windows); Blizzard's own frames are left alone.
+-- required buffs on the rows, and two optional windows: the buff watch (the buffs each
+-- member should have, missing ones in red) and every member's debuffs. Additive
+-- displays only (all off or empty by default where they add windows); Blizzard's own
+-- frames are left alone.
 -- When the client restricts aura data (secret values, in combat) the displays show
--- "unknown", except buffs in combat: the required-buff text and the buff window show the
+-- "unknown", except buffs in combat: the required-buff text and the buff watch use the
 -- buffs last read out of combat, less those whose time ran out, marked as remembered.
 local HB = HaploBox
 local secret = HB.secret
@@ -11,6 +12,7 @@ local secret = HB.secret
 local MAX_AURAS = 40                -- traversal bound, even for a broken API
 local HOT_SIZE, HOT_MAX = 12, 4
 local LINE_ICONS, LINE_MAX, ICON = 8, 10, 16
+local WATCH_ICONS = 10   -- the buff watch: 7 families for others and 3 self families at most
 
 -- ---------------------------------------------------------------- reading
 local function plain(v) return not secret(v) end   -- nil is plain too
@@ -75,6 +77,13 @@ end
 -- buffs last read out of combat, by member name: { list, complete }
 local last = {}
 
+-- the client has the member in sight and says it is online: a read of its buffs then
+-- shows what it has (out of sight the list comes back empty)
+-- blizzard: unit-visible
+local function inSight(u)
+	return HB.Read("boolean", UnitIsConnected, u) == true and HB.Read("boolean", UnitIsVisible, u) == true
+end
+
 -- A member's buffs for the displays: the live read when the client gives one; in combat,
 -- when it does not, the list read last out of combat less what ran out since, and true as
 -- the third value. A failed read out of combat or an unseen member forgets the list. nil:
@@ -87,7 +96,7 @@ local function buffsOf(name, unit)
 	local list, complete = readAuras(unit, "HELPFUL")
 	local fighting = InCombatLockdown()
 	if list then
-		if name and not fighting then last[name] = { list = list, complete = complete } end
+		if name and not fighting then last[name] = inSight(unit) and { list = list, complete = complete } or nil end
 		return list, complete
 	end
 	local kept = name and last[name]
@@ -278,7 +287,8 @@ local function createOverview(kind)
 	o.posKey, o.defaultPoint = POS_KEY[kind], { "CENTER", kind == "buffs" and -200 or 200, 100 }
 	o:SetClampedToScreen(true)
 	o:EnableMouse(false)  -- clicks pass through; only the title takes the mouse (drag)
-	o:SetWidth(32 + 70 + LINE_ICONS * (ICON + 2))
+	o.iconCount = kind == "buffs" and WATCH_ICONS or LINE_ICONS
+	o:SetWidth(32 + 70 + o.iconCount * (ICON + 2))
 	local bg = o:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetColorTexture(T.footer[1], T.footer[2], T.footer[3], 0.85)
@@ -315,7 +325,7 @@ local function overviewLine(o, i)
 	l.name:SetJustifyH("LEFT")
 	l.name:SetWordWrap(false)
 	l.icons = {}
-	for k = 1, LINE_ICONS do
+	for k = 1, o.iconCount do
 		local b = iconFrame(l, ICON)
 		b:SetPoint("LEFT", 70 + (k - 1) * (ICON + 2), 0)
 		l.icons[k] = b
@@ -326,44 +336,124 @@ local function overviewLine(o, i)
 	return l
 end
 
-local function fillLine(o, l, r)
-	l.name:SetText(HB.TeamDisplayName(r.name))
-	local list, complete, remembered
-	if r.unit and not r.stale then
-		if o.kind == "buffs" then
-			list, complete, remembered = buffsOf(r.name, r.unit)
-		elseif observable(r.unit) then
-			list, complete = readAuras(r.unit, "HARMFUL")
+-- ---------------------------------------------------------------- the watch
+-- The buffs window shows per member the buff families watched for it: every family for
+-- others that a present, online member can cast, and the self families it can cast itself.
+-- Each is present (an aura of the family), missing (a complete read in sight where every
+-- aura has a known spell ID, none of the family) or unknown; only missing is red.
+local MISSING_RED = { 1, 0.15, 0.15 }
+
+local function castBits(r)
+	if r.unit == "player" then return HB.BuffCasts() end
+	local s = HB.stats[HB.Norm(r.name)]
+	return s and s.buffs
+end
+
+local function casts(bits, family) return bits ~= nil and math.floor(bits / family.bit) % 2 == 1 end
+
+local function sharedFamilies(rows)
+	local set = {}
+	for _, r in ipairs(rows) do
+		if r.unit and not r.stale and HB.Read("boolean", UnitIsConnected, r.unit) == true then
+			local bits = castBits(r)
+			for _, f in ipairs(HB.BuffFamilies) do
+				if not f.self and casts(bits, f) then set[f] = true end
+			end
 		end
 	end
-	for _, b in ipairs(l.icons) do b:Hide() end
+	return set
+end
+
+-- "present" and the aura, "missing" or "unknown"
+local function familyState(family, list, complete)
+	if not list then return "unknown" end
+	local sure = complete
+	for _, a in ipairs(list) do
+		if a.spellId == nil then sure = false
+		elseif HB.BuffFamily(a.spellId) == family then return "present", a end
+	end
+	return sure and "missing" or "unknown"
+end
+
+local familyIcons = {}
+local function familyIcon(family)
+	local icon = familyIcons[family]
+	if icon == nil then
+		local get = C_Spell and C_Spell.GetSpellTexture
+		icon = get and HB.Read("number", get, family.lines[1][1]) or false
+		familyIcons[family] = icon
+	end
+	return icon or nil
+end
+
+local function fillWatch(l, r, shared)
+	local bits, watched = castBits(r), {}
+	for _, f in ipairs(HB.BuffFamilies) do
+		if shared[f] or (f.self and casts(bits, f)) then watched[#watched + 1] = f end
+	end
+	if #watched == 0 then l.note:SetText("-") return end
+	local list, complete, remembered
+	if inSight(r.unit) then list, complete, remembered = buffsOf(r.name, r.unit)
+	elseif not InCombatLockdown() then last[r.name] = nil end
+	local byState = { missing = {}, unknown = {}, present = {} }
+	for _, f in ipairs(watched) do
+		local state, a = familyState(f, list, complete)
+		table.insert(byState[state], { family = f, aura = a })
+	end
+	local k, total = 0, #watched
+	for _, state in ipairs({ "missing", "unknown", "present" }) do
+		for _, e in ipairs(byState[state]) do
+			k = k + 1
+			local b = l.icons[k]
+			if k == #l.icons and total > k then
+				b.state, b.family = nil, nil
+				b.tex:SetTexture(nil)
+				b.tex:SetDesaturated(false)
+				b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
+				b.time:SetText("+" .. (total - k + 1))
+				b:SetAlpha(1)
+				b:Show()
+				return
+			end
+			b.state, b.family = state, e.family.key
+			b.tex:SetTexture(e.aura and e.aura.icon or familyIcon(e.family))
+			b.tex:SetDesaturated(state == "unknown")
+			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
+			if state == "missing" then b.border:SetColorTexture(MISSING_RED[1], MISSING_RED[2], MISSING_RED[3], 1)
+			else b.border:SetColorTexture(0.27, 0.28, 0.32, 1) end
+			b:SetAlpha((remembered or state == "unknown") and 0.6 or 1)
+			b:Show()
+		end
+	end
+end
+
+local function fillLine(o, l, r, shared)
+	l.name:SetText(HB.TeamDisplayName(r.name))
+	for _, b in ipairs(l.icons) do
+		b.state, b.family = nil, nil
+		b:Hide()
+	end
 	l.note:SetText("")
 	if r.stale or not r.unit then l.note:SetText(r.unit and "?" or "away") return end
 	if not observable(r.unit) then l.note:SetText("offline") return end
+	if o.kind == "buffs" then fillWatch(l, r, shared) return end
+	local list, complete = readAuras(r.unit, "HARMFUL")
 	if not list then l.note:SetText("unknown") return end
-	if #list == 0 then
-		-- a remembered list may have lost every entry it read while one it did not read is left
-		if remembered and not complete then l.note:SetText("unknown")
-		elseif remembered then l.note:SetText("none (earlier)")
-		else l.note:SetText(o.kind == "buffs" and "none" or "-") end
-		return
-	end
-	local n = (#list > LINE_ICONS or not complete) and math.min(#list, LINE_ICONS - 1) or #list
+	if #list == 0 then l.note:SetText("-") return end
+	local n = (#list > #l.icons or not complete) and math.min(#list, #l.icons - 1) or #list
 	for k = 1, n do
 		local a, b = list[k], l.icons[k]
 		b.tex:SetTexture(a.icon)
 		b.time:SetText(secondsText(a.expires))
-		b:SetAlpha(remembered and 0.6 or 1)
-		local c = o.kind == "debuffs" and type(a.dispel) == "string" and DISPEL_COLOR[a.dispel]
+		local c = type(a.dispel) == "string" and DISPEL_COLOR[a.dispel]
 		if c then b.border:SetColorTexture(c[1], c[2], c[3], 1) else b.border:SetColorTexture(0.27, 0.28, 0.32, 1) end
 		b:Show()
 	end
 	if #list > n or not complete then
-		local b = l.icons[LINE_ICONS]
+		local b = l.icons[#l.icons]
 		b.tex:SetTexture(nil)
 		b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
 		b.time:SetText("+" .. (#list - n) .. (complete and "" or "?"))
-		b:SetAlpha(remembered and 0.6 or 1)
 		b:Show()
 	end
 end
@@ -378,9 +468,10 @@ local function refreshOverview(kind)
 	o = o or createOverview(kind)
 	local rows = HB.ShownRows()
 	local n = math.min(#rows, LINE_MAX)
+	local shared = kind == "buffs" and sharedFamilies(rows)
 	for i = 1, n do
 		local l = overviewLine(o, i)
-		fillLine(o, l, rows[i])
+		fillLine(o, l, rows[i], shared)
 		l:Show()
 	end
 	for i = n + 1, #o.lines do o.lines[i]:Hide() end

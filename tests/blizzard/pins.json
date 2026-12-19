@@ -5607,6 +5607,12 @@
    ],
    "hash": "4fa5c3ce3950"
   },
+  "UnitIsVisible": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "833535a3027f"
+  },
   "UnitLevel": {
    "files": [
     "API documentation"
@@ -6861,6 +6867,12 @@
     "API documentation"
    ],
    "hash": "623d534e2566"
+  },
+  "method GetAlpha": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d1bfcf48d334"
   },
   "method GetAltArrowKeyMode": {
    "files": [

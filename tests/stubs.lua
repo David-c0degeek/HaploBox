@@ -160,6 +160,8 @@ local function unitName(u)
 	return W.units[u]
 end
 function UnitExists(u) return unitName(u) ~= nil end
+-- W.unseen[u]: a member out of the client's sight
+function UnitIsVisible(u) return UnitExists(u) and not (W.unseen and W.unseen[u]) end
 function GetUnitName(u) return unitName(u) end
 -- like the game: the name and, for another realm, the realm apart
 function UnitName(u)

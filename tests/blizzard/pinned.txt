@@ -33661,6 +33661,8 @@ end
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"},2={Name="partyIndex",Nilable=true,Type="luaIndex"}},Name="UnitIsPlayer",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsUnit ===
 {Arguments={1={Name="unit1",Nilable=false,Type="UnitToken"},2={Name="unit2",Nilable=false,Type="UnitToken"}},Name="UnitIsUnit",RequiresComparableUnitTokens=true,Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitComparisonRestricted=true,Type="Function"}
+=== UnitIsVisible ===
+{Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="UnitIsVisible",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitLevel ===
 {Arguments={1={Name="name",Nilable=false,Type="cstring"}},Name="UnitLevel",Returns={1={Name="result",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitName ===
@@ -35157,6 +35159,11 @@ SimpleFrameAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="b
 SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouse",SecretArguments="NotAllowed",Type="Function"}
 === method EnableMouseWheel ===
 SimpleScriptRegionAPI: {Arguments={1={Default=false,Name="enable",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="EnableMouseWheel",SecretArguments="NotAllowed",Type="Function"}
+=== method GetAlpha ===
+FrameAPIModelSceneFrameActorBase: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="number"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleFontAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},Type="Function"}
+SimpleFrameAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
+SimpleRegionAPI: {Arguments={},Name="GetAlpha",Returns={1={Name="alpha",Nilable=false,Type="SingleColorValue"}},SecretReturnsForAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
 === method GetAltArrowKeyMode ===
 SimpleEditBoxAPI: {Arguments={},Name="GetAltArrowKeyMode",Returns={1={Name="altMode",Nilable=false,Type="bool"}},Type="Function"}
 === method GetAtlas ===

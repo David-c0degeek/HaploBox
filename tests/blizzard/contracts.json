@@ -1124,6 +1124,12 @@
     "CooldownFrameTemplate"
    ]
   },
+  "unit-visible": {
+   "why": "UnitIsVisible(unit) tells whether the client has the unit in sight; a party member out of sight gives an empty aura list, so the buff watch reads a member's buffs only while it is visible and shows the rest as unknown, never missing. An unreadable answer counts as not visible.",
+   "symbols": [
+    "UnitIsVisible"
+   ]
+  },
   "item-button-templates": {
    "why": "Bag and bank slots are the game's item button templates, so clicks, drags and tooltips work as the game's.",
    "symbols": [

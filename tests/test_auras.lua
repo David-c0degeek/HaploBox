@@ -148,8 +148,6 @@ test("in combat with the buffs kept secret, the buffs read before combat stand i
 	assert(r.required.text:find("|cffaa6655no power word: fortitude", 1, true), "remembered, dimmed: " .. tostring(r.required.text))
 	eq(r.hots[1].shown, false, "no remembered HoT")
 	HB.Test.RefreshAuraOverviews()
-	local line = HB.Test.AuraOverview("buffs").lines[2]
-	eq(line.icons[1].shown and line.icons[1].alpha, 0.6, "the window's icons dimmed")
 	eq(HB.Test.AuraOverview("debuffs"), nil, "no debuff window asked for")
 	W.now = W.now + 31   -- Arcane Intellect and Renew ran out
 	fire("UNIT_AURA", "party1")
@@ -183,28 +181,6 @@ test("a fight's end forgets its buffs; the next fight shows only what was read b
 	W.combat, W.auraError = false, nil
 	fire("PLAYER_REGEN_ENABLED")
 	eq(r.required.text:find("no arcane intellect", 1, true) ~= nil, true, "read live as the fight ends")
-end)
-
-test("the buff window: a remembered empty list says so, and an incomplete one stays unknown", function()
-	setup()
-	HB.SetOption("teamBuffOverview", true)
-	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
-	advance(1)
-	W.combat, W.auraError = true, true
-	W.now = W.now + 13
-	HB.Test.RefreshAuraOverviews()
-	local line = HB.Test.AuraOverview("buffs").lines[2]
-	eq(line.note.text, "none (earlier)", "remembered and complete")
-	W.combat, W.auraError = false, nil
-	local many = {}
-	for i = 1, 41 do many[i] = aura("Buff" .. i, 10, "player") end
-	W.auras.party1.HELPFUL = many   -- 40 read: the list may be partial
-	HB.Test.RefreshAuraOverviews()
-	W.combat, W.auraError = true, true
-	W.now = W.now + 11
-	HB.Test.RefreshAuraOverviews()
-	eq(line.note.text, "unknown", "remembered, incomplete and emptied")
-	W.combat, W.auraError = false, nil
 end)
 
 test("a failed read out of combat, an offline member or a roster change forgets the buffs", function()
@@ -242,9 +218,6 @@ test("a required buff beyond the 40 read is unknown, not missing", function()
 	W.auraEndless = true
 	fire("UNIT_AURA", "party1")
 	assert(r.required.text:find("buffs %?"), "partial list: " .. tostring(r.required.text))
-	HB.SetOption("teamBuffOverview", true)
-	advance(1)
-	eq(HB.Test.AuraOverview("buffs").lines[2].icons[8].time.text, "+33?", "overview says it is partial")
 	W.auraEndless = nil
 end)
 
@@ -330,14 +303,14 @@ test("overviews list every row in team order, off by default", function()
 	eq(o.shown, false, "hidden when turned off")
 end)
 
-test("overview lines overflow with a count and say unknown when data is restricted", function()
+test("debuff lines overflow with a count and say unknown when data is restricted", function()
 	setup()
 	local many = {}
-	for i = 1, 12 do many[i] = aura("Buff" .. i, nil, "player") end
-	W.auras = { party1 = { HELPFUL = many } }
-	HB.SetOption("teamBuffOverview", true)
+	for i = 1, 12 do many[i] = aura("Debuff" .. i, nil, "player") end
+	W.auras = { party1 = { HARMFUL = many } }
+	HB.SetOption("teamDebuffOverview", true)
 	advance(1)
-	local line = HB.Test.AuraOverview("buffs").lines[2]
+	local line = HB.Test.AuraOverview("debuffs").lines[2]
 	eq(line.icons[8].time.text, "+5", "seven icons and +5")
 	W.auraError = true
 	HB.Test.RefreshAuraOverviews()
@@ -419,4 +392,163 @@ test("the buff probe draws a slot limited to spell IDs and says what it and our 
 	W.auras = { party1 = { HELPFUL = many } }
 	SlashCmdList.HAPLOBOX("buffprobe party1 1459")
 	eq(printedMatching("our read: not known %(too many"), 1, "a full list without the buff is not known, not none")
+end)
+
+-- ---------------------------------------------------------------- the buff watch
+local function fam(key)
+	for _, f in ipairs(HB.BuffFamilies) do if f.key == key then return f end end
+end
+
+local function buff(id, left)
+	local a = aura("spell" .. id, left)
+	a.spellId = id
+	return a
+end
+
+-- the watch's icons on a member's line: { [family key] = state }, and their order
+local function watch(i)
+	local line = HB.Test.AuraOverview("buffs").lines[i]
+	local states, order = {}, {}
+	for _, b in ipairs(line.icons) do
+		if b.shown and b.family then
+			states[b.family] = b.state
+			order[#order + 1] = b.state
+		end
+	end
+	return states, order, line
+end
+
+-- me a Mage with Arcane Intellect and Mage Armor; Elya a Priest with Fortitude
+local function watchSetup()
+	setup({ teamBuffOverview = true })
+	W.known = { [1459] = true, [6117] = true }
+	addon("Elya", "S|" .. ("|"):rep(16) .. tostring(fam("fortitude").bit))
+end
+
+test("the buff watch: buffs for others on everyone, self buffs on their caster; missing in red on the left", function()
+	watchSetup()
+	W.auras = {
+		player = { HELPFUL = { buff(10157), buff(22783) } },
+		party1 = { HELPFUL = { buff(21564) } },
+		party2 = { HELPFUL = {} },
+	}
+	HB.Test.RefreshAuraOverviews()
+	local me = watch(1)
+	eq(me.intellect, "present", "me: Arcane Intellect rank 5")
+	eq(me.fortitude, "missing", "me: no Fortitude")
+	eq(me.mageArmor, "present", "my Mage Armor")
+	local elya = watch(2)
+	eq(elya.fortitude, "present", "Elya: Prayer of Fortitude counts")
+	eq(elya.intellect, "missing", "Elya: no Intellect")
+	eq(elya.mageArmor, nil, "a self buff only on its caster")
+	local nyra, order, line = watch(3)
+	eq(nyra.intellect .. nyra.fortitude, "missingmissing", "Nyra: both missing")
+	eq(line.icons[1].border.color[1], 1, "missing: red")
+	local _, myOrder, myLine = watch(1)
+	eq(table.concat(myOrder, ","), "missing,present,present", "missing first, present after")
+	eq(myLine.icons[3].border.color[1] < 0.5, true, "present: not red")
+	eq(#order, 2, "Nyra: two")
+	W.known = nil
+end)
+
+test("an exclusive member and any blessing count as present", function()
+	watchSetup()
+	addon("Nyra", "S|" .. ("|"):rep(16) .. tostring(fam("blessing").bit))
+	W.auras = { player = { HELPFUL = { buff(10220), buff(25898) } }, party1 = { HELPFUL = { buff(19979) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(1).mageArmor, "present", "Ice Armor for the mage armours")
+	eq(watch(1).blessing, "present", "Greater Blessing of Kings")
+	eq(watch(2).blessing, "present", "Blessing of Light")
+	eq(watch(3).blessing, "missing", "none")
+	W.known = nil
+end)
+
+test("the watch never paints red what it cannot see: out of sight, offline, a failed read, an incomplete list, an aura without an ID", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	W.unseen = { party1 = true }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "connected but out of sight")
+	eq(watch(3).intellect, "missing", "in sight, empty: missing")
+	W.unseen = nil
+	local many = {}
+	for i = 1, 41 do many[i] = buff(9000 + i, 600) end
+	W.auras.party1.HELPFUL = many
+	W.auras.party2.HELPFUL = { aura("No ID", 600) }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "40 read, the list may go on")
+	eq(watch(3).intellect, "unknown", "an aura without an ID")
+	many[3] = buff(1459, 600)
+	W.auras.party2.HELPFUL = { aura("No ID", 600), buff(1460, 600) }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "present", "found in an incomplete list: present")
+	eq(watch(3).intellect, "present", "found beside an aura without an ID: present")
+	W.auraError = true
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3).intellect, "unknown", "a failed read")
+	W.auraError = nil
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return u ~= "party2" end
+	HB.Test.RefreshAuraOverviews()
+	local _, _, line = watch(3)
+	eq(line.note.text, "offline", "offline")
+	UnitIsConnected = online
+	W.known = nil
+end)
+
+test("only present, online casters make a buff watched; nothing watched shows a dash", function()
+	setup({ teamBuffOverview = true })
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local _, _, line = watch(2)
+	eq(line.note.text, "-", "no one reports a cast")
+	addon("Elya", "S|" .. ("|"):rep(16) .. tostring(fam("fortitude").bit))
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3).fortitude, "missing", "Elya casts it")
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return u ~= "party1" end
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3).fortitude, nil, "Elya offline: her old report does not count")
+	UnitIsConnected = online
+end)
+
+test("in combat the watch uses the buffs read before, dimmed", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { buff(1459, 600) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	W.combat, W.auraError = true, true
+	HB.Test.RefreshAuraOverviews()
+	local s, _, line = watch(2)
+	eq(s.intellect, "present", "remembered")
+	eq(line.icons[2].alpha, 0.6, "dimmed")
+	W.combat, W.auraError, W.known = false, nil, nil
+end)
+
+test("a read while a member is out of sight is not remembered for the fight", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { buff(1459, 600) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "present", "seen with it")
+	W.unseen = { party1 = true }
+	W.auras.party1.HELPFUL = {}
+	fire("UNIT_AURA", "party1")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "out of sight: unknown")
+	W.unseen = nil
+	W.combat, W.auraError = true, true
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "in sight again, in combat, no read: not the empty list from out of sight")
+	W.combat, W.auraError, W.known = false, nil, nil
+end)
+
+test("a member whose online state cannot be read is never missing", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) if u == "party2" then return nil end return true end
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3).intellect, "unknown", "online unknown: unknown")
+	eq(watch(2).intellect, "missing", "online: missing")
+	UnitIsConnected = online
+	W.known = nil
 end)
