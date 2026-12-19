@@ -142,9 +142,9 @@ internal static class Native
     internal static void Position(nint window, Rectangle bounds, bool frameChanged = true, bool asynchronous = false)
     {
         var flags = NoActivate | NoZOrder | (frameChanged ? FrameChanged : 0u);
-        // Same asynchronous / deferred-erase / no-owner-Z-order / no-WM_WINDOWPOSCHANGING flags
-        // as WowOpenBox (0x6600), plus no activation. Whether skipping WM_WINDOWPOSCHANGING
-        // affects the game's swap-chain resize is an open question (docs/implementation.md).
+        // Asynchronous: the move is posted to the game window's own thread, so a busy client
+        // never blocks this one; the erase is deferred, and neither owner Z order nor
+        // WM_WINDOWPOSCHANGING is sent.
         if (asynchronous) flags |= SwpAsyncWindowPos | SwpDeferErase | SwpNoOwnerZOrder | SwpNoSendChanging;
         if (!SetWindowPos(window, 0, bounds.X, bounds.Y, bounds.Width, bounds.Height, flags))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not reposition a game window. If WoW runs as administrator, run this app at the same level.");

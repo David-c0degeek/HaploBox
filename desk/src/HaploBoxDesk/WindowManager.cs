@@ -172,7 +172,7 @@ internal sealed class WindowManager : IDisposable
         Native.EnumWindows((window, _) =>
         {
             if (!Native.IsWindowVisible(window) || Native.GetWindow(window, Native.GwOwner) != 0) return true; // owned dialogs are not clients
-            if (Native.GetWindowThreadProcessId(window, out var rawPid) == 0) return true; // gone already: as pid 0 before, no client
+            if (Native.GetWindowThreadProcessId(window, out var rawPid) == 0) return true; // gone already: no client
             var pid = (int)rawPid;
             if (!processes.TryGetValue(pid, out var info)) processes[pid] = info = ProcessInfo(pid);
             if (!info.Eligible) return true;
@@ -241,7 +241,7 @@ internal sealed class WindowManager : IDisposable
                 changed = true;
             }
         }
-        // Numbered titles from the previous tool are useful on first attachment.
+        // A window titled "WoW <n>" (1 to 10) takes account n when that is free; the rest take free slots in order.
         var unassigned = candidates.Where(w => Accounts.Values.All(a => a.Handle != w.Handle)).ToList();
         if (restarting) Restart.TakeFresh(unassigned);
         foreach (var window in unassigned.ToArray())

@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace HaploBoxDesk;
 
 /// <summary>
-/// Controls Windows' own active window tracking ("activate the window under the mouse"),
-/// the mechanism WowOpenBox relied on. Windows performs that activation inside its input
+/// Controls Windows' own active window tracking ("activate the window under the mouse").
+/// Windows performs that activation inside its input
 /// processing, so every key that follows the mouse movement already reaches the new window.
 /// The app turns it on only while the pointer is over a managed WoW window.
 /// Changes are never written to the user profile (no SPIF_UPDATEINIFILE), so a logoff or

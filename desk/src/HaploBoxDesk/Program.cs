@@ -5,7 +5,7 @@ namespace HaploBoxDesk;
 /// <summary>What a launch asks the (first or already running) instance to do.</summary>
 internal enum ControlCommand { ShowControls = 1, ShowSettings = 2, Exit = 3, Tray = 4 }
 
-/// <summary>Parsed command line. Unrecognized arguments are ignored, as before.</summary>
+/// <summary>Parsed command line. Unrecognized arguments are ignored.</summary>
 internal sealed record LaunchOptions(ControlCommand Command, string? Profile)
 {
     internal static LaunchOptions Parse(string[] args)
