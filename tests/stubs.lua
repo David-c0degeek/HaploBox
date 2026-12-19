@@ -826,8 +826,19 @@ frameMethods.CreateLine = function(self, _, layer)
 	self.lines[#self.lines + 1] = l
 	return l
 end
-frameMethods.RegisterEvent = function(self, e) events[e] = events[e] or {} events[e][self] = true end
-frameMethods.UnregisterEvent = function(self, e) if events[e] then events[e][self] = nil end end
+-- events[e]: the frames registered for e, in the order they registered, so every run
+-- delivers an event to them in the same order
+local function registeredAt(list, fr)
+	for i, f in ipairs(list or {}) do if f == fr then return i end end
+end
+frameMethods.RegisterEvent = function(self, e)
+	events[e] = events[e] or {}
+	if not registeredAt(events[e], self) then table.insert(events[e], self) end
+end
+frameMethods.UnregisterEvent = function(self, e)
+	local i = registeredAt(events[e], self)
+	if i then table.remove(events[e], i) end
+end
 -- a unit event reaches the frame only for the units it named, as the game's
 frameMethods.RegisterUnitEvent = function(self, e, ...)
 	frameMethods.RegisterEvent(self, e)
@@ -1570,7 +1581,8 @@ function fire(e, ...)
 		for _, h in ipairs(headers) do headerUpdate(h) end  -- the game's header goes first
 	end
 	local unit = ...
-	for fr in pairs(events[e] or {}) do
+	-- a copy: a handler may register or unregister while the event goes round
+	for _, fr in ipairs({ unpack(events[e] or {}) }) do
 		local units = fr.unitEvents and fr.unitEvents[e]
 		local wanted = not units
 		for _, u in ipairs(units or {}) do if u == unit then wanted = true end end
