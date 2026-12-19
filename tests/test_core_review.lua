@@ -404,3 +404,33 @@ test("an error in an event handler, a team callback or a send callback reaches t
 	assert(W.reported[1]:find("ok boom") and W.reported[2]:find("check boom"), table.concat(W.reported, " | "))
 	W.reported = {}
 end)
+
+test("saved values of another type are dropped at load and named once in chat", function()
+	party("Elya", "Nyra")
+	HaploBoxCharDB = { guideSkips = 3, guidePoint = { map = "Elwynn", x = 0.5, y = 0.5 }, guideQuest = 7 }
+	local atLoad = {}
+	W.printed = atLoad   -- login clears the chat once it is done
+	login({ spellMacros = { ["Player-1"] = { ["c:Fireball"] = 5 }, ["Player-2"] = { ["c:Frostbolt"] = "HB c Frostbolt" } } },
+		{ leader = "Haplo", order = "Haplo, Elya", roles = { Haplo = "tank" }, leaderEpoch = "soon" })
+	eq(HaploBoxTeam.order, nil, "team order")
+	eq(HaploBoxTeam.leaderEpoch, nil, "epoch")
+	eq(HaploBoxTeam.leader, "Haplo", "a good value stays")
+	eq(HaploBoxCharDB.guideSkips, nil, "skips")
+	eq(HaploBoxCharDB.guidePoint, nil, "a pin without its numbers")
+	eq(HaploBoxCharDB.guideQuest, 7, "kept")
+	eq(HaploBoxDB.spellMacros["Player-1"], nil, "a macro name that is no text")
+	eq(HaploBoxDB.spellMacros["Player-2"]["c:Frostbolt"], "HB c Frostbolt", "kept")
+	W.printed = atLoad
+	eq(printedMatching("damaged"), 1, "said once")
+	fire("GROUP_ROSTER_UPDATE")
+	advance(5)
+	eq(#W.reported, 0, "no errors after: " .. tostring(W.reported[1]))
+	HaploBoxCharDB = nil
+end)
+
+test("a saved root of another type starts empty", function()
+	HaploBoxCharDB = nil
+	login("junk", 5)
+	eq(type(HaploBoxDB), "table", "settings")
+	eq(type(HaploBoxTeam), "table", "team")
+end)

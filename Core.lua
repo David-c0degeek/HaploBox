@@ -1455,12 +1455,59 @@ function HB.FillDefaults(t)
 	if type(t.modules) ~= "table" then t.modules = {} end
 end
 
+-- Saved values read on every event without a type check of their own: one of another type
+-- (a hand-edited or damaged file) is dropped at load, so it cannot raise each time it is read.
+local function isNumber(v) return type(v) == "number" end
+local function isString(v) return type(v) == "string" end
+local function isTable(v) return type(v) == "table" end
+local function listOf(check)
+	return function(t)
+		if type(t) ~= "table" then return false end
+		for _, v in pairs(t) do if not check(v) then return false end end
+		return true
+	end
+end
+local function isPoint(p) return type(p) == "table" and isNumber(p.map) and isNumber(p.x) and isNumber(p.y) end
+local SAVED_SHAPES = {
+	{ "HaploBoxTeam", "leader", isString }, { "HaploBoxTeam", "order", listOf(isString) },
+	{ "HaploBoxTeam", "roles", listOf(isString) }, { "HaploBoxTeam", "leaderEpoch", isNumber },
+	{ "HaploBoxTeam", "leaderEpochName", isString },
+	{ "HaploBoxDB", "spellMacros", isTable },
+	{ "HaploBoxCharDB", "guideSkips", isTable }, { "HaploBoxCharDB", "guidePoint", isPoint },
+	{ "HaploBoxCharDB", "guideQuest", isNumber }, { "HaploBoxCharDB", "loadoutBackup", isTable },
+}
+
+local function dropDamaged()
+	local dropped = {}
+	local roots = { HaploBoxTeam = HaploBoxTeam, HaploBoxDB = HaploBoxDB, HaploBoxCharDB = HaploBoxCharDB }
+	for _, s in ipairs(SAVED_SHAPES) do
+		local root, key, check = roots[s[1]], s[2], s[3]
+		if root[key] ~= nil and not check(root[key]) then
+			root[key] = nil
+			dropped[#dropped + 1] = s[1] .. "." .. key
+		end
+	end
+	local macros = HaploBoxDB.spellMacros
+	if type(macros) == "table" then
+		for toon, names in pairs(macros) do
+			if not listOf(isString)(names) then
+				macros[toon] = nil
+				dropped[#dropped + 1] = "HaploBoxDB.spellMacros"
+			end
+		end
+	end
+	if #dropped > 0 then
+		HB.print("|cffffaa00damaged saved values were dropped:|r " .. table.concat(dropped, ", "))
+	end
+end
+
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON then return end
-	HaploBoxDB = HaploBoxDB or {}
-	HaploBoxTeam = HaploBoxTeam or {}
+	if type(HaploBoxDB) ~= "table" then HaploBoxDB = {} end
+	if type(HaploBoxTeam) ~= "table" then HaploBoxTeam = {} end
 	-- per character: click-casting bindings; kept as it is, made only when missing
 	if type(HaploBoxCharDB) ~= "table" then HaploBoxCharDB = {} end
+	dropDamaged()
 	HB.FillDefaults(HaploBoxDB)
 	HB.db = HaploBoxDB
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)

@@ -64,6 +64,7 @@ end
 
 function login(db, team)
 	-- tests written before the starter profiles per role: none unless asked for
+	if type(db) ~= "table" then db = nil end
 	if db and db.profilesSeeded == nil then db.profilesSeeded = true end
 	-- tests written before the standard Main layout: an empty one unless given
 	if db then
