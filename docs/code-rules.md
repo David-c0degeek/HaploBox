@@ -189,9 +189,11 @@ type camelot and family mainline, and what their XML includes).
   through an API return or as a child of a frame (a frame's `.SpellBookFrame`,
   `GetMouseFocus()`), and what is done to them later.
 - Not tagged: the game names the code only uses (frames, fonts, mixins, API functions,
-  Enum tables, events, `.luacheckrc` read_globals). The patch check finds and pins them
-  itself, also a name the new source dropped (MISSING, and `--update` refuses while the
-  code still uses it).
+  Enum tables, events, `.luacheckrc` read_globals). The patch check finds and pins those the
+  UI source defines or documents, also a name the new source dropped (MISSING, and `--update`
+  refuses while the code still uses it). A read_global the source neither defines nor
+  documents (engine functions such as `UnitBuff`, global strings) cannot be checked: the
+  check lists them as not checkable, and a patch that drops one is not reported.
 - A new touch point: tag it with an existing contract or add one, then pin its symbols
   (`--update` below) in the same change.
 
@@ -203,7 +205,8 @@ Patch day, for a new client build:
    longer defines it), MOVED (another file), NEW (used since the last pin, nothing to
    compare), GONE globals (`.luacheckrc` read_globals the source no longer defines), CALLED
    (an `uncalled` path the source now calls, with the calling lines), NOT CALLED (a `called`
-   hook target nothing calls any more), and the unchecked names to try in the game.
+   hook target nothing calls any more), the unchecked names to try in the game, and the
+   read_globals it cannot check.
 3. Fix our code at those lines, or confirm the change does not touch what we rely on; run
    `python tests/run.py`.
 4. Re-pin with `python tests/blizzard/check.py --ui <checkout> --update` (pins.json,

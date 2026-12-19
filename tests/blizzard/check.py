@@ -772,6 +772,11 @@ def patch_check(ui, update):
             for cid, c in sorted(contracts.items()) if c.get("unchecked")]
     if hand:
         print("check by hand in the game (the UI source does not show them):\n" + "\n".join(hand))
+    documented = {k.split(".")[0] for k in src.api}   # a namespace is checked through its members
+    blind = [g for g in read_globals() if not src.defined(g) and g not in documented]
+    if blind:
+        print("not checkable from the UI source (.luacheckrc read_globals it neither defines nor documents; "
+              "a patch that drops one is not reported): " + ", ".join(blind))
     if update:
         if missing or gone:
             print("FAIL --update: names our code relies on that the source does not define: " + ", ".join(missing + gone))
