@@ -179,6 +179,7 @@ internal static class ItemMerge
         var folder = System.IO.Path.GetDirectoryName(account.Path)!;
         var temp = System.IO.Path.Combine(folder, TeamSource.FileName + ".desk-new");
         var backup = System.IO.Path.Combine(folder, BackupName);
+        var replacing = false;
         try
         {
             File.WriteAllBytes(temp, output);
@@ -187,6 +188,7 @@ internal static class ItemMerge
             if (!File.ReadAllBytes(account.Path).AsSpan().SequenceEqual(account.Bytes)) return Skip(account, temp, log, "the file changed since it was read");
             if (clientRunning()) return Skip(account, temp, log, "a WoW client started");
             TestStep?.Invoke("before-replace");
+            replacing = true;
             (TestReplace ?? File.Replace)(temp, account.Path, backup);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -194,8 +196,9 @@ internal static class ItemMerge
             TryDelete(temp);
             log($"item merge: {account.Name} not written ({ex.GetType().Name})");
             if (File.Exists(account.Path)) return Outcome.Skipped;
-            // ReplaceFile can fail after it renamed the live file to the backup name
-            PutBack(account, backup, log);
+            // ReplaceFile can fail after it renamed the live file to the backup name (ERROR_UNABLE_TO_MOVE_REPLACEMENT_2)
+            if (replacing) Restore(account, backup, account.Bytes, clientRunning, log);
+            else log($"item merge: {account.Name} went missing before it was replaced; nothing is put back");
             return Outcome.Stop;
         }
         TestStep?.Invoke("replaced");
@@ -228,9 +231,10 @@ internal static class ItemMerge
     private static Outcome RollBack(Account account, byte[] output, string backup, Func<bool> clientRunning, Action<string> log)
     {
         var temp = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(account.Path)!, TeamSource.FileName + ".desk-undo");
+        byte[]? displaced = null;
         try
         {
-            var displaced = File.ReadAllBytes(backup);
+            displaced = File.ReadAllBytes(backup);
             File.WriteAllBytes(temp, displaced);
             if (File.ReadAllBytes(temp).AsSpan().SequenceEqual(displaced)
                 && File.ReadAllBytes(account.Path).AsSpan().SequenceEqual(output) && !clientRunning())
@@ -243,26 +247,56 @@ internal static class ItemMerge
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             log($"item merge: {account.Name} could not be put back ({ex.GetType().Name})");
-            // without a backup name ReplaceFile can fail after it removed the live file
-            if (!File.Exists(account.Path)) PutBack(account, backup, log);
+            // without a backup name ReplaceFile can fail after it removed the live file (ERROR_UNABLE_TO_MOVE_REPLACEMENT);
+            // the live file was this merge's output, and the backup still holds what it displaced
+            if (displaced != null && !File.Exists(account.Path) && Restore(account, backup, displaced, clientRunning, log))
+            {
+                TryDelete(temp);
+                return Outcome.Stop;
+            }
         }
         TryDelete(temp);
         log($"item merge: {account.Name} left as it is; the old file is {BackupName}");
         return Outcome.Stop;
     }
 
-    /// <summary>A live file that a failed replace left missing is copied back from the backup, which stays.</summary>
-    private static void PutBack(Account account, string backup, Action<string> log)
+    /// <summary>
+    /// After a failed replace left the live file missing: writes back the bytes that replace displaced
+    /// (expected), only when the backup still holds exactly those and no client runs. The copy is staged
+    /// beside the live file and moved to its name without overwriting, so a failed copy never leaves a
+    /// partial live file and a file that appeared meanwhile stays. The backup stays. Returns whether the
+    /// live file is back.
+    /// </summary>
+    private static bool Restore(Account account, string backup, byte[] expected, Func<bool> clientRunning, Action<string> log)
     {
+        var staged = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(account.Path)!, TeamSource.FileName + ".desk-restore");
         try
         {
-            File.Copy(backup, account.Path);
-            log($"item merge: {account.Name} put back from {BackupName}");
+            if (clientRunning())
+            {
+                log($"item merge: {account.Name} is missing and a WoW client runs; nothing is put back, the old file is {BackupName}");
+                return false;
+            }
+            if (!File.ReadAllBytes(backup).AsSpan().SequenceEqual(expected))
+            {
+                log($"item merge: {account.Name} is missing and {BackupName} is not the file this merge replaced; nothing is put back");
+                return false;
+            }
+            File.WriteAllBytes(staged, expected);
+            if (File.ReadAllBytes(staged).AsSpan().SequenceEqual(expected))
+            {
+                File.Move(staged, account.Path);
+                log($"item merge: {account.Name} put back from {BackupName}");
+                return true;
+            }
+            log($"item merge: {account.Name} is missing; the copy of {BackupName} did not read back, nothing is put back");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             log($"item merge: {account.Name} is missing ({ex.GetType().Name}); the old file is {BackupName}");
         }
+        TryDelete(staged);
+        return false;
     }
 
     private static void TryDelete(string path)

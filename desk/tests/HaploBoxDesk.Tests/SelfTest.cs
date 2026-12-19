@@ -352,7 +352,7 @@ internal static class SelfTest
         var lines = new List<string>();
         LuaTable ItemsOf(string account) => (LuaTable)SavedVariablesReader.Parse(SavedVariablesReader.ReadFile(FileOf(account)))["HaploBoxItems"]!;
         LuaTable? TeamEntry(string account, string key) => (ItemsOf(account)["team"] as LuaTable)?[key] as LuaTable;
-        bool NoTemp(string account) => !Directory.EnumerateFiles(Path.GetDirectoryName(FileOf(account))!, "*.desk-new").Any() && !Directory.EnumerateFiles(Path.GetDirectoryName(FileOf(account))!, "*.desk-undo").Any();
+        bool NoTemp(string account) => !Directory.EnumerateFiles(Path.GetDirectoryName(FileOf(account))!, "*.desk-*").Any(f => !f.EndsWith(ItemMerge.BackupName, StringComparison.Ordinal));
         try
         {
             Reset();
@@ -439,6 +439,37 @@ internal static class SelfTest
             ItemMerge.TestReplace = null;
             Check(result.Stopped && File.ReadAllBytes(path1).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
                 "An undo whose replace fails after removing the live file puts the old file back, and merging stops");
+            Check(!lines.Skip(lines.Count - 3).Any(l => l.Contains("left as it is", StringComparison.Ordinal)),
+                "An undo put back says so, not that the file was left as it is");
+
+            // A stale backup from an earlier merge is never copied over a live file that went away.
+            var stale = Encoding.ASCII.GetBytes("HaploBoxItems = { [\"format\"] = 2, [\"chars\"] = {} }");
+            var backupPath = Path.Combine(Path.GetDirectoryName(path1)!, ItemMerge.BackupName);
+            Reset();
+            ItemMerge.TestReadBack = null;
+            File.WriteAllBytes(backupPath, stale);
+            ItemMerge.TestStep = step => { if (step == "staged") File.Delete(path1); };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestStep = null;
+            Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(stale) && NoTemp("ACCOUNT1"),
+                "A live file removed before the replace is not brought back from an old backup, and merging stops");
+
+            Reset();
+            File.WriteAllBytes(backupPath, stale);
+            ItemMerge.TestReplace = (_, live, _) => { File.Delete(live); throw new IOException("1177"); };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestReplace = null;
+            Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(stale) && NoTemp("ACCOUNT1"),
+                "A failed replace whose backup is not the file it displaced puts nothing back, and merging stops");
+
+            Reset();
+            before = File.ReadAllBytes(path1);
+            var started = false;
+            ItemMerge.TestReplace = (_, live, backup) => { File.Move(live, backup!, true); started = true; throw new IOException("1177"); };
+            result = ItemMerge.Run(root, () => started, lines.Add);
+            ItemMerge.TestReplace = null;
+            Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A failed replace puts nothing back while a WoW client runs; the backup keeps the old file");
             ItemMerge.TestReadBack = bytes => [.. bytes.Take(bytes.Length - 2)];
 
             Reset();
