@@ -6,21 +6,22 @@ internal sealed record TeamSnapshot(string? Leader, IReadOnlyList<string> Order,
     internal static string Key(string name) => name.Trim().ToLowerInvariant();
 
     /// <summary>
-    /// The HaploBoxTeam variable of a parsed file; null when the file has none, or only the empty table
-    /// HaploBox makes at load before a team is set. A team with a leader but no members, or members but
-    /// no leader, is an error, so it can never count as a team.
+    /// The HaploBoxTeam variable of a parsed file; null when the file has none, or only the table HaploBox
+    /// makes at load before a team is set (no leader, no members, no roles). Any other team without a
+    /// leader or members is an error, so it can never count as a team.
     /// </summary>
     internal static TeamSnapshot? From(Dictionary<string, object?> saved)
     {
         if (!saved.TryGetValue("HaploBoxTeam", out var value) || value is null) return null;
         if (value is not LuaTable team) throw new InvalidDataException("the team is not a table");
+        static bool Unset(object? field) => field is null || field is LuaTable { Entries.Count: 0 };
+        if (team["leader"] is null && Unset(team["order"]) && Unset(team["roles"])) return null;
         var order = (team["order"] as LuaTable)?.List().OfType<string>().Where(n => n.Trim().Length > 0).ToList() ?? [];
         var roles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (team["roles"] is LuaTable r)
             foreach (var (name, role) in r.Entries)
                 if (name is string n && role is string text) roles[n.Trim()] = text.Trim().ToLowerInvariant();
         var leader = (team["leader"] as string)?.Trim();
-        if (string.IsNullOrEmpty(leader) && order.Count == 0) return null;
         if (string.IsNullOrEmpty(leader) || order.Count == 0) throw new InvalidDataException("the team has no leader or members");
         return new TeamSnapshot(leader, order, roles);
     }

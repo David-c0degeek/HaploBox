@@ -607,6 +607,15 @@ internal static class SelfTest
         view = source.Refresh(root, null);
         Check(view.State == TeamState.Agreed && view.Problems.Count == 0,
             "An account whose saved team is still the empty table HaploBox makes at load has no team and blocks nothing");
+        foreach (var broken in new[] { "HaploBoxTeam = { [\"leader\"] = 5, [\"order\"] = \"broken\" }", "HaploBoxTeam = { [\"order\"] = { 5 } }" })
+        {
+            Save("#7", broken, 0);
+            view = source.Refresh(root, null);
+            Check(view.State != TeamState.Agreed && view.Verified == null && view.Problems.Any(p => p.StartsWith("#7 unreadable", StringComparison.Ordinal)),
+                $"A new account whose team fields have the wrong types blocks a verified team ({broken})");
+        }
+        Save("#7", "HaploBoxTeam = {\n}", 0);
+        Check(source.Refresh(root, null).State == TeamState.Agreed, "Once that account's team is the empty table again, nothing is blocked");
         var tankHealer = saved.Replace("[\"Haplina Pureheart\"] = \"healer\",", "", StringComparison.Ordinal);
         var dpsHealer = stale;
         Save("#5", tankHealer, 9);
@@ -1335,10 +1344,17 @@ internal static class SelfTest
         Check(!manager.Accounts.ContainsKey(2) && manager.Restart.AwaitingClient, "A client started before the restart never takes the reserved account");
         var decoyAccount = manager.Accounts.FirstOrDefault(p => p.Value.Pid == decoy.Id).Key;
         Check(decoyAccount == 0 || Bounds(manager.Accounts[decoyAccount]) == manager.Settings.Current.Slots[decoyAccount - 1].Bounds, "A client discovered during a restart is placed in its own slot");
-        var replacement = StartClient(7); eligible.Add(replacement.Id); manager.Rescan(); Pump();
+        Check(Untouched(others), "From close to other discovery, no other client gets a position or style change");
+        Native.SetWindowPos(held.Handle, 0, heldBefore.Left + 31, heldBefore.Top + 17, 0, 0, Native.NoActivate | Native.NoZOrder | Native.SwpNoSize); Pump();
+        heldMoved = Bounds(held);
+        ResetCounters();
+        manager.Paused = true;
+        var replacement = StartClient(7); eligible.Add(replacement.Id);
+        manager.Resume(); Pump();
         Check(manager.Restart.Account == null && manager.Accounts[2].Pid == replacement.Id && Bounds(manager.Accounts[2]) == manager.Settings.Current.Slots[1].Bounds,
-            "The next new client takes the restarted account and its slot");
-        Check(Untouched(others), "From close to adoption, including other discovery, no other client gets a position or style change");
+            "The next new client takes the restarted account and its slot, also when it is found as the pause ends");
+        Check(Untouched(others) && Bounds(held) == heldMoved,
+            "A restart that completes as the pause ends places only the new client: no other client moves or changes style");
         if (decoyAccount != 0) manager.Forget(decoyAccount);
         manager.ResetLayout(); Pump();
 

@@ -361,9 +361,10 @@ internal sealed class WindowManager : IDisposable
     /// </summary>
     internal void Resume()
     {
+        var restarting = Restart.Account != null;   // a rescan below may complete it
         Paused = false;
         Rescan();
-        if (Restart.Account == null) ApplyLayout();
+        if (!restarting) ApplyLayout();
     }
     internal void ResetLayout() { Restart.RequireNone("reapplying the layout"); ApplyLayout(HomeMain); Changed?.Invoke(); }
     /// <summary>
