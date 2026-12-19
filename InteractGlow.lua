@@ -649,11 +649,6 @@ end
 -- elliptic mask there cuts the glow, which then seems to pass behind it.
 local BODY_HEIGHT = 1.9   -- the character's height in screen heights, camera at 1 yard, default field of view
 
-local function smoothstep(low, high, value)
-	local t = math.max(0, math.min(1, (value - low) / (high - low)))
-	return t * t * (3 - 2 * t)
-end
-
 -- the character's width and height on screen and its feet below the screen's middle (UI
 -- units); nil in first-person view
 -- blizzard: interact-glow
@@ -681,7 +676,8 @@ local function updateSilhouette()
 	-- only an object farther than the character, so higher on screen than its feet, is cut
 	local strength = 1
 	if glow.anchor and glow.gx then
-		strength = smoothstep(feet - 0.10 * height, feet + 0.20 * height, glow.gy - UIParent:GetHeight() / 2)
+		local low = feet - 0.10 * height
+		strength = ease(HB.Clamp((glow.gy - UIParent:GetHeight() / 2 - low) / (0.30 * height), 0, 1, 0))
 	end
 	mask:SetSize(math.max(width * 1.9 * strength, 0.01), math.max(height * 1.5 * strength, 0.01))
 	mask:SetPoint("CENTER", silhouette.owner, "CENTER", 0, feet + height / 2)

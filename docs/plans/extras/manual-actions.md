@@ -10,6 +10,7 @@
 | 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: after 03.2 | |
 | 03.5 | product-owner | Play a profession along a draft path and note where it was wrong. | 03 | TODO | |
 | 03.8 | product-owner | In game: each profession guide, the pick, the team frame skills. | 03 | TODO | |
+| 04.5 | product-owner | In game: herbs, ore, a chest, a quest object and the bobber glow in their colours; dim, flash and grey states; a few effects; nothing left changed after the part is switched off and /reload. | 04 | TODO: ready (part switched on on this PC; Interact glow settings in Gathering) | |
 
 ## 00.9 questions for the owner
 
@@ -31,4 +32,3 @@
 
 ### Answers (2026-12-18)
 0 yes; 1 yes, if quests that are not available stay reliably hidden (D003); 2 a with c as manual override; 3 b; 4 a; 5 c, plus the owner's own buffs (food buff, sleeping bag buff below 60); 6 b falling back to a; 7 b (a leader's click cannot make a follower cast: the client casts only from its own key or click); 8 a now, b later; 9 a; 10 yes; 11 a; 12 a plus b on the team frame; 13 c; 14 yes.
-| 04.5 | product-owner | In game: herbs, ore, a chest, a quest object and the bobber glow in their colours; dim, flash and grey states; a few effects; nothing left changed after the part is switched off and /reload. | 04 | TODO: after 04.3 | |
