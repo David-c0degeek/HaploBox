@@ -43,6 +43,17 @@ test("a follower answers its leader's ask once: ready, needs the quest before, h
 	eq(answers()[5].msg, "J|50|5|309|unknown", "no record: unknown")
 end)
 
+test("an ask that comes again after another is not answered twice", function()
+	asFollower()
+	ask(50, 1)
+	ask(50, 2)
+	ask(50, 1)
+	eq(#answers(), 2, "each ask once")
+	W.now = W.now + 20
+	ask(50, 3)
+	eq(#answers(), 3, "a later ask is answered")
+end)
+
 test("every quest of a prerequisite group must be done; a prerequisite of another shape is unknown", function()
 	asFollower()
 	questieDB({ [ESCORT] = 2 }, nil, { [ESCORT] = { preQuestGroup = { BEFORE, OTHER } } })
