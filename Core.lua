@@ -1709,10 +1709,18 @@ end
 --   V     leader -> group      V|?|<epoch>|<seq>|<kind>|<questIDs>|<time>; toon -> leader V|<epoch>|<seq>|done|cannot|behind|unknown (Guide.lua)   team
 --   O     leader -> group      O|<epoch>|<seq>|<kind>|<questIDs>|<map>|<x>|<y>|<placeKind>|<placeId> or O|<epoch>|<seq>|none; follower -> group O|? (Guide.lua)   team
 --   Ep    follower -> leader   Ep|<name>|<level>|<class>|<guild>|<zone> (EnemyPlayers.lua)   team, whisper only
+--   A     toon -> leader       A|<quest title> (a quest it accepted, Quests.lua)   team, whisper only
+--   Er    toon -> leader       Er|<kind>|<addon>|<file:line> (an error it caught, Errors.lua)   team, whisper only
+--   Np    toon -> team         Np|<h|o>|<map>|<x>|<y>|<name> (a node gathered, Nodes.lua)   team, whisper only
+--   Es    follower -> leader   Es|<name>|<wins>|<losses>|<at> (EnemyPlayers.lua)   team, whisper only
+--   Ea    follower -> leader   Ea|<i>|<n>|<piece>: all its counts (EnemyPlayers.lua)   team, whisper only
+--   Ek    toon -> team         Ek|<list entry> (a kill-on-sight or ignore change, EnemyPlayers.lua)   team, whisper only
+--   Eh    toon -> toon         Eh|<digest of both lists> (EnemyPlayers.lua)   team, whisper only
+--   El    toon -> toon         El|<0|1>|<i>|<n>|<piece>: both lists, 1 asks for the other's (EnemyPlayers.lua)   team, whisper only
+--   Sm    leader -> group      Sm|1, Sm|0 (streamer mode on the followers, Streamer.lua)   leader
 -- A kind counts on the group channel, and as an addon whisper only when it is in
--- WHISPER_KINDS (W, Y, K, B, N, S, I, G, M, A, X, L, U, J, V, Er, Np, Ep); W, Y, K, B, N, G, A, X, L,
--- Er, Np and Ep never on the group channel. S and M go by whisper when the group has someone outside the team.
--- Anything else is dropped.
+-- WHISPER_KINDS; a WHISPER_ONLY kind never on the group channel. S and M go by whisper when
+-- the group has someone outside the team. Anything else is dropped.
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
