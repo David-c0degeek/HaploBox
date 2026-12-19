@@ -519,7 +519,14 @@ function Loadout.Apply(data, cats, done)
 		local s = steps[n]
 		if not s then finish() return end
 		local why = InCombatLockdown() and "combat" or nil
-		why = why or s.run()
+		if not why then
+			local ok, res = pcall(s.run)
+			if ok then why = res
+			else
+				HB.ReportError("loadout import", res)
+				why = "an error"
+			end
+		end
 		if why then
 			report.stopped = why
 			for k = n, #steps do report.left[#report.left + 1] = steps[k].what end

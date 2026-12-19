@@ -258,6 +258,24 @@ test("nothing starts in combat; combat during an import stops it and reports wha
 	eq(G.actions[1], nil, "the first bar put back")
 end)
 
+test("an error inside an import step stops it, is reported, and leaves import and undo usable", function()
+	setup()
+	G.known = { [100] = "Fireball" }
+	local place = PlaceAction
+	PlaceAction = function() error("the game refused") end
+	local report
+	eq(HB.Test.Loadout.Apply({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }, { bars = { [1] = true } },
+		function(r) report = r end), true, "started")
+	pcall(advance, 1)   -- without the fix the error escapes the timer
+	PlaceAction = place
+	eq(report and report.stopped ~= nil, true, "stopped, with a report")
+	eq(#W.reported, 1, "the error reached the error handler")
+	W.reported = {}
+	eq(HB.Test.Loadout.Undo(), true, "undo is not refused as still running")
+	eq(run({ bars = { [1] = { { kind = "spell", id = 100, name = "Fireball" } } } }, { bars = { [1] = true } }).stopped, nil, "a new import runs")
+	eq(G.actions[1].id, 100, "and places")
+end)
+
 test("the binding set changing mid-import stops the keys; undo waits for the import's set", function()
 	setup()
 	G.binds = { Q = "JUMP" }
