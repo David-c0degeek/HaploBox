@@ -106,11 +106,11 @@ test("the aura reader keeps each buff's spell ID; a secret ID is not known, the 
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
 	W.auras = { party1 = { HELPFUL = { { name = "Arcane Intellect", icon = 1, duration = 0, expirationTime = 0, spellId = 10157 } } } }
-	local list = HB.Test.ReadAuras("party1", "HELPFUL")
+	local list = HB.ReadAuras("party1", "HELPFUL")
 	eq(list[1].spellId, 10157, "kept")
 	eq(HB.BuffFamily(list[1].spellId).key, "intellect", "its family")
 	W.secrets = { [10157] = true }
-	list = HB.Test.ReadAuras("party1", "HELPFUL")
+	list = HB.ReadAuras("party1", "HELPFUL")
 	eq(list[1].name, "Arcane Intellect", "the rest of the read kept")
 	eq(list[1].spellId, nil, "a secret ID: not known")
 	W.auras, W.secrets = nil, nil

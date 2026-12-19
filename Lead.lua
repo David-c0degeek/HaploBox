@@ -110,8 +110,11 @@ end
 local crownSeq = 0
 local pendingCrown = nil  -- { seq, sender }: a handover accepted in combat
 
+-- true or false; nil when the client does not say (no API, an error, a secret answer)
+local function leads(unit) return HB.Read("boolean", UnitIsGroupLeader, unit) end
+
 local function crownToken(sender)
-	if not (UnitIsGroupLeader and UnitIsGroupLeader("player")) then return end
+	if leads("player") ~= true then return end
 	if IsInRaid() then return end
 	local status = HB.GroupStatus()
 	if status ~= "team" and status ~= "mixed" then return end
@@ -133,8 +136,8 @@ local function promoteNow(sender, token, seq)
 		if seq ~= crownSeq or not HB.IsLeaderName(sender) then return end
 		-- the new leader left, or its party slot is somebody else now: nothing to ask
 		if not (UnitExists(token) and HB.Norm(HB.UnitIdent(token)) == key) then return end
-		if UnitIsGroupLeader(token) then return end
-		if not UnitIsGroupLeader("player") then return end  -- the crown went elsewhere meanwhile
+		if leads(token) ~= false then return end
+		if leads("player") ~= true then return end  -- the crown went elsewhere meanwhile
 		HB.print("give the party lead to |cffffff00" .. HB.ShortName(sender)
 			.. "|r by hand: right-click its portrait, Promote to Party Leader")
 	end)
@@ -159,7 +162,7 @@ local function tryCrown(sender, seq, try)
 	if seq ~= crownSeq or not HB.IsLeaderName(sender) then return end   -- a newer handover won
 	local token = crownToken(sender)
 	if not token then
-		if UnitIsGroupLeader and UnitIsGroupLeader("player") and not IsInRaid() and nameUnknown() then
+		if leads("player") == true and not IsInRaid() and nameUnknown() then
 			try = (try or 0) + 1
 			if try < CROWN_TRIES then
 				C_Timer.After(1, function() tryCrown(sender, seq, try) end)

@@ -21,7 +21,7 @@ local function plain(v) return not secret(v) end   -- nil is plain too
 
 local fromGroup = HB.FromGroup
 
--- Auras on unit, filter "HELPFUL" or "HARMFUL". Returns a list sorted by time left
+-- HB.ReadAuras(unit, filter): auras on unit, filter "HELPFUL" or "HARMFUL". Returns a list sorted by time left
 -- (lasting auras last), then name, and whether the list is complete (false when the
 -- traversal bound was reached before the end); or nil when the data is unknown.
 -- Expired entries are dropped.
@@ -67,6 +67,7 @@ local function readAuras(unit, filter)
 	end)
 	return list, complete
 end
+HB.ReadAuras = readAuras
 
 -- Aura data is only current for a unit the client can see: offline members keep
 -- returning nothing or an old list, so they count as unknown.
@@ -807,5 +808,4 @@ table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 		refreshAuraOverviews()
 	end
 end) end)
-HB.Test.ReadAuras = readAuras
 HB.Test.RefreshAuraOverviews = refreshAuraOverviews

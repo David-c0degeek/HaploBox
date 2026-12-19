@@ -59,6 +59,7 @@ checks the ones a tool can check; the review checks the rest.
 | Does this character know a spell (nil: known; "book": known or in the spellbook; "pet": the pet's); false when unreadable | `HB.SpellKnown(id, mode)` | Core.lua |
 | A game setting (CVar) as text or true/false; nil when unreadable | `HB.CVar(name)`, `HB.CVarBool(name)` | Core.lua |
 | Is a unit token me or in my group; this character's class file; the server clock in seconds (one clock for anything sent between toons) | `HB.FromGroup(src)`, `HB.MyClass()`, `HB.ServerTime()` | Core.lua |
+| A unit's buffs or debuffs with every field checked for secrets: a list sorted by time left, or nil when the client does not say | `HB.ReadAuras(unit, filter)` | Auras.lua |
 | Does a part's saved switch differ from how it was loaded (a /reload applies it) | `HB.ModulesWaitReload()` | Core.lua |
 | The game's item info (name, quality, level, icon, price, class), asking the game to load it once; is it still loading (answer: callback `ItemInfoLoaded(id)`); class and subclass from the instant info | `HB.ItemInfo(item)`, `HB.ItemLoading(id)`, `HB.ItemClass(item)`, `HB.ItemSpell(item)` (the name of the spell it casts; asks the same way) | Core.lua |
 | Every known character's item data (own account's and the team's); the saved item data | `HB.ItemCharacters()`, `HB.ItemStore()` | Items.lua |

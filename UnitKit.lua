@@ -185,7 +185,7 @@ function K.PaintRange(f, u)
 	if not ok then f:SetAlpha(1) return end
 	if secret(inRange) then
 		if f.SetAlphaFromBoolean then pcall(f.SetAlphaFromBoolean, f, inRange, 1, 0.5) else f:SetAlpha(1) end
-	elseif checked == false or secret(checked) then
+	elseif secret(checked) or checked == false then
 		f:SetAlpha(1)
 	else
 		f:SetAlpha(inRange and 1 or 0.5)

@@ -27,30 +27,46 @@ test("the aura reader drops expired auras and sorts by time left", function()
 	W.auras = { party1 = { HELPFUL = {
 		aura("Lasting", nil), aura("Late", 30), aura("Gone", -1), aura("Soon", 5),
 	} } }
-	local list = HB.Test.ReadAuras("party1", "HELPFUL")
+	local list = HB.ReadAuras("party1", "HELPFUL")
 	eq(#list, 3, "expired dropped")
 	eq(list[1].name, "Soon", "first")
 	eq(list[2].name, "Late", "second")
 	eq(list[3].name, "Lasting", "lasting last")
 end)
 
+test("the team frame's buff line: long group buffs from the checked reader; unknown data keeps the last line", function()
+	local r = setup()
+	local fort = aura("Fort", 1700, "player")
+	fort.duration = 1800
+	W.auras = { party1 = { HELPFUL = { fort, aura("Proc", 10, "player"), aura("Stranger", 1700, "target") } } }
+	fire("UNIT_AURA", "party1")
+	eq(r.buffs[1] and r.buffs[1].tex.texture, "Fort", "a group buff of a minute or longer")
+	eq(r.buffs[2] and r.buffs[2]:IsShown() or false, false, "short and outside buffs left out")
+	W.auras.party1.HELPFUL[1] = aura("Hidden", 1700, "player")
+	W.auras.party1.HELPFUL[1].duration = 1800
+	W.secrets = { Hidden = true }
+	fire("UNIT_AURA", "party1")
+	eq(r.buffs[1].tex.texture, "Fort", "a secret aura keeps the last line")
+	W.secrets = nil
+end)
+
 test("restricted, failing or missing aura data is unknown", function()
 	setup()
 	W.auras = { party1 = { HELPFUL = { aura("Renew", 10, "player") } } }
 	W.secrets = { Renew = true }
-	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "secret name")
+	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "secret name")
 	W.secrets = nil
 	W.auraError = true
-	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "error")
+	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "error")
 	W.auraError = nil
 	W.auraEndless = true
-	local list, complete = HB.Test.ReadAuras("party1", "HELPFUL")
+	local list, complete = HB.ReadAuras("party1", "HELPFUL")
 	eq(#list, 40, "a broken API is read at most 40 times")
 	eq(complete, false, "and the list says it may be partial")
 	W.auraEndless = nil
 	local api = C_UnitAuras
 	C_UnitAuras = nil
-	eq(HB.Test.ReadAuras("party1", "HELPFUL"), nil, "no API on this client")
+	eq(HB.ReadAuras("party1", "HELPFUL"), nil, "no API on this client")
 	C_UnitAuras = api
 end)
 

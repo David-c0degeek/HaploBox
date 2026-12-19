@@ -322,6 +322,20 @@ test("the crown holder hands the party lead to the toon that took over", functio
 	eq(printedMatching("by hand"), 0, "no prompt when it worked")
 end)
 
+test("a crown the client keeps secret is left alone", function()
+	asToon("Haplo")
+	W.partyLeader = "Haplo"
+	local hidden = {}
+	W.secrets = { [hidden] = true }
+	local real = UnitIsGroupLeader
+	UnitIsGroupLeader = function() return hidden end
+	handover("Nyra")
+	UnitIsGroupLeader = real
+	W.secrets = nil
+	eq(HaploBoxTeam.leader, "Nyra", "HaploBox leader")
+	eq(#W.promotes, 0, "no promotion on an unknown crown")
+end)
+
 test("only the crown holder acts, only for an accepted handover; an outsider in the party changes nothing", function()
 	asToon("Elya")
 	W.partyLeader = "Haplo"

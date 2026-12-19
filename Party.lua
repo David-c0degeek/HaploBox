@@ -697,33 +697,20 @@ end
 
 local fromGroup = HB.FromGroup
 
+-- the long buffs from the group on u, soonest gone first; nil when the client does not say
 local function readBuffs(u)
+	local all = HB.ReadAuras(u, "HELPFUL")
+	if not all then return nil end
 	local list = {}
-	for i = 1, 40 do
-		local name, icon, duration, expires, source
-		if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-			local a = C_UnitAuras.GetAuraDataByIndex(u, i, "HELPFUL")
-			if not a then break end
-			icon, duration, expires, source = a.icon, a.duration, a.expirationTime, a.sourceUnit
-		elseif UnitBuff then
-			local _
-			name, icon, _, _, duration, expires, source = UnitBuff(u, i)
-			if not name then break end
-		else
-			break
-		end
-		if duration and duration >= BUFF_MIN_DURATION and fromGroup(source) then
-			list[#list + 1] = { icon = icon, expires = expires }
+	for _, a in ipairs(all) do
+		if type(a.duration) == "number" and a.duration >= BUFF_MIN_DURATION and fromGroup(a.source) then
+			list[#list + 1] = { icon = a.icon, expires = a.expires }
 		end
 	end
 	return list
 end
 
-local function timeLeft(expires)
-	local ok, left = pcall(function() return expires - GetTime() end)
-	if not ok or type(left) ~= "number" then return nil end
-	return left
-end
+local function timeLeft(expires) return expires - GetTime() end
 
 local function fmtTime(left)
 	if left >= 3600 then return math.floor(left / 3600) .. "h" end
@@ -752,13 +739,13 @@ function updateBuffs(r)
 	local show = HB.db.teamShowBuffs and not mini() and r.unit and UnitExists(r.unit)
 	local list = {}
 	if show then
-		local ok, res = pcall(readBuffs, r.unit)
+		local res = readBuffs(r.unit)
 		-- hidden right now: keep the last good list, laid out again in the room there is now,
 		-- but only while the same character is behind the same unit (a list never moves
 		-- to someone else)
 		local who = HB.UnitIdent(r.unit)
 		who = type(who) == "string" and not secret(who) and HB.Norm(who) or nil
-		if ok then
+		if res then
 			r.lastBuffs = { unit = r.unit, who = who, list = res }
 			list = res
 		else

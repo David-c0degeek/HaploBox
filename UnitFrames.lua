@@ -458,7 +458,8 @@ local function paintResources()
 	if combo then
 		local max = UnitPowerMax("player", COMBO)
 		res.combo:SetMinMaxValues(0, max)
-		res.combo:SetValue(GetComboPoints("player", "target") or 0)
+		local points = GetComboPoints("player", "target")
+		if secret(points) then res.combo:SetValue(points) else res.combo:SetValue(points or 0) end
 		dividers(max)
 	end
 	res.mana:ClearAllPoints()
