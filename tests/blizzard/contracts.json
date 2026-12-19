@@ -22,6 +22,17 @@
     "GetGuildInfo"
    ]
   },
+  "macro-slot": {
+   "why": "The loadout export reads a bar slot holding a macro: GetActionInfo(slot) returns \"macro\", then, when the macro shows a spell or item, that spell's or item's ID with a third value \"spell\" or \"item\" (ActionBarActionButtonMixin:OnEvent reads it so for SPELL_ACTIVATION_OVERLAY_GLOW_SHOW; seen in the game as macro, 5019, spell). The macro is then found by the button's text, C_ActionBar.GetActionText(slot), which is the macro's name; GetMacroInfo(index) and GetNumMacros give the macros (account 1-120, character from 121).",
+   "symbols": [
+    "C_ActionBar.GetActionText"
+   ],
+   "unchecked": [
+    "GetActionInfo",
+    "GetMacroInfo",
+    "GetNumMacros"
+   ]
+  },
   "quest-log-team": {
    "why": "The leader's team marks and tooltip lines in the quest log (QuestMapFrame inside the world map): QuestLogQuests_Update (hooked; the game calls it on every layout of the log) acquires pooled QuestLogTitleTemplate rows from QuestScrollFrame.titleFramePool and sets each row's questID; a pass after it hides our marks and draws them on the active rows, our own FontString per row in a weak table of ours. A mark goes only where the row leaves room: the title (Text) one line, between its end and the leftmost shown native piece right of it (TagText, TagTexture, StorylineTexture, Checkbox, placed by QuestLogQuests_AddQuestButton). QuestMapLogTitleButton_OnEnter fills and shows GameTooltip, then triggers the EventRegistry event QuestMapLogTitleButton.OnEnter (button, questID); our callback adds the team lines and shows it again. QuestMapLogTitleButton_CreateContextMenu builds the row's menu with the tag MENU_QUEST_MAP_LOG_TITLE and the row as its owner; Menu.ModifyMenu adds our team entries to it. The Guide page: camelot hides the log's own side tabs (QuestMapFrameOverrides questTabHidden, eventsTabHidden, mapLegendTabHidden); our two tabs from LargeSideTabButtonTemplate (SidePanelTabButtonMixin: SetChecked with activeAtlas and inactiveAtlas, SetCustomOnMouseUpHandler) sit where QuestMapFrame:OnLoad would anchor the Quests tab (QuestMapFrameOverrides.GetQuestsTabAnchorOffset from QuestMapFrame TOPRIGHT), with the atlases questlog-tab-icon-quest and questlog-tab-icon-maplegend. Our page starts at QuestMapFrame.QuestsFrame.ScrollFrame (QuestScrollFrame) top left, under the list's search row (SearchBox and SettingsDropdown, in QuestsFrame's top 29 pixels above QuestScrollFrame, children of QuestScrollFrame anchored above it), and covers the list and, to QuestMapFrame.ContentsAnchor's bottom right, the 22-pixel strip right of it where the list's scrollbar sits (QuestsFrame BOTTOMRIGHT anchored x=-22 to ContentsAnchor). Its frame level is the list's own plus 120: above the list's children, whose levels follow the list's, and above the explicit levels 50 and 100 of the details' children (QuestMapFrame.xml frameLevel attributes, absolute). QuestMapFrame_ShowQuestDetails(questID) opens a quest's details and is called again by QuestMapFrame_UpdateAll with DetailsFrame.questID for a refresh; a hook after it closes our page only for another quest than the details showed when the page opened. QuestMapFrame_OpenToQuestDetails(questID) is the explicit open by quest (the objective trackers call it): it opens the log and calls QuestMapFrame_ShowQuestDetails; a hook after it always closes our page.",
    "symbols": [

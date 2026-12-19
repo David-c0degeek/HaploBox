@@ -4,7 +4,10 @@
 local G
 local function game()
 	G = { actions = {}, known = {}, macros = { account = {}, char = {} }, binds = {}, set = 1, saves = {}, deleted = 0 }
-	function GetActionInfo(s) local a = G.actions[s] if a then return a.kind, a.id end end
+	-- a macro showing a spell or item: kind "macro", that spell or item's ID and sub "spell"
+	-- or "item"; the macro is then known only by the button's text (its name)
+	function GetActionInfo(s) local a = G.actions[s] if a then return a.kind, a.id, a.sub end end
+	C_ActionBar.GetActionText = function(s) local a = G.actions[s] return a and a.text end
 	function GetCursorInfo() return G.cursor and G.cursor.kind end
 	function ClearCursor() G.cursor = nil end
 	function PickupAction(s)
@@ -127,6 +130,19 @@ test("reads the bars, keys and macros: spells by base ID and name, macros by nam
 	eq(boundIn(d, "W"), "MOVEFORWARD", "keys")
 	eq(boundIn(d, "SPACE"), "JUMP", "keys")
 	eq(#d.macros, 1, "account macro")
+end)
+
+test("a macro that shows a spell is read by the button's name; two macros of that name are not guessed", function()
+	setup()
+	G.macros.account = { macro("Shoot", "/cast Shoot"), macro("Zed", "/z") }
+	G.actions[1] = { kind = "macro", id = 5019, sub = "spell", text = "Shoot" }
+	local d = HB.Test.Loadout.Capture(ALL)
+	eq(d.bars[1][1].name, "Shoot", "the macro by its name, not macro 5019")
+	eq(d.bars[1][1].body, "/cast Shoot", "and its body")
+	eq(d.bars[1][1].char, false, "from the account pool")
+	G.macros.char = { macro("Shoot", "/cast Shoot") }
+	d = HB.Test.Loadout.Capture(ALL)
+	eq(d.bars[1][1], false, "two of that name: left alone, not guessed")
 end)
 
 test("writes the bars: a known spell placed, an unknown one reported and the slot left", function()

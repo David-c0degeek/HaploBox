@@ -78,20 +78,37 @@ end
 
 -- ---------------------------------------------------------------- slots
 
+-- The macro on a slot. With a third value ("spell", "item") GetActionInfo gives the spell or
+-- item the macro shows, not the macro: the macro is then the only one with the button's name.
+local function slotMacro(slot, id, sub)
+	if sub == nil or sub == "" then return id end
+	local text, found = HB.Read("string", C_ActionBar.GetActionText, slot), nil
+	if not text then return nil end
+	for _, m in ipairs(allMacros()) do
+		if m.name == text then
+			if found then return nil end
+			found = m.index
+		end
+	end
+	return found
+end
+
 -- what a slot holds: nil empty, false something that cannot be read back, else an entry
 local function readSlot(slot)
-	local kind, id = GetActionInfo(slot)
+	local kind, id, sub = GetActionInfo(slot)  -- blizzard: macro-slot
 	if not kind then return nil end
-	if secret(kind) or secret(id) then return false end
+	if secret(kind) or secret(id) or secret(sub) then return false end
 	if kind == "spell" then
 		local base = FindBaseSpellByID and FindBaseSpellByID(id) or id
 		return { kind = "spell", id = base, name = HB.SpellName(base) }
 	elseif kind == "item" then
 		return { kind = "item", id = id }
 	elseif kind == "macro" then
-		local name, icon, body = GetMacroInfo(id)
+		local index = slotMacro(slot, id, sub)
+		local name, icon, body
+		if index then name, icon, body = GetMacroInfo(index) end
 		if not name then return false end
-		return { kind = "macro", name = name, icon = icon, body = clean(body), char = id > ACCOUNT_MAX }
+		return { kind = "macro", name = name, icon = icon, body = clean(body), char = index > ACCOUNT_MAX }
 	elseif kind == "flyout" or kind == "summonmount" or kind == "summonpet" then
 		return { kind = kind, id = id }
 	elseif kind == "equipmentset" then
