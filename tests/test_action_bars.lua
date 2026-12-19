@@ -802,3 +802,98 @@ test("/kb belongs to the action bars part", function()
 	start({ modules = {} })
 	eq(SlashCmdList.HAPLOBOXKB, nil, "action bars off: no /kb")
 end)
+
+-- calls to the game's action reads, counted by name; restore() puts the stubs back
+local function countReads()
+	local names = { "GetActionTexture", "GetActionDisplayCount", "GetActionCooldownDuration", "IsUsableAction",
+		"IsActionInRange", "IsCurrentAction", "EnableActionRangeCheck", "UsesActionText" }
+	local n, real = {}, {}
+	for _, k in ipairs(names) do
+		real[k], n[k] = C_ActionBar[k], 0
+		C_ActionBar[k] = function(...) n[k] = n[k] + 1 return real[k](...) end
+	end
+	local forms, pets = GetShapeshiftFormInfo, GetPetActionInfo
+	n.stance, n.pet = 0, 0
+	GetShapeshiftFormInfo = function(...) n.stance = n.stance + 1 return forms(...) end
+	GetPetActionInfo = function(...) n.pet = n.pet + 1 return pets(...) end
+	local function restore()
+		for k, f in pairs(real) do C_ActionBar[k] = f end
+		GetShapeshiftFormInfo, GetPetActionInfo = forms, pets
+	end
+	return n, restore
+end
+
+test("cooldown events rebuild no slot list and paint only cooldowns", function()
+	W.actions = { [1] = { texture = "fireball", count = "3" }, [61] = { texture = "frost" } }
+	W.forms = { { texture = "bear" } }
+	start(nil, "DRUID")
+	local n, restore = countReads()
+	W.cooldowns = { [1] = { seconds = 8 } }
+	for _ = 1, 5 do fire("ACTIONBAR_UPDATE_COOLDOWN") end
+	restore()
+	eq(n.EnableActionRangeCheck, 0, "no slot list rebuilt")
+	eq(n.GetActionCooldownDuration > 0, true, "cooldowns read")
+	eq(btn("main", 1).cooldown.duration.seconds, 8, "and painted")
+	eq(n.GetActionTexture + n.GetActionDisplayCount + n.IsUsableAction + n.IsActionInRange + n.IsCurrentAction + n.UsesActionText, 0,
+		"nothing else read")
+	eq(n.stance + n.pet, 0, "the stance and pet bars untouched")
+end)
+
+test("a usable event paints the tint only, a state event the check only, charges the count only", function()
+	W.actions = { [1] = { texture = "fireball", count = "3" }, [61] = { texture = "frost" } }
+	start()
+	local n, restore = countReads()
+	W.actions[1].usable = false
+	fire("ACTIONBAR_UPDATE_USABLE")
+	eq(btn("main", 1).icon.vertex[1] < 0.5, true, "greyed")
+	eq(n.IsUsableAction > 0 and n.GetActionCooldownDuration + n.IsCurrentAction + n.GetActionDisplayCount + n.GetActionTexture == 0, true,
+		"usable: the tint's reads only")
+	n.IsUsableAction, n.IsActionInRange = 0, 0
+	W.actions[1].current = true
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(btn("main", 1).checked, true, "checked")
+	eq(n.IsCurrentAction > 0 and n.IsUsableAction + n.GetActionCooldownDuration + n.GetActionDisplayCount + n.GetActionTexture == 0, true,
+		"state: the check's reads only")
+	n.IsCurrentAction = 0
+	W.actions[1].count = "2"
+	fire("SPELL_UPDATE_CHARGES")
+	eq(btn("main", 1).count.text, "2", "charges: the count")
+	eq(n.GetActionDisplayCount > 0 and n.IsCurrentAction + n.IsUsableAction + n.GetActionCooldownDuration + n.GetActionTexture == 0, true,
+		"charges: the count's reads only")
+	n.GetActionDisplayCount = 0
+	W.actions[61].usable = false
+	local slots = {}
+	local usable = C_ActionBar.IsUsableAction
+	C_ActionBar.IsUsableAction = function(s) slots[#slots + 1] = s return usable(s) end
+	fire("ACTION_USABLE_CHANGED", { { slot = 61, usable = false, noMana = false } })
+	C_ActionBar.IsUsableAction = usable
+	restore()
+	eq(table.concat(slots, ","), "61", "the changed slot only")
+	eq(btn("bottomleft", 1).icon.vertex[1] < 0.5, true, "and greyed")
+end)
+
+test("the slot list is built again on a page change, a bar switched on, a profile and a preview", function()
+	W.actions = { [1] = { texture = "caster" }, [73] = { texture = "cat" }, [25] = { texture = "right" } }
+	start(nil, "DRUID")
+	W.rangeChecked = {}
+	W.bonusbar = 1
+	evalStates()
+	eq(W.rangeChecked[73], true, "page 7: its slots' range checks asked for")
+	W.actions[73].usable = false
+	fire("ACTIONBAR_UPDATE_USABLE")
+	eq(btn("main", 1).icon.vertex[1] < 0.5, true, "and its buttons painted on their new slots")
+	W.rangeChecked = {}
+	HB.SetOption("abRight", true)
+	eq(W.rangeChecked[25], true, "a bar switched on: its slots")
+	W.actions[25].current = true
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(btn("right", 1).checked, true, "and painted by slot events")
+	W.rangeChecked = {}
+	HB.Notify("ProfileChanged", "other")
+	eq(W.rangeChecked[25] and W.rangeChecked[73], true, "a profile: built again")
+	HB.SetOption("abRight", false)
+	W.rangeChecked = {}
+	HB.Unlock.Open()
+	eq(W.rangeChecked[25], true, "a previewed bar: its slots")
+	HB.Unlock.Close()
+end)

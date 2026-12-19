@@ -217,6 +217,29 @@ local function paintPet(b)
 	setCooldown(b.cooldown, GetPetActionCooldown(b:GetID()))
 end
 
+-- An action button's parts, each also painted alone on the event that changes it. Usable,
+-- in range and active are values the game may hide in combat (secret): never tested; the
+-- tint and check then stay as they were. The count is passed on as it comes, as the game's
+-- buttons do.
+local function paintCount(b, slot)
+	local ok, n = pcall(C_ActionBar.GetActionDisplayCount, slot)
+	if ok then b.count:SetText(n) else b.count:SetText("") end
+end
+
+local function paintTint(b, slot)
+	local usable, inRange = C_ActionBar.IsUsableAction(slot), C_ActionBar.IsActionInRange(slot)
+	if not secret(usable) and not secret(inRange) then
+		if inRange == false then b.icon:SetVertexColor(0.85, 0.2, 0.2)
+		elseif usable then b.icon:SetVertexColor(1, 1, 1)
+		else b.icon:SetVertexColor(0.4, 0.4, 0.4) end
+	end
+end
+
+local function paintChecked(b, slot)
+	local current, repeating = C_ActionBar.IsCurrentAction(slot), C_ActionBar.IsAutoRepeatAction(slot)
+	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
+end
+
 local function paintAction(b)
 	local slot = slotOf(b)
 	if not C_ActionBar.HasAction(slot) then
@@ -229,9 +252,7 @@ local function paintAction(b)
 	end
 	b.icon:SetTexture(C_ActionBar.GetActionTexture(slot))
 	b.icon:Show()
-	-- passed on as it comes (the game may hide it in combat), as the game's buttons do
-	local ok, n = pcall(C_ActionBar.GetActionDisplayCount, slot)
-	if ok then b.count:SetText(n) else b.count:SetText("") end
+	paintCount(b, slot)
 	-- a macro's name under its icon, as the game's buttons show it
 	if b.name then
 		local uses, text = pcall(C_ActionBar.UsesActionText, slot)
@@ -239,16 +260,8 @@ local function paintAction(b)
 		b.name:SetText(uses and text and got and not secret(name) and name or "")
 	end
 	paintCooldown(b, slot)
-	-- usable, in range and active: values the game may hide in combat (secret) are never
-	-- tested; the tint and check then stay as they were
-	local usable, inRange = C_ActionBar.IsUsableAction(slot), C_ActionBar.IsActionInRange(slot)
-	if not secret(usable) and not secret(inRange) then
-		if inRange == false then b.icon:SetVertexColor(0.85, 0.2, 0.2)
-		elseif usable then b.icon:SetVertexColor(1, 1, 1)
-		else b.icon:SetVertexColor(0.4, 0.4, 0.4) end
-	end
-	local current, repeating = C_ActionBar.IsCurrentAction(slot), C_ActionBar.IsAutoRepeatAction(slot)
-	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
+	paintTint(b, slot)
+	paintChecked(b, slot)
 end
 
 -- the vehicle exit: shown while there is a vehicle to leave or a flight to cut short; an
@@ -269,7 +282,8 @@ local function paint(b) PAINT[b.header.def.kind or "action"](b) end
 -- battle, no pet), painted so it is right when it shows
 local function active(bar) return isOn(bar.def) or bar.previewing end
 
--- which buttons show which slot (the main bar's change with its page)
+-- which buttons show which slot (the main bar's change with its page); built again only
+-- where that can change: a page change, a bar built, switched or previewed, a profile
 local function indexSlots()
 	wipe(bySlot)
 	for _, bar in pairs(bars) do
@@ -286,11 +300,18 @@ end
 
 local function paintBar(bar) for _, b in ipairs(bar.buttons) do paint(b) end end
 local function paintAll()
-	indexSlots()
 	for _, bar in pairs(bars) do if active(bar) then paintBar(bar) end end
 end
 local function paintSlot(slot)
 	for _, b in ipairs(bySlot[slot] or {}) do paint(b) end
+end
+-- one part (paintCooldown, paintTint, ...) on every action button shown
+local function paintPart(part)
+	return function()
+		for slot, list in pairs(bySlot) do
+			for _, b in ipairs(list) do part(b, slot) end
+		end
+	end
 end
 local function paintKind(kind)
 	return function() if bars[kind] and active(bars[kind]) then paintBar(bars[kind]) end end
@@ -660,6 +681,7 @@ function apply()
 	showStances()
 	bindAll()
 	selfCastAll()
+	indexSlots()
 	paintAll()
 end
 
@@ -694,6 +716,7 @@ local function element(def)
 			layoutBar(bar)   -- a bar first made here gets its set layout before it is measured
 			showBar(bar, isOn(def))
 			placeBar(bar)
+			indexSlots()
 			if on then paintBar(bar) end
 		end,
 	}
@@ -710,16 +733,29 @@ function M:OnEnable()
 		if slot == 0 or not slot then paintAll() else paintSlot(slot) end
 	end)
 	self:RegisterEvent("ACTION_RANGE_CHECK_UPDATE", function(slot) if slot then paintSlot(slot) end end)
-	for _, e in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "ACTIONBAR_UPDATE_STATE",
-		"UPDATE_SHAPESHIFT_FORM", "PLAYER_ENTERING_WORLD" }) do
+	-- these three carry no slot (the API documentation): one part on every button
+	self:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN", paintPart(paintCooldown))
+	self:RegisterEvent("ACTIONBAR_UPDATE_USABLE", paintPart(paintTint))
+	self:RegisterEvent("ACTIONBAR_UPDATE_STATE", paintPart(paintChecked))
+	-- the game's buttons take their usable state from this one, with the slots that changed,
+	-- and their count from SPELL_UPDATE_CHARGES (ActionButton.lua)
+	self:RegisterEvent("ACTION_USABLE_CHANGED", function(changes)
+		for _, c in ipairs(type(changes) == "table" and changes or {}) do
+			for _, b in ipairs(bySlot[c.slot] or {}) do paintTint(b, c.slot) end
+		end
+	end)
+	self:RegisterEvent("SPELL_UPDATE_CHARGES", paintPart(paintCount))
+	for _, e in ipairs({ "UPDATE_SHAPESHIFT_FORM", "PLAYER_ENTERING_WORLD" }) do
 		self:RegisterEvent(e, paintAll)
 	end
 	self:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", stancesChanged)
 	for _, e in ipairs({ "UPDATE_SHAPESHIFT_USABLE", "UPDATE_SHAPESHIFT_COOLDOWN" }) do
 		self:RegisterEvent(e, paintKind("stance"))
 	end
+	-- the game's pet bar's own events (PetActionBar.lua)
 	for _, e in ipairs({ "PET_BAR_UPDATE", "PET_UI_UPDATE", "PET_BAR_UPDATE_COOLDOWN", "PET_BAR_UPDATE_USABLE",
-		"PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_TARGET_CHANGED" }) do
+		"PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_TARGET_CHANGED", "PLAYER_FARSIGHT_FOCUS_CHANGED",
+		"UPDATE_VEHICLE_ACTIONBAR", "PLAYER_MOUNT_DISPLAY_CHANGED" }) do
 		self:RegisterEvent(e, paintKind("pet"))
 	end
 	self:RegisterEvent("UNIT_PET", function(unit) if unit == "player" then paintKind("pet")() end end)
