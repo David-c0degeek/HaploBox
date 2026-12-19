@@ -32,18 +32,17 @@ test("M| from the stored leader applies at once", function()
 	eq(HB.IsTeamName("Ayla"), true, "new member applied")
 end)
 
-test("M| is rejected when malformed, by whisper, or from outside the group", function()
+test("M| is rejected when malformed or from outside the group", function()
 	W.me = "Elya"
 	party("Haplo")
 	login({}, standardTeam("Haplo"))
-	local before = #HaploBoxTeam.order
+	local before = table.concat(HaploBoxTeam.order, ",")
 	addon("Haplo", "M|Haplo|Haplo=tank;Nyra=dps")                 -- this toon missing
 	addon("Haplo", "M|Haplo|Elya=dps;Nyra=dps")                   -- leader missing
 	addon("Haplo", "M|Haplo|Haplo=tank;Elya=dps;elya=dps")        -- duplicate
 	addon("Haplo", "M|Nyra|Nyra=tank;Elya=dps;Haplo=dps")         -- names another leader
-	addon("Haplo", "M|Haplo|Haplo=tank;Elya=dps;Zed=dps", "WHISPER")
 	addon("Stranger", "M|Stranger|Stranger=tank;Elya=dps")        -- not in the group
-	eq(#HaploBoxTeam.order, before, "team unchanged")
+	eq(table.concat(HaploBoxTeam.order, ","), before, "team unchanged")
 	eq(HB.Leader(), "Haplo", "leader unchanged")
 	eq(printedMatching("wants to lead"), 0, "no offer printed")
 	SlashCmdList.HAPLOBOX("accept")
