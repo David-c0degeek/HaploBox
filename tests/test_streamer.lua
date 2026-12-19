@@ -37,11 +37,12 @@ test("this toon's key: the interface hidden, the frames that stay moved out and 
 	eq(HaploBoxDB.streamer, nil, "nothing saved: every login starts normal")
 end)
 
--- what the game does as it shows a popup: puts it on the interface, then shows it
+-- the game's StaticPopup_Show: the popup put on the interface and shown, then its post-hooks
+-- (the stub's own body does nothing)
 local function gameShows(popup)
 	popup:SetParent(UIParent)
 	popup:Show()
-	for _, fn in ipairs(popup.hooks and popup.hooks.OnShow or {}) do fn(popup) end
+	StaticPopup_Show("RESURRECT")
 end
 
 test("a popup the game shows while on goes back to the holder at once, or when combat ends", function()

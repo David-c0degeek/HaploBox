@@ -27,7 +27,6 @@ local KEEP = { HaploBoxPlayerFrame = true, HaploBoxPetFrame = true, HaploBoxTarg
 
 local holder           -- the frames that stay, at the interface's scale, while on
 local moved = {}       -- frame -> its frame level, while it sits in the holder
-local watched = {}     -- the kept frames whose showing is watched
 local on = false
 local pending          -- the state wanted when combat ends; nil: none
 local teamOn = false   -- what the leader's team key sent last
@@ -46,25 +45,21 @@ end
 
 -- the kept frames still on the interface into the holder; never in combat, where moving a
 -- frame with protected children is refused
-local moveKept
-local function onKeptShown()
-	if not on then return end
-	if InCombatLockdown() then HB.AfterCombat("streamer-kept", moveKept) else moveKept() end
-end
-moveKept = function()
+local function moveKept()
 	if InCombatLockdown() then return end
 	for _, f in ipairs({ UIParent:GetChildren() }) do
 		if kept(f) then
 			moved[f] = f:GetFrameLevel()
 			f:SetParent(holder)
 			f:SetFrameLevel(moved[f])
-			-- the game puts a popup back on the interface each time it shows one
-			if not watched[f] then
-				watched[f] = true
-				f:HookScript("OnShow", onKeptShown)   -- blizzard: streamer-kept
-			end
 		end
 	end
+end
+
+-- the game puts a popup back on the interface each time it shows one
+local function popupShown()
+	if not on then return end
+	if InCombatLockdown() then HB.AfterCombat("streamer-kept", moveKept) else moveKept() end
 end
 
 local function set(want)
@@ -144,6 +139,7 @@ function M:OnEnable()
 	self:RegisterComm("Sm", function(_, msg)
 		if msg == "Sm|1" then ask(true) elseif msg == "Sm|0" then ask(false) end
 	end)
+	hooksecurefunc("StaticPopup_Show", popupShown)   -- blizzard: streamer-kept
 	self:RegisterEvent("UI_SCALE_CHANGED", fitHolder)
 	self:RegisterEvent("DISPLAY_SIZE_CHANGED", fitHolder)
 end
