@@ -150,8 +150,18 @@ def bindings():
     lua = stubbed()
     for path in addon_files():
         load(lua, path, "HaploBox")
+    # loaded and logged in with the default settings, so the click targets the modules make exist
+    lua.execute('fire("ADDON_LOADED", "HaploBox") fire("PLAYER_LOGIN")')
     compile_error = lua.eval("function(s) local _, e = loadstring(s) return e end")
-    exists = lua.eval("function(name) return type(HaploBox[name]) == 'function' end")
+    exists = lua.eval("""function(path)
+        local v = HaploBox
+        for k in path:gmatch("[^.]+") do
+            if type(v) ~= "table" then return false end
+            v = v[k]
+        end
+        return type(v) == "function"
+    end""")
+    frame = lua.eval("function(name) return type(_G[name]) == 'table' end")
     defined = lua.eval("function(name) return type(_G[name]) == 'string' end")
     bad = 0
     for b in ET.parse(ROOT / "Bindings.xml").getroot().iter("Binding"):
@@ -159,9 +169,15 @@ def bindings():
         problems = []
         if compile_error(body):
             problems.append("does not compile")
-        for fn in re.findall(r"HaploBox\.(\w+)\(", body):
-            if not exists(fn):
-                problems.append("HaploBox." + fn + " missing")
+        calls = re.findall(r"HaploBox((?:\.\w+)+)\(", body)
+        for path in calls:
+            if not exists(path[1:]):
+                problems.append("HaploBox" + path + " missing")
+        click = re.fullmatch(r"CLICK (\w+):\w+", name)
+        if click and not frame(click.group(1)):
+            problems.append("no frame " + click.group(1))
+        if not click and not calls:
+            problems.append("calls nothing HaploBox has")
         if TEST_HOOK.search(body):
             problems.append("uses a test hook")
         if not defined("BINDING_NAME_" + name):
