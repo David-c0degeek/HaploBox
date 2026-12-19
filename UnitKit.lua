@@ -218,7 +218,7 @@ function K.UnitButton(f)
 	buttons[#buttons + 1] = f   -- listed before the hooks run, so a later apply finds it
 	for _, fn in ipairs(K.Created) do
 		local ok, err = pcall(fn, f)
-		if not ok then HB.debug("unit button hook: " .. tostring(err)) end
+		if not ok then HB.ReportError("unit button hook", err) end
 	end
 	return f
 end

@@ -177,7 +177,7 @@ local function update()
 	quests, inLog = now, logged
 	for _, fn in ipairs(users) do
 		local ok, err = pcall(fn)
-		if not ok then HB.debug("quest targets: " .. tostring(err)) end
+		if not ok then HB.ReportError("quest targets", err) end
 	end
 end
 

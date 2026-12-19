@@ -46,10 +46,12 @@ test("UNIT_NAME_UPDATE relays out only for group units", function()
 	eq(n, 3, "group units relay out")
 end)
 
-test("unit-event errors show under /hb debug", function()
+test("unit-event errors reach the game's error handler", function()
 	party("Elya")
-	login({ debug = true }, standardTeam("Haplo"))
+	login({}, standardTeam("Haplo"))
 	UnitPowerType = function() error("boom") end
 	fire("UNIT_POWER_UPDATE", "party1")
-	eq(printedMatching("UNIT_POWER_UPDATE:.*boom"), 1, "reported")
+	eq(#W.reported, 1, "reported once")
+	assert(W.reported[1]:find("boom"), W.reported[1])
+	W.reported = {}
 end)

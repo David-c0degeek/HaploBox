@@ -79,6 +79,8 @@ test("a failing unit button hook does not stop the button or the other hooks", f
 	local listed = false
 	for _, b in ipairs(HB.Kit.Buttons()) do if b == f then listed = true end end
 	eq(listed, true, "the button is listed")
+	eq(#W.reported, 1, "the error reported")
+	W.reported = {}
 end)
 
 local function painted()

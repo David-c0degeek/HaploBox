@@ -147,7 +147,7 @@ local function done(name, result)
 	waiting[name] = {}
 	for _, fn in ipairs(run) do
 		local ok, err = pcall(fn)
-		if not ok then HB.debug("town services: " .. tostring(err)) end
+		if not ok then HB.ReportError("town services", err) end
 	end
 end
 
@@ -338,6 +338,6 @@ function S.ItemLoaded(item)
 	itemWaiting = {}
 	for _, fn in ipairs(run) do
 		local ok, err = pcall(fn)
-		if not ok then HB.debug("town services: " .. tostring(err)) end
+		if not ok then HB.ReportError("town services", err) end
 	end
 end

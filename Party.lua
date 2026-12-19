@@ -118,7 +118,7 @@ HB.RowHooks = { create = {}, size = {}, refresh = {}, clear = {}, enable = {} }
 local function runHooks(list, r, ...)
 	for _, fn in ipairs(HB.RowHooks[list]) do
 		local ok, err = pcall(fn, r, ...)
-		if not ok then HB.debug("row hook " .. list .. ": " .. tostring(err)) end
+		if not ok then HB.ReportError("row hook " .. list, err) end
 	end
 end
 local unitRow = {}          -- unit token -> row
@@ -1636,7 +1636,7 @@ function onEvent(event, arg1, ...)
 		if r and r:IsShown() and not r.stale then
 			for _, h in ipairs(extra) do
 				local ok, err = pcall(h, r, arg1, ...)
-				if not ok then HB.debug(event .. ": " .. tostring(err)) end
+				if not ok then HB.ReportError(event, err) end
 			end
 		end
 		if not fn then return end
@@ -1645,7 +1645,7 @@ function onEvent(event, arg1, ...)
 		local r = arg1 and unitRow[arg1]
 		if r and r:IsShown() then
 			local ok, err = pcall(fn, r)
-			if not ok then HB.debug(event .. ": " .. tostring(err)) end
+			if not ok then HB.ReportError(event, err) end
 		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if pendingLayout then HB.LayoutPartyFrame() end

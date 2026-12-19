@@ -178,6 +178,7 @@ local function reportError(where, err)
 	local h = geterrorhandler and geterrorhandler()
 	if not (h and pcall(h, err)) then print_(where .. ": " .. tostring(err)) end
 end
+HB.ReportError = reportError
 
 -- WoW Forever: the Camelot game type, or interface 16000-19999
 function HB.IsForever()
