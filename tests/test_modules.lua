@@ -302,22 +302,6 @@ test("gathering nodes are off by default: no reports, no markers, no word, no se
 	eq(HB.Test.FindSetting("nodeShare"), nil, "no Gathering settings")
 end)
 
-test("incoming heals switched off: no announcements and none taken", function()
-	UnitGetIncomingHeals = nil
-	W.me = "Elya"
-	party("Haplo", "Nyra")
-	login({ modules = { heals = false } }, standardTeam("Haplo"))
-	W.spellDesc = { [6064] = "Heal your target for 790 to 810." }
-	W.sent = {}
-	fire("UNIT_SPELLCAST_SENT", "player", "Haplo", "Cast-1", 6064)
-	W.casts = { player = { "Heal", W.now * 1000, W.now * 1000 + 2500 } }
-	fire("UNIT_SPELLCAST_START", "player", "Cast-1", 6064)
-	advance(0.1)
-	eq(#sentMatching("^I|"), 0, "off: nothing announced")
-	addon("Nyra", "I|7|Haplo|500|2000", "PARTY")
-	eq(HB.TeamIncoming("Haplo"), 0, "off: I is ignored")
-end)
-
 test("leader handover switched off: no secure keys, no lead button, H ignored", function()
 	party("Elya", "Nyra")
 	login({ modules = { lead = false } }, standardTeam("Haplo"))

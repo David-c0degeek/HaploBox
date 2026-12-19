@@ -109,7 +109,6 @@ InteractGlow.lua
 Rares.lua
 EnemyPlayers.lua
 EnemyGuild.lua
-Heals.lua
 Tooltips.lua
 Streamer.lua
 Options.lua

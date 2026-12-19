@@ -1,48 +1,27 @@
 -- Extra displays on the team frame rows, all from the game's own unit data (no addon
 -- messages): incoming heals on the health bar and a slim cast/channel bar.
 -- Display only: nothing here targets or casts.
--- Values the client marks secret are never compared or used in arithmetic; the
--- display then shows nothing rather than a guess.
+-- Values the client marks secret are never compared or used in arithmetic: the bars
+-- take them as they are, and nothing is guessed.
 local HB = HaploBox
-local secret = HB.secret
-
-local function num(v) return type(v) == "number" and not secret(v) end
 
 local function noMouse(f) if f.EnableMouse then f:EnableMouse(false) end return f end
 
 -- ---------------------------------------------------------------- incoming heals
--- A second bar under the health fill shows health + incoming heals. The row's own
--- health background is hidden only while that bar shows, so without data the
--- health bar looks exactly as before.
-local function setPrediction(r, value, maxValue)
-	local inc = r.incoming
-	if not value then
-		inc:Hide()
-		r.health.back:SetAlpha(1)
-		return
-	end
-	inc:SetMinMaxValues(0, maxValue)
-	inc:SetValue(value)
-	inc:Show()
-	r.health.back:SetAlpha(0)
-end
-
+-- A bar from the end of the health fill, as wide as the health bar, gets the client's
+-- incoming heals and the maximum health as they come: secret numbers too, since a status
+-- bar takes them and Lua never reads them. Its holder clips what runs past full health.
 local function updatePrediction(r)
-	local u = r.unit
-	if not (HB.db.teamHealPrediction and u and UnitExists(u)) then return setPrediction(r) end
-	-- the client's own numbers whenever it has the API (even nil or secret); the
-	-- team's announcements (Heals.lua) only where the API does not exist
-	local source = UnitGetIncomingHeals
-	if not source then
-		if not HB.TeamIncoming then return setPrediction(r) end
-		source = function() return HB.TeamIncoming(r.name or HB.UnitIdent(u)) end
-	end
+	local u, inc = r.unit, r.incoming
+	if not (HB.db.teamHealPrediction and u and UnitExists(u) and UnitGetIncomingHeals) then return inc:Hide() end
 	-- unit state can be restricted too: unknown state shows nothing
 	local connected, dead = HB.Call(UnitIsConnected, u), HB.Call(UnitIsDeadOrGhost, u)
-	if connected ~= true or dead ~= false then return setPrediction(r) end
-	local h, m, incoming = HB.Call(UnitHealth, u), HB.Call(UnitHealthMax, u), HB.Call(source, u)
-	if not (num(h) and num(m) and num(incoming)) or m <= 0 or incoming <= 0 then return setPrediction(r) end
-	setPrediction(r, math.min(m, h + incoming), m)
+	if connected ~= true or dead ~= false then return inc:Hide() end
+	local ok, m, incoming = pcall(function() return UnitHealthMax(u), UnitGetIncomingHeals(u) end)
+	if not ok or type(m) ~= "number" or type(incoming) ~= "number" then return inc:Hide() end
+	inc:SetMinMaxValues(0, m)
+	inc:SetValue(incoming)
+	inc:Show()
 end
 HB.UpdateHealPrediction = updatePrediction
 
@@ -57,14 +36,22 @@ end
 -- ---------------------------------------------------------------- hooks
 local function create(r)
 	local T = HB.Style.COLORS
-	local inc = noMouse(CreateFrame("StatusBar", nil, r))
-	inc:SetAllPoints(r.health)
+	-- under the health bar, so the health text stays on top: the health background moves
+	-- into the holder, under the incoming bar
+	local holder = noMouse(CreateFrame("Frame", nil, r))
+	holder:SetAllPoints(r.health)
+	holder:SetClipsChildren(true)
+	r.health.back:SetParent(holder)
+	local inc = noMouse(CreateFrame("StatusBar", nil, holder))
+	local fill = r.health:GetStatusBarTexture()
+	inc:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+	inc:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
+	inc:SetWidth(r.health:GetWidth())
+	r.health:HookScript("OnSizeChanged", function(_, w) inc:SetWidth(w) end)
 	inc:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
 	inc:SetStatusBarColor(T.health[1], T.health[2], T.health[3], 0.45)
-	inc.back = inc:CreateTexture(nil, "BACKGROUND")
-	inc.back:SetAllPoints()
-	inc.back:SetColorTexture(T.healthBg[1], T.healthBg[2], T.healthBg[3], T.healthBg[4] or 1)
-	inc:SetFrameLevel(r.health:GetFrameLevel())
+	holder:SetFrameLevel(r.health:GetFrameLevel())
+	inc:SetFrameLevel(holder:GetFrameLevel() + 1)
 	r.health:SetFrameLevel(inc:GetFrameLevel() + 1)
 	inc:Hide()
 	r.incoming = inc
@@ -82,7 +69,7 @@ end
 
 local function clear(r)
 	if not r.incoming then return end
-	setPrediction(r)
+	r.incoming:Hide()
 	HB.Kit.StopCast(r.cast)
 end
 

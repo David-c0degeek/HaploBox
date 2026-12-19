@@ -740,6 +740,7 @@ local frameMethods = {
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
 	SetWidth = function(self, w) self.width = w end,
+	SetClipsChildren = function(self, on) self.clipsChildren = on end,
 	SetHeight = function(self, h) self.height = h end,
 	GetWidth = function(self) return self.width end,
 	-- positions only for points on UIParent's bottom-left corner (unlock mode)

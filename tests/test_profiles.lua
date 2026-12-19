@@ -239,9 +239,9 @@ test("a switch does what each changed setting does when set by hand, and only fo
 			told[#told + 1] = key .. "=" .. tostring(value) .. (switching and " switching" or "")
 		end)
 	end })
-	start({ teamSendHeals = true, nodeShare = true, castAssist = true, modules = { nodes = true } })
+	start({ vendorKeep = "", nodeShare = true, castAssist = true, modules = { nodes = true } })
 	P.New("Quiet")
-	HaploBoxDB.profiles.Quiet.teamSendHeals = false
+	HaploBoxDB.profiles.Quiet.vendorKeep = "6948"
 	HaploBoxDB.profiles.Quiet.nodeShare = false
 	local calls = {}
 	local function spy(name) HB[name] = function() calls[name] = (calls[name] or 0) + 1 end end
@@ -249,7 +249,7 @@ test("a switch does what each changed setting does when set by hand, and only fo
 	countCastUpdates(calls)
 	P.Pick("Quiet")
 	table.sort(told)
-	eq(table.concat(told, ", "), "nodeShare=false switching, teamSendHeals=false switching", "the parts are told each changed setting once")
+	eq(table.concat(told, ", "), "nodeShare=false switching, vendorKeep=6948 switching", "the parts are told each changed setting once")
 	eq(calls.ApplyRoles, nil, "unchanged setting: nothing")
 	eq(calls.UpdateCastButtons, 1, "the redraw only")
 end)

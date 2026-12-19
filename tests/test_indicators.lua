@@ -15,33 +15,38 @@ local function setup()
 end
 
 -- ---------------------------------------------------------------- incoming heals
-test("incoming heals extend the health bar, capped at full health", function()
+test("incoming heals: a bar from the end of the health fill, as wide as the health bar, clipped", function()
 	local r = setup()
 	W.incoming = { party1 = 30 }
 	fire("UNIT_HEAL_PREDICTION", "party1")
 	eq(r.incoming.shown, true, "shown")
-	eq(r.incoming.value, 80, "health 50 + 30")
-	eq(r.health.back.alpha, 0, "the prediction bar carries the background")
-	W.incoming.party1 = 90
-	fire("UNIT_HEAL_PREDICTION", "party1")
-	eq(r.incoming.value, 100, "capped")
-	W.incoming.party1 = 0
-	fire("UNIT_HEAL_PREDICTION", "party1")
-	eq(r.incoming.shown, false, "nothing incoming")
-	eq(r.health.back.alpha, 1, "normal background back")
+	eq(r.incoming.value, 30, "the incoming amount, not health + incoming")
+	eq(r.incoming.max, 100, "against the maximum health")
+	local fill = r.health:GetStatusBarTexture()
+	eq(r.incoming.points.TOPLEFT[2], fill, "starts at the fill's end")
+	eq(r.incoming.points.TOPLEFT[3], "TOPRIGHT", "its right edge")
+	local holder = r.incoming:GetParent()
+	eq(holder.clipsChildren, true, "past full health is cut off")
+	eq(r.health.back:GetParent(), holder, "the health background sits under the incoming bar")
+	eq(r.incoming:GetFrameLevel() < r.health:GetFrameLevel(), true, "under the health bar and its text")
+	r.health:SetSize(150, 20)
+	for _, fn in ipairs(r.health.hooks.OnSizeChanged) do fn(r.health, 150, 20) end
+	eq(r.incoming.width, 150, "as wide as the health bar")
 end)
 
-test("secret or missing prediction data shows nothing", function()
+test("secret incoming heals and maximum health go to the bar as they are", function()
 	local r = setup()
 	W.incoming = { party1 = 31 }
-	W.secrets = { [31] = true }
+	W.secrets = { [31] = true, [100] = true }
 	fire("UNIT_HEAL_PREDICTION", "party1")
-	eq(r.incoming.shown, false, "secret incoming value")
-	W.secrets = { [50] = true }
-	W.incoming.party1 = 30
-	fire("UNIT_HEALTH", "party1")
-	eq(r.incoming.shown, false, "secret health value")
+	eq(r.incoming.shown, true, "a secret amount still shows")
+	eq(r.incoming.value, 31, "passed on, not read")
+	eq(r.incoming.max, 100, "secret maximum passed on")
 	W.secrets = nil
+	W.incoming.party1 = nil
+	fire("UNIT_HEAL_PREDICTION", "party1")
+	eq(r.incoming.shown, false, "no number: nothing")
+	W.incoming.party1 = 30
 	local api = UnitGetIncomingHeals
 	UnitGetIncomingHeals = nil
 	fire("UNIT_HEAL_PREDICTION", "party1")

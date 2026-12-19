@@ -758,7 +758,6 @@ local function refreshTeam()
 	if HB.Profiles then HB.Profiles.Check() end  -- role changed: maybe another profile
 	if HB.UpdateRoleControls then C_Timer.After(0.2, HB.UpdateRoleControls) end
 	if HB.UpdateLeadButton then C_Timer.After(0.2, HB.UpdateLeadButton) end
-	if HB.RevalidateIncomingHeals then HB.RevalidateIncomingHeals() end
 	if HB.LayoutPartyFrame then HB.LayoutPartyFrame() end
 	if HB.OnFollowStateChanged then HB.OnFollowStateChanged() end
 	HB.Notify("TeamChanged")
@@ -1718,7 +1717,6 @@ end
 --   B     toon -> leader       B|done|missing|off|failed|<title>       team, whisper only
 --   G     toon -> toon         G|<id>|<i>|<n>|<piece> (profiles sent)   team, whisper only
 --   N     toon -> leader       N|<h|o|u>|<map>|<x>|<y>|<src>|<age>|<name> (Nodes.lua)   team, whisper only
---   I     healer -> team       I|<id>|<target>|<amount>|<ms>, I|<id>|- (Heals.lua)       team
 --   X     toon -> toon         X|d|<key>=<stamp>,..., X|r|<key>, X|c|<id>|<i>|<n>|<piece>  team, whisper only
 --                              (item data of the team, ItemSync.lua)
 --   L     toon -> toon         L|<id>|<i>|<n>|<piece> (bars, keys and macros sent, Loadout.lua)   team, whisper only
@@ -1743,10 +1741,10 @@ end
 local POLICY = {
 	M = "offer", R = "team", F = "team", T = "team", S = "team", E = "team",
 	P = "leader", D = "leader", W = "team", Y = "leader", K = "team",
-	Q = "leader", B = "team", H = "team", N = "team", I = "team", G = "team", A = "team",
+	Q = "leader", B = "team", H = "team", N = "team", G = "team", A = "team",
 	X = "team", L = "team", C = "leader", U = "team", J = "team", V = "team", O = "team", Er = "team", Np = "team", Ep = "team", Es = "team", Ea = "team", Ek = "team", Eh = "team", El = "team", Sm = "leader",
 }
-local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, I = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true, Ea = true, Ek = true, Eh = true, El = true }
+local WHISPER_KINDS = { W = true, Y = true, K = true, B = true, N = true, S = true, G = true, M = true, A = true, X = true, L = true, U = true, J = true, V = true, Er = true, Np = true, Ep = true, Es = true, Ea = true, Ek = true, Eh = true, El = true }
 local WHISPER_ONLY = { W = true, Y = true, K = true, B = true, N = true, G = true, A = true, X = true, L = true, Er = true, Np = true, Ep = true, Es = true, Ea = true, Ek = true, Eh = true, El = true }  -- never on a group channel
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 

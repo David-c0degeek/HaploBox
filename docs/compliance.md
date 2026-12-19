@@ -152,14 +152,12 @@ Owner decision (2026-11-17, superseding the earlier mixed-group limits): someone
 outside the team in the party changes only the loot. Everything else works as in
 a team-only party, for team members only.
 
-Stats (level, XP, gold, bag space) and incoming heals: while someone outside the
+Stats (level, XP, gold, bag space): while someone outside the
 team is in the party, every team toon sends them by addon whisper to each team
 member in the party, never to the outsider and never on the party channel. While
 the roster is not certain yet, a follower sends stats to the leader alone. A copy
 that waits in the send queue is checked again when it goes out (still mixed,
-recipient still in the team and in the party), so a change drops it. A heal stop
-for a start that went to the party goes by whisper to each team member once
-someone else is in the party. Receivers accept these only from team members in
+recipient still in the team and in the party), so a change drops it. Receivers accept these only from team members in
 their group. Other group messages listed above (follow state, focus target, cast
 errors, flights, handovers) still use the party channel.
 
