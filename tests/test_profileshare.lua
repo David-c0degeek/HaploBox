@@ -444,6 +444,20 @@ test("HaploBox questions wait in line; Esc hides without an answer; the same id 
 	eq(#said, 3, "nothing left to answer")
 end)
 
+test("a question hidden with its parent (a movie hides the interface) stays and keeps its buttons", function()
+	login({}, standardTeam("Haplo"))
+	local said = {}
+	HB.UI.Ask({ id = "p", text = "take the profile?", accept = function() said[#said + 1] = "taken" end,
+		dismiss = function() said[#said + 1] = "dropped" end })
+	local q = _G.HaploBoxQuestion
+	q.scripts.OnHide(q)   -- the game runs OnHide on a parent hide; the frame itself stays shown
+	advance(0.1)
+	eq(#said, 0, "not dropped")
+	eq(W.popup and W.popup.text, "take the profile?", "still asked")
+	clickPopup(1)
+	eq(said[1], "taken", "the button still answers")
+end)
+
 test("a question can hold its first button a while; an older question's wait does not free a newer one", function()
 	login({}, standardTeam("Haplo"))
 	local said = {}

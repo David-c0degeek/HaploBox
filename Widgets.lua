@@ -560,8 +560,9 @@ local function createAsk()
 		if asking and asking.q.input then f.yes:SetEnabled(not asking.waiting and (self:GetText() or "") ~= "") end
 	end)
 	f.input:Hide()
-	f:SetScript("OnHide", function()  -- Esc: no answer; the next question after this frame
-		if quiet then return end
+	f:SetScript("OnHide", function(self)  -- Esc: no answer; the next question after this frame
+		-- a parent hide (UIParent during a movie) runs this too, with the frame still shown
+		if quiet or self:IsShown() then return end
 		local a = asking
 		asking = nil
 		local ok, err = settle(a and a.q.dismiss, a and a.data)
