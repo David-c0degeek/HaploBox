@@ -11,6 +11,7 @@ internal static class Native
     internal const int GwlStyle = -16;
     internal const long BorderMask = 0x00CF0000; // caption, frame, system menu, min/max boxes
     internal const long WsVisible = 0x10000000;
+    internal const long WsMinimize = 0x20000000, WsMaximize = 0x01000000;
 
     // SetWindowPos flags and insert-after handles.
     internal const uint SwpNoSize = 0x1, SwpNoMove = 0x2, NoZOrder = 0x4, NoActivate = 0x10, FrameChanged = 0x20,

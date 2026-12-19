@@ -1269,6 +1269,23 @@ internal static class SelfTest
         Check(manager.Accounts[2].Pid == context.Three.Id && manager.Accounts[3].Pid == replacement.Id, "Manual account assignment exchanges identities");
         manager.SwitchProfile("5-man"); Pump();
         Check(!manager.IsManaged(manager.Accounts[10].Handle), "5-man excludes extra clients from mouse focus and hotkeys");
+        var excluded = manager.Accounts[10];
+        Native.GetWindowRect(excluded.Handle, out var released);
+        Native.SetWindowPos(excluded.Handle, 0, released.Left + 37, released.Top + 23, 0, 0, Native.NoActivate | Native.NoZOrder | Native.SwpNoSize); Pump();
+        Native.GetWindowRect(excluded.Handle, out var byHand);
+        manager.ResetLayout(); Pump();
+        Native.GetWindowRect(excluded.Handle, out var afterLayout);
+        Check(byHand.Rectangle != released.Rectangle && afterLayout.Rectangle == byHand.Rectangle,
+            "A client outside the active profile is put back once; a later layout leaves it where it was moved by hand");
+        var minimized = StartClient(12);
+        Native.ShowWindow(minimized.MainWindowHandle, Native.SwShowMinNoActive); Pump();
+        eligible.Add(minimized.Id);
+        manager.Assign(5, minimized.MainWindowHandle); Pump();
+        TestNative.SendMessage(minimized.MainWindowHandle, TestClientForm.CounterMessage, 2, 0);
+        manager.ResetLayout(); Pump();
+        Check(!Native.IsIconic(minimized.MainWindowHandle) && ((long)Native.GetWindowLongPtr(minimized.MainWindowHandle, Native.GwlStyle) & Native.WsMinimize) == 0
+            && TestNative.SendMessage(minimized.MainWindowHandle, TestClientForm.CounterMessage, 1, 0) == 0,
+            "A client minimized when it was found is shown in its slot, and a later layout writes no minimize state into its style");
     }
 
     /// <summary>Restart this client: close one client, reserve its account, adopt the next new client, touch nothing else.</summary>

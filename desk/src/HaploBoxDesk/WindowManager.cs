@@ -37,6 +37,8 @@ internal sealed class WindowManager : IDisposable
     private string status = "Waiting for WoW windows";
     private readonly Dictionary<int, (long Created, bool Eligible)> processCache = [];
     private readonly HashSet<(nint Handle, int Pid, long Start)> forgotten = [];
+    // Clients outside the active profile that a layout put back already: the next layout leaves them be.
+    private readonly HashSet<(nint Handle, int Pid, long Start)> released = [];
     private readonly Func<int, bool>? testProcess;
     private readonly Dictionary<nint, (Rectangle Bounds, long Frame, bool Zoomed, int Slot)> observedDrift = [];
     /// <summary>Separate samples, per client identity, in which the game had put its window frame back.</summary>
@@ -307,32 +309,28 @@ internal sealed class WindowManager : IDisposable
         try
         {
             FailLayoutForTest?.Invoke();
+            released.RemoveWhere(id => !Accounts.Values.Any(w => Identity(w) == id));
             foreach (var pair in Accounts)
             {
                 var window = pair.Value;
                 if (!window.Valid) continue;
                 if (swapOnly && (pair.Key > Settings.Current.Slots.Count || SlotFor(pair.Key, MainAccount) == SlotFor(pair.Key, targetMain))) continue;
-                if (pair.Key > Settings.Current.Slots.Count) { Restore(window); continue; }
+                if (pair.Key > Settings.Current.Slots.Count)
+                {
+                    if (released.Add(Identity(window))) Restore(window);
+                    continue;
+                }
+                released.Remove(Identity(window));
                 var slot = SlotFor(pair.Key, targetMain);
                 if (slot < 1 || slot > Settings.Current.Slots.Count) continue;
-                Rectangle? before = Native.GetWindowRect(window.Handle, out var rect) ? rect.Rectangle : null;
-                var style = Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-                var desiredStyle = DesiredStyle(window);
-                var styleChanged = !swapOnly && style != desiredStyle;
-                rollback.Add((window, styleChanged ? style : null, before));
-                if (styleChanged) Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, desiredStyle);
-                if (Native.IsIconic(window.Handle)) Native.ShowWindow(window.Handle, Native.SwShowNoActivate);
                 var bounds = Settings.Current.Slots[slot - 1].Bounds;
-                if (swapOnly || styleChanged || before != bounds)
-                {
-                    if (swapOnly)
-                    {
-                        Swaps.Trace($"Swap #{swapId} move: account {pair.Key}, PID {window.Pid}, {before?.ToString() ?? "unreadable"} -> {bounds}, style 0x{(long)style:X8}.");
-                        Swaps.PositionWindow(window.Handle, bounds);
-                    }
-                    else Native.Position(window.Handle, bounds, styleChanged);
-                    moves?.Add((window.Handle, bounds));
-                }
+                if (!swapOnly) { Place(window, bounds, rollback); continue; }
+                Rectangle? before = Native.GetWindowRect(window.Handle, out var rect) ? rect.Rectangle : null;
+                rollback.Add((window, null, before));
+                if (Native.IsIconic(window.Handle)) Native.ShowWindow(window.Handle, Native.SwShowNoActivate);
+                Swaps.Trace($"Swap #{swapId} move: account {pair.Key}, PID {window.Pid}, {before?.ToString() ?? "unreadable"} -> {bounds}, style 0x{(long)Native.GetWindowLongPtr(window.Handle, Native.GwlStyle):X8}.");
+                Swaps.PositionWindow(window.Handle, bounds);
+                moves?.Add((window.Handle, bounds));
             }
             MainAccount = targetMain;
             if (!swapOnly) observedDrift.Clear();
@@ -378,7 +376,7 @@ internal sealed class WindowManager : IDisposable
             var bounds = Settings.Current.Slots[slot - 1].Bounds;
             if (ReadBounds(window.Handle) is not { } actual) continue;
             var style = (long)Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-            var frame = (long)DesiredStyle(window) & Native.BorderMask;
+            var frame = (long)DesiredStyle(window, (nint)style) & Native.BorderMask;
             var zoomed = Native.IsZoomed(window.Handle);
             var styleWrong = (style & Native.BorderMask) != frame;
             if (actual == bounds && !styleWrong && !zoomed)
@@ -447,19 +445,37 @@ internal sealed class WindowManager : IDisposable
     }
     /// <summary>True once the game has put its frame back in repeated drift observations (see ObserveLayout).</summary>
     internal bool GraphicsResetSuspected(ManagedWindow window) => frameRestored.GetValueOrDefault(Identity(window)) >= SuspectGraphicsResetAfter;
-    /// <summary>The window style a placed client should have: its own, without the frame when borderless.</summary>
-    private nint DesiredStyle(ManagedWindow window) => Settings.Borderless ? (nint)((long)window.OriginalStyle & ~Native.BorderMask) : window.OriginalStyle;
+    private const long StateBits = Native.WsMinimize | Native.WsMaximize;
+    /// <summary>
+    /// The window style a placed client should have: its own, without the frame when borderless. The
+    /// minimize and maximize bits are the window's current state, which only ShowWindow changes.
+    /// </summary>
+    private nint DesiredStyle(ManagedWindow window, nint current)
+    {
+        var style = (long)window.OriginalStyle & ~StateBits;
+        if (Settings.Borderless) style &= ~Native.BorderMask;
+        return (nint)(style | ((long)current & StateBits));
+    }
+    /// <summary>
+    /// Writes the placed style, shows a minimized client and moves it into bounds; rollback, when given,
+    /// gets the style it replaced (null when unchanged) and the bounds it had.
+    /// </summary>
+    private void Place(ManagedWindow window, Rectangle bounds, List<(ManagedWindow Window, nint? Style, Rectangle? Bounds)>? rollback)
+    {
+        Rectangle? before = Native.GetWindowRect(window.Handle, out var rect) ? rect.Rectangle : null;
+        var style = Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
+        var desired = DesiredStyle(window, style);
+        var styleChanged = style != desired;
+        rollback?.Add((window, styleChanged ? style : null, before));
+        if (styleChanged) Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, desired);
+        if (Native.IsIconic(window.Handle)) Native.ShowWindow(window.Handle, Native.SwShowNoActivate);
+        if (styleChanged || before != bounds) Native.Position(window.Handle, bounds, styleChanged);
+    }
     /// <summary>Puts one client in its current slot, as an explicit layout would, without touching any other.</summary>
     internal void PlaceAccount(int account, ManagedWindow window)
     {
         if (account > Settings.Current.Slots.Count || !window.Valid) return;
-        var bounds = Settings.Current.Slots[SlotFor(account, MainAccount) - 1].Bounds;
-        var style = Native.GetWindowLongPtr(window.Handle, Native.GwlStyle);
-        var desired = DesiredStyle(window);
-        var styleChanged = style != desired;
-        if (styleChanged) Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, desired);
-        if (Native.IsIconic(window.Handle)) Native.ShowWindow(window.Handle, Native.SwShowNoActivate);
-        Native.Position(window.Handle, bounds, styleChanged);
+        Place(window, Settings.Current.Slots[SlotFor(account, MainAccount) - 1].Bounds, null);
     }
     internal void SaveCurrentPositions()
     {
@@ -478,7 +494,8 @@ internal sealed class WindowManager : IDisposable
     private static void Restore(ManagedWindow window)
     {
         if (!window.Valid) return;
-        Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, window.OriginalStyle);
+        var state = (long)Native.GetWindowLongPtr(window.Handle, Native.GwlStyle) & StateBits;
+        Native.SetWindowLongPtr(window.Handle, Native.GwlStyle, (nint)(((long)window.OriginalStyle & ~StateBits) | state));
         Native.SetWindowPos(window.Handle, 0, 0, 0, 0, 0, Native.NoActivate | Native.NoZOrder | Native.FrameChanged | Native.SwpNoSize | Native.SwpNoMove);
         var placement = window.OriginalPlacement;
         Native.SetWindowPlacement(window.Handle, ref placement);
