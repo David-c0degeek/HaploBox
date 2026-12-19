@@ -42,6 +42,7 @@
   "CommunitiesGuildLogFrameTitle",
   "CompactRaidFrameContainer",
   "CompactUnitFrame_SetUnit",
+  "CompactUnitFrame_UpdateCenterStatusIcon",
   "ContainerFrameCombinedBags",
   "CooldownFrame_Set",
   "CopyTable",
@@ -123,6 +124,7 @@
   "IsInGuild",
   "IsInInstance",
   "IsIndoors",
+  "IsMounted",
   "IsOutOfBounds",
   "IsResting",
   "IsShiftKeyDown",
@@ -1869,6 +1871,12 @@
    ],
    "hash": "1bd7915298db"
   },
+  "CompactUnitFrame_UpdateCenterStatusIcon": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua"
+   ],
+   "hash": "df50146aec01"
+  },
   "ConsortiumMailFrame": {
    "files": [
     "Interface/AddOns/Blizzard_MailFrame/MailFrame.xml"
@@ -2810,6 +2818,12 @@
     "API documentation"
    ],
    "hash": "374babcd4816"
+  },
+  "IsMounted": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "52f3feffe73a"
   },
   "IsOutOfBounds": {
    "files": [
@@ -6746,6 +6760,12 @@
    ],
    "hash": "d66933d8e62e"
   },
+  "method AddMaskTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "428ffae918be"
+  },
   "method AddMessage": {
    "files": [
     "API documentation"
@@ -6799,6 +6819,12 @@
     "API documentation"
    ],
    "hash": "f2d1fcb7cd3c"
+  },
+  "method CreateMaskTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ecc82230ec7c"
   },
   "method CreateTexture": {
    "files": [
@@ -7231,6 +7257,12 @@
     "API documentation"
    ],
    "hash": "974ed8b8dc19"
+  },
+  "method RemoveMaskTexture": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "311cb0376abf"
   },
   "method Reset": {
    "files": [

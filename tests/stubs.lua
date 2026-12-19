@@ -602,6 +602,7 @@ local frameMethods = {
 	end,
 	GetText = function(self) return self.text end,
 	SetAlpha = function(self, a) self.alpha = a end,
+	GetAlpha = function(self) return self.alpha or 1 end,
 	SetAttribute = function(self, k, v)
 		self.attrs = self.attrs or {}
 		local same = self.attrs[k] == v
@@ -795,6 +796,18 @@ frameMethods.CreateTexture = function(self, _, layer, _, sublevel)
 	return t
 end
 frameMethods.CreateFontString = function() return newFrame() end
+-- W.noMasks: a client that refuses mask textures
+frameMethods.CreateMaskTexture = function(self)
+	if W.noMasks then error("no masks") end
+	local t = frameMethods.CreateTexture(self)
+	t.objectType = "MaskTexture"
+	return t
+end
+frameMethods.AddMaskTexture = function(self, mask)
+	self.masks = self.masks or {}
+	self.masks[mask] = true
+end
+frameMethods.RemoveMaskTexture = function(self, mask) if self.masks then self.masks[mask] = nil end end
 -- a line: its two ends as given (point, frame, x, y), its thickness and colour
 frameMethods.CreateLine = function(self, _, layer)
 	local l = newFrame()

@@ -9,6 +9,10 @@ local function login(db, team)
 end
 
 local CURSOR = "Interface\\Cursor\\"
+-- the game hides a plate's frame and sets its alpha back when it updates its centre icon
+function CompactUnitFrame_UpdateCenterStatusIcon(f) f:SetAlpha(1) end
+function GetCameraZoom() return W.cameraZoom end
+function IsMounted() return false end
 local function setup(db)
 	W.skills = W.skills or { [182] = { rank = 1 }, [186] = { rank = 1 } }
 	party("Elya", "Nyra")
@@ -20,6 +24,8 @@ local function plateFor(token, object)
 	W.objects[token] = object
 	W.plates = W.plates or {}
 	W.plates[token] = CreateFrame("Frame")
+	W.plates[token].UnitFrame = CreateFrame("Frame")
+	W.plates[token].UnitFrame.HasAnySecretAspect = function() return false end
 	W.plates[token].HasAnySecretAspect = function() return false end
 	fire("NAME_PLATE_UNIT_ADDED", token)
 	return W.plates[token]
@@ -33,10 +39,12 @@ end
 local function glow() return HB.Test.InteractGlow() end
 local function shown() local g = glow() return g.frame ~= nil and g.frame:IsShown() and g.anchor ~= nil end
 
--- one frame of the glow's animation after sec seconds
+-- one frame after sec seconds: the OnUpdate of every shown frame of the part
 local function frame(sec)
 	advance(sec)
-	glow().frame.scripts.OnUpdate(glow().frame, sec)
+	local g = glow()
+	if g.frame:IsShown() then g.frame.scripts.OnUpdate(g.frame, sec) end
+	if g.waiter:IsShown() then g.waiter.scripts.OnUpdate(g.waiter, sec) end
 end
 
 -- n frames of a tenth of a second: the glow reads reach every 0.12 s, so every other frame
@@ -380,5 +388,277 @@ test("herbs and ore this character cannot gather are skipped, unless that is swi
 	fire("PLAYER_SOFT_INTERACT_CHANGED")
 	eq(glow().kind, "herb", "skills not listed yet: not skipped")
 	C_SkillInfo.GetNumSkillLines = nil
+	clear()
+end)
+
+test("each kind may have its own effect; the rest follow the main one", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	plateFor("nameplate2", { name = "Peacebloom", cursor = CURSOR .. "GatherHerbs", inRange = true })
+	HB.SetOption("glowEffectOre", "beam")
+	target("nameplate1")
+	frames(2)
+	eq(glow().effect, HB.GlowEffects.EFFECTS.beam, "ore: its own")
+	target("nameplate2")
+	frames(2)
+	eq(glow().effect, HB.GlowEffects.EFFECTS.aura, "herbs: the main one")
+	HB.SetOption("glowEffect", "storm")
+	frames(2)
+	eq(glow().effect, HB.GlowEffects.EFFECTS.storm, "the main one changed")
+	clear()
+end)
+
+test("our name and icon replace the game's on the glowing plate; the game's come back when it leaves or the setting is off", function()
+	setup()
+	local plate = plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	target("nameplate1")
+	local _, label = HB.Test.InteractGlow()
+	eq(label:IsShown() and label.name.text, "Copper Vein", "our name")
+	eq(label.icon.texture, CURSOR .. "Mine", "its interact icon")
+	eq(plate.UnitFrame.alpha, 0, "the game's hidden")
+	CompactUnitFrame_UpdateCenterStatusIcon(plate.UnitFrame)
+	eq(plate.UnitFrame.alpha, 0, "hidden again after the game's icon update")
+	frames(4)
+	eq(label.name.textColor ~= nil, true, "tinted by kind")
+	HB.SetOption("glowLabel", false)
+	eq(label:IsShown(), false, "setting off: ours hidden")
+	eq(plate.UnitFrame.alpha, 1, "the game's back")
+	HB.SetOption("glowLabel", true)
+	eq(plate.UnitFrame.alpha, 0, "on again")
+	fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+	eq(plate.UnitFrame.alpha, 1, "the glow left: the game's back")
+	clear()
+end)
+
+test("the plate's own alpha comes back as it was; one someone else changed meanwhile is left alone", function()
+	setup()
+	local plate = plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	plate.UnitFrame:SetAlpha(0.4)
+	target("nameplate1")
+	eq(plate.UnitFrame.alpha, 0, "hidden")
+	target(nil)
+	eq(plate.UnitFrame.alpha, 0.4, "its own alpha back")
+	target("nameplate1")
+	plate.UnitFrame:SetAlpha(0.7)
+	target(nil)
+	eq(plate.UnitFrame.alpha, 0.7, "changed by someone else: left")
+	local hidden = plateFor("nameplate2", { name = "Tin Vein", cursor = CURSOR .. "Mine", inRange = true })
+	hidden.UnitFrame:SetAlpha(0)
+	target("nameplate2")
+	target(nil)
+	eq(hidden.UnitFrame.alpha, 0, "already hidden by someone else: not shown by us")
+	local guarded = plateFor("nameplate3", { name = "Iron Deposit", cursor = CURSOR .. "Mine", inRange = true })
+	guarded.UnitFrame.IsForbidden = function() return true end
+	target("nameplate3")
+	eq(guarded.UnitFrame.alpha, nil, "forbidden: untouched")
+	local unreadable = plateFor("nameplate4", { name = "Gold Vein", cursor = CURSOR .. "Mine", inRange = true })
+	unreadable.UnitFrame.GetAlpha = function() return nil end
+	target("nameplate4")
+	eq(unreadable.UnitFrame.alpha, nil, "its alpha unreadable: untouched")
+	clear()
+end)
+
+test("a shown glow whose object becomes refused goes, with the game's name back, and comes again when usable", function()
+	setup()
+	local vein = { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true }
+	local plate = plateFor("nameplate1", vein)
+	HB.SetOption("glowHideLocked", true)
+	target("nameplate1")
+	frames(10)
+	eq(shown(), true, "shown")
+	eq(plate.UnitFrame.alpha, 0, "the game's hidden")
+	vein.cursor = CURSOR .. "UnableMine"
+	frames(12)
+	eq(shown(), false, "refused: gone")
+	eq(plate.UnitFrame.alpha, 1, "the game's back")
+	vein.cursor = CURSOR .. "Mine"
+	frames(3)
+	eq(shown(), true, "usable again: back without an event")
+	clear()
+end)
+
+test("a fade still playing stops when combat hides the glow", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	target("nameplate1")
+	glow().frame.cx, glow().frame.cy = 400, 300
+	frames(10)
+	target(nil)
+	local _, _, ghost = HB.Test.InteractGlow()
+	eq(ghost:IsShown(), true, "fading")
+	HB.SetOption("glowHideCombat", true)
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(ghost:IsShown(), false, "combat: stopped")
+	W.combat = false
+	clear()
+end)
+
+test("with neither a name nor an icon to show, the game's own stays", function()
+	setup()
+	local plate = plateFor("nameplate1", { cursor = CURSOR .. "Mine", inRange = true })
+	local baseSet = SetUnitCursorTexture
+	SetUnitCursorTexture = function(t, ...)
+		local _, label = HB.Test.InteractGlow()
+		if label and t == label.icon then return false end
+		return baseSet(t, ...)
+	end
+	target("nameplate1")
+	SetUnitCursorTexture = baseSet
+	eq(shown(), true, "it glows")
+	eq(plate.UnitFrame.alpha, nil, "the game's own name and icon stay")
+	clear()
+end)
+
+test("the glow fades out where it was when its object goes; not one that had barely appeared", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	target("nameplate1")
+	glow().frame.cx, glow().frame.cy = 400, 300
+	frames(1)
+	target(nil)
+	local _, _, ghost = HB.Test.InteractGlow()
+	eq(ghost == nil or not ghost:IsShown(), true, "barely appeared: no fade")
+	target("nameplate1")
+	frames(10)
+	target(nil)
+	_, _, ghost = HB.Test.InteractGlow()
+	eq(ghost:IsShown(), true, "fading")
+	eq(ghost.point[4] .. "," .. ghost.point[5], "400,300", "where it was")
+	ghost.scripts.OnUpdate(ghost, 0.5)
+	eq(ghost:IsShown(), false, "gone")
+	clear()
+end)
+
+test("behind the character: a mask on every layer while a glow shows and the switch is on; none in first person or without masks", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	W.cameraZoom = 10
+	local uiHeight = UIParent.height
+	UIParent.height = 768
+	target("nameplate1")
+	local g, _, _, sil = HB.Test.InteractGlow()
+	local function masked()
+		local n, all = 0, true
+		for _, t in ipairs(g.layers) do
+			if t.masks and t.masks[sil.mask] then n = n + 1 else all = false end
+		end
+		return n > 0 and all
+	end
+	eq(masked(), true, "every layer masked")
+	eq(sil.owner:IsShown(), true, "measured")
+	sil.owner.scripts.OnUpdate(sil.owner, 0.1)
+	eq(sil.mask.width > 1, true, "a body-sized cut")
+	HB.SetOption("glowEffectOre", "beam")
+	frames(2)
+	eq(masked(), true, "a newly built effect: masked too")
+	W.cameraZoom = 1
+	sil.owner.scripts.OnUpdate(sil.owner, 0.1)
+	eq(sil.mask.width < 1, true, "first person: no cut")
+	HB.SetOption("glowSilhouette", false)
+	eq(masked() or sil.owner:IsShown(), false, "switch off: removed")
+	HB.SetOption("glowSilhouette", true)
+	target(nil)
+	eq(sil.owner:IsShown(), false, "no glow: not measured")
+	W.cameraZoom, UIParent.height = nil, uiHeight
+	clear()
+end)
+
+test("a client without masks still glows, uncut", function()
+	setup()
+	W.noMasks = true
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	target("nameplate1")
+	local _, _, _, sil = HB.Test.InteractGlow()
+	eq(shown(), true, "shown")
+	eq(sil.failed, true, "no mask")
+	eq(sil.applied ~= true, true, "none applied")
+	W.noMasks = nil
+	clear()
+end)
+
+test("each kind's own colour, size, brightness and height on top of the main ones", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", cursor = CURSOR .. "Mine", inRange = true })
+	HB.SetOption("glowColorOre", "#ff0000")
+	HB.SetOption("glowSizeOre", 50)
+	HB.SetOption("glowBrightnessOre", 200)
+	HB.SetOption("glowHeightOre", 20)
+	target("nameplate1")
+	frames(10)
+	local g = glow()
+	eq(g.frame.point[5], -25, "height: -45 + 20")
+	local red = false
+	for _, t in ipairs(g.effect.layers) do
+		if t.vertex and t.vertex[1] > 0.9 and t.vertex[3] < 0.1 then red = true end
+	end
+	eq(red, true, "red")
+	HB.SetOption("glowColorOre", "not a colour")
+	frames(4)
+	red = false
+	for _, t in ipairs(glow().effect.layers) do
+		if t.vertex and t.vertex[1] > 0.9 and t.vertex[3] < 0.1 then red = true end
+	end
+	eq(red, false, "a bad colour: the standard one")
+	clear()
+end)
+
+test("a newly lit object chimes once, not again soon; the sound is off by default", function()
+	setup()
+	plateFor("nameplate1", { name = "Copper Vein", id = 1731, cursor = CURSOR .. "Mine" })
+	plateFor("nameplate2", { name = "Tin Vein", id = 1732, cursor = CURSOR .. "Mine" })
+	plateFor("nameplate3", { name = "Silver Vein", id = 1733, cursor = CURSOR .. "Mine" })
+	W.sounds = {}
+	target("nameplate1")
+	eq(#W.sounds, 0, "off by default")
+	HB.db.sounds.interactGlow = "file:1"
+	target("nameplate2")
+	eq(#W.sounds, 1, "chimes")
+	advance(1)
+	target("nameplate3")
+	eq(#W.sounds, 2, "another object chimes")
+	advance(1)
+	target("nameplate2")
+	eq(#W.sounds, 2, "the same again soon: not")
+	advance(31)
+	target("nameplate1")
+	eq(#W.sounds, 3, "after a while: again")
+	HB.db.sounds.interactGlow = false
+	clear()
+end)
+
+test("no glow in combat, in instances, on a refused object or a named one, each when switched on", function()
+	setup()
+	local vein = { name = "Copper Vein", cursor = CURSOR .. "UnableMine", inRange = true }
+	plateFor("nameplate1", vein)
+	target("nameplate1")
+	eq(glow().state, "locked", "refused: grey")
+	HB.SetOption("glowHideLocked", true)
+	eq(shown(), false, "refused: hidden")
+	local _, _, ghost = HB.Test.InteractGlow()
+	eq(ghost == nil or not ghost:IsShown(), true, "hidden by a setting: no fade")
+	vein.cursor = CURSOR .. "Mine"
+	frames(3)
+	eq(shown(), true, "usable again, no event: shown on its own")
+	HB.SetOption("glowHideCombat", true)
+	frames(10)
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	eq(shown(), false, "combat")
+	_, _, ghost = HB.Test.InteractGlow()
+	eq(ghost == nil or not ghost:IsShown(), true, "hidden in combat: no fade")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(shown(), true, "after combat")
+	HB.SetOption("glowHideInstance", true)
+	W.instance = true
+	fire("PLAYER_ENTERING_WORLD")
+	eq(shown(), false, "instance")
+	W.instance = nil
+	fire("PLAYER_ENTERING_WORLD")
+	HB.SetOption("glowIgnore", "Tin Vein, copper vein ")
+	eq(shown(), false, "a name never to glow, any case")
+	HB.SetOption("glowIgnore", "Tin Vein")
+	eq(shown(), true, "not named")
 	clear()
 end)

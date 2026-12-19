@@ -16,22 +16,49 @@ local COLOR = {
 }
 
 local defaults = { glowEffect = "aura", glowSize = 120, glowBrightness = 100, glowHeight = -45, glowRange = 15,
-	glowSkipUntrained = true }
+	glowSkipUntrained = true, glowLabel = true, glowSilhouette = true, glowHideCombat = false, glowHideInstance = false,
+	glowHideLocked = false, glowIgnore = "" }
+local EFFECT_TEXT = { same = "As above", aura = "Aura", subtle = "Subtle", sigil = "Sigil", brackets = "Brackets", vortex = "Vortex", rift = "Rift", flame = "Flame", storm = "Storm", beam = "Beam", geyser = "Geyser", beacon = "Beacon", orbit = "Orbit", spirit = "Spirit", ripple = "Ripple", sparkle = "Sparkle" }
+local function kindKey(prefix, kind) return prefix .. kind:sub(1, 1):upper() .. kind:sub(2) end
 local items = {
-	{ "glowEffect", "cycle", "Effect", choices = FX.EFFECT_ORDER, text = { aura = "Aura", subtle = "Subtle", sigil = "Sigil", brackets = "Brackets", vortex = "Vortex", rift = "Rift", flame = "Flame", storm = "Storm", beam = "Beam", geyser = "Geyser", beacon = "Beacon", orbit = "Orbit", spirit = "Spirit", ripple = "Ripple", sparkle = "Sparkle" } },
+	{ "glowEffect", "cycle", "Effect", choices = FX.EFFECT_ORDER, text = EFFECT_TEXT },
 	{ "glowSize", "slider", "Size", range = { 40, 300 }, step = 5 },
 	{ "glowBrightness", "slider", "Brightness (%)", range = { 30, 150 }, step = 5 },
 	{ "glowHeight", "slider", "Height over the object's plate", range = { -200, 200 }, step = 5 },
 	{ "glowRange", "slider", "Reach of the interact target (yards)", range = { 5, 15 }, step = 1,
 		help = "How far the game looks for an object to interact with." },
 }
+local EFFECT_OR_SAME = { "same" }
+for i, e in ipairs(FX.EFFECT_ORDER) do EFFECT_OR_SAME[i + 1] = e end
 for _, kind in ipairs(KINDS) do
-	local key = "glow" .. kind:sub(1, 1):upper() .. kind:sub(2)
+	local key = kindKey("glow", kind)
 	defaults[key] = kind ~= "other"
 	items[#items + 1] = { key, "toggle", KIND_LABEL[kind] }
+	defaults[kindKey("glowEffect", kind)] = "same"
+	items[#items + 1] = { kindKey("glowEffect", kind), "cycle", "Its effect", choices = EFFECT_OR_SAME, text = EFFECT_TEXT }
+	defaults[kindKey("glowColor", kind)] = ""
+	items[#items + 1] = { kindKey("glowColor", kind), "text", "Its colour (#rrggbb; empty: the standard one)" }
+	defaults[kindKey("glowSize", kind)] = 100
+	items[#items + 1] = { kindKey("glowSize", kind), "slider", "Its size (% of the size above)", range = { 50, 200 }, step = 5 }
+	defaults[kindKey("glowBrightness", kind)] = 100
+	items[#items + 1] = { kindKey("glowBrightness", kind), "slider", "Its brightness (% of the brightness above)",
+		range = { 50, 200 }, step = 5 }
+	defaults[kindKey("glowHeight", kind)] = 0
+	items[#items + 1] = { kindKey("glowHeight", kind), "slider", "Its height (added to the height above)",
+		range = { -100, 100 }, step = 5 }
 end
-items[#items + 1] = { "glowSkipUntrained", "toggle", "Skip herbs and ore this character cannot gather",
-	help = "Without Herbalism no herb glows, without Mining no ore." }
+for _, it in ipairs({
+	{ "glowSkipUntrained", "toggle", "Skip herbs and ore this character cannot gather",
+		help = "Without Herbalism no herb glows, without Mining no ore." },
+	{ "glowLabel", "toggle", "The object's name and icon over the glow, in place of the game's" },
+	{ "glowSilhouette", "toggle", "The glow passes behind my character",
+		help = "Cuts the glow around your character when the object is behind it. Not in first-person view." },
+	{ "glowHideLocked", "toggle", "No glow on an object the game refuses for now",
+		help = "Otherwise it shows grey and half as bright." },
+	{ "glowHideCombat", "toggle", "No glow in combat" },
+	{ "glowHideInstance", "toggle", "No glow in dungeons, raids and battlegrounds" },
+	{ "glowIgnore", "text", "Never glow these objects", help = "Their names, comma separated." },
+}) do items[#items + 1] = it end
 
 local M = HB.NewModule("interactglow", {
 	title = "Interact glow",
@@ -41,7 +68,21 @@ local M = HB.NewModule("interactglow", {
 	options = { nodes = items },
 })
 
-local function kindOn(kind) return HB.db["glow" .. kind:sub(1, 1):upper() .. kind:sub(2)] == true end
+local function kindOn(kind) return HB.db[kindKey("glow", kind)] == true end
+local function effectOf(kind)
+	local own = HB.db[kindKey("glowEffect", kind)]
+	return FX.EFFECTS[own] and own or HB.db.glowEffect
+end
+
+-- the kind's size, brightness (0 to 1.5 and more), height over the plate and colour
+local function lookOf(kind)
+	local db = HB.db
+	local r, g, b = tostring(db[kindKey("glowColor", kind)] or ""):match("^%s*#?(%x%x)(%x%x)(%x%x)%s*$")
+	local color = r and { tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255 } or COLOR[kind]
+	return db.glowSize * db[kindKey("glowSize", kind)] / 100,
+		db.glowBrightness * db[kindKey("glowBrightness", kind)] / 10000,
+		db.glowHeight + db[kindKey("glowHeight", kind)], color
+end
 
 -- ---------------------------------------------------------------- CVars
 -- The soft-interact object gets a nameplate only while these hold. They are temporary
@@ -293,7 +334,7 @@ local function classify(unit)
 		lastObject = { id = id, guid = guid, at = GetTime() }
 		if kind == "ore" or kind == "herb" then gathered[id] = true end
 	end
-	return kind, blocked or false
+	return kind, blocked or false, name, guid
 end
 
 -- not known before the game has listed this character's skills (just after login): trained
@@ -329,12 +370,16 @@ end
 -- ---------------------------------------------------------------- the glow
 local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\Glow\\"
 local FALLBACK = "Interface\\Cooldown\\star4"
-local APPEAR_TIME, BLEND_TIME, FLASH_TIME = 0.45, 0.30, 0.65
+local APPEAR_TIME, BLEND_TIME, FLASH_TIME, GHOST_TIME = 0.45, 0.30, 0.65, 0.40
 local STATE_DELAY, LOCK_DELAY = 0.15, 0.60   -- a state shows once it held this long (no flicker at the edge of reach)
 local POLL = 0.12   -- reach has no event: the shown glow reads it this often
+local CHIME_AGAIN = 30   -- seconds before the same object chimes again
 local TWO_PI = 2 * math.pi
 
-local glow = {}   -- frame, effect, anchor, kind, state and the animation's values
+local glow = { layers = {} }   -- frame, effect, anchor, kind, state, every effect's layers and the animation's values
+local label, ghost
+local silhouette = {}   -- owner, mask, applied, failed
+local chimed = {}   -- an object's GUID or name -> when it last chimed
 local evaluate
 
 local function approach(value, goal, step)
@@ -344,32 +389,43 @@ end
 
 local function ease(t) return t * t * (3 - 2 * t) end
 
-local function newLayer(effect, file, drawLayer, subLevel, blend)
-	local t = glow.frame:CreateTexture(nil, drawLayer, nil, subLevel)
+local function loadImage(t, file)
 	if t:SetTexture(MEDIA .. file .. ".tga") == false then
 		t:SetTexture(FALLBACK)
-		effect.missing = true
+		return false
 	end
+	return true
+end
+
+local function newLayer(parent, file, drawLayer, subLevel, blend)
+	local t = parent:CreateTexture(nil, drawLayer, nil, subLevel)
+	local found = loadImage(t, file)
 	t:SetBlendMode(blend or "ADD")
 	t:SetPoint("CENTER")
 	t:SetVertexColor(1, 1, 1, 0)
 	HB.Style.Unsnapped(t)
-	effect.layers[#effect.layers + 1] = t
-	return t
+	return t, found
 end
 
 local function build(effect)
 	effect.fx, effect.layers = { waves = {} }, {}
-	local function layer(...) return newLayer(effect, ...) end
+	local function layer(...)
+		local t, found = newLayer(glow.frame, ...)
+		if not found then effect.missing = true end
+		effect.layers[#effect.layers + 1] = t
+		glow.layers[#glow.layers + 1] = t
+		if silhouette.applied then pcall(t.AddMaskTexture, t, silhouette.mask) end
+		return t
+	end
 	effect.Build(effect.fx, layer)
 	if effect.wave then
 		for i = 1, 2 do effect.fx.waves[i] = { texture = layer(effect.wave, "BORDER") } end
 	end
 end
 
--- the chosen effect, built on first use; the fallback when its images are missing
+-- the kind's effect, built on first use; the fallback when its images are missing
 local function useEffect()
-	local effect = FX.EFFECTS[HB.db.glowEffect] or FX.EFFECTS.aura
+	local effect = FX.EFFECTS[effectOf(glow.kind)]
 	if not effect.fx then build(effect) end
 	if effect.missing then
 		effect = FX.EFFECTS.fallback
@@ -407,6 +463,19 @@ local function setState(state)
 	glow.state = state
 end
 
+-- the glow's place on screen in UIParent units, kept so it can fade out there once its
+-- plate is gone; a measure that is refused or secret keeps none
+local function cachePosition(frame)
+	glow.gx = nil
+	local ok, x, y = pcall(frame.GetCenter, frame)
+	local okScale, scale = pcall(frame.GetEffectiveScale, frame)
+	local ui = UIParent:GetEffectiveScale()
+	if not (ok and okScale) or HB.secret(x) or HB.secret(y) or HB.secret(scale) or HB.secret(ui) then return end
+	if type(x) ~= "number" or type(y) ~= "number" or type(scale) ~= "number" or not ui or ui == 0 then return end
+	local ratio = scale / ui
+	glow.gx, glow.gy, glow.gscale = x * ratio, y * ratio, ratio
+end
+
 local c = {}   -- what the effect gets each frame
 local sincePoll = 0
 
@@ -428,14 +497,14 @@ local function animate(frame, elapsed)
 	glow.phase = glow.phase + elapsed * TWO_PI / Lerp(3.4, 1.7, ready)
 	glow.spin = glow.spin - elapsed * Lerp(0.55, 1.6, ready) * (1 - 0.7 * locked)
 
-	c.frame, c.elapsed, c.size = frame, elapsed, HB.db.glowSize
+	local size, brightness, _, color = lookOf(glow.kind)
+	c.frame, c.elapsed, c.size = frame, elapsed, size
 	c.arrive = 1 - (1 - glow.appear) ^ 3
-	c.alpha = c.arrive * HB.db.glowBrightness / 100 * (1 - 0.5 * locked)
+	c.alpha = c.arrive * brightness * (1 - 0.5 * locked)
 	c.ready, c.locked, c.flash, c.phase, c.spin = ready, locked, glow.flash * glow.flash, glow.phase, glow.spin
 	c.breath = 0.5 + 0.5 * math.sin(glow.phase)
 	c.twinkle = 0.5 + 0.5 * math.sin(glow.phase * 2.3 + 1.3)
 	-- greyed while refused; fine lines and spark cores lean to white
-	local color = COLOR[glow.kind]
 	local r, g, b = Lerp(color[1], 0.62, 0.75 * locked), Lerp(color[2], 0.62, 0.75 * locked), Lerp(color[3], 0.62, 0.75 * locked)
 	c.r, c.g, c.b = r, g, b
 	c.hr, c.hg, c.hb = Lerp(r, 1, 0.55), Lerp(g, 1, 0.55), Lerp(b, 1, 0.55)
@@ -466,19 +535,219 @@ local function animate(frame, elapsed)
 			end
 		end
 	end
+	if label and label:IsShown() then
+		label:SetAlpha(c.arrive * (1 - 0.4 * locked))
+		label.name:SetTextColor(c.hr, c.hg, c.hb)
+	end
+	cachePosition(frame)
 end
 
-local function release()
+-- ---------------------------------------------------------------- the name over it
+-- While the glow is on a plate, the game's own name and icon there are hidden and ours
+-- drawn in their place, in the kind's colour. The game sets the plate's alpha back each
+-- time it updates its centre icon (CompactUnitFrame_UpdateCenterStatusIcon ends in
+-- SetAlpha): hidden again at once.
+-- Its own alpha comes back only while it is still the 0 we set.
+-- blizzard: interact-glow
+local function restoreNative()
+	local native = glow.native
+	if not native then return end
+	glow.native = nil
+	local f = native.frame
+	if HB.Read("number", f.GetAlpha, f) == 0 then pcall(f.SetAlpha, f, native.alpha) end
+end
+
+-- the plate's own frame, when it is there, not forbidden and its aspects readable;
+-- one already hidden by someone else is left as it is
+-- blizzard: interact-glow
+local function hideNative(plate)
+	local ok, f = pcall(function() return plate.UnitFrame end)
+	if not ok or type(f) ~= "table" or HB.secret(f) or HB.Call(f.IsForbidden, f) == true or not HB.Skins.AnchorSafe(f) then
+		f = nil
+	end
+	if glow.native and glow.native.frame ~= f then restoreNative() end
+	if not f or glow.native then return end
+	local alpha = HB.Read("number", f.GetAlpha, f)
+	if alpha and alpha > 0 and pcall(f.SetAlpha, f, 0) then glow.native = { frame = f, alpha = alpha } end
+end
+
+-- blizzard: interact-glow
+local function showLabel(unit, name)
+	if HB.db.glowLabel and not label then
+		label = CreateFrame("Frame", nil, glow.frame)
+		label:SetSize(1, 1)
+		label.icon = label:CreateTexture(nil, "OVERLAY")
+		label.icon:SetSize(22, 22)
+		label.icon:SetPoint("BOTTOM", label, "CENTER", 0, 9)
+		label.name = HB.Style.Text(label, 13)
+		label.name:SetPoint("CENTER", label, "CENTER", 0, 0)
+	end
+	local hasIcon = HB.db.glowLabel and HB.Call(SetUnitCursorTexture, label.icon, unit, nil, true, false) == true
+	-- nothing of ours to show: the game's own stays
+	if not (HB.db.glowLabel and (name or hasIcon)) then
+		if label then label:Hide() end
+		restoreNative()
+		return
+	end
+	label.icon:SetShown(hasIcon)
+	label.name:SetText(name or "")
+	label:ClearAllPoints()
+	label:SetPoint("CENTER", glow.anchor, "CENTER", 0, 0)
+	label:Show()
+	hideNative(glow.anchor)
+end
+
+-- ---------------------------------------------------------------- fading out where it was
+local function makeGhost()
+	ghost = CreateFrame("Frame", nil, UIParent)
+	ghost:SetFrameStrata("BACKGROUND")
+	ghost:SetSize(1, 1)
+	ghost:Hide()
+	ghost.band = newLayer(ghost, "halo", "BACKGROUND")
+	ghost.ring = newLayer(ghost, "ring", "BORDER")
+	ghost:SetScript("OnUpdate", function(self, elapsed)
+		self.age = self.age + (elapsed or 0)
+		local progress = self.age / GHOST_TIME
+		if progress >= 1 then self:Hide() return end
+		local size = self.size * (1 + 0.35 * (1 - (1 - progress) ^ 3))
+		local fade = self.alpha * (1 - progress) ^ 2
+		Sized(self.band, size * self.spread, size * self.spread * self.flat)
+		Tint(self.band, self.r, self.g, self.b, 0.7 * fade)
+		Sized(self.ring, size, size * self.flat)
+		Tint(self.ring, Lerp(self.r, 1, 0.55), Lerp(self.g, 1, 0.55), Lerp(self.b, 1, 0.55), self.ringed and fade or 0)
+	end)
+end
+
+-- the glow widens and fades where it was, in its effect's glow and wave ring
+local function playGhost()
+	local effect = glow.effect
+	if not glow.gx or effect == FX.EFFECTS.fallback or glow.appear < 0.3 then return end
+	if not ghost then makeGhost() end
+	if ghost.effect ~= effect then
+		ghost.effect = effect
+		loadImage(ghost.band, effect.band or "glow")
+		loadImage(ghost.ring, effect.wave or "ring")
+	end
+	local fx = effect.fx
+	ghost.spread = effect.band and 1 or 1.5   -- a plain glow fills only its image's middle
+	ghost.flat, ghost.ringed = effect.flat or 1, effect.wave ~= nil
+	ghost.ring:SetRotation(fx.waveAngle or 0)
+	ghost:ClearAllPoints()
+	ghost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", glow.gx, glow.gy + (fx.waveY or 0) * glow.gscale)
+	local size, brightness, _, color = lookOf(glow.kind)
+	ghost.size = (fx.waveSize or size) * glow.gscale
+	ghost.r, ghost.g, ghost.b = color[1], color[2], color[3]
+	ghost.alpha = brightness * (1 - 0.5 * glow.locked)
+	ghost.age = 0
+	ghost:Show()
+end
+
+-- ---------------------------------------------------------------- behind the character
+-- The UI always draws over the world, so the glow cannot pass behind a 3D model. The
+-- player's own character is the one model whose place on screen follows without a
+-- measure: the camera looks at its head and its size depends only on the zoom. An
+-- elliptic mask there cuts the glow, which then seems to pass behind it.
+local BODY_HEIGHT = 1.9   -- the character's height in screen heights, camera at 1 yard, default field of view
+
+local function smoothstep(low, high, value)
+	local t = math.max(0, math.min(1, (value - low) / (high - low)))
+	return t * t * (3 - 2 * t)
+end
+
+-- the character's width and height on screen and its feet below the screen's middle (UI
+-- units); nil in first-person view
+-- blizzard: interact-glow
+local function measureBody()
+	local zoom = HB.Read("number", GetCameraZoom)
+	if not zoom or zoom < 2 then return nil end
+	local fov = tonumber(HB.Call(C_CVar.GetCVar, "cameraFov") or "") or 90
+	local height = BODY_HEIGHT * UIParent:GetHeight() / zoom / math.tan(math.rad(fov / 2))
+	local width = height * 0.45
+	if HB.Read("boolean", IsMounted) == true then
+		height = height * 1.3
+		width = height * 0.8
+	end
+	height = height * 0.9   -- seen from above, the body looks shorter and sits almost wholly below the middle
+	return width, height, -0.92 * height
+end
+
+local function updateSilhouette()
+	local mask = silhouette.mask
+	local width, height, feet = measureBody()
+	if not width then
+		mask:SetSize(0.01, 0.01)
+		return
+	end
+	-- only an object farther than the character, so higher on screen than its feet, is cut
+	local strength = 1
+	if glow.anchor and glow.gx then
+		strength = smoothstep(feet - 0.10 * height, feet + 0.20 * height, glow.gy - UIParent:GetHeight() / 2)
+	end
+	mask:SetSize(math.max(width * 1.9 * strength, 0.01), math.max(height * 1.5 * strength, 0.01))
+	mask:SetPoint("CENTER", silhouette.owner, "CENTER", 0, feet + height / 2)
+end
+
+-- blizzard: interact-glow
+local function makeSilhouette()
+	local owner = CreateFrame("Frame", nil, UIParent)
+	owner:SetSize(1, 1)
+	owner:SetPoint("CENTER", WorldFrame or UIParent, "CENTER", 0, 0)
+	owner:Hide()
+	local ok, mask = pcall(owner.CreateMaskTexture, owner)
+	if not ok or not mask then silhouette.failed = true return end
+	-- white outside the mask: only the ellipse cuts
+	local set, loaded = pcall(mask.SetTexture, mask, MEDIA .. "hole.tga", "CLAMPTOWHITE", "CLAMPTOWHITE")
+	if not set or loaded == false then silhouette.failed = true return end
+	mask:SetSize(0.01, 0.01)
+	mask:SetPoint("CENTER", owner, "CENTER", 0, 0)
+	silhouette.owner, silhouette.mask = owner, mask
+	owner:SetScript("OnUpdate", updateSilhouette)
+end
+
+-- the mask on every layer of the glow while the setting and a glow want it
+-- blizzard: interact-glow
+local function applySilhouette()
+	local want = HB.db.glowSilhouette and glow.anchor ~= nil and not silhouette.failed
+	if not (want or silhouette.applied) then return end
+	if not silhouette.owner and not silhouette.failed then makeSilhouette() end
+	if not silhouette.owner then return end
+	if want ~= (silhouette.applied == true) then
+		local method = want and "AddMaskTexture" or "RemoveMaskTexture"
+		for _, t in ipairs(glow.layers) do
+			if not pcall(t[method], t, silhouette.mask) then
+				silhouette.failed = true
+				break
+			end
+		end
+		if silhouette.failed then
+			for _, t in ipairs(glow.layers) do pcall(t.RemoveMaskTexture, t, silhouette.mask) end
+			want = false
+		end
+		silhouette.applied = want
+	end
+	silhouette.owner:SetShown(silhouette.applied == true)
+end
+
+-- ---------------------------------------------------------------- showing it
+-- fade: it fades out where it was (its object went or another took its place), not when
+-- a setting or the situation hides it
+local function release(fade)
+	restoreNative()
+	if not fade and ghost then ghost:Hide() end
 	if not glow.anchor then return end
+	if fade then playGhost() end
 	glow.frame:Hide()
 	glow.frame:ClearAllPoints()
-	glow.anchor, glow.kind, glow.state = nil, nil, nil
+	if label then label:Hide() end
+	glow.anchor, glow.kind, glow.state, glow.gx = nil, nil, nil, nil
+	applySilhouette()
 end
 
 local function attach(plate, kind, state)
 	local frame = glow.frame
+	local _, _, height = lookOf(kind)
 	frame:ClearAllPoints()
-	frame:SetPoint("CENTER", plate, "CENTER", 0, HB.db.glowHeight)
+	frame:SetPoint("CENTER", plate, "CENTER", 0, height)
 	glow.anchor, glow.kind, glow.state, glow.pending = plate, kind, state, nil
 	glow.ready, glow.locked = state == "ready" and 1 or 0, state == "locked" and 1 or 0
 	glow.appear, glow.flash, glow.phase, glow.nextPing = 0, 0, 0, 1.6
@@ -490,6 +759,7 @@ local function attach(plate, kind, state)
 	startWave(0.50, 1.50, 0.9, 0.8)
 	sincePoll = 0
 	frame:Show()
+	applySilhouette()
 end
 
 local function proposeState(state)
@@ -503,23 +773,71 @@ local function proposeState(state)
 	end
 end
 
+-- a newly lit object chimes once (the sound set for it in the Sounds settings), not again
+-- within CHIME_AGAIN seconds
+local function chime(guid, name)
+	local now = GetTime()
+	local who = guid or name or "?"
+	if chimed[who] and now - chimed[who] < CHIME_AGAIN then return end
+	for other, at in pairs(chimed) do
+		if now - at >= CHIME_AGAIN then chimed[other] = nil end
+	end
+	chimed[who] = now
+	HB.PlaySound("interactGlow")
+end
+
+-- the names never to glow, as the setting lists them
+local ignoredText, ignored
+local function isIgnored(name)
+	if ignoredText ~= HB.db.glowIgnore then
+		ignoredText, ignored = HB.db.glowIgnore, {}
+		for part in tostring(ignoredText or ""):gmatch("[^,]+") do
+			local key = HB.Trim(part):lower()
+			if key ~= "" then ignored[key] = true end
+		end
+	end
+	return name ~= nil and ignored[name:lower()] == true
+end
+
+-- blizzard: interact-glow
+local function paused()
+	if HB.db.glowHideCombat and InCombatLockdown() then return true end
+	return HB.db.glowHideInstance and HB.Call(IsInInstance) == true
+end
+
+local waiter   -- reads a target withheld as refused again, since reach and refusal have no event
+
 function evaluate()
 	if not glow.frame then return end
+	waiter:Hide()
 	local unit, plate = target()
-	local kind, blocked
-	if unit then kind, blocked = classify(unit) end
-	if not (kind and kindOn(kind) and (trained(kind) or not HB.db.glowSkipUntrained)
+	local hidden = paused()
+	local kind, blocked, name, guid
+	if unit and not hidden then kind, blocked, name, guid = classify(unit) end
+	if not (kind and kindOn(kind) and (trained(kind) or not HB.db.glowSkipUntrained) and not isIgnored(name)
 		and plate and HB.Skins.AnchorSafe(plate)) then
-		release()
+		release(not hidden and glow.anchor ~= plate)
 		return
 	end
 	local state = stateOf(unit, blocked)
+	if HB.db.glowHideLocked and state == "locked" and glow.anchor ~= plate then
+		release(true)
+		waiter:Show()
+		return
+	end
 	if glow.anchor ~= plate or glow.kind ~= kind then
-		release()
+		release(true)
 		attach(plate, kind, state)
+		chime(guid, name)
 	else
 		proposeState(state)
+		if HB.db.glowHideLocked and glow.state == "locked" then
+			release()
+			waiter:Show()
+			return
+		end
 	end
+	showLabel(unit, name)
 end
 
 local function create()
@@ -532,9 +850,26 @@ local function create()
 	probe = frame:CreateTexture()
 	probe:Hide()
 	cursorFiles()
+	waiter = CreateFrame("Frame")
+	waiter:Hide()
+	glow.waiter = waiter
+	local since = 0
+	waiter:SetScript("OnUpdate", function(_, elapsed)
+		since = since + (elapsed or 0)
+		if since >= POLL then
+			since = 0
+			evaluate()
+		end
+	end)
+	-- blizzard: interact-glow
+	if CompactUnitFrame_UpdateCenterStatusIcon then
+		hooksecurefunc("CompactUnitFrame_UpdateCenterStatusIcon", function(f)
+			if f ~= nil and glow.native and f == glow.native.frame then pcall(f.SetAlpha, f, 0) end
+		end)
+	end
 end
 
-function HB.Test.InteractGlow() return glow end
+function HB.Test.InteractGlow() return glow, label, ghost, silhouette end
 
 function M:OnEnable()
 	create()
@@ -566,15 +901,18 @@ function M:OnEnable()
 	end)
 	-- after the game's own setup of these CVars at VARIABLES_LOADED
 	self:RegisterEvent("PLAYER_LOGIN", holdCVars)
-	-- an input mode change hands the gamepad's CVars to the game's own transition; held
-	-- again on the next frame, after its handlers
 	self:RegisterEvent("PLAYER_LOGOUT", giveBackCVars)
+	self:RegisterEvent("PLAYER_REGEN_DISABLED", evaluate)
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
 		if holdAfterCombat then
 			holdAfterCombat = false
 			holdCVars()
 		end
+		evaluate()
 	end)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", evaluate)
+	-- an input mode change hands the gamepad's CVars to the game's own transition; held
+	-- again on the next frame, after its handlers
 	self:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION", function()
 		for name in pairs(GAMEPAD) do held[name] = nil end
 		C_Timer.After(0, holdCVars)

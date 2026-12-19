@@ -6732,6 +6732,36 @@ function CompactUnitFrame_SetUnit(frame, unit)
 		end
 	end
 end
+=== CompactUnitFrame_UpdateCenterStatusIcon ===
+-- Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua
+function CompactUnitFrame_UpdateCenterStatusIcon(frame)
+	local centerStatus = frame.centerStatusIcon;
+	if centerStatus then
+		local centerStatusState, phaseReason = CompactUnitFrame_GetCenterStatusIconState(frame);
+		if centerStatusState then
+			local setupData = centerStatusSetupData[centerStatusState];
+			if setupData then
+				centerStatus.tooltip = setupData.tooltip;
+				if type(centerStatus.tooltip) == "function" then
+					centerStatus.tooltip = setupData.tooltip(frame, phaseReason);
+				end
+
+				if setupData.atlas then
+					centerStatus.texture:SetAtlas(setupData.atlas);
+					centerStatus:Show();
+					centerStatus:SetFrameLevel(setupData.frameLevel or 110);
+				else
+					centerStatus:Hide();
+				end
+			end
+		else
+			centerStatus:Hide();
+		end
+	end
+
+	-- To keep it centralized, this update also handles the transparency update for the unit being out of range
+	frame:SetAlpha(CompactUnitFrame_GetRangeAlpha(frame));
+end
 === ConsortiumMailFrame ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ConsortiumMailFrame" setAllPoints="true">
@@ -11314,6 +11344,8 @@ end
 {Name="IsInInstance",Returns={1={Name="isInInstance",Nilable=false,Type="bool"},2={Name="instanceType",Nilable=false,Type="cstring"}},Type="Function"}
 === IsIndoors ===
 {Name="IsIndoors",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== IsMounted ===
+{Name="IsMounted",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsOutOfBounds ===
 {Name="IsOutOfBounds",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === IsResting ===
@@ -35078,6 +35110,8 @@ end
 {Arguments={1={Name="table",Nilable=false,Type="LuaValueReference"}},Documentation={1="Returns true if a supplied value is a secret table. This function will return true if the table value itself is secret, or if flags on the table are set such that accesses of the table would produce secrets."},Name="issecrettable",Returns={1={Name="isSecretOrContentsSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
 === issecretvalue ===
 {Arguments={1={Name="value",Nilable=false,Type="LuaValueReference"}},Documentation={1="Returns true if a supplied value is a secret value."},Name="issecretvalue",Returns={1={Name="isSecret",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecureHooksAllowed=false,Type="Function"}
+=== method AddMaskTexture ===
+SimpleTextureAPI: {Arguments={1={Name="mask",Nilable=false,Type="SimpleMaskTexture"}},Name="AddMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method AddMessage ===
 SimpleMessageFrameAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"},2={Name="colorR",Nilable=false,Type="number"},3={Name="colorG",Nilable=false,Type="number"},4={Name="colorB",Nilable=false,Type="number"},5={Name="a",Nilable=true,Type="SingleColorValue"},6={Name="messageID",Nilable=true,Type="number"}},Name="AddMessage",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method AddPoint ===
@@ -35103,6 +35137,8 @@ LuaCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from the c
 SimpleFontAPI: {Arguments={1={Name="sourceFont",Nilable=false,Type="SimpleFont"}},Name="CopyFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method CreateFontString ===
 SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"}},Name="CreateFontString",Returns={1={Name="line",Nilable=false,Type="SimpleFontString"}},SecretArguments="NotAllowed",Type="Function"}
+=== method CreateMaskTexture ===
+SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"},4={Name="subLevel",Nilable=true,Type="number"}},Name="CreateMaskTexture",Returns={1={Name="maskTexture",Nilable=false,Type="SimpleMaskTexture"}},SecretArguments="NotAllowed",Type="Function"}
 === method CreateTexture ===
 SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"},4={Name="subLevel",Nilable=true,Type="number"}},Name="CreateTexture",Returns={1={Name="texture",Nilable=false,Type="SimpleTexture"}},SecretArguments="NotAllowed",Type="Function"}
 === method Disable ===
@@ -35290,6 +35326,8 @@ SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenA
 SimpleButtonAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="ClickButton"}},IsProtectedFunction=true,Name="RegisterForClicks",SecretArguments="NotAllowed",Type="Function"}
 === method RegisterForDrag ===
 SimpleFrameAPI: {Arguments={1={Name="buttons",Nilable=false,StrideIndex=1,Type="MouseButton"}},Name="RegisterForDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method RemoveMaskTexture ===
+SimpleTextureAPI: {Arguments={1={Name="mask",Nilable=false,Type="SimpleMaskTexture"}},Name="RemoveMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method Reset ===
 LuaDurationObjectAPI: {Arguments={},Documentation={1="Resets the duration object to represent a zero duration time span."},Name="Reset",Type="Function"}
 SecondsFormatterAPI: {Arguments={},Documentation={1="Resets all stored configuration of the formatter."},Name="Reset",Type="Function"}
