@@ -285,15 +285,16 @@ internal static class ItemMerge
                 return false;
             }
             File.WriteAllBytes(staged, expected);
-            if (clientRunning())
+            if (!File.ReadAllBytes(staged).AsSpan().SequenceEqual(expected))
+                log($"item merge: {account.Name} is missing; the copy of {BackupName} did not read back, nothing is put back");
+            else if (clientRunning())
                 log($"item merge: {account.Name} is missing and a WoW client started; nothing is put back, the old file is {BackupName}");
-            else if (File.ReadAllBytes(staged).AsSpan().SequenceEqual(expected))
+            else
             {
                 File.Move(staged, account.Path);
                 log($"item merge: {account.Name} put back from {BackupName}");
                 return true;
             }
-            else log($"item merge: {account.Name} is missing; the copy of {BackupName} did not read back, nothing is put back");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
