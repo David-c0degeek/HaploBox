@@ -15121,6 +15121,22 @@ end
 === MapCanvasPinMixin ===
 -- Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua
 MapCanvasPinMixin = CreateFromMixins(TaggableObjectMixin);
+=== MapCanvasPinMixin:CheckMouseButtonPassthrough ===
+-- Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua
+function MapCanvasPinMixin:CheckMouseButtonPassthrough(...)
+	-- Pins get reused, so this needs to be updated each time a pin is acquired.
+	self:SetPassThroughButtons(); -- Clear existing passthrough buttons
+
+	local passthroughButtons = {};
+	for i = 1, select("#", ...) do
+		local button = select(i, ...);
+		if self:ShouldMouseButtonBePassthrough(button) then
+			table.insert(passthroughButtons, button);
+		end
+	end
+
+	self:SetPassThroughButtons(unpack(passthroughButtons));
+end
 === MapCanvasPinMixin:SetPosition ===
 -- Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua
 function MapCanvasPinMixin:SetPosition(normalizedX, normalizedY, insetIndex)

@@ -294,6 +294,7 @@
   "UnitIsOtherPlayersPet",
   "UnitIsPlayer",
   "UnitIsUnit",
+  "UnitIsVisible",
   "UnitLevel",
   "UnitName",
   "UnitOnTaxi",
@@ -3184,6 +3185,12 @@
     "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
    ],
    "hash": "5beacf3c1aff"
+  },
+  "MapCanvasPinMixin:CheckMouseButtonPassthrough": {
+   "files": [
+    "Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua"
+   ],
+   "hash": "88b667bb9b16"
   },
   "MapCanvasPinMixin:SetPosition": {
    "files": [
