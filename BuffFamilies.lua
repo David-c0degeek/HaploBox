@@ -1,4 +1,4 @@
--- Buffs a team keeps up, by family. A family counts as present on a member when any of
+-- Buffs a team keeps up, by family (label: its name in the settings). A family counts as present on a member when any of
 -- its spell IDs is on them: every rank, the group version, and the other members of an
 -- exclusive set (one armour, aspect or aura at a time; any blessing). lines are rank
 -- lists, lowest rank first, in the order a caster picks them; also are IDs that count
@@ -8,13 +8,13 @@
 local HB = HaploBox
 
 local FAMILIES = {
-	{ key = "intellect", class = "MAGE", lines = { { 1459, 1460, 1461, 10156, 10157 } }, also = { 23028 } },
-	{ key = "fortitude", class = "PRIEST", lines = { { 1243, 1244, 1245, 2791, 10937, 10938 } }, also = { 21562, 21564 } },
-	{ key = "spirit", class = "PRIEST", lines = { { 14752, 14818, 14819, 27841 } }, also = { 27681 } },
-	{ key = "shadowProtection", class = "PRIEST", lines = { { 976, 10957, 10958 } }, also = { 27683 } },
-	{ key = "wild", class = "DRUID", lines = { { 1126, 5232, 6756, 5234, 8907, 9884, 9885 } }, also = { 21849, 21850 } },
-	{ key = "thorns", class = "DRUID", lines = { { 467, 782, 1075, 8914, 9756, 9910 } } },
-	{ key = "blessing", class = "PALADIN", lines = {
+	{ key = "intellect", label = "Arcane Intellect", class = "MAGE", lines = { { 1459, 1460, 1461, 10156, 10157 } }, also = { 23028 } },
+	{ key = "fortitude", label = "Power Word: Fortitude", class = "PRIEST", lines = { { 1243, 1244, 1245, 2791, 10937, 10938 } }, also = { 21562, 21564 } },
+	{ key = "spirit", label = "Divine Spirit", class = "PRIEST", lines = { { 14752, 14818, 14819, 27841 } }, also = { 27681 } },
+	{ key = "shadowProtection", label = "Shadow Protection", class = "PRIEST", lines = { { 976, 10957, 10958 } }, also = { 27683 } },
+	{ key = "wild", label = "Mark of the Wild", class = "DRUID", lines = { { 1126, 5232, 6756, 5234, 8907, 9884, 9885 } }, also = { 21849, 21850 } },
+	{ key = "thorns", label = "Thorns", class = "DRUID", lines = { { 467, 782, 1075, 8914, 9756, 9910 } } },
+	{ key = "blessing", label = "A blessing", class = "PALADIN", lines = {
 		{ 20217 },                                              -- Kings
 		{ 19740, 19834, 19835, 19836, 19837, 19838, 25291 },    -- Might
 		{ 19742, 19850, 19852, 19853, 19854, 25290 },           -- Wisdom
@@ -22,20 +22,20 @@ local FAMILIES = {
 		{ 19977, 19978, 19979 },                                -- Light
 		{ 20911, 20912, 20913, 20914 },                         -- Sanctuary
 	}, also = { 25898, 25782, 25916, 25894, 25918, 25895, 25890, 25899 } },
-	{ key = "mageArmor", class = "MAGE", self = true, lines = {
+	{ key = "mageArmor", label = "A mage armour", class = "MAGE", self = true, lines = {
 		{ 6117, 22782, 22783 },           -- Mage Armor
 		{ 7302, 7320, 10219, 10220 },     -- Ice Armor
 		{ 168, 7300, 7301 },              -- Frost Armor
 	} },
-	{ key = "innerFire", class = "PRIEST", self = true, lines = { { 588, 7128, 602, 1006, 10951, 10952 } } },
-	{ key = "demonArmor", class = "WARLOCK", self = true, lines = {
+	{ key = "innerFire", label = "Inner Fire", class = "PRIEST", self = true, lines = { { 588, 7128, 602, 1006, 10951, 10952 } } },
+	{ key = "demonArmor", label = "A warlock armour", class = "WARLOCK", self = true, lines = {
 		{ 706, 1086, 11733, 11734, 11735 },   -- Demon Armor
 		{ 687, 696 },                         -- Demon Skin
 	} },
-	{ key = "lightningShield", class = "SHAMAN", self = true, lines = { { 324, 325, 905, 945, 8134, 10431, 10432 } } },
-	{ key = "trueshot", class = "HUNTER", self = true, lines = { { 19506, 20905, 20906 } } },
-	{ key = "battleShout", class = "WARRIOR", self = true, lines = { { 6673, 5242, 6192, 11549, 11550, 11551, 25289 } } },
-	{ key = "aspect", class = "HUNTER", self = true, lines = {
+	{ key = "lightningShield", label = "Lightning Shield", class = "SHAMAN", self = true, lines = { { 324, 325, 905, 945, 8134, 10431, 10432 } } },
+	{ key = "trueshot", label = "Trueshot Aura", class = "HUNTER", self = true, lines = { { 19506, 20905, 20906 } } },
+	{ key = "battleShout", label = "Battle Shout", class = "WARRIOR", self = true, lines = { { 6673, 5242, 6192, 11549, 11550, 11551, 25289 } } },
+	{ key = "aspect", label = "An aspect", class = "HUNTER", self = true, lines = {
 		{ 13165, 14318, 14319, 14320, 14321, 14322, 25296 },   -- Hawk
 		{ 13163 },                                             -- Monkey
 		{ 20043, 20190 },                                      -- Wild
@@ -43,7 +43,7 @@ local FAMILIES = {
 		{ 5118 },                                              -- Cheetah
 		{ 13159 },                                             -- Pack
 	} },
-	{ key = "paladinAura", class = "PALADIN", self = true, lines = {
+	{ key = "paladinAura", label = "A paladin aura", class = "PALADIN", self = true, lines = {
 		{ 465, 10290, 643, 10291, 1032, 10292, 10293 },   -- Devotion
 		{ 7294, 10298, 10299, 10300, 10301 },             -- Retribution
 		{ 19746 },                                        -- Concentration

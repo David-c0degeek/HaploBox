@@ -1,13 +1,15 @@
--- Team auras beyond the long-buff strip (#12): heal-over-time icons and missing
--- required buffs on the rows, and two optional windows: the buff watch (the buffs each
--- member should have, missing ones in red) and every member's debuffs. Additive
+-- Team auras beyond the long-buff strip (#12): heal-over-time icons on the rows, and two
+-- optional windows: the buff watch (the buffs each member should have, missing ones in
+-- red) and every member's debuffs. Additive
 -- displays only (all off or empty by default where they add windows); Blizzard's own
 -- frames are left alone.
 -- When the client restricts aura data (secret values, in combat) the displays show
--- "unknown", except buffs in combat: the required-buff text and the buff watch use the
--- buffs last read out of combat, less those whose time ran out, marked as remembered.
+-- "unknown", except buffs in combat: the buff watch uses the buffs last read out of
+-- combat, less those whose time ran out, marked as remembered.
 local HB = HaploBox
 local secret = HB.secret
+
+HB.Profiles.AccountKey("teamWatchOff")   -- the buff watch's switches per member, the same in every profile
 
 local MAX_AURAS = 40                -- traversal bound, even for a broken API
 local HOT_SIZE, HOT_MAX = 12, 4
@@ -168,7 +170,6 @@ end
 local function hideRow(r)
 	if not r.hots then return end
 	for _, b in ipairs(r.hots) do b:Hide() end
-	r.required:SetText("")
 end
 
 local function updateRow(r)
@@ -176,13 +177,11 @@ local function updateRow(r)
 	-- the simple view is name and health only
 	if HB.AppliedView and HB.AppliedView() == "simple" then return hideRow(r) end
 	local u = r.unit
-	local wantHots = HB.db.teamShowHots
-	local required, nRequired = nameSet(HB.db.teamRequiredBuffs)
-	if not (u and UnitExists(u)) or (not wantHots and nRequired == 0) then return hideRow(r) end
-	local buffs, complete, remembered = buffsOf(r.name, u)
+	if not (u and UnitExists(u)) or not HB.db.teamShowHots then return hideRow(r) end
+	local buffs, _, remembered = buffsOf(r.name, u)
 	-- heal over time icons: only from a live read (HoTs are cast in combat)
 	local shown = 0
-	if wantHots and buffs and not remembered then
+	if buffs and not remembered then
 		local hots = nameSet(HotNames())
 		for _, a in ipairs(buffs) do
 			if shown < HOT_MAX and hots[a.name:lower()] and fromGroup(a.source) then
@@ -195,24 +194,6 @@ local function updateRow(r)
 		end
 	end
 	for i = shown + 1, HOT_MAX do r.hots[i]:Hide() end
-	-- required buffs: missing / all there / unknown
-	if nRequired == 0 then
-		r.required:SetText("")
-	elseif not buffs then
-		r.required:SetText(r.requiredShort and "|cff999999?|r" or "|cff999999buffs ?|r")
-	else
-		local have = {}
-		for _, a in ipairs(buffs) do have[a.name:lower()] = true end
-		local missing = {}
-		for name in pairs(required) do if not have[name] then missing[#missing + 1] = name end end
-		table.sort(missing)
-		if #missing > 0 and not complete then
-			r.required:SetText(r.requiredShort and "|cff999999?|r" or "|cff999999buffs ?|r")  -- not seen, but the list was cut short
-		else
-			local text = r.requiredShort and ("-" .. #missing) or ("no " .. table.concat(missing, ", "))
-			r.required:SetText(#missing > 0 and ((remembered and "|cffaa6655" or "|cffff5544") .. text .. "|r") or "")
-		end
-	end
 end
 HB.Test.UpdateRowAuras = updateRow
 
@@ -226,21 +207,9 @@ local function create(r)
 		b:Hide()
 		r.hots[i] = b
 	end
-	local holder = CreateFrame("Frame", nil, r)
-	holder:SetAllPoints(r.health)
-	holder:EnableMouse(false)
-	holder:SetFrameLevel(r.health:GetFrameLevel() + 3)
-	r.required = holder:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	r.required:SetWordWrap(false)
-	r.requiredHolder = holder
 end
 
--- Room for the required-buff text: right of the HoT icons, left of the percent.
--- Narrow bars (Mini Heal at its smallest) only get a short count at the right.
-local HOTS_W, PCT_W, MIN_TEXT = 4 + HOT_MAX * (HOT_SIZE + 2), 34, 50
 local function size(r)
-	local w = r.health.GetWidth and r.health:GetWidth()
-	if type(w) ~= "number" or secret(w) then w = 0 end
 	local h = r.health.GetHeight and r.health:GetHeight()
 	if type(h) ~= "number" or secret(h) then h = HOT_SIZE + 2 end
 	-- HoT icons fit inside the health bar: centred on the thin main bar, along the
@@ -256,16 +225,6 @@ local function size(r)
 		else
 			b:SetPoint("LEFT", r.health, "LEFT", 2 + (i - 1) * (s + 2), 0)
 		end
-	end
-	r.required:ClearAllPoints()
-	r.requiredShort = w - HOTS_W - PCT_W < MIN_TEXT
-	if r.requiredShort then
-		r.required:SetPoint("BOTTOMRIGHT", r.requiredHolder, "BOTTOMRIGHT", -3, 2)
-		r.required:SetJustifyH("RIGHT")
-	else
-		r.required:SetPoint("LEFT", r.requiredHolder, "LEFT", HOTS_W, 0)
-		r.required:SetPoint("RIGHT", r.requiredHolder, "RIGHT", -PCT_W, 0)
-		r.required:SetJustifyH("LEFT")
 	end
 end
 
@@ -337,11 +296,15 @@ local function overviewLine(o, i)
 end
 
 -- ---------------------------------------------------------------- the watch
--- The buffs window shows per member the buff families watched for it: every family for
--- others that a present, online member can cast, and the self families it can cast itself.
--- Each is present (an aura of the family), missing (a complete read in sight where every
--- aura has a known spell ID, none of the family) or unknown; only missing is red.
+-- The buffs window shows per member the buffs watched for it: every family for others
+-- that a present, online member can cast, the self families it can cast itself, and the
+-- buffs of the list in the settings (by spell ID or by name, some only below a level),
+-- less those switched off for that member. Each is present (on the member), missing (a
+-- complete read in sight where every aura it needs to tell has its ID, none of it) or
+-- unknown; only missing is red.
 local MISSING_RED = { 1, 0.15, 0.15 }
+local QUESTION_ICON = 134400
+local refreshAuraOverviews
 
 local function castBits(r)
 	if r.unit == "player" then return HB.BuffCasts() end
@@ -364,41 +327,78 @@ local function sharedFamilies(rows)
 	return set
 end
 
--- "present" and the aura, "missing" or "unknown"
-local function familyState(family, list, complete)
+-- the list in the settings: { key, label, id or name (lower case), below }
+local listText, listEntries
+local function watchList()
+	local text = HB.db.teamWatchList or ""
+	if text ~= listText then
+		listText, listEntries = text, {}
+		for part in text:gmatch("[^,]+") do
+			local what, below = part:match("^(.-)<%s*(%d+)%s*$")
+			what = HB.Trim(what or part)
+			if what ~= "" then
+				local id = what:match("^%d+$") and tonumber(what)
+				listEntries[#listEntries + 1] = { key = "list:" .. what:lower(), label = what, id = id,
+					name = not id and what:lower() or nil, below = tonumber(below) }
+			end
+		end
+	end
+	return listEntries
+end
+
+-- "present" and the aura, "missing" or "unknown"; item: a buff family, or an entry of the
+-- list (by ID, or by name, which every read aura has)
+local function watchState(item, list, complete)
 	if not list then return "unknown" end
 	local sure = complete
 	for _, a in ipairs(list) do
-		if a.spellId == nil then sure = false
-		elseif HB.BuffFamily(a.spellId) == family then return "present", a end
+		if item.name then
+			if a.name:lower() == item.name then return "present", a end
+		elseif a.spellId == nil then sure = false
+		elseif a.spellId == item.id or HB.BuffFamily(a.spellId) == item then return "present", a end
 	end
 	return sure and "missing" or "unknown"
 end
 
-local familyIcons = {}
-local function familyIcon(family)
-	local icon = familyIcons[family]
+local itemIcons = {}
+local function itemIcon(item)
+	local icon = itemIcons[item.key]
 	if icon == nil then
 		local get = C_Spell and C_Spell.GetSpellTexture
-		icon = get and HB.Read("number", get, family.lines[1][1]) or false
-		familyIcons[family] = icon
+		local what = item.lines and item.lines[1][1] or item.id or item.label
+		icon = get and HB.Read("number", get, what) or false
+		itemIcons[item.key] = icon
 	end
-	return icon or nil
+	return icon or QUESTION_ICON
+end
+
+local function switchedOff(name)
+	local off = HB.db.teamWatchOff
+	return type(off) == "table" and type(off[HB.Norm(name)]) == "table" and off[HB.Norm(name)] or {}
 end
 
 local function fillWatch(l, r, shared)
-	local bits, watched = castBits(r), {}
+	local bits, off, watched = castBits(r), switchedOff(r.name), {}
 	for _, f in ipairs(HB.BuffFamilies) do
-		if shared[f] or (f.self and casts(bits, f)) then watched[#watched + 1] = f end
+		if (shared[f] or (f.self and casts(bits, f))) and not off[f.key] then watched[#watched + 1] = f end
+	end
+	local level
+	for _, e in ipairs(watchList()) do
+		if not off[e.key] then
+			if e.below then level = level or HB.Read("number", UnitLevel, r.unit) or false end
+			-- a level that cannot be read: watched, and unknown below
+			if not e.below or not level or level < e.below then watched[#watched + 1] = e end
+		end
 	end
 	if #watched == 0 then l.note:SetText("-") return end
 	local list, complete, remembered
 	if inSight(r.unit) then list, complete, remembered = buffsOf(r.name, r.unit)
 	elseif not InCombatLockdown() then last[r.name] = nil end
 	local byState = { missing = {}, unknown = {}, present = {} }
-	for _, f in ipairs(watched) do
-		local state, a = familyState(f, list, complete)
-		table.insert(byState[state], { family = f, aura = a })
+	for _, item in ipairs(watched) do
+		local state, a = watchState(item, list, complete)
+		if item.below and not level then state, a = "unknown", nil end
+		table.insert(byState[state], { item = item, aura = a })
 	end
 	local k, total = 0, #watched
 	for _, state in ipairs({ "missing", "unknown", "present" }) do
@@ -415,8 +415,8 @@ local function fillWatch(l, r, shared)
 				b:Show()
 				return
 			end
-			b.state, b.family = state, e.family.key
-			b.tex:SetTexture(e.aura and e.aura.icon or familyIcon(e.family))
+			b.state, b.family = state, e.item.key
+			b.tex:SetTexture(e.aura and e.aura.icon or itemIcon(e.item))
 			b.tex:SetDesaturated(state == "unknown")
 			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
 			if state == "missing" then b.border:SetColorTexture(MISSING_RED[1], MISSING_RED[2], MISSING_RED[3], 1)
@@ -427,6 +427,61 @@ local function fillWatch(l, r, shared)
 	end
 end
 
+-- The settings block for the per-member switches: a team member, one of the watchable
+-- buffs, and whether the watch shows it on that member.
+local function setWatched(name, key, on)
+	local member = HB.Norm(name)
+	if not (member and key) then return end
+	HB.db.teamWatchOff = type(HB.db.teamWatchOff) == "table" and HB.db.teamWatchOff or {}
+	local off = HB.db.teamWatchOff[member] or {}
+	off[key] = not on or nil
+	HB.db.teamWatchOff[member] = next(off) and off or nil
+end
+
+function HB.WatchSwitches(parent, y, width)
+	local UI = HB.UI
+	local ed = {}
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetPoint("TOPLEFT", 8, y)
+	row:SetSize(width - 16, 22)
+	ed.member = UI.Dropdown(row, 150, {}, {}, function(v) ed.member:SetValue(v) ed.refresh() end)
+	ed.member:SetPoint("LEFT")
+	ed.buff = UI.Dropdown(row, 180, {}, {}, function(v) ed.buff:SetValue(v) ed.refresh() end)
+	ed.buff:SetPoint("LEFT", ed.member, "RIGHT", 6, 0)
+	ed.on = UI.Toggle(row)
+	ed.on:SetPoint("LEFT", ed.buff, "RIGHT", 8, 0)
+	ed.on:SetScript("OnClick", function(self)
+		setWatched(ed.member.value, ed.buff.value, self:GetChecked())
+		ed.refresh()
+		refreshAuraOverviews()
+	end)
+	ed.status = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
+	ed.status:SetPoint("TOPLEFT", 8, y - 26)
+	ed.status:SetWidth(width - 16)
+	ed.status:SetJustifyH("LEFT")
+	function ed.refresh()
+		local members, names = {}, {}
+		for i, n in ipairs(HB.TeamOrder()) do members[i] = n names[n] = HB.TeamDisplayName(n) end
+		local buffs, labels = {}, {}
+		for _, f in ipairs(HB.BuffFamilies) do buffs[#buffs + 1] = f.key labels[f.key] = f.label end
+		for _, e in ipairs(watchList()) do buffs[#buffs + 1] = e.key labels[e.key] = e.label end
+		ed.member.choices, ed.member.choiceText = members, names
+		ed.member:SetValue(names[ed.member.value] and ed.member.value or members[1])
+		ed.buff.choices, ed.buff.choiceText = buffs, labels
+		ed.buff:SetValue(labels[ed.buff.value] and ed.buff.value or buffs[1])
+		local off = ed.member.value and switchedOff(ed.member.value) or {}
+		ed.on:SetChecked(not off[ed.buff.value])
+		ed.on:SetEnabled(ed.member.value ~= nil)
+		local list = {}
+		for _, key in ipairs(buffs) do if off[key] then list[#list + 1] = labels[key] end end
+		ed.status:SetText(#members == 0 and "No team yet."
+			or (#list > 0 and ("Not watched on " .. names[ed.member.value] .. ": " .. table.concat(list, ", "))
+			or "Every buff is watched on " .. names[ed.member.value] .. "."))
+	end
+	ed.refresh()
+	return y - 48, ed.refresh, ed
+end
+
 local function fillLine(o, l, r, shared)
 	l.name:SetText(HB.TeamDisplayName(r.name))
 	for _, b in ipairs(l.icons) do
@@ -435,7 +490,11 @@ local function fillLine(o, l, r, shared)
 	end
 	l.note:SetText("")
 	if r.stale or not r.unit then l.note:SetText(r.unit and "?" or "away") return end
-	if not observable(r.unit) then l.note:SetText("offline") return end
+	if not observable(r.unit) then
+		last[r.name] = nil   -- as a read of an unseen member does
+		l.note:SetText("offline")
+		return
+	end
 	if o.kind == "buffs" then fillWatch(l, r, shared) return end
 	local list, complete = readAuras(r.unit, "HARMFUL")
 	if not list then l.note:SetText("unknown") return end
@@ -484,7 +543,7 @@ end
 local function placeOverviews()
 	for _, o in pairs(overviews) do place(o) end
 end
-local function refreshAuraOverviews()
+function refreshAuraOverviews()
 	refreshOverview("buffs")
 	refreshOverview("debuffs")
 end
@@ -640,7 +699,7 @@ HB.AddRowEvent("UNIT_AURA", function(r) updateRow(r) refreshSoon() end)
 table.insert(HB.RowHooks.enable, function() C_Timer.NewTicker(1, function()
 	if not HB.db then return end
 	local rows = HB.ShownRows()
-	if HB.db.teamShowHots or HB.db.teamRequiredBuffs ~= "" then
+	if HB.db.teamShowHots then
 		for _, r in ipairs(rows) do if not r.stale then updateRow(r) end end
 	end
 	if HB.db.teamBuffOverview or HB.db.teamDebuffOverview or overviews.buffs or overviews.debuffs then

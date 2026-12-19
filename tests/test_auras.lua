@@ -1,4 +1,4 @@
--- Heal-over-time icons, required buffs and the aura overviews (#12).
+-- Heal-over-time icons, the buff watch and the debuff window (#12).
 
 local function rowFor(unit)
 	for i = 1, 10 do
@@ -115,115 +115,8 @@ test("custom HoT names replace the built-in list", function()
 	eq(r.hots[2].shown, false, "Rejuvenation not in the custom list")
 end)
 
--- ---------------------------------------------------------------- required buffs
-test("required buffs: missing, present and unknown are told apart", function()
-	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Power Word: Fortitude, Arcane Intellect")
-	W.auras = { party1 = { HELPFUL = { aura("Arcane Intellect", nil, "player") } } }
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("no power word: fortitude"), "missing named: " .. tostring(r.required.text))
-	W.auras.party1.HELPFUL[2] = aura("Power Word: Fortitude", nil, "target")
-	fire("UNIT_AURA", "party1")
-	eq(r.required.text, "", "all there (any source counts)")
-	W.auraError = true
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "unknown")
-	W.auraError = nil
-	fire("UNIT_AURA", "party1")
-	eq(r.required.text, "", "known again")
-	HB.SetOption("teamRequiredBuffs", "")
-	eq(r.required.text, "", "off")
-end)
-
-test("in combat with the buffs kept secret, the buffs read before combat stand in, less those that ran out", function()
-	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Power Word: Fortitude, Arcane Intellect")
-	HB.SetOption("teamBuffOverview", true)
-	W.auras = { party1 = { HELPFUL = { aura("Arcane Intellect", 30, "player"), aura("Renew", 12, "player"), aura("Mark", nil, "player") } } }
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("|cffff5544no power word: fortitude", 1, true), "live, before the pull")
-	W.combat = true
-	W.secrets = { ["Arcane Intellect"] = true, Renew = true, Mark = true }
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("|cffaa6655no power word: fortitude", 1, true), "remembered, dimmed: " .. tostring(r.required.text))
-	eq(r.hots[1].shown, false, "no remembered HoT")
-	HB.Test.RefreshAuraOverviews()
-	eq(HB.Test.AuraOverview("debuffs"), nil, "no debuff window asked for")
-	W.now = W.now + 31   -- Arcane Intellect and Renew ran out
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("no arcane intellect", 1, true), "a remembered buff that ran out is missing: " .. tostring(r.required.text))
-	-- a readable read in combat is live and not kept
-	W.secrets = nil
-	W.auras.party1.HELPFUL = { aura("Power Word: Fortitude", nil, "player"), aura("Arcane Intellect", nil, "player") }
-	fire("UNIT_AURA", "party1")
-	eq(r.required.text, "", "live in combat")
-	W.secrets = { ["Power Word: Fortitude"] = true, ["Arcane Intellect"] = true }
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("no arcane intellect", 1, true), "still the list from before combat")
-	W.combat, W.secrets = false, nil
-end)
-
-test("a fight's end forgets its buffs; the next fight shows only what was read between", function()
-	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
-	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
-	fire("UNIT_AURA", "party1")
-	W.combat, W.auraError = true, true
-	fire("PLAYER_REGEN_DISABLED")
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("no arcane intellect", 1, true), "remembered in the first fight")
-	W.combat = false
-	fire("PLAYER_REGEN_ENABLED")   -- still unreadable: nothing read between the fights
-	W.combat = true
-	fire("PLAYER_REGEN_DISABLED")
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "the second fight starts unknown: " .. tostring(r.required.text))
-	W.combat, W.auraError = false, nil
-	fire("PLAYER_REGEN_ENABLED")
-	eq(r.required.text:find("no arcane intellect", 1, true) ~= nil, true, "read live as the fight ends")
-end)
-
-test("a failed read out of combat, an offline member or a roster change forgets the buffs", function()
-	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
-	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
-	fire("UNIT_AURA", "party1")
-	W.auraError = true
-	fire("UNIT_AURA", "party1")   -- out of combat: unknown, and nothing kept
-	W.combat = true
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "the next fight starts unknown")
-	W.combat, W.auraError = false, nil
-	fire("UNIT_AURA", "party1")
-	local online = UnitIsConnected
-	UnitIsConnected = function(u) return u ~= "party1" end
-	HB.Test.UpdateRowAuras(r)
-	UnitIsConnected = online
-	W.combat, W.auraError = true, true
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "offline forgot it")
-	W.combat, W.auraError = false, nil
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("no arcane intellect", 1, true), "read again")
-	fire("GROUP_ROSTER_UPDATE")
-	W.combat, W.auraError = true, true
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "a roster change forgot it")
-	W.combat, W.auraError = false, nil
-end)
-
-test("a required buff beyond the 40 read is unknown, not missing", function()
-	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
-	W.auraEndless = true
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("buffs %?"), "partial list: " .. tostring(r.required.text))
-	W.auraEndless = nil
-end)
-
 test("an offline member's auras are unknown, also when the client returns old data", function()
 	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Renew")
 	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
 	fire("UNIT_AURA", "party1")
 	eq(r.hots[1].shown, true, "online: shown")
@@ -231,30 +124,23 @@ test("an offline member's auras are unknown, also when the client returns old da
 	UnitIsConnected = function(u) return u ~= "party1" end
 	HB.Test.UpdateRowAuras(r)
 	eq(r.hots[1].shown, false, "offline: cached HoT hidden")
-	assert(r.required.text:find("buffs %?"), "offline: unknown, not present")
-	W.auras.party1.HELPFUL = {}
-	HB.Test.UpdateRowAuras(r)
-	assert(r.required.text:find("buffs %?"), "offline with an empty list: unknown, not missing")
 	HB.SetOption("teamBuffOverview", true)
 	advance(1)
 	eq(HB.Test.AuraOverview("buffs").lines[2].note.text, "offline", "overview")
 	UnitIsConnected = online
 	W.auras.party1.HELPFUL = { aura("Renew", 12, "player") }
 	HB.Test.UpdateRowAuras(r)
-	eq(r.required.text, "", "back online: present")
 	eq(r.hots[1].shown, true, "back online: HoT")
 end)
 
-test("a stale row drops HoTs and required-buff text", function()
+test("a stale row drops its HoTs", function()
 	local r = setup()
-	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
 	W.auras = { party1 = { HELPFUL = { aura("Renew", 12, "player") } } }
 	fire("UNIT_AURA", "party1")
 	W.combat = true
 	W.units.party1 = "Mallory"
 	fire("GROUP_ROSTER_UPDATE")
 	eq(r.hots[1].shown, false, "HoT gone")
-	eq(r.required.text, "", "text gone")
 	W.combat = false
 end)
 
@@ -551,4 +437,140 @@ test("a member whose online state cannot be read is never missing", function()
 	eq(watch(2).intellect, "missing", "online: missing")
 	UnitIsConnected = online
 	W.known = nil
+end)
+
+test("in combat with the buffs kept secret, the watch uses those read before, less those that ran out", function()
+	watchSetup()
+	local r = rowFor("party1")
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { buff(1459, 30), buff(139, 12) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	W.combat = true
+	W.secrets = { ["spell1459"] = true, spell139 = true }
+	fire("UNIT_AURA", "party1")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "present", "remembered")
+	eq(r.hots[1].shown, false, "no remembered HoT")
+	W.now = W.now + 31   -- Arcane Intellect ran out
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "missing", "a remembered buff that ran out is missing")
+	-- a readable read in combat is live and not kept
+	W.secrets = nil
+	W.auras.party1.HELPFUL = { buff(10157) }
+	HB.Test.RefreshAuraOverviews()
+	local _, _, line = watch(2)
+	eq(watch(2).intellect .. line.icons[2].alpha, "present1", "live in combat, not faded")
+	W.secrets = { spell10157 = true }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "missing", "still the list from before combat")
+	W.combat, W.secrets, W.known = false, nil, nil
+end)
+
+test("a fight's end forgets its buffs; the next fight shows only what was read between", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { buff(1459) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	W.combat, W.auraError = true, true
+	fire("PLAYER_REGEN_DISABLED")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "present", "remembered in the first fight")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")   -- still unreadable: nothing read between the fights
+	HB.Test.RefreshAuraOverviews()
+	W.combat = true
+	fire("PLAYER_REGEN_DISABLED")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "the second fight starts unknown")
+	W.combat, W.auraError, W.known = false, nil, nil
+	fire("PLAYER_REGEN_ENABLED")
+end)
+
+test("an offline member or a roster change forgets the buffs", function()
+	watchSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = { buff(1459) } }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local online = UnitIsConnected
+	UnitIsConnected = function(u) return u ~= "party1" end
+	HB.Test.RefreshAuraOverviews()
+	UnitIsConnected = online
+	W.combat, W.auraError = true, true
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "offline forgot it")
+	W.combat, W.auraError = false, nil
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "present", "read again")
+	fire("GROUP_ROSTER_UPDATE")
+	W.combat, W.auraError = true, true
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "a roster change forgot it")
+	W.combat, W.auraError, W.known = false, nil, nil
+end)
+
+-- ---------------------------------------------------------------- the owner's list and the switches
+test("the list in the settings: by name, by spell ID, below a level", function()
+	watchSetup()
+	HB.SetOption("teamWatchList", " Well Fed, 24755 , Rested <60")
+	W.levels = { player = 60, party1 = 30 }
+	W.auras = {
+		player = { HELPFUL = { aura("WELL FED", 600) } },
+		party1 = { HELPFUL = { buff(24755, 600) } },
+		party2 = { HELPFUL = { aura("No ID", 600) } },
+	}
+	HB.Test.RefreshAuraOverviews()
+	local me, elya, nyra = watch(1), watch(2), watch(3)
+	eq(me["list:well fed"], "present", "by name, any case")
+	eq(me["list:rested"], nil, "level 60: not below 60")
+	eq(elya["list:24755"], "present", "by ID")
+	eq(elya["list:well fed"], "missing", "a complete read without it")
+	eq(elya["list:rested"], "missing", "level 30: watched")
+	eq(nyra["list:24755"], "unknown", "an aura without an ID: not missing")
+	eq(nyra["list:well fed"], "missing", "names are always read")
+	local level = UnitLevel
+	UnitLevel = function(u) if u == "party2" then return nil end return level(u) end
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(3)["list:rested"], "unknown", "a level that cannot be read: unknown")
+	UnitLevel = level
+	W.levels, W.known = nil, nil
+end)
+
+test("a buff switched off for one member is not watched on it, only on it", function()
+	watchSetup()
+	HB.SetOption("teamWatchList", "Well Fed")
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	local y, refresh, ed = HB.WatchSwitches(CreateFrame("Frame"), 0, 400)
+	eq(y, -48, "its height")
+	eq(ed.member.value, "Haplo", "the first member")
+	ed.member.scripts.OnClick(ed.member)
+	ed.member:SetValue("Elya")
+	refresh()
+	ed.buff:SetValue("intellect")
+	refresh()
+	eq(ed.on:GetChecked(), true, "watched by default")
+	ed.on:SetChecked(false)
+	ed.on.scripts.OnClick(ed.on)
+	eq(HB.db.teamWatchOff.elya.intellect, true, "saved")
+	assert(ed.status.text:find("Arcane Intellect"), "listed: " .. tostring(ed.status.text))
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, nil, "off on Elya")
+	eq(watch(3).intellect, "missing", "still on Nyra")
+	ed.buff:SetValue("list:well fed")
+	refresh()
+	ed.on:SetChecked(false)
+	ed.on.scripts.OnClick(ed.on)
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2)["list:well fed"], nil, "a list entry off too")
+	ed.buff:SetValue("intellect")
+	refresh()
+	ed.on:SetChecked(true)
+	ed.on.scripts.OnClick(ed.on)
+	ed.buff:SetValue("list:well fed")
+	refresh()
+	ed.on:SetChecked(true)
+	ed.on.scripts.OnClick(ed.on)
+	eq(HB.db.teamWatchOff.elya, nil, "all back on: nothing kept")
+	W.known = nil
+end)
+
+test("the old setting for buffs everyone should have is gone", function()
+	setup()
+	eq(HB.db.teamRequiredBuffs, nil, "no such setting")
 end)

@@ -75,20 +75,14 @@ test("each view keeps its own size, and bad saved sizes fall back", function()
 	eq(HB.layout.teamMiniW, nil, "reset clears the mini size too")
 end)
 
-test("Mini Heal at its smallest keeps the bar buttons and buff text inside the frame", function()
-	local r = setup({ teamMiniW = 90 })
-	HB.SetOption("teamRequiredBuffs", "Arcane Intellect")
+test("Mini Heal at its smallest keeps the bar buttons inside the frame", function()
+	setup({ teamMiniW = 90 })
 	HB.SetOption("teamFrameView", "mini")
 	local frame = HaploBoxPartyFrame
 	eq(frame.sendButton.shown, false, "no Send team in Mini Heal")
 	eq(frame.gearButton.width + 2 <= 90, true, "the gear fits 90 px")
-	eq(r.requiredShort, true, "short required-buff text")
-	W.auras = { party1 = { HELPFUL = {} } }
-	fire("UNIT_AURA", "party1")
-	assert(r.required.text:find("%-1"), "count only: " .. tostring(r.required.text))
 	HB.SetOption("teamFrameView", "main")
 	eq(frame.sendButton.shown, true, "Send team back")
-	eq(r.requiredShort, false, "full text on the main bar")
 end)
 
 test("rows are registered for Clique in both views", function()
