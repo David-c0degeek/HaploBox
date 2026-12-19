@@ -37,6 +37,30 @@ test("this toon's key: the interface hidden, the frames that stay moved out and 
 	eq(HaploBoxDB.streamer, nil, "nothing saved: every login starts normal")
 end)
 
+-- what the game does as it shows a popup: puts it on the interface, then shows it
+local function gameShows(popup)
+	popup:SetParent(UIParent)
+	popup:Show()
+	for _, fn in ipairs(popup.hooks and popup.hooks.OnShow or {}) do fn(popup) end
+end
+
+test("a popup the game shows while on goes back to the holder at once, or when combat ends", function()
+	local _, _, popup = setup()
+	HB.Streamer.Toggle()
+	local _, holder = HB.Test.Streamer()
+	gameShows(popup)
+	eq(popup:GetParent(), holder, "back in the holder at once")
+	W.combat = true
+	gameShows(popup)
+	eq(popup:GetParent(), UIParent, "not moved in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(popup:GetParent(), holder, "moved when combat ends")
+	HB.Streamer.Toggle()
+	gameShows(popup)
+	eq(popup:GetParent(), UIParent, "left alone once off")
+end)
+
 test("in combat: the press waits for the end of combat; a second press takes it back", function()
 	local bar = setup()
 	W.combat = true
