@@ -238,6 +238,8 @@ local overviews = {}
 local POS_KEY = { buffs = "teamBuffsPos", debuffs = "teamDebuffsPos" }
 
 local function place(o) HB.Unlock.PlaceWindow(o) end
+local previewing = false  -- unlock mode shows both windows
+local armClicks
 
 local function createOverview(kind)
 	local T = HB.Style.COLORS
@@ -263,6 +265,10 @@ local function createOverview(kind)
 	o.title = title
 	title:EnableMouse(true)   -- the title drags the window; the rest lets clicks through
 	HB.Unlock.DragBy(title, o, kind)
+	if kind == "buffs" then
+		title:HookScript("OnDragStart", function() armClicks(nil) end)
+		title:HookScript("OnDragStop", function() armClicks(o) end)
+	end
 	o.more = o:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
 	o:Hide()
 	overviews[kind] = o
@@ -333,12 +339,15 @@ local function watchList()
 	local text = HB.db.teamWatchList or ""
 	if text ~= listText then
 		listText, listEntries = text, {}
+		local seen = {}   -- an entry typed twice: the first one; a key names one icon and one switch
 		for part in text:gmatch("[^,]+") do
 			local what, below = part:match("^(.-)<%s*(%d+)%s*$")
 			what = HB.Trim(what or part)
-			if what ~= "" then
+			local key = "list:" .. what:lower()
+			if what ~= "" and not seen[key] then
+				seen[key] = true
 				local id = what:match("^%d+$") and tonumber(what)
-				listEntries[#listEntries + 1] = { key = "list:" .. what:lower(), label = what, id = id,
+				listEntries[#listEntries + 1] = { key = key, label = what, id = id,
 					name = not id and what:lower() or nil, below = tonumber(below) }
 			end
 		end
@@ -373,13 +382,13 @@ local function itemIcon(item)
 end
 
 -- the spell this toon casts for an icon: a family it can cast (a self family only on
--- itself), or a spell ID from the list that it knows
+-- itself), or a spell ID from the list that it knows and that the game calls helpful
 local function castable(item, unit)
 	if item.lines then
 		if item.self and unit ~= "player" then return nil end
 		return HB.BuffCast(item)
 	end
-	return item.id and HB.SpellKnown(item.id) and item.id or nil
+	return item.id and HB.SpellKnown(item.id) and HB.Read("boolean", C_Spell.IsSpellHelpful, item.id) and item.id or nil
 end
 
 local function switchedOff(name)
@@ -395,7 +404,10 @@ local function fillWatch(l, r, shared)
 	local level
 	for _, e in ipairs(watchList()) do
 		if not off[e.key] then
-			if e.below then level = level or HB.Read("number", UnitLevel, r.unit) or false end
+			if e.below and level == nil then
+				local v = HB.Read("number", UnitLevel, r.unit)
+				level = v and v > 0 and v or false   -- the game answers 0 or less for a level it does not know
+			end
 			-- a level that cannot be read: watched, and unknown below
 			if not e.below or not level or level < e.below then watched[#watched + 1] = e end
 		end
@@ -416,7 +428,7 @@ local function fillWatch(l, r, shared)
 			k = k + 1
 			local b = l.icons[k]
 			if k == #l.icons and total > k then
-				b.state, b.family, b.cast = nil, nil, nil
+				b.state, b.family, b.cast, b.unit, b.member = nil, nil, nil, nil, nil
 				b.tex:SetTexture(nil)
 				b.tex:SetDesaturated(false)
 				b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
@@ -425,8 +437,8 @@ local function fillWatch(l, r, shared)
 				b:Show()
 				return
 			end
-			b.state, b.family, b.unit = state, e.item.key, r.unit
-			b.cast = castable(e.item, r.unit)
+			b.state, b.family, b.unit, b.member = state, e.item.key, r.unit, r.name
+			b.cast = state == "missing" and castable(e.item, r.unit) or nil
 			b.tex:SetTexture(e.aura and e.aura.icon or itemIcon(e.item))
 			b.tex:SetDesaturated(state == "unknown")
 			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
@@ -444,10 +456,13 @@ local function setWatched(name, key, on)
 	local member = HB.Norm(name)
 	if not (member and key) then return end
 	HB.db.teamWatchOff = type(HB.db.teamWatchOff) == "table" and HB.db.teamWatchOff or {}
-	local off = HB.db.teamWatchOff[member] or {}
+	local off = HB.db.teamWatchOff[member]
+	off = type(off) == "table" and off or {}
 	off[key] = not on or nil
 	HB.db.teamWatchOff[member] = next(off) and off or nil
 end
+
+HB.Test.SetWatched = setWatched
 
 function HB.WatchSwitches(parent, y, width)
 	local UI = HB.UI
@@ -528,17 +543,18 @@ local function clickButton(i)
 	return c
 end
 
--- Out of combat: one armed button over each icon this toon can cast; o nil or hidden
--- clears them all.
-local function armClicks(o)
+-- Out of combat: one armed button over each missing icon this toon can cast, while its
+-- unit still names that member; o nil or hidden, unlock mode or a drag clears them all
+-- (the buttons stay where they were put, the icons move).
+function armClicks(o)
 	if InCombatLockdown() then return end
 	local n = 0
-	if o and o:IsShown() then
+	if o and o:IsShown() and not previewing and not o.dragLayout then
 		local scale = UIParent:GetEffectiveScale()
 		for _, l in ipairs(o.lines) do
 			for _, b in ipairs(l:IsShown() and l.icons or {}) do
 				local x, y, s = b:GetLeft(), b:GetBottom(), b:GetEffectiveScale() / scale
-				if b:IsShown() and b.cast and x and y then
+				if b:IsShown() and b.cast and x and y and HB.Norm(HB.UnitIdent(b.unit)) == HB.Norm(b.member) then
 					n = n + 1
 					local c = clickButton(n)
 					c:SetAttribute("type", "spell")
@@ -564,7 +580,7 @@ end
 local function fillLine(o, l, r, shared)
 	l.name:SetText(HB.TeamDisplayName(r.name))
 	for _, b in ipairs(l.icons) do
-		b.state, b.family, b.cast = nil, nil, nil
+		b.state, b.family, b.cast, b.unit, b.member = nil, nil, nil, nil, nil
 		b:Hide()
 	end
 	l.note:SetText("")
@@ -595,8 +611,6 @@ local function fillLine(o, l, r, shared)
 		b:Show()
 	end
 end
-
-local previewing = false  -- unlock mode shows both windows
 
 local function refreshOverview(kind)
 	local on = HB.ShownOn("teamAuraShowOn", HB.Profiles.IsMainView)

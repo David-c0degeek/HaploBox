@@ -3412,6 +3412,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nil if spell is not found"},MayReturnNothing=true,Name="GetSpellSubtext",Returns={1={Documentation={1="May be empty if spell's data isn't loaded yet; Listen for SPELL_TEXT_UPDATE event, or use SpellMixin to load asynchronously"},Name="subtext",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.GetSpellTexture ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns nothing if spell is not found"},MayReturnNothing=true,Name="GetSpellTexture",Returns={1={Name="iconID",Nilable=false,Type="fileID"},2={Name="originalIconID",Nilable=false,Type="fileID"},3={Name="conditionalIconID",Nilable=true,Type="fileID"}},SecretArguments="AllowedWhenTainted",Type="Function"}
+=== C_Spell.IsSpellHelpful ===
+{Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns true if the spell can be cast on the player or other friendly targets"},Name="IsSpellHelpful",Returns={1={Name="isHelpful",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.PickupSpell ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===

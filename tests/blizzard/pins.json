@@ -1384,6 +1384,12 @@
    ],
    "hash": "face8d41bd94"
   },
+  "C_Spell.IsSpellHelpful": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a5d9bb652bdf"
+  },
   "C_Spell.PickupSpell": {
    "files": [
     "API documentation"

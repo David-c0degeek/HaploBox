@@ -760,7 +760,7 @@ local function profileSection(pane, width, refreshers)
 	controls["profile:message"] = { msg }
 	y = y - 20
 	return note(pane, y, width, "A profile holds every HaploBox setting and the sounds. "
-		.. "The same in every profile: the part switches, frame positions and sizes (one layout for the Main view and one per role for the Follower view; edit them in unlock mode), spell macros, profile picks and roles, each character's view, the team frame view and trade amounts. Not in combat.")
+		.. "The same in every profile: the part switches, frame positions and sizes (one layout for the Main view and one per role for the Follower view; edit them in unlock mode), spell macros, profile picks and roles, each character's view, the team frame view, the buff watch's switches per member and trade amounts. Not in combat.")
 end
 
 -- A part's on/off switch, with what the part does in a line under it; a change takes

@@ -601,13 +601,13 @@ test("click to cast: a button over each icon this toon can cast, on that member"
 	HB.Test.RefreshAuraOverviews()
 	local a = armed()
 	eq(a["1459@player"] ~= nil and a["1459@party1"] ~= nil, true, "Arcane Intellect on me and Elya (missing)")
-	eq(a["1459@party2"] ~= nil, true, "and on Nyra, present: a click casts it again")
+	eq(a["1459@party2"], nil, "not on Nyra, who has it")
 	eq(a["6117@player"] ~= nil, true, "my Mage Armor on me")
 	eq(watch(3).mageArmor, "missing", "Nyra's own armour shows on her")
 	eq(a["6117@party2"], nil, "a self buff is never cast on another")
 	local n = 0
 	for k in pairs(a) do n = n + 1 if k:find("^1243") then error("Fortitude is Elya's, not mine") end end
-	eq(n, 4, "nothing else")
+	eq(n, 3, "nothing else")
 	eq(clickButton(a["1459@party1"]:GetName()), "1459@party1", "a click casts it")
 	local _, _, line = watch(2)
 	local icon = line.icons[1]
@@ -619,16 +619,17 @@ end)
 
 test("click to cast: a spell ID of the list that this toon knows is clickable; a name is not", function()
 	clickSetup()
-	W.known[24755] = true
-	HB.SetOption("teamWatchList", "24755, Well Fed, 99999")
+	W.known[24755], W.known[133] = true, true
+	W.helpful = { [24755] = true }
+	HB.SetOption("teamWatchList", "24755, Well Fed, 99999, 133")
 	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
 	HB.Test.RefreshAuraOverviews()
 	local a = armed()
 	eq(a["24755@party1"] ~= nil, true, "a known ID")
 	local names = 0
 	for k in pairs(a) do if not (k:find("^1459@") or k:find("^6117@") or k:find("^24755@")) then names = names + 1 end end
-	eq(names, 0, "no name entry, no unknown ID")
-	W.known = nil
+	eq(names, 0, "no name entry, no unknown ID, no known spell that does not help")
+	W.known, W.helpful = nil, nil
 end)
 
 test("click to cast: combat clears every button, and nothing secure changes until it ends", function()
@@ -656,7 +657,8 @@ test("click to cast: combat clears every button, and nothing secure changes unti
 	W.combat = false
 	evalStates()
 	fire("PLAYER_REGEN_ENABLED")
-	eq(armed()["1459@party1"] ~= nil, true, "armed again after combat")
+	eq(armed()["1459@player"] ~= nil, true, "armed again after combat")
+	eq(armed()["1459@party1"], nil, "not on Elya, buffed in the fight")
 	W.known = nil
 end)
 
@@ -674,4 +676,56 @@ test("click to cast: a roster change or a hidden window clears the buttons at on
 	HB.Test.RefreshAuraOverviews()
 	eq(next(armed()), nil, "window off: none")
 	W.known = nil
+end)
+
+test("click to cast: only a missing icon is armed, never one it cannot tell", function()
+	clickSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	W.unseen = { party1 = true }
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2).intellect, "unknown", "Elya out of sight")
+	eq(armed()["1459@party1"], nil, "not armed")
+	eq(armed()["1459@party2"] ~= nil, true, "Nyra's missing one is")
+	W.unseen, W.known = nil, nil
+end)
+
+test("click to cast: unlock mode and a drag of the window disarm until it is placed", function()
+	clickSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	eq(armed()["1459@party1"] ~= nil, true, "armed")
+	HB.Unlock.Toggle()
+	eq(next(armed()), nil, "none in unlock mode")
+	HB.Unlock.Toggle()
+	local c = armed()["1459@party1"]
+	eq(c ~= nil, true, "armed after unlock mode")
+	local o = HB.Test.AuraOverview("buffs")
+	local function run(k)   -- the script, then its hooks, as the game runs them
+		o.title:GetScript(k)(o.title)
+		for _, fn in ipairs(o.title.hooks[k]) do fn(o.title) end
+	end
+	run("OnDragStart")
+	eq(next(armed()), nil, "none while dragged")
+	o:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 500, 400)
+	run("OnDragStop")
+	local _, _, line = watch(2)
+	c = armed()["1459@party1"]
+	eq(c ~= nil and c.point[4] .. "," .. c.point[5], line.icons[1]:GetLeft() .. "," .. line.icons[1]:GetBottom(), "set again on the dropped icon")
+	W.known = nil
+end)
+
+test("buff watch: a level of 0 counts as unknown; a repeated entry shows once; a broken switch entry is replaced", function()
+	watchSetup()
+	W.levels = { party1 = 0 }
+	HB.SetOption("teamWatchList", "Well Fed <60, Well Fed")
+	HB.Test.RefreshAuraOverviews()
+	eq(watch(2)["list:well fed"], "unknown", "level 0: greyed, not missing")
+	local _, _, line = watch(1)
+	local n = 0
+	for _, b in ipairs(line.icons) do if b:IsShown() and b.family == "list:well fed" then n = n + 1 end end
+	eq(n, 1, "one icon for the repeated entry")
+	HB.db.teamWatchOff = { [HB.Norm("Elya")] = "junk" }
+	HB.Test.SetWatched("Elya", "intellect", false)
+	eq(HB.db.teamWatchOff[HB.Norm("Elya")].intellect, true, "the junk entry is replaced")
+	W.levels = nil
 end)

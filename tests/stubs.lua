@@ -360,7 +360,8 @@ end
 -- spell descriptions as the client gives them: W.spellDesc[id]
 C_Spell = { GetSpellName = function(id) return SPELLS[id] end,
 	GetSpellSubtext = function(id) return W.spellSub and W.spellSub[id] end,
-	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end }
+	GetSpellDescription = function(id) return W.spellDesc and W.spellDesc[id] or "" end,
+	IsSpellHelpful = function(id) return (W.helpful or {})[id] == true end }
 function UnitInRange() return true, true end
 function UnitLevel(u) return W.levels and W.levels[u] or 10 end
 function UnitClassification(u) return W.classification and W.classification[u] or "normal" end
