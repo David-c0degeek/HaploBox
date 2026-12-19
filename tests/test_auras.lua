@@ -574,3 +574,104 @@ test("the old setting for buffs everyone should have is gone", function()
 	setup()
 	eq(HB.db.teamRequiredBuffs, nil, "no such setting")
 end)
+
+-- ---------------------------------------------------------------- click to cast
+-- the armed click buttons: { "spell@unit" = button }
+-- the window at a saved corner: the stub has screen positions only from UIParent's corner
+local function clickSetup()
+	watchSetup()
+	HB.layout.teamBuffsPos = { 300, 600 }
+	HB.Test.RefreshAuraOverviews()
+	HB.Unlock.PlaceWindow(HB.Test.AuraOverview("buffs"))
+end
+
+local function armed()
+	local out = {}
+	for i = 1, 60 do
+		local c = _G["HaploBoxWatchCast" .. i]
+		if c and c.shown and c.attrs.type == "spell" then out[c.attrs.spell .. "@" .. c.attrs.unit] = c end
+	end
+	return out
+end
+
+test("click to cast: a button over each icon this toon can cast, on that member", function()
+	clickSetup()
+	addon("Nyra", "S|" .. ("|"):rep(16) .. tostring(fam("mageArmor").bit))   -- a mage too
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = { buff(1459) } } }
+	HB.Test.RefreshAuraOverviews()
+	local a = armed()
+	eq(a["1459@player"] ~= nil and a["1459@party1"] ~= nil, true, "Arcane Intellect on me and Elya (missing)")
+	eq(a["1459@party2"] ~= nil, true, "and on Nyra, present: a click casts it again")
+	eq(a["6117@player"] ~= nil, true, "my Mage Armor on me")
+	eq(watch(3).mageArmor, "missing", "Nyra's own armour shows on her")
+	eq(a["6117@party2"], nil, "a self buff is never cast on another")
+	local n = 0
+	for k in pairs(a) do n = n + 1 if k:find("^1243") then error("Fortitude is Elya's, not mine") end end
+	eq(n, 4, "nothing else")
+	eq(clickButton(a["1459@party1"]:GetName()), "1459@party1", "a click casts it")
+	local _, _, line = watch(2)
+	local icon = line.icons[1]
+	eq(icon.family, "intellect", "over the icon")
+	eq(a["1459@party1"].point[4] .. "," .. a["1459@party1"].point[5], icon:GetLeft() .. "," .. icon:GetBottom(), "placed on it")
+	eq(a["1459@party1"].parentFrame ~= HB.Test.AuraOverview("buffs"), true, "not a child of the window")
+	W.known = nil
+end)
+
+test("click to cast: a spell ID of the list that this toon knows is clickable; a name is not", function()
+	clickSetup()
+	W.known[24755] = true
+	HB.SetOption("teamWatchList", "24755, Well Fed, 99999")
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local a = armed()
+	eq(a["24755@party1"] ~= nil, true, "a known ID")
+	local names = 0
+	for k in pairs(a) do if not (k:find("^1459@") or k:find("^6117@") or k:find("^24755@")) then names = names + 1 end end
+	eq(names, 0, "no name entry, no unknown ID")
+	W.known = nil
+end)
+
+test("click to cast: combat clears every button, and nothing secure changes until it ends", function()
+	clickSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local c = armed()["1459@party1"]
+	W.combat = true
+	evalStates()
+	eq(c.shown, false, "hidden as combat starts")
+	eq(c.attrs.type == nil and c.attrs.spell == nil and c.attrs.unit == nil, true, "cleared")
+	eq(clickButton(c:GetName()), nil, "a click casts nothing")
+	-- buffs land, the roster changes, the window moves on: the protected-frame stub
+	-- raises on any secure change in combat
+	W.auras.party1.HELPFUL = { buff(10157) }
+	HB.Test.RefreshAuraOverviews()
+	W.units.party2 = nil
+	fire("GROUP_ROSTER_UPDATE")
+	HB.Test.RefreshAuraOverviews()
+	HB.SetOption("teamBuffOverview", false)
+	HB.Test.RefreshAuraOverviews()
+	HB.SetOption("teamBuffOverview", true)
+	HB.Test.RefreshAuraOverviews()
+	eq(next(armed()), nil, "still nothing armed in combat")
+	W.combat = false
+	evalStates()
+	fire("PLAYER_REGEN_ENABLED")
+	eq(armed()["1459@party1"] ~= nil, true, "armed again after combat")
+	W.known = nil
+end)
+
+test("click to cast: a roster change or a hidden window clears the buttons at once", function()
+	clickSetup()
+	W.auras = { player = { HELPFUL = {} }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	eq(armed()["1459@party2"] ~= nil, true, "armed")
+	W.units.party2 = "Mallory"
+	fire("GROUP_ROSTER_UPDATE")
+	eq(next(armed()), nil, "cleared before the next refresh")
+	HB.Test.RefreshAuraOverviews()
+	eq(armed()["1459@party1"] ~= nil, true, "set again")
+	HB.SetOption("teamBuffOverview", false)
+	HB.Test.RefreshAuraOverviews()
+	eq(next(armed()), nil, "window off: none")
+	W.known = nil
+end)

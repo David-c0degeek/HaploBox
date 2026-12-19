@@ -286,7 +286,7 @@ local function overviewLine(o, i)
 	l.icons = {}
 	for k = 1, o.iconCount do
 		local b = iconFrame(l, ICON)
-		b:SetPoint("LEFT", 70 + (k - 1) * (ICON + 2), 0)
+		b:SetPoint("LEFT", l, "LEFT", 70 + (k - 1) * (ICON + 2), 0)
 		l.icons[k] = b
 	end
 	l.note = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
@@ -372,6 +372,16 @@ local function itemIcon(item)
 	return icon or QUESTION_ICON
 end
 
+-- the spell this toon casts for an icon: a family it can cast (a self family only on
+-- itself), or a spell ID from the list that it knows
+local function castable(item, unit)
+	if item.lines then
+		if item.self and unit ~= "player" then return nil end
+		return HB.BuffCast(item)
+	end
+	return item.id and HB.SpellKnown(item.id) and item.id or nil
+end
+
 local function switchedOff(name)
 	local off = HB.db.teamWatchOff
 	return type(off) == "table" and type(off[HB.Norm(name)]) == "table" and off[HB.Norm(name)] or {}
@@ -406,7 +416,7 @@ local function fillWatch(l, r, shared)
 			k = k + 1
 			local b = l.icons[k]
 			if k == #l.icons and total > k then
-				b.state, b.family = nil, nil
+				b.state, b.family, b.cast = nil, nil, nil
 				b.tex:SetTexture(nil)
 				b.tex:SetDesaturated(false)
 				b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
@@ -415,7 +425,8 @@ local function fillWatch(l, r, shared)
 				b:Show()
 				return
 			end
-			b.state, b.family = state, e.item.key
+			b.state, b.family, b.unit = state, e.item.key, r.unit
+			b.cast = castable(e.item, r.unit)
 			b.tex:SetTexture(e.aura and e.aura.icon or itemIcon(e.item))
 			b.tex:SetDesaturated(state == "unknown")
 			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
@@ -482,10 +493,78 @@ function HB.WatchSwitches(parent, y, width)
 	return y - 48, ed.refresh, ed
 end
 
+-- ---------------------------------------------------------------- click to cast
+-- A click on a watch icon casts its buff on that member, from this client. The icons
+-- stay plain textures that may change at any time; the clicks go to secure buttons
+-- that are neither children of the window nor anchored to it (so nothing about the
+-- window is protected), set, placed over the icons and shown only out of combat. As
+-- combat starts the state driver clears and hides them, so nothing casts in combat and
+-- a roster change in combat cannot send a click to another member.
+local clickHandler, clickButtons = nil, {}
+
+local function clickButton(i)
+	if not clickHandler then
+		clickHandler = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
+		clickHandler:SetAttribute("_onstate-combat", [[
+			if newstate == 1 then
+				local i, b = 1, self:GetFrameRef("cast1")
+				while b do
+					b:SetAttribute("type", nil) b:SetAttribute("spell", nil) b:SetAttribute("unit", nil) b:Hide()
+					i = i + 1
+					b = self:GetFrameRef("cast" .. i)
+				end
+			end
+		]])
+		RegisterStateDriver(clickHandler, "combat", "[combat] 1; 0")
+	end
+	local c = clickButtons[i]
+	if c then return c end
+	c = CreateFrame("Button", "HaploBoxWatchCast" .. i, clickHandler, "SecureActionButtonTemplate")  -- blizzard: secure-templates
+	c:RegisterForClicks("AnyUp", "AnyDown")
+	c:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	c:Hide()
+	clickButtons[i] = c
+	SecureHandlerSetFrameRef(clickHandler, "cast" .. i, c)
+	return c
+end
+
+-- Out of combat: one armed button over each icon this toon can cast; o nil or hidden
+-- clears them all.
+local function armClicks(o)
+	if InCombatLockdown() then return end
+	local n = 0
+	if o and o:IsShown() then
+		local scale = UIParent:GetEffectiveScale()
+		for _, l in ipairs(o.lines) do
+			for _, b in ipairs(l:IsShown() and l.icons or {}) do
+				local x, y, s = b:GetLeft(), b:GetBottom(), b:GetEffectiveScale() / scale
+				if b:IsShown() and b.cast and x and y then
+					n = n + 1
+					local c = clickButton(n)
+					c:SetAttribute("type", "spell")
+					c:SetAttribute("spell", b.cast)
+					c:SetAttribute("unit", b.unit)
+					c:ClearAllPoints()
+					c:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x * s, y * s)
+					c:SetSize(ICON * s, ICON * s)
+					c:SetFrameStrata(o:GetFrameStrata())
+					c:SetFrameLevel(o:GetFrameLevel() + 10)
+					c:Show()
+				end
+			end
+		end
+	end
+	for i = n + 1, #clickButtons do
+		local c = clickButtons[i]
+		c:SetAttribute("type", nil) c:SetAttribute("spell", nil) c:SetAttribute("unit", nil)
+		c:Hide()
+	end
+end
+
 local function fillLine(o, l, r, shared)
 	l.name:SetText(HB.TeamDisplayName(r.name))
 	for _, b in ipairs(l.icons) do
-		b.state, b.family = nil, nil
+		b.state, b.family, b.cast = nil, nil, nil
 		b:Hide()
 	end
 	l.note:SetText("")
@@ -523,7 +602,11 @@ local function refreshOverview(kind)
 	local on = HB.ShownOn("teamAuraShowOn", HB.Profiles.IsMainView)
 		and (previewing or kind == "buffs" and HB.db.teamBuffOverview or kind == "debuffs" and HB.db.teamDebuffOverview)
 	local o = overviews[kind]
-	if not on then if o then o:Hide() end return end
+	if not on then
+		if o then o:Hide() end
+		if kind == "buffs" then armClicks(nil) end
+		return
+	end
 	o = o or createOverview(kind)
 	local rows = HB.ShownRows()
 	local n = math.min(#rows, LINE_MAX)
@@ -539,6 +622,7 @@ local function refreshOverview(kind)
 	o.more:SetText(#rows > n and ("+" .. (#rows - n) .. " more") or (#rows == 0 and "team frame hidden" or ""))
 	o:SetHeight(18 + n * (ICON + 4) + ((#rows > n or #rows == 0) and 16 or 4))
 	o:Show()
+	if kind == "buffs" then armClicks(o) end
 end
 local function placeOverviews()
 	for _, o in pairs(overviews) do place(o) end
@@ -660,7 +744,10 @@ table.insert(HB.RowHooks.enable, function(team)
 	end)
 	team:RegisterCallback("MainViewChanged", refreshAuraOverviews)   -- where they show (teamAuraShowOn)
 	team:RegisterCallback("TeamChanged", refreshAuraOverviews)
-	team:RegisterEvent("GROUP_ROSTER_UPDATE", function() last = {} end)   -- another roster: no old buffs
+	team:RegisterEvent("GROUP_ROSTER_UPDATE", function()
+		last = {}          -- another roster: no old buffs
+		armClicks(nil)     -- nor clicks on unit tokens that may name someone else now
+	end)
 	team:RegisterSlash("buffprobe", buffProbe, "<unit> <spell IDs> - temporary: does the game draw these buffs in combat")
 	team:RegisterSlash("buffids", buffIds, "- temporary: the watched buffs' spell IDs this client does not know")
 	team:RegisterEvent("PLAYER_REGEN_DISABLED", function() probeSay("combat starts") end)
