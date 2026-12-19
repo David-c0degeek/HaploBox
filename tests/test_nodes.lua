@@ -1106,6 +1106,22 @@ test("the world map: at most 300 pins, a closed map is not redrawn, forget empti
 	WorldMapFrame = nil
 end)
 
+test("the world map in combat: no pin is made until combat ends, then the shown map is drawn", function()
+	WorldMapFrame = mapCanvas(MAP)
+	asLeader()
+	local map = WorldMapFrame
+	addon("Elya", P("h", 2500, 7500, "Peacebloom"), "WHISPER")
+	eq(#mapPinsOf(map), 1, "out of combat: drawn")
+	W.combat = true
+	map:Refresh()
+	addon("Elya", P("o", 6000, 4000, "Copper Vein"), "WHISPER")
+	eq(#mapPinsOf(map), 0, "in combat: the old pin goes, no new one")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(#mapPinsOf(map), 2, "drawn when combat ends")
+	WorldMapFrame = nil
+end)
+
 -- the compass bar: as the game, its OnUpdate runs only while it is shown
 local function compassTick()
 	local c = HB.Test.NodeCompass()

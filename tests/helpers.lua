@@ -167,7 +167,8 @@ end
 -- A world map canvas that behaves as Forever's: adding calls OnAdded only, removing calls
 -- RemoveAllData then OnRemoved; pins kept per template, each with its template's mixin
 -- (<name>Template -> <name>Mixin); the canvas wires a new pin's OnEnter and OnLeave to the
--- mixin's OnMouseEnter and OnMouseLeave.
+-- mixin's OnMouseEnter and OnMouseLeave. Acquiring a pin sets its mouse pass-through
+-- (MapCanvasPinMixin:CheckMouseButtonPassthrough), a protected call: refused in combat.
 function mapCanvas(mapID)
 	local map = { providers = {}, pins = {}, shown = true, mapID = mapID or 1429 }
 	function map:AddDataProvider(p) self.providers[p] = true p:OnAdded(self) end
@@ -175,6 +176,7 @@ function mapCanvas(mapID)
 	function map:GetMapID() return self.mapID end
 	function map:IsShown() return self.shown end
 	function map:AcquirePin(template)
+		if W.combat then error("SetPassThroughButtons on a protected frame in combat", 2) end
 		local pin = Mixin(CreateFrame("Frame"), _G[(template:gsub("Template$", "Mixin"))] or {})
 		pin.template = template
 		pin.icon = pin:CreateTexture()

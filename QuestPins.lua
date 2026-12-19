@@ -790,6 +790,8 @@ local function makeProvider()
 	end
 	function p:RefreshAllData()
 		self:RemoveAllData()
+		-- a new pin sets its mouse pass-through, a protected call: in combat the pins wait
+		if InCombatLockdown() then HB.AfterCombat("questMapPins", refreshMap) return end
 		local map = self:GetMap()
 		local shownID = map and map:GetMapID()
 		local size = shownID and sizeOn(shownID)

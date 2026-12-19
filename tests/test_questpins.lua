@@ -980,6 +980,23 @@ test("the world map on the leader: a pin the leader finished stays dimmed and li
 	finish()
 end)
 
+test("the world map in combat: no pin is made until combat ends, then the shown map is drawn", function()
+	start({ questPinWorldMap = true }, { before = function() WorldMapFrame = canvas() end })
+	local map = WorldMapFrame
+	eq(#map.pins, 4, "out of combat: drawn")
+	W.combat = true
+	map.mapID = 1430
+	map:Refresh()
+	map.mapID = 1429
+	map:Refresh()
+	changed()
+	eq(#map.pins, 0, "in combat: the old pins go, no new one")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(#map.pins, 4, "drawn when combat ends")
+	finish()
+end)
+
 -- Maps around the quests' zone 1429 (all points there: wolf 52,50, bear 50,53, crate
 -- 57.22,39.17 and 60,50): a neighbour 1430 on the same continent, whose world transform
 -- is turned (both cross terms) against 1429's; 1431 on another continent; the continent

@@ -888,6 +888,8 @@ local function makeMapProvider()
 	end
 	function p:RefreshAllData()
 		self:RemoveAllData()
+		-- a new pin sets its mouse pass-through, a protected call: in combat the pins wait
+		if InCombatLockdown() then HB.AfterCombat("nodeMapPins", refreshWorldMap) return end
 		local map = self:GetMap()
 		local id = map and map:GetMapID()
 		for _, r in ipairs(id and places()[id] or {}) do

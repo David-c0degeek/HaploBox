@@ -990,13 +990,14 @@
    ]
   },
   "map-canvas-pins": {
-   "why": "Quest pins on the world map are a data provider on the map canvas, drawn with a pin template on the game's pin mixin.",
+   "why": "Quest pins and gathering places on the world map are data providers on the map canvas, drawn with a pin template on the game's pin mixin. Acquiring a pin sets its mouse pass-through (SetPassThroughButtons, protected), so no pin is acquired in combat.",
    "symbols": [
     "WorldMapFrame",
     "MapCanvasDataProviderMixin",
     "MapCanvasPinMixin",
     "MapCanvasMixin:AddDataProvider",
     "MapCanvasMixin:AcquirePin",
+    "MapCanvasPinMixin:CheckMouseButtonPassthrough",
     "MapCanvasMixin:RemoveAllPinsByTemplate",
     "MapCanvasPinMixin:SetPosition",
     "MapCanvasPinMixin:UseFrameLevelType"
