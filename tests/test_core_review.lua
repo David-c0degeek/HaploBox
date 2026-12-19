@@ -408,7 +408,7 @@ end)
 test("saved values of another type are dropped at load and named once in chat", function()
 	party("Elya", "Nyra")
 	HaploBoxCharDB = { guideSkips = 3, guidePoint = { map = "Elwynn", x = 0.5, y = 0.5 }, guideQuest = 7,
-		loadoutBackup = { set = 1 } }
+		loadoutBackup = { set = 1, slots = { [1] = 7 }, keys = {}, created = { { name = "HB x", body = 5 } } } }
 	local atLoad = {}
 	W.printed = atLoad   -- login clears the chat once it is done
 	login({ spellMacros = { ["Player-1"] = { ["c:Fireball"] = 5 }, ["Player-2"] = { ["c:Frostbolt"] = "HB c Frostbolt" } },
@@ -420,7 +420,7 @@ test("saved values of another type are dropped at load and named once in chat", 
 	eq(HaploBoxCharDB.guideSkips, nil, "skips")
 	eq(HaploBoxCharDB.guidePoint, nil, "a pin without its numbers")
 	eq(HaploBoxCharDB.guideQuest, 7, "kept")
-	eq(HaploBoxCharDB.loadoutBackup, nil, "an undo without its slots, keys and macros")
+	eq(HaploBoxCharDB.loadoutBackup, nil, "an undo with a damaged slot and macro")
 	eq(HaploBoxDB.guideCrossings, nil, "a crossing that is no point pair")
 	eq(HaploBoxDB.spellMacros["Player-1"], nil, "a macro name that is no text")
 	eq(HaploBoxDB.spellMacros["Player-2"]["c:Frostbolt"], "HB c Frostbolt", "kept")
@@ -446,7 +446,10 @@ test("a saved root of another type starts empty and is named in chat", function(
 end)
 
 test("saved values of the right shape stay as they are", function()
-	local backup = { set = 1, slots = { [1] = false }, keys = { a = { key = "F", before = false } }, created = { { name = "HB x", body = "/y" } } }
+	local backup = { set = 1, slots = { [1] = false, [2] = { kind = "macro", name = "HB x", body = "/y", char = false },
+		[3] = { kind = "spell", id = 133, name = "Fireball" } },
+		keys = { a = { key = "F", before = false, ctx = 1 }, b = { key = "G", before = "JUMP" } },
+		created = { { name = "HB x", body = "/y" } } }
 	local walked = { [1415] = { ["12:40"] = { { ax = 1, ay = 2, bx = 3, by = 4, n = 2 } } } }
 	HaploBoxCharDB = { loadoutBackup = backup, guidePoint = { map = 1429, x = 0.5, y = 0.5 } }
 	local atLoad = {}

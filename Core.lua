@@ -1475,9 +1475,28 @@ local function fields(shape)
 	end
 end
 local function isPoint(p) return type(p) == "table" and isNumber(p.map) and isNumber(p.x) and isNumber(p.y) end
--- the last loadout import's undo: what Loadout.Undo reads
-local isBackup = fields({ set = isNumber, slots = isTable, keys = listOf(fields({ key = isString })),
-	created = listOf(fields({ name = isString })) })
+-- the last loadout import's undo, to the fields Loadout.Undo reads: each slot's entry (false:
+-- left as it was), each key's binding before, each macro the import made
+local function isSlotEntry(e)
+	if e == false then return true end
+	if type(e) ~= "table" or not isString(e.kind) or not (e.name == nil or isString(e.name)) then return false end
+	if e.kind == "macro" then return isString(e.name) and isString(e.body) end
+	if e.kind == "equipmentset" then return isString(e.name) end
+	return e.id ~= nil
+end
+local function isBackup(b)
+	if not (type(b) == "table" and isNumber(b.set) and isTable(b.slots) and isTable(b.keys) and isTable(b.created)) then
+		return false
+	end
+	for slot, e in pairs(b.slots) do
+		if not (isNumber(slot) and isSlotEntry(e)) then return false end
+	end
+	for _, k in pairs(b.keys) do
+		if not (type(k) == "table" and isString(k.key) and (k.before == false or isString(k.before))
+			and (k.ctx == nil or isNumber(k.ctx))) then return false end
+	end
+	return listOf(fields({ name = isString, body = isString }))(b.created)
+end
 -- continent > "zoneA:zoneB" > the crossings walked between them
 local isCrossings = listOf(listOf(listOf(fields({ ax = isNumber, ay = isNumber, bx = isNumber, by = isNumber, n = isNumber }))))
 local SAVED_SHAPES = {
