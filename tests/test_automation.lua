@@ -464,9 +464,12 @@ test("escort: a follower says Yes to the leader's prompt for that quest, ask bef
 	eq(W.confirms, 1, "prompt, then the ask: Yes")
 	ask()
 	eq(W.confirms, 1, "once per prompt")
+	W.popup = nil   -- answered: the prompt is gone
 	ask()
-	prompt()
-	eq(W.confirms, 2, "the ask first, then the prompt: Yes")
+	prompt()   -- the game shows the prompt after its event has run
+	eq(W.confirms, 1, "not before the prompt shows")
+	advance(0.1)
+	eq(W.confirms, 2, "the ask first, then the prompt: Yes once it shows")
 end)
 
 test("escort: no Yes for another quest, another member, a prompt someone else started, a stale or future ask, a closed prompt, the switch off", function()

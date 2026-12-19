@@ -602,6 +602,8 @@ end
 local function onAcceptConfirm(from, _, id)
 	prompt = { from = from, id = positiveID(id), at = HB.ServerTime() }
 	sayYes()
+	-- the game may show the prompt only after this event has run: once more next frame
+	if prompt then C_Timer.After(0, sayYes) end
 end
 
 -- the game refused the Yes (it may need the player's own click): said once
