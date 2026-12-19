@@ -14,7 +14,7 @@ test("a family counts every rank, the group version, the exclusive members and a
 	eq(HB.BuffFamily(10220).key, "mageArmor", "Ice Armor counts for the mage armours")
 	eq(HB.BuffFamily(168).key, "mageArmor", "Frost Armor too")
 	eq(HB.BuffFamily(25898).key, "blessing", "Greater Blessing of Kings")
-	eq(HB.BuffFamily(19979).key, "blessing", "Blessing of Light")
+	eq(HB.BuffFamily(19838).key, "blessing", "Blessing of Might")
 	eq(HB.BuffFamily(1299447).key, "aspect", "this server's Aspect of the Beast rank")
 	eq(HB.BuffFamily(133), nil, "Fireball: none")
 	eq(HB.BuffFamily(nil), nil, "no ID")

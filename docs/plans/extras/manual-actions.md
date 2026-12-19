@@ -5,7 +5,7 @@
 | 00.9 | product-owner | Answer the scope questions below. | 00 | DONE 2026-12-18 (D002-D016) | |
 | 01.4 | product-owner | In game: `/hb holidays` during a running event and once with none; report its lines; which Darkmoon Faire site is up this month. | 01 | PARTLY DONE 2026-12-18: during Winter Veil the calendar title matched (texture 235484) and the event showed on; still open: once with no event, and the Darkmoon Faire site | |
 | 01.7 | product-owner | In game: event givers show during an event and not after; the escorts that were hidden show; no event quest out of season. | 01 | TODO | |
-| 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. Also `/hb buffids` once on any toon; report its line. | 02 | TODO: ready (e.g. `/hb buffprobe party1 <Arcane Intellect rank IDs>`, watch the box, then fight) | |
+| 02.2 | product-owner | In game: `/hb buffprobe` on a buffed and an unbuffed member, in and out of combat; report its lines. Also `/hb buffids` once on any toon; report its line. | 02 | DONE 2026-12-19: 11 paladin IDs unknown (removed); the probe box stayed empty, combat falls back to the faded list | |
 | 02.9 | product-owner | In game: the buff watch with the team (missing and present, food and sleeping bag buff below 60, click to cast), in and out of combat, no blocked action. | 02 | TODO | |
 | 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: after 03.2 | |
 | 03.5 | product-owner | Play a profession along a draft path and note where it was wrong. | 03 | TODO | |

@@ -726,7 +726,6 @@ local frameMethods = {
 	end,
 	SetAuraSlotCandidateFilters = function(self, key, f)
 		if W.combat then error("aura container filters changed in combat") end
-		if W.failAuraSlotFilters then error("filters refused") end
 		self.slots[key].filters = f
 	end,
 	IsProtected = function() return false end,

@@ -262,40 +262,6 @@ test("buff overview uses the same distinct names as the team frame", function()
 	eq(HB.Test.AuraOverview("buffs").lines[2].name.text, "Dawn", "shared prefix removed")
 end)
 
-test("the buff probe draws a slot limited to spell IDs and says what it and our read see", function()
-	setup()
-	local a = aura("Arcane Intellect", 600)
-	a.spellId = 1459
-	W.auras = { party1 = { HELPFUL = { a } } }
-	W.printed = {}
-	SlashCmdList.HAPLOBOX("buffprobe party1 1459, 1460")
-	eq(printedMatching("buff probe %(set%): party1, combat no, the game's slot .-, our read: 1459"), 1, "set out of combat")
-	W.failAuraSlotFilters = true
-	SlashCmdList.HAPLOBOX("buffprobe party2 1459")
-	W.failAuraSlotFilters = nil
-	fire("PLAYER_REGEN_DISABLED")
-	eq(printedMatching("combat starts"), 0, "a refused change hides the box: no line for a half-set probe")
-	SlashCmdList.HAPLOBOX("buffprobe party1 1459")
-	W.combat = true
-	SlashCmdList.HAPLOBOX("buffprobe party1 1459")
-	eq(printedMatching("out of combat only"), 1, "refused in combat")
-	fire("PLAYER_REGEN_DISABLED")
-	eq(printedMatching("buff probe %(combat starts%)"), 1, "a line when combat starts")
-	W.combat = false
-	SlashCmdList.HAPLOBOX("buffprobe party4 1459")
-	eq(printedMatching("party4.-our read: not known %(unit not seen%)"), 1, "no such member: not known, not none")
-	W.combat = true
-	W.combat = false
-	SlashCmdList.HAPLOBOX("buffprobe off")
-	fire("PLAYER_REGEN_DISABLED")
-	eq(printedMatching("combat starts"), 1, "hidden: no more lines")
-	local many = {}
-	for i = 1, 40 do many[i] = aura("Other " .. i, 600) many[i].spellId = 9000 + i end
-	W.auras = { party1 = { HELPFUL = many } }
-	SlashCmdList.HAPLOBOX("buffprobe party1 1459")
-	eq(printedMatching("our read: not known %(too many"), 1, "a full list without the buff is not known, not none")
-end)
-
 -- ---------------------------------------------------------------- the buff watch
 local function fam(key)
 	for _, f in ipairs(HB.BuffFamilies) do if f.key == key then return f end end
@@ -356,11 +322,11 @@ end)
 test("an exclusive member and any blessing count as present", function()
 	watchSetup()
 	addon("Nyra", "S|" .. ("|"):rep(16) .. tostring(fam("blessing").bit))
-	W.auras = { player = { HELPFUL = { buff(10220), buff(25898) } }, party1 = { HELPFUL = { buff(19979) } }, party2 = { HELPFUL = {} } }
+	W.auras = { player = { HELPFUL = { buff(10220), buff(25898) } }, party1 = { HELPFUL = { buff(19838) } }, party2 = { HELPFUL = {} } }
 	HB.Test.RefreshAuraOverviews()
 	eq(watch(1).mageArmor, "present", "Ice Armor for the mage armours")
 	eq(watch(1).blessing, "present", "Greater Blessing of Kings")
-	eq(watch(2).blessing, "present", "Blessing of Light")
+	eq(watch(2).blessing, "present", "Blessing of Might")
 	eq(watch(3).blessing, "missing", "none")
 	W.known = nil
 end)
