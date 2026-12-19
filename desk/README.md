@@ -53,10 +53,12 @@ focus it. Account numbers stay the same as windows change position.
 | **Live controls** | See assignments, catch or forget clients, switch profiles, and pause from a compact panel or the tray. |
 | **Restore on exit** | Return managed windows to their original styles and positions. |
 
-HaploBox Desk manages windows and focus. It does not move the mouse, inject clicks,
+HaploBox Desk manages windows and focus. It does not inject clicks,
 broadcast input, or automate gameplay. For mouse focus it switches on Windows'
 active window tracking only while the pointer is over a managed WoW window, never
 saves that change to your profile, and restores your own setting everywhere else.
+The one pointer change it makes: when a client moves the cursor during a swap and you
+did not move the mouse, it puts the cursor back where it stood (see *Mouse focus*).
 
 ## Quick start
 
@@ -422,3 +424,4 @@ behavior and rendering after resize require a live-session check.
 
 See [implementation decisions and verification notes](docs/implementation.md)
 for design rationale and known validation limits.
+
