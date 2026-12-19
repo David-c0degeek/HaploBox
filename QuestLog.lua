@@ -181,7 +181,7 @@ local SKIP_W, LINE, PAD = 48, 14, 8
 local BAND, PICKER_H = 5, 26   -- the picker's level bands; its row's height
 local ZONES_PER_MENU = 15       -- HaploBox's menu does not scroll: longer zone lists go in submenus
 local tabs, page
-local ANY = -1   -- the level choice of every level; saved as 1 to the highest level
+local ANY = -1   -- the level choice of every level (the pick's any)
 local detail   -- the quest the game's details showed when the page opened
 
 -- blizzard: quest-log-team
@@ -206,7 +206,7 @@ local function drawPage()
 	end
 	page.zone.choiceText = zoneText
 	page.zone:SetValue(pick.dungeon and -pick.dungeon or pick.map or 0)
-	page.levels:SetValue((pick.min == 1 and pick.max == page.top) and ANY or pick.min or 0)
+	page.levels:SetValue(pick.any and ANY or pick.min or 0)
 	page.off:SetText(HB.Guide.Off() and "On" or "Off")
 	page.skip:Hide()
 	add("Guide", BLUE)
@@ -279,10 +279,9 @@ local function buildGuide()
 			local p = HB.Guide.Pick() or {}
 			if field == "map" then   -- a zone, a dungeon (its area negated) or the current zone
 				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
-			elseif v == ANY then
-				p.min, p.max = 1, page.top
 			else
-				p.min, p.max = v ~= 0 and v or nil, bandHigh[v]
+				p.any = v == ANY or nil
+				p.min, p.max = v > 0 and v or nil, bandHigh[v]
 			end
 			HB.Guide.SetPick(p)
 		end
@@ -317,7 +316,6 @@ local function buildGuide()
 		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
 	end)
 	local top = HB.Read("number", GetMaxPlayerLevel) or 60
-	page.top = top
 	local bands, bandText = { 0, ANY }, { [0] = "Your level", [ANY] = "Any level" }
 	for low = 1, top, BAND do
 		bands[#bands + 1] = low

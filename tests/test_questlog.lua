@@ -572,7 +572,7 @@ test("the Guide page's picker: a zone and a level band, each back to the default
 	eq(HB.Guide.Pick().min .. "-" .. HB.Guide.Pick().max .. " " .. HB.Guide.Pick().map, "6-10 1431", "the band picked, the zone kept")
 	eq(page.levels.label.text, "6-10", "shown")
 	choose(page.levels, -1)
-	eq(HB.Guide.Pick().min .. "-" .. HB.Guide.Pick().max, "1-60", "any level: every level up to the highest")
+	eq(HB.Guide.Pick().any == true and HB.Guide.Pick().min == nil, true, "any level: no band")
 	eq(page.levels.label.text, "Any level", "shown")
 	choose(page.zone, 0)
 	eq(page.levels.label.text, "Any level", "kept when the zone changes")

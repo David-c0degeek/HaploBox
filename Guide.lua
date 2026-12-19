@@ -163,8 +163,8 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 -- ---------------------------------------------------------------- the pick
 -- The player's choice of zone or dungeon and level range, per character: { map, min, max,
--- dungeon (a QuestieDB dungeon area; then no map) }, each nil for the default (the toon's
--- map; two levels under to three over). A stored value the
+-- any (true: every quest the toon can take, no min or max), dungeon (a QuestieDB dungeon
+-- area; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -186,9 +186,10 @@ local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
 	local dungeon = knownDungeon(p.dungeon)
 	local map, min, max = not dungeon and clientMap(p.map) or nil, whole(p.min) and p.min, whole(p.max) and p.max
-	if not (min and max and min <= max) then min, max = nil, nil end
-	if not (map or min or dungeon) then return nil end
-	return { map = map, min = min, max = max, dungeon = dungeon }
+	local any = p.any == true or nil
+	if any or not (min and max and min <= max) then min, max = nil, nil end
+	if not (map or min or any or dungeon) then return nil end
+	return { map = map, min = min, max = max, any = any, dungeon = dungeon }
 end
 
 -- the pick, nil for the default
@@ -242,8 +243,10 @@ local function takeable(q, level)
 	return not q.repeatable and q.requiredLevel <= level and not skipped("accept", q.questID)
 end
 
--- the level band of the guide's quests: the pick's, else two levels under the toon's to three over
+-- the level band of the guide's quests: every level, the pick's, else two levels under the
+-- toon's to three over
 local function band(pick, level)
+	if pick.any then return { kind = "all" } end
 	return { kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE }
 end
 

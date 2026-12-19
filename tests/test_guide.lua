@@ -1222,3 +1222,16 @@ test("off on the leader: it sends no step and asks nothing; off on a follower: i
 	eq(askMe("accept", "1"), "done", "a follower switched off answers")
 	eq(#HB.Guide.Steps(), 0, "and shows no step, not the leader's either")
 end)
+
+test("any level: every quest the toon can take, also above the bands and below the default; none it cannot take yet", function()
+	start({
+		{ id = 1, questLevel = 3, givers = at(60, 50) },                        -- under the default band
+		{ id = 2, questLevel = 63, requiredLevel = 10, givers = at(64, 50) },   -- above the highest level
+		{ id = 3, questLevel = 12, requiredLevel = 11, givers = at(68, 50) },   -- not yet
+	})
+	eq(steps(), "", "the default band: none")
+	HB.Guide.SetPick({ any = true })
+	eq(steps(), "accept:1;accept:2", "any level")
+	HB.Guide.SetPick({ any = true, min = 5, max = 9 })
+	eq(HB.Guide.Pick().min, nil, "any level takes no band")
+end)
