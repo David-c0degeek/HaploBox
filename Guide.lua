@@ -272,7 +272,7 @@ local function workOut()
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
 	local pick = G.Pick() or {}
-	local here, x, y = HB.Kit.PlayerMapPosition()
+	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
 	if map ~= here then x, y = nil, nil end
 	local dungeon   -- the picked dungeon while it has a quest for this toon; else the zone guide

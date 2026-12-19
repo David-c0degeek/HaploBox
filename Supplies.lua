@@ -160,7 +160,8 @@ end
 local function onUnitTooltip(tip)
 	if not (M.enabled and HB.db.teamShowSupplies and tip and tip.GetUnit) then return end
 	local ok, _, unit = pcall(tip.GetUnit, tip)
-	if not ok or not unit then return end
+	unit = ok and HB.Readable(unit, "string")
+	if not unit then return end
 	local name = HB.UnitIdent(unit)
 	if type(name) ~= "string" or HB.secret(name) or not HB.IsTeamName(name) then return end
 	local line = plainLine(HB.stats and HB.stats[HB.Norm(name)])

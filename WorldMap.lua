@@ -27,6 +27,15 @@ local TICK = 0.1
 local coordFrame, coordText, handle, scaled
 
 local function map() return WorldMapFrame end  -- blizzard: world-map-place
+
+-- The world map, once loaded and able to take a data provider.
+-- blizzard: map-canvas-pins
+function HB.WorldMapCanvas()
+	local canvas = rawget(_G, "WorldMapFrame")
+	if type(canvas) == "table" and type(canvas.AddDataProvider) == "function" and rawget(_G, "MapCanvasDataProviderMixin") then
+		return canvas
+	end
+end
 local function canPlace() return not (InCombatLockdown() and map():IsProtected()) end
 
 -- ---------------------------------------------------------------- coordinates
@@ -34,7 +43,7 @@ local function pct(x, y) return string.format("%.1f, %.1f", x * 100, y * 100) en
 
 local function paintCoords()
 	local w = map()
-	local _, x, y = HB.Kit.PlayerMapPosition(w:GetMapID())
+	local _, x, y = HB.MinimapMath.PlayerMapPosition(w:GetMapID())
 	local text = "Player " .. (x and pct(x, y) or "-")
 	if w.ScrollContainer:IsMouseOver() then
 		local ok, cx, cy = pcall(w.GetNormalizedCursorPosition, w)

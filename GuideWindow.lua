@@ -42,7 +42,7 @@ end
 local function whereText(place)
 	if not place then return nil end
 	local text = string.format("%s %.1f, %.1f", HB.Guide.MapName(place.map), place.x * 100, place.y * 100)
-	local map, x, y = HB.Kit.PlayerMapPosition()
+	local map, x, y = HB.MinimapMath.PlayerMapPosition()
 	if map ~= place.map then return text end
 	local w, h = HB.MinimapMath.MapSize(map)
 	if not w then return text end

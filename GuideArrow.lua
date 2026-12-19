@@ -94,7 +94,7 @@ end
 
 -- the player: continent, world x and y, zone; nil when not known
 local function here()
-	local map, x, y = HB.Kit.PlayerMapPosition()
+	local map, x, y = HB.MinimapMath.PlayerMapPosition()
 	if not map then return nil end
 	local c, wx, wy = HB.MinimapMath.WorldPos(map, x, y)
 	if not c then return nil end

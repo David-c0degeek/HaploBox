@@ -32,9 +32,21 @@ local function mapSize(mapID)
 	end
 end
 
+-- The player's map (or the given one) and position on it (0..1), as the world map
+-- counts it, or nil where the game gives none (most instances, a map the player is not on).
+local function playerMapPosition(onMap)
+	if IsInInstance and IsInInstance() then return end
+	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
+	local mapID = onMap or C_Map.GetBestMapForUnit("player")
+	if not mapID then return end
+	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+	if not pos or not pos.x or not pos.y or (pos.x == 0 and pos.y == 0) then return end
+	return mapID, pos.x, pos.y
+end
+
 -- The player's map, position (0..1) and the map's size in yards, or nil.
 local function playerPos()
-	local mapID, x, y = HB.Kit.PlayerMapPosition()
+	local mapID, x, y = playerMapPosition()
 	if not mapID then return end
 	local w, h = mapSize(mapID)
 	if not w then return end
@@ -175,5 +187,5 @@ local function turnTo(px, py, tx, ty, facing)
 	return turn
 end
 
-HB.MinimapMath = { PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
+HB.MinimapMath = { PlayerMapPosition = playerMapPosition, PlayerPos = playerPos, Snapshot = snapshot, ToOffset = mapToOffset, ToMap = offsetToMap, Inside = onMap,
 	Edge = toEdge, Follow = follow, MapSize = mapSize, WorldPos = worldPos, TurnTo = turnTo, Facing = facingNow }

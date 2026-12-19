@@ -444,7 +444,7 @@ end
 local function tick()
 	if GameTime_GetTime then clock.text:SetText(GameTime_GetTime(false)) end
 	paintInfo(LIVE)
-	local _, x, y = Kit.PlayerMapPosition()
+	local _, x, y = HB.MinimapMath.PlayerMapPosition()
 	coords:SetText(x and string.format("%d, %d", x * 100, y * 100) or "")
 end
 

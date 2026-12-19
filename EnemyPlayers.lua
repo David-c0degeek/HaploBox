@@ -702,7 +702,8 @@ end
 local function onUnitTooltip(tip)
 	if not (M.enabled and tip and tip.GetUnit) then return end
 	local ok, _, unit = pcall(tip.GetUnit, tip)
-	if not ok or not unit then return end
+	unit = ok and HB.Readable(unit, "string")
+	if not unit then return end
 	local name, guild = enemyOn(unit)
 	local why = name and kosWhy(name, guild)
 	if why then tip:AddLine(why == "guild" and ("Kill on sight: guild " .. guild) or "Kill on sight", 1, 0.2, 0.2) end

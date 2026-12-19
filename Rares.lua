@@ -97,7 +97,7 @@ end
 
 local function probeLines()
 	local out = {}
-	local map, x, y = HB.Kit.PlayerMapPosition()
+	local map, x, y = HB.MinimapMath.PlayerMapPosition()
 	out[1] = map and string.format("rare probe at map %d %.3f,%.3f", map, x, y) or "rare probe: no map position"
 	local vignettes = vignetteLines(out, map)
 	local units = unitLines(out)

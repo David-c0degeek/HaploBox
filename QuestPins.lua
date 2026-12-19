@@ -505,14 +505,6 @@ local MAP_PIN = 14   -- its size
 local MAP_MAX = 1500   -- pins on one map at most
 local provider, onMap   -- the world map's data provider, and the map it is on
 
--- The world map, once loaded and able to take a data provider.
--- blizzard: map-canvas-pins
-function HB.WorldMapCanvas()
-	local map = rawget(_G, "WorldMapFrame")
-	if type(map) == "table" and type(map.AddDataProvider) == "function" and rawget(_G, "MapCanvasDataProviderMixin") then
-		return map
-	end
-end
 local worldMap = HB.WorldMapCanvas
 
 -- A point of map from on map to, as a function (x, y) -> x, y on to, or false when to never

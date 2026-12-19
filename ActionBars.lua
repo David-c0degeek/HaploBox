@@ -706,11 +706,9 @@ function M:OnEnable()
 	HB.Test.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)
-	for _, e in ipairs({ "ACTIONBAR_SLOT_CHANGED" }) do
-		self:RegisterEvent(e, function(slot)
-			if slot == 0 or not slot then paintAll() else paintSlot(slot) end
-		end)
-	end
+	self:RegisterEvent("ACTIONBAR_SLOT_CHANGED", function(slot)
+		if slot == 0 or not slot then paintAll() else paintSlot(slot) end
+	end)
 	self:RegisterEvent("ACTION_RANGE_CHECK_UPDATE", function(slot) if slot then paintSlot(slot) end end)
 	for _, e in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "ACTIONBAR_UPDATE_STATE",
 		"UPDATE_SHAPESHIFT_FORM", "PLAYER_ENTERING_WORLD" }) do
