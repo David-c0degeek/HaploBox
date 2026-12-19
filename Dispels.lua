@@ -583,7 +583,10 @@ function M:OnEnable()
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function()
 		if InCombatLockdown() then checkAll() else update() end
 	end)
-	self:RegisterEvent("UNIT_NAME_UPDATE", function() if InCombatLockdown() then checkAll() else update() end end)
+	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit)
+		if not HB.IsGroupUnit(unit) then return end
+		if InCombatLockdown() then checkAll() else update() end
+	end)
 	self:RegisterEvent("SPELLS_CHANGED", update)
 	-- a pet summoned, dismissed or swapped: the Felhunter's cure comes and goes with it,
 	-- and a pet's button keeps its token while another pet takes it

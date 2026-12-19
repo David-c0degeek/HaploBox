@@ -393,3 +393,11 @@ test("switched on in combat: saved through the settings, said to wait, armed whe
 	advance(1)
 	eq(assist("Frostbolt"), "Frostbolt@party1target", "armed after combat")
 end)
+
+test("any unit's name update re-arms Assist: the leader's group header disarms it on every name update", function()
+	setup()
+	on()
+	eq(assist("Frostbolt"), "Frostbolt@party1target", "armed")
+	fire("UNIT_NAME_UPDATE", "nameplate1")   -- the header disarms first, then the update arms it again
+	eq(assist("Frostbolt"), "Frostbolt@party1target", "armed again")
+end)

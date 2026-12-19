@@ -323,5 +323,5 @@ function M:OnEnable()
 		self:RegisterEvent(e, function(...) onCast(e, ...) end)
 	end
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", function() revalidate() end)
-	self:RegisterEvent("UNIT_NAME_UPDATE", function() revalidate() end)
+	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit) if HB.IsGroupUnit(unit) then revalidate() end end)
 end

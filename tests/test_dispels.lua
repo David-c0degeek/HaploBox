@@ -543,3 +543,13 @@ test("decurse edges survive shrinking the client in combat", function()
 	fire("DISPLAY_SIZE_CHANGED")
 	near(c.inner.points.BOTTOMRIGHT[5], 3 * 768 / 1440, "large client restores a thicker class edge")
 end)
+
+test("a name update outside the group does not redo the cures; a group member's does", function()
+	setup("PRIEST", { 527 })
+	eq(#HB.Test.DispelPlan(), 1, "one cure")
+	W.known[528] = true   -- learned, no spell event yet
+	fire("UNIT_NAME_UPDATE", "nameplate1")
+	eq(cure(kid(1), "2"), nil, "a nameplate's name: the bar is not redone")
+	fire("UNIT_NAME_UPDATE", "party1")
+	assert(cure(kid(1), "2") ~= nil, "a group member's name: the bar is redone with the second cure")
+end)

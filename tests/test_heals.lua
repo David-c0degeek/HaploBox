@@ -341,3 +341,13 @@ test("a profile switch that turns sending off stops open announcements", functio
 	advance(0.1)
 	eq(#stops("PARTY"), 1, "stopped")
 end)
+
+test("a name update outside the group leaves the heals alone; a group member's name update checks them", function()
+	asLeader()
+	addon("Elya", "I|1|Nyra|30|10000")
+	HaploBoxTeam.order = { "Haplo", "Elya" }   -- Nyra left the team, no team event yet
+	fire("UNIT_NAME_UPDATE", "nameplate1")
+	eq(HB.TeamIncoming("Nyra"), 30, "a nameplate's name: no check")
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(HB.TeamIncoming("Nyra"), 0, "a group member's name: checked, the heal on a non-member goes")
+end)

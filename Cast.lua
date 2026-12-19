@@ -324,6 +324,7 @@ function M:OnEnable()
 		if key == "castAssist" and not switching then update() end
 	end)
 	self:RegisterSlash("cast", HB.CastCommand, "[on|off] - /click HaploBoxAssist <spell> and /click HaploBoxHelp <spell> cast for the leader (not yet checked in the game)")
+	-- UNIT_NAME_UPDATE of any unit, not only group members: the leader header disarms on each one
 	for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_NAME_UPDATE", "PARTY_LEADER_CHANGED", "CVAR_UPDATE" }) do
 		self:RegisterEvent(e, function(name) onEvent(e, name) end)
 	end
