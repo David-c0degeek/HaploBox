@@ -439,6 +439,16 @@ test("the text reads back exactly what was exported, every kind and odd characte
 	eq(HB.Test.Loadout.Encode(back), text, "the same text again")
 end)
 
+test("a macro name of 16 letters outside ASCII exports and reads back", function()
+	setup()
+	local name = ("é"):rep(16)   -- 16 letters, 32 bytes
+	G.macros.account[1] = macro(name, "/say hi")
+	G.actions[1] = { kind = "macro", id = 1 }
+	local text = assert(HB.Test.Loadout.Encode(HB.Test.Loadout.Capture({ bars = { [1] = true }, accountMacros = true })))
+	local back = assert(HB.Test.Loadout.Decode(text), "read back")
+	eq(back.macros[1].name, name, "the name")
+end)
+
 test("a big export (every macro, every slot a macro) goes through the edit box and reads back", function()
 	setup()
 	local body = ("/"):rep(255)

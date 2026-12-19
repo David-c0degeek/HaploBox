@@ -251,7 +251,8 @@ end
 -- K,<context>,<key>,<command>; M,<a|c>,<icon>,<name>,<body>.
 local P = HB.Profiles
 local esc, unesc = P.Escape, P.Unescape
-local LIMIT = { name = 16, body = 255, text = 64, digits = 10 }
+local LIMIT = { name = 16, body = 255, text = 64, digits = 10 }   -- name in letters, the rest in bytes
+local NAME_BYTES = 4 * LIMIT.name   -- a UTF-8 letter takes up to 4 bytes
 local MAX = { bars = 15, keys = 1000, account = ACCOUNT_MAX, char = CHAR_MAX }
 local KINDS = { spell = true, item = true, macro = true, flyout = true, summonmount = true, summonpet = true, equipmentset = true }
 
@@ -260,10 +261,10 @@ local KINDS = { spell = true, item = true, macro = true, flyout = true, summonmo
 local function escaped(n) return 3 * n end
 local LONGEST = {
 	B = #"B," + 2,
-	S = #"S,180,equipmentset," + math.max(escaped(LIMIT.name) + 1 + escaped(LIMIT.body),
+	S = #"S,180,equipmentset," + math.max(escaped(NAME_BYTES) + 1 + escaped(LIMIT.body),
 		LIMIT.digits + 1 + escaped(LIMIT.text)),
 	K = #"K,99," + escaped(LIMIT.text) + 1 + escaped(LIMIT.text),
-	M = #"M,a," + escaped(LIMIT.text) + 1 + escaped(LIMIT.name) + 1 + escaped(LIMIT.body),
+	M = #"M,a," + escaped(LIMIT.text) + 1 + escaped(NAME_BYTES) + 1 + escaped(LIMIT.body),
 }
 local MAX_TEXT = #"HBK1,99999" + MAX.bars * (LONGEST.B + 1) + MAX.bars * PER_BAR * (LONGEST.S + 1)
 	+ MAX.keys * (LONGEST.K + 1) + (MAX.account + MAX.char) * (LONGEST.M + 1)
@@ -280,6 +281,12 @@ local function txt(s, limit, optional)
 	local v = unesc(s)
 	if #v > limit or (v == "" and not optional) or v:find("%z") then return nil end
 	return v
+end
+
+-- a macro name: at most LIMIT.name letters (UTF-8 continuation bytes are no letters)
+local function macroName(s)
+	local v = txt(s, NAME_BYTES)
+	return v and #(v:gsub("[\128-\191]", "")) <= LIMIT.name and v or nil
 end
 
 -- a text field within its limit, else nil (a spell's name and a macro's icon are only
@@ -302,7 +309,7 @@ local function readEntry(kind, a, b)
 		local id, name = int(a, 1), txt(b or "", LIMIT.text, true)
 		return id and name and { kind = kind, id = id, name = name ~= "" and name or nil }
 	elseif kind == "macro" then
-		local name, body = txt(a, LIMIT.name), txt(b or "", LIMIT.body, true)
+		local name, body = macroName(a), txt(b or "", LIMIT.body, true)
 		return name and body and { kind = kind, name = name, body = clean(body) }
 	elseif b ~= nil then
 		return nil
@@ -353,7 +360,7 @@ function Loadout.Decode(text)
 			data.bindings[#data.bindings + 1] = { key = key, command = command, ctx = ctx }
 		elseif t == "M" and #f == 5 and pools[f[2]] then
 			local icon = int(f[3]) or txt(f[3], LIMIT.text)
-			local name, body = txt(f[4], LIMIT.name), txt(f[5], LIMIT.body, true)
+			local name, body = macroName(f[4]), txt(f[5], LIMIT.body, true)
 			if not (icon and name and body) then return nil, "damaged" end
 			pools[f[2]] = pools[f[2]] + 1
 			if pools.a > MAX.account or pools.c > MAX.char then return nil, "too many macros" end
