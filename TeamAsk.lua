@@ -22,7 +22,7 @@ local number = HB.WireNumber
 function HB.TeamAsk(kind, def)
 	local A = {}
 	local epoch, seq = 0, 0
-	local answered = {}   -- "leader|epoch|seq" -> true
+	local answered = {}   -- leader name key -> "epoch|seq" of the last ask answered
 	local open            -- the ask in flight
 	local leading = HB.LeadingKey
 
@@ -30,9 +30,9 @@ function HB.TeamAsk(kind, def)
 		if not HB.LeaderAsks(sender, channel) then return end
 		local now = HB.ServerTime()
 		if at > now + AHEAD or now - at > PAST then return end
-		local key = HB.Norm(sender) .. "|" .. e .. "|" .. s
-		if answered[key] then return end
-		answered[key] = true
+		local leader, ask = HB.Norm(sender), e .. "|" .. s
+		if answered[leader] == ask then return end
+		answered[leader] = ask
 		local reply = def.answer(sender, payload)
 		if reply then HB.Whisper(sender, kind .. "|" .. e .. "|" .. s .. "|" .. reply) end
 	end
