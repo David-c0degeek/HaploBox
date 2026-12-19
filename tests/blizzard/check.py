@@ -538,6 +538,38 @@ def lua_touches(code, match, names):
     return out
 
 
+def lua_hooks(code):
+    """(line, hooked) of each hooksecurefunc whose target is written out: "Name" for a global
+    function, "C_X.Name" for a namespace function, ":Name" for a method of a frame or mixin."""
+    out = []
+    for i, t in enumerate(code):
+        if not (t.kind == "name" and t.text == "hooksecurefunc" and i + 2 < len(code) and code[i + 1].text == "("):
+            continue
+        first, second = code[i + 2], code[i + 3] if i + 3 < len(code) else None
+        if first.kind == "string":
+            out.append((t.line, string_value(first)))
+        elif first.kind == "name" and first.text != "HB" and second is not None and second.text == "," \
+                and code[i + 4].kind == "string":
+            method = string_value(code[i + 4])
+            out.append((t.line, first.text + "." + method if first.text.startswith("C_") else ":" + method))
+    return out
+
+
+def unlisted_hooks(path, covered, contracts, widget_methods):
+    """Hooks of a game function the contracts tagging the line do not list under "called"."""
+    code = [t for t in tokens(path.read_text(encoding="utf-8")) if t.kind != "comment"]
+    out = []
+    for line, hooked in lua_hooks(code):
+        called = [s for cid in covered.get(line, ()) for s in contracts.get(cid, {}).get("called", [])]
+        if hooked.startswith(":"):
+            ok = hooked[1:] in widget_methods or any(s.endswith(hooked) for s in called)
+        else:
+            ok = hooked in called
+        if not ok:
+            out.append("%s:%d: hook of %s is not listed under called" % (path.name, line, hooked.lstrip(":")))
+    return out
+
+
 def scan_lua(path, names):
     src = path.read_text(encoding="utf-8")
     toks = tokens(src)
@@ -589,6 +621,8 @@ def coverage(names=None, contracts=None, files=None):
     names = read_names() if names is None else names
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))["contracts"] if contracts is None else contracts
     problems, used = [], set()
+    widget_methods = {k[len("method "):] for k in json.loads(PINS.read_text(encoding="utf-8"))["symbols"]
+                      if k.startswith("method ")}
     if not names:
         problems.append("tests/blizzard/names.txt is missing: run the patch check with --update")
     for path in addon_files() if files is None else files:
@@ -601,6 +635,8 @@ def coverage(names=None, contracts=None, files=None):
         for line, why in touches:
             if not covered.get(line):
                 problems.append("%s:%d: untagged Blizzard touch point (%s)" % (path.name, line, why))
+        if scan is scan_lua:
+            problems += unlisted_hooks(path, covered, contracts, widget_methods)
     for cid in sorted(contracts.keys() - used):
         problems.append("contract %s: no line of ours carries its tag" % cid)
     for cid, c in sorted(contracts.items()):

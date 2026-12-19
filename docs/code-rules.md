@@ -166,8 +166,10 @@ type camelot and family mainline, and what their XML includes).
   and the game paths that would undo what we do but that nothing calls on Forever
   (`uncalled`: such as a function that re-parents a frame we park), and the game
   functions and methods our hooks hook (`called`: the game must keep calling them, or the
-  hook never runs; an engine function too, whose body the source does not show). A new
-  `hooksecurefunc` on a game function lists it under `called`. A method is matched by its
+  hook never runs; an engine function too, whose body the source does not show). A
+  `hooksecurefunc` on a game function or method lists it under `called` of the contract
+  tagging that line (the coverage check fails otherwise; a widget method the patch check
+  pins as `method M` and a hook whose target is not written out are exempt). A method is matched by its
   name on any receiver, so `called` shows that a call site exists, not that it reaches our
   frame.
 - The patch check pins every widget method our code calls, on any receiver: `x:M()`, `x.M`

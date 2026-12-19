@@ -141,6 +141,8 @@ def coverage_problems():
         p.write_text(lua('''
             hooksecurefunc("A", f)  -- blizzard: known, unknown
             hooksecurefunc("B", f)
+            hooksecurefunc(frame, "Show", f)  -- blizzard: known
+            hooksecurefunc(frame, "Update", f)  -- blizzard: known
             '''), encoding="utf-8")
         x = tmp / "Ours.xml"
         x.write_text(lua('''
@@ -153,10 +155,11 @@ def coverage_problems():
             <Frame name="S" mixin = 'MapCanvasPinMixin'/>
             </Ui>
             '''), encoding="utf-8")
-        contracts = {"known": {"why": "w", "symbols": ["A"]}, "idle": {"why": "w", "symbols": ["B"]},
+        contracts = {"known": {"why": "w", "symbols": ["A"], "called": ["A"]}, "idle": {"why": "w", "symbols": ["B"]},
                      "bare": {"why": "w"}}
         problems = check.coverage({"MapCanvasPinMixin": "mixin", "FakeTemplate": "template"}, contracts, [p, x])
         want = ["Ours.lua: tag names no contract: unknown", "Ours.lua:2: untagged Blizzard touch point (hooksecurefunc)",
+                "Ours.lua:2: hook of B is not listed under called", "Ours.lua:4: hook of Update is not listed under called",
                 "Ours.xml:2: untagged Blizzard touch point (game mixin MapCanvasPinMixin)",
                 "Ours.xml:3: untagged Blizzard touch point (game template FakeTemplate)",
                 "Ours.xml:4: untagged Blizzard touch point (game template FakeTemplate)",

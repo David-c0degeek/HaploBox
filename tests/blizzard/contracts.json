@@ -42,7 +42,9 @@
     "GetMaxPlayerLevel"
    ],
    "called": [
-    "QuestLogQuests_Update"
+    "QuestLogQuests_Update",
+    "QuestMapFrame_ShowQuestDetails",
+    "QuestMapFrame_OpenToQuestDetails"
    ],
    "unchecked": []
   },
@@ -125,6 +127,13 @@
    "unchecked": [
     "C_AddOns.IsAddOnLoaded",
     "IsForbidden"
+   ],
+   "called": [
+    "PanelTemplates_SelectTab",
+    "PanelTemplates_DeselectTab",
+    "TabSystemButtonArtMixin:SetTabSelected",
+    "SelectableButtonMixin:SetSelectedState",
+    "WowTrimScrollBarStepperMixin:OnButtonStateChanged"
    ]
   },
   "skins-trade": {
@@ -207,7 +216,12 @@
     "CharacterFrameSidePaneMixin:LayoutRows",
     "PVPRankFrame"
    ],
-   "unchecked": []
+   "unchecked": [],
+   "called": [
+    "CharacterFrameMixin:UpdateTitle",
+    "CharacterFrameMixin:UpdateRightPaneToggleButton",
+    "SetPaperDollBackground"
+   ]
   },
   "skins-mail": {
    "why": "The mail windows (Blizzard_MailFrame, loaded with the game's UI; MailFrame and OpenMailFrame are ButtonFrameTemplate): the inbox art InboxFrameBg and the rows MailItem1-7 (MailItemTemplate: their Button with its $parentCODBackground kept); OpenAllMail, the send, cancel, reply, delete and report buttons; MailFrameTab1 and MailFrameTab2; SendMailFrame's bars (SendMailErrorCoin kept); the stationery on SendMailScrollFrame and OpenMailScrollFrame (MailFrame.lua sets its texture and size, never its alpha) and their scroll bars; SendMailMoneyInset, SendMailMoneyBg and the SendMailMoney input; the name and subject boxes' globally named Left, Middle and Right; the attachment, letter and money item buttons (a SendMailAttachment slot shows its item through SetNormalTexture and ClearNormalTexture, kept, its slot background an unnamed BACKGROUND texture); the dark mail and invoice texts (MailTextFontNormal, InvoiceTextFontNormal) and the unnamed plus and minus of OpenMailDepositMoneyFrame and OpenMailHouseCutMoneyFrame.",
@@ -541,7 +555,10 @@
     "QuestInfoQuestType",
     "QuestInfoRewardsFrame"
    ],
-   "unchecked": []
+   "unchecked": [],
+   "called": [
+    "QuestInfo_Display"
+   ]
   },
   "skins-communities": {
    "why": "The guild and communities window (Blizzard_Communities, ButtonFrameTemplateMinimizable): the preferred language and datacenter dropdowns and apply buttons (GuildPreferredPlaySettings.xml lines 1-63), the community list's art and filigree, its rows' Background and Selection (CommunitiesListEntryTemplate, CommunitiesList.xml lines 10-39), the member list's inset and column headers (ColumnDisplayTemplate's columnHeaders pool after LayoutColumns), the chat inset and edit box, the guild pages' inset borders, the side tabs (CommunitiesFrameTabTemplate), drop-downs, buttons and scroll bars by their keys.",
@@ -858,6 +875,9 @@
     "ChatFrameChannelButton",
     "FCFTab_UpdateColors",
     "QuickJoinToastButton"
+   ],
+   "called": [
+    "FCFTab_UpdateColors"
    ]
   },
   "trainer-window": {
