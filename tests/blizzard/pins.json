@@ -5841,6 +5841,12 @@
    ],
    "hash": "84fa56dec1e4"
   },
+  "event ACTION_USABLE_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "dd279f66906b"
+  },
   "event ADDON_ACTION_BLOCKED": {
    "files": [
     "API documentation"
@@ -6225,6 +6231,12 @@
    ],
    "hash": "7c1b68e693b4"
   },
+  "event PLAYER_FARSIGHT_FOCUS_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5428237af60c"
+  },
   "event PLAYER_FOCUS_CHANGED": {
    "files": [
     "API documentation"
@@ -6254,6 +6266,12 @@
     "API documentation"
    ],
    "hash": "125a2a3f1eb5"
+  },
+  "event PLAYER_MOUNT_DISPLAY_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9b2e29699653"
   },
   "event PLAYER_REGEN_DISABLED": {
    "files": [
@@ -6374,6 +6392,12 @@
     "API documentation"
    ],
    "hash": "f9793d6d3cb4"
+  },
+  "event SPELL_UPDATE_CHARGES": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "729a95fbaa72"
   },
   "event TAXIMAP_OPENED": {
    "files": [
@@ -6734,6 +6758,12 @@
     "API documentation"
    ],
    "hash": "58e677945171"
+  },
+  "event UPDATE_VEHICLE_ACTIONBAR": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "6f9c73c78767"
   },
   "event VEHICLE_UPDATE": {
    "files": [

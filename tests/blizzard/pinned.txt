@@ -34820,6 +34820,8 @@ end
 {LiteralName="ACTIONBAR_UPDATE_USABLE",Name="ActionbarUpdateUsable",Type="Event",UniqueEvent=true}
 === event ACTION_RANGE_CHECK_UPDATE ===
 {Documentation={1="Used in conjunction with EnableActionRangeCheck to inform the UI when an action goes in or out of range with its current target."},LiteralName="ACTION_RANGE_CHECK_UPDATE",Name="ActionRangeCheckUpdate",Payload={1={Name="slot",Nilable=false,Type="luaIndex"},2={Documentation={1="Whether or not the current target is in range of the action. Should not be used if the 'checksRange' parameter is false."},Name="isInRange",Nilable=false,Type="bool"},3={Documentation={1="Can be false if a range check was not made for any reason, for example there is not a current target."},Name="checksRange",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event ACTION_USABLE_CHANGED ===
+{LiteralName="ACTION_USABLE_CHANGED",Name="ActionUsableChanged",Payload={1={InnerType="ActionUsableState",Name="changes",Nilable=false,Type="table"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_ACTION_BLOCKED ===
 {LiteralName="ADDON_ACTION_BLOCKED",Name="AddonActionBlocked",Payload={1={Name="isTainted",Nilable=false,Type="cstring"},2={Name="function",Nilable=false,Type="cstring"}},SynchronousEvent=true,Type="Event"}
 === event ADDON_ACTION_FORBIDDEN ===
@@ -34948,6 +34950,8 @@ end
 {LiteralName="PLAYER_ENTERING_WORLD",Name="PlayerEnteringWorld",Payload={1={Name="isInitialLogin",Nilable=false,Type="bool"},2={Name="isReloadingUi",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_EQUIPMENT_CHANGED ===
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event PLAYER_FARSIGHT_FOCUS_CHANGED ===
+{LiteralName="PLAYER_FARSIGHT_FOCUS_CHANGED",Name="PlayerFarsightFocusChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_LEVEL_UP ===
@@ -34958,6 +34962,8 @@ end
 {LiteralName="PLAYER_LOGOUT",Name="PlayerLogout",SynchronousEvent=true,Type="Event"}
 === event PLAYER_MONEY ===
 {LiteralName="PLAYER_MONEY",Name="PlayerMoney",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_MOUNT_DISPLAY_CHANGED ===
+{LiteralName="PLAYER_MOUNT_DISPLAY_CHANGED",Name="PlayerMountDisplayChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_REGEN_DISABLED ===
 {LiteralName="PLAYER_REGEN_DISABLED",Name="PlayerRegenDisabled",SynchronousEvent=true,Type="Event"}
 === event PLAYER_REGEN_ENABLED ===
@@ -34998,6 +35004,8 @@ end
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
+=== event SPELL_UPDATE_CHARGES ===
+{LiteralName="SPELL_UPDATE_CHARGES",Name="SpellUpdateCharges",SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event TAXIMAP_OPENED ===
 {LiteralName="TAXIMAP_OPENED",Name="TaximapOpened",Payload={1={Name="system",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_ACCEPT_UPDATE ===
@@ -35118,6 +35126,8 @@ end
 {LiteralName="UPDATE_SHAPESHIFT_FORMS",Name="UpdateShapeshiftForms",Type="Event",UniqueEvent=true}
 === event UPDATE_SHAPESHIFT_USABLE ===
 {LiteralName="UPDATE_SHAPESHIFT_USABLE",Name="UpdateShapeshiftUsable",Type="Event",UniqueEvent=true}
+=== event UPDATE_VEHICLE_ACTIONBAR ===
+{LiteralName="UPDATE_VEHICLE_ACTIONBAR",Name="UpdateVehicleActionbar",SynchronousEvent=true,Type="Event"}
 === event VEHICLE_UPDATE ===
 {LiteralName="VEHICLE_UPDATE",Name="VehicleUpdate",SynchronousEvent=true,Type="Event"}
 === event ZONE_CHANGED ===
