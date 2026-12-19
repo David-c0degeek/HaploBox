@@ -54,6 +54,7 @@ test("a follower, the Follower view or nothing watched shows no tracker; alone i
 	eq(HB.Test.QuestTracker():IsShown(), false, "follower")
 	setup()
 	setMainView(false)
+	advance(1)
 	eq(HB.Test.QuestTracker():IsShown(), false, "the leader in the Follower view")
 	setup({ watched = {} })
 	eq(HB.Test.QuestTracker():IsShown(), false, "nothing watched")

@@ -455,10 +455,9 @@ end)
 test("party rows shown later and their pet frames are bound", function()
 	cliqueAddon(false)
 	local active = {}
-	PartyFrame = {
-		PartyMemberFramePool = { EnumerateActive = function() local i = 0 return function() i = i + 1 return active[i] end end },
-		InitializePartyMemberFrames = function() end,
-	}
+	PartyFrame = CreateFrame("Frame", "PartyFrame")
+	PartyFrame.PartyMemberFramePool = { EnumerateActive = function() local i = 0 return function() i = i + 1 return active[i] end end }
+	PartyFrame.InitializePartyMemberFrames = function() end
 	setup({ { button = 2, mods = "alt-", kind = "spell", value = "Renew" } }, nil, { clique = false })
 	local row = blizz(nil)
 	row.PetFrame = blizz(nil)

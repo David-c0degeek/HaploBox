@@ -5,16 +5,21 @@ function reloadAddonFile(name)
 	f("HaploBox")
 end
 
--- /reload: every addon file runs again in TOC order with fresh locals and frames,
--- then the game loads the saved variables (HaploBoxDB, HaploBoxTeam: kept, as in
--- the game) and logs in; then `seconds` pass (default 5). Pending timers are
--- dropped. hooksecurefunc hooks from the first load stay on the stubs (the game
--- would drop them).
-function reloadUI(seconds)
+local loggedIn = false
+local function reloadFiles()
 	clearEvents()
-	W.timers = {}
+	W.timers, W.tickers = {}, {}
 	for _, name in ipairs(ADDON_FILES) do reloadAddonFile(name) end
 	HB = HaploBox
+end
+
+-- /reload: every addon file runs again in TOC order with fresh locals and frames,
+-- then the game loads the saved variables (HaploBoxDB, HaploBoxTeam: kept, as in
+-- the game) and logs in; then `seconds` pass (default 5). Pending timers and
+-- tickers are dropped. hooksecurefunc hooks from the first load stay on the stubs
+-- (the game would drop them).
+function reloadUI(seconds)
+	reloadFiles()
 	fire("ADDON_LOADED", "HaploBox")
 	fire("PLAYER_LOGIN")
 	advance(seconds or 5)
@@ -23,6 +28,16 @@ end
 function test(name, fn)
 	TEST_NAMES[#TEST_NAMES + 1] = name
 	TEST_FNS[#TEST_FNS + 1] = fn
+end
+
+-- Runs test i: false when it passed, else why. An error that reached the game's error
+-- handler fails it too, so an error a handler caught cannot pass unseen; a test that
+-- causes one on purpose takes it out of W.reported.
+function runTest(i)
+	local ok, e = pcall(TEST_FNS[i])
+	if not ok then return tostring(e) end
+	if W.reported[1] then return "error reported: " .. W.reported[1] end
+	return false
 end
 
 function eq(actual, expected, what)
@@ -68,6 +83,9 @@ function login(db, team)
 			end
 		end
 	end
+	-- a second login in one test is a /reload: the game sends ADDON_LOADED once per load
+	if loggedIn then reloadFiles() end
+	loggedIn = true
 	HaploBoxDB, HaploBoxTeam = db, team
 	fire("ADDON_LOADED", "HaploBox")
 	fire("PLAYER_LOGIN")

@@ -17,8 +17,12 @@ function GetTime() return W.now end
 function GetRealmName() return W.realm end
 -- W.secrets: values the client would mark secret (tests pick odd numbers for them)
 function issecretvalue(v) return W.secrets ~= nil and v ~= nil and W.secrets[v] == true end
--- the client's error handler: none until a test or a part sets one; W.errorStack and
+-- the client's error handler: by default it keeps each error in W.reported, and a test
+-- that leaves one there fails (runTest, tests/helpers.lua); W.errorStack and
 -- W.errorLocals: what debugstack and debuglocals give at the error
+W.reported = {}
+function W.recordError(e) W.reported[#W.reported + 1] = tostring(e) end
+W.errorHandler = W.recordError
 function geterrorhandler() return W.errorHandler end
 function seterrorhandler(fn) W.errorHandler = fn end
 function GetCallstackHeight() return 5 end
@@ -837,9 +841,11 @@ end
 frameMethods.ClearFocus = function(self) self.focused = false end
 frameMethods.HasFocus = function(self) return self.focused == true end
 local noop = function() end
--- methods are capitalised; any other missing key is plain data (nil)
+-- methods are capitalised; any other missing key is plain data (nil), as are the
+-- child frames a template would add (nil on a frame made without one)
+local CHILD_KEYS = { NineSlice = true }
 local frameMeta = { __index = function(_, k)
-	if type(k) ~= "string" then return nil end
+	if type(k) ~= "string" or CHILD_KEYS[k] then return nil end
 	return frameMethods[k] or (k:match("^%u") and noop) or nil
 end }
 function newFrame(name)

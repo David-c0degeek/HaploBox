@@ -36,7 +36,7 @@ local function setup(opts)
 	W.me = opts.me or "Haplo"
 	meter(opts.meter or { [0] = DAMAGE, [2] = {}, [9] = {} })
 	party("Elya", "Nyra")
-	login(opts.db or {}, opts.team or TEAM)
+	login(opts.db or {}, opts.team or CopyTable(TEAM))   -- a slash may change the team
 	setMainView(opts.main ~= false)
 	advance(1)
 end

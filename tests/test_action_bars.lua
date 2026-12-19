@@ -77,7 +77,7 @@ test("Auto Self Cast: a helpful spell or item with no friendly target is cast on
 	W.units, W.hostile = { target = "Boar", mouseover = "Wolf" }, { target = true, mouseover = true }
 	eq(castAt(btn("main", 6)), nil, "Holy Shock at an enemy target or mouseover stays the game's")
 	eq(castAt(btn("main", 1)), "player", "Rejuvenation with an enemy targeted: on yourself")
-	W.units, W.hostile = nil, nil
+	W.units, W.hostile = {}, nil
 	eq(castAt(btn("main", 1)), "player", "no target: on yourself")
 	eq(castAt(btn("main", 2)), nil, "a harmful spell: the game's pick")
 	eq(castAt(btn("main", 3)), "player", "a helpful item too")
@@ -88,7 +88,7 @@ test("Auto Self Cast: a helpful spell or item with no friendly target is cast on
 	eq(castAt(btn("main", 1)), nil, "a friendly target: on it")
 	W.hostile = { target = true }
 	eq(castAt(btn("main", 1)), "player", "an enemy targeted: on yourself, as the game")
-	W.units, W.hostile = nil, nil
+	W.units, W.hostile = {}, nil
 	W.modified = { FOCUSCAST = true }
 	eq(castAt(btn("main", 1)), nil, "the focus-cast modifier picks the focus")
 	W.modified = nil
@@ -102,7 +102,7 @@ test("Auto Self Cast: a helpful spell or item with no friendly target is cast on
 	eq(castAt(btn("main", 1)), "player", "its key set but not held: on yourself")
 	W.modified = { MOUSEOVERCAST = true }
 	eq(castAt(btn("main", 1)), nil, "its key held: the mouseover")
-	W.modified, W.units = nil, nil
+	W.modified, W.units = nil, {}
 	W.cvars.autoSelfCast = false
 	fire("CVAR_UPDATE", "autoSelfCast")
 	eq(castAt(btn("main", 1)), nil, "Auto Self Cast off: the game's pick")

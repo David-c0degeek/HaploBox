@@ -1,6 +1,8 @@
 -- Error catcher: Lua errors, blocked and forbidden actions and Lua warnings kept per
 -- session with a count. The part is off by default; these tests switch it on.
 local function start(db)
+	-- these tests raise errors on purpose: the game's handler behind the catcher takes them
+	if W.errorHandler == W.recordError then W.errorHandler = function() end end
 	db = db or {}
 	db.modules = db.modules or {}
 	if db.modules.errors == nil then db.modules.errors = true end

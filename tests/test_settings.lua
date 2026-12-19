@@ -177,6 +177,8 @@ end)
 test("a module with settings for a section that does not exist is reported", function()
 	HB.NewModule("probe", { options = { nowhere = { { "probeX", "toggle", "x" } } } })
 	login({}, standardTeam("Haplo"))
+	assert(tostring(W.reported[1]):find("module probe: no settings section nowhere"), "reported at load: " .. tostring(W.reported[1]))
+	W.reported = {}
 	eq(HB.Test.FindSetting("probeX"), nil, "not added")
 	local ok, err = pcall(HB.CreateOptions)
 	assert(not ok and tostring(err):find("module probe: no settings section nowhere"), "the error names module and section: " .. tostring(err))

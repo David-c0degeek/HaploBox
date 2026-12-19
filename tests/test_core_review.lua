@@ -376,3 +376,31 @@ test("the Esc > Options > AddOns entry is registered with the game's settings", 
 	eq(W.settingsCategory and W.settingsCategory.name, "HaploBox")
 	eq(W.settingsCategory.frame, HaploBoxOptions)
 end)
+
+test("an error in an event handler, a team callback or a send callback reaches the game's error handler, and the rest still run", function()
+	local ran = {}
+	local m = HB.NewModule("probe")
+	function m:OnEnable()
+		self:RegisterEvent("PLAYER_TARGET_CHANGED", function() error("event boom") end)
+		self:RegisterEvent("PLAYER_TARGET_CHANGED", function() ran[#ran + 1] = "event" end)
+		self:RegisterCallback("TeamChanged", function() error("callback boom") end)
+		self:RegisterCallback("TeamChanged", function() ran[#ran + 1] = "callback" end)
+	end
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	W.reported = {}
+	fire("PLAYER_TARGET_CHANGED")
+	HB.Notify("TeamChanged")
+	eq(table.concat(ran, ","), "event,callback", "the other handlers ran")
+	eq(#W.reported, 2, "both errors reported")
+	assert(W.reported[1]:find("event boom") and W.reported[2]:find("callback boom"), table.concat(W.reported, " | "))
+	W.reported = {}
+	HB.SendGroupChecked("PING", nil, function() error("ok boom") end)
+	HB.SendGroupChecked("PING2", nil, function() ran[#ran + 1] = "next sent" end)
+	HB.SendGroupChecked("PING3", nil, nil, function() error("check boom") end)
+	advance(3)
+	eq(ran[#ran], "next sent", "the queue went on")
+	eq(#W.reported, 2, "the send callback's and the check's errors")
+	assert(W.reported[1]:find("ok boom") and W.reported[2]:find("check boom"), table.concat(W.reported, " | "))
+	W.reported = {}
+end)

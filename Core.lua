@@ -171,6 +171,14 @@ local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r "
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
 HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
 
+-- An error caught where one failing handler must not stop the others: it goes to the
+-- game's error handler (the error window or an error-catching addon), or to the chat
+-- when that handler is missing or fails itself.
+local function reportError(where, err)
+	local h = geterrorhandler and geterrorhandler()
+	if not (h and pcall(h, err)) then print_(where .. ": " .. tostring(err)) end
+end
+
 -- WoW Forever: the Camelot game type, or interface 16000-19999
 function HB.IsForever()
 	if WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then return true end
@@ -371,7 +379,10 @@ function drainQueue()
 		if not i then break end
 		local e = sendQueue[i]
 		-- a check that no longer holds (the toon left the team or group) drops it unsent
-		local result = (e.check and not e.check()) and "fail" or rawSend(e)
+		local okCheck, holds = true, true
+		if e.check then okCheck, holds = pcall(e.check) end
+		if not okCheck then reportError("send check", holds) end
+		local result = (okCheck and holds) and rawSend(e) or "fail"
 		e.tries = (e.tries or 0) + 1
 		if result == "throttled" and e.tries < SEND_TRIES then
 			if e.lane then laneTokens = 0 else sendTokens = 0 end
@@ -379,11 +390,11 @@ function drainQueue()
 		end
 		table.remove(sendQueue, i)
 		if e.lane then laneTokens = laneTokens - 1 else sendTokens = sendTokens - 1 end
-		if result ~= "ok" then
-			debug("send failed (" .. result .. "): " .. e.msg:sub(1, 40))
-			if e.onFail then e.onFail() end
-		elseif e.onOk then
-			e.onOk()
+		local after = e.onFail
+		if result == "ok" then after = e.onOk else debug("send failed (" .. result .. "): " .. e.msg:sub(1, 40)) end
+		if after then
+			local ok, err = pcall(after)
+			if not ok then reportError("send", err) end
 		end
 	end
 	if sendQueue[1] then scheduleDrain() end
@@ -405,7 +416,10 @@ local function dropQueued(groupMsgs, whispers, onlyTo)
 		end
 	end
 	for _, e in ipairs(dropped) do
-		if e.onFail then pcall(e.onFail) end
+		if e.onFail then
+			local ok, err = pcall(e.onFail)
+			if not ok then reportError("send", err) end
+		end
 	end
 end
 
@@ -759,7 +773,7 @@ local callbacks = {}
 local function notify(name, ...)
 	for _, fn in ipairs(callbacks[name] or {}) do
 		local ok, err = pcall(fn, ...)
-		if not ok then debug(name .. ": " .. tostring(err)) end
+		if not ok then reportError(name, err) end
 	end
 end
 HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use, every part redraws (Profiles.lua)
@@ -1883,10 +1897,7 @@ local function runAfterCombat()
 		if afterCombat[e.key] == e then
 			afterCombat[e.key] = nil
 			local ok, err = pcall(e.fn)
-			if not ok then
-				local h = geterrorhandler and geterrorhandler()
-				if not (h and pcall(h, err)) then print_("after combat: " .. tostring(err)) end
-			end
+			if not ok then reportError("after combat", err) end
 		end
 	end
 end
@@ -1951,15 +1962,15 @@ f:SetScript("OnEvent", function(_, event, ...)
 	local h = handlers[event]
 	if h then
 		local ok, err = pcall(h, ...)
-		if not ok then debug(event .. ": " .. tostring(err)) end
+		if not ok then reportError(event, err) end
 	end
 	for _, mh in ipairs(moduleEvents[event] or {}) do
 		local ok, err = pcall(mh, ...)
-		if not ok then debug(event .. ": " .. tostring(err)) end
+		if not ok then reportError(event, err) end
 	end
 	for _, c in ipairs(moduleClaims[event] or {}) do
 		local ok, took = pcall(c.fn, ...)
-		if not ok then debug(event .. ": " .. tostring(took)) elseif took then break end
+		if not ok then reportError(event, took) elseif took then break end
 	end
 end)
 for event in pairs(handlers) do

@@ -173,7 +173,7 @@ def behaviour():
         for i, name in enumerate(names, 1):
             total += 1
             lua = fresh(test_file)
-            err = lua.eval("function(i) local ok, e = pcall(TEST_FNS[i]) return not ok and tostring(e) or false end")(i)
+            err = lua.eval("runTest")(i)
             ok = err is False
             print(("ok   " if ok else "FAIL ") + test_file.stem + ": " + name + ("" if ok else "\n     " + str(err)))
             failed += not ok
