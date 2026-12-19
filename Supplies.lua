@@ -327,8 +327,6 @@ local function tradeStillValid(session)
 	return n, lvl, class
 end
 
-local function cursorEmpty() return not (GetCursorInfo and GetCursorInfo()) and not (CursorHasItem and CursorHasItem()) end
-
 -- A placed stack counts once the trade slot shows that item and amount; it counts as
 -- not placed once the slot is empty, the cursor empty and the bag slot unlocked.
 -- Anything else keeps waiting (a fresh click or event looks again).
@@ -344,7 +342,7 @@ local function resolvePending()
 		trade.advance = p.session   -- auto-fill may take the next step, once
 		setStatus("Gave " .. p.count .. (p.extra and " more." or "."))
 		return "counted"
-	elseif name == nil and link == nil and cursorEmpty() then
+	elseif name == nil and link == nil and HB.CursorEmpty() then
 		-- only an observed return counts: the same item and its whole count back in its
 		-- bag slot, unlocked (a split's remainder alone is not a return)
 		local id, n, locked = slotInfo(p.bag, p.bslot)
@@ -362,7 +360,7 @@ local function resolveSplit()
 	if not w then return end
 	if w.session ~= trade.session then trade.splitWait = nil return end
 	local id, count, locked = slotInfo(w.bag, w.slot)
-	if id == w.id and count == w.count and not locked and cursorEmpty() then trade.splitWait = nil end
+	if id == w.id and count == w.count and not locked and HB.CursorEmpty() then trade.splitWait = nil end
 end
 
 -- blizzard: trade-frame
@@ -419,7 +417,7 @@ local function give(byHand)
 	resolveSplit()
 	trade.advance = nil   -- this step is the next one
 	if trade.pending or trade.splitWait then setStatus("Waiting for the last stack to land.") return end
-	if (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo()) then
+	if not HB.CursorEmpty() then
 		setStatus("Empty the cursor first.") return
 	end
 	if not lvl or not class then setStatus("Cannot read the partner's level or class.") return end

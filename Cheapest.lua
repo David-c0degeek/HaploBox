@@ -106,11 +106,6 @@ end
 local win
 local redraw
 
-local function cursorEmpty()
-	if not GetCursorInfo then return false end
-	local ok, kind = pcall(GetCursorInfo)
-	return ok and kind == nil
-end
 local function clearCursor() if ClearCursor then pcall(ClearCursor) end end
 
 -- a delete waiting for its stack to leave the slot: { bag, slot, id, count, link };
@@ -138,7 +133,7 @@ local function deleteRow(it)
 		HB.print("|cffffaa00nothing deleted:|r " .. why)
 		redraw()
 	end
-	if not cursorEmpty() then HB.print("|cffffaa00nothing deleted:|r the cursor holds something") return end
+	if not HB.CursorEmpty() then HB.print("|cffffaa00nothing deleted:|r the cursor holds something") return end
 	local now = readSlot(it.bag, it.slot)
 	if not (now and now.id == it.id and now.count == it.count and now.link == it.link and listable(now)) then
 		return refuse("the bags changed")
@@ -147,7 +142,7 @@ local function deleteRow(it)
 	local okC, kind, id = pcall(GetCursorInfo)
 	if not (okC and kind == "item" and HB.Readable(id, "number") == it.id) then return refuse("the cursor does not hold " .. it.link) end
 	local okD = pcall(DeleteCursorItem)
-	if not okD or not cursorEmpty() then return refuse("the game kept " .. it.link) end
+	if not okD or not HB.CursorEmpty() then return refuse("the game kept " .. it.link) end
 	local p = { bag = it.bag, slot = it.slot, id = it.id, count = it.count, link = it.link }
 	pending = p
 	C_Timer.After(0.5, function() settle(p) end)

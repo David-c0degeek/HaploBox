@@ -358,6 +358,17 @@ test("a split that does not land at once blocks until the bags settle", function
 	eq(W.clicks, 1, "released once the bags settled")
 end)
 
+test("a cursor the game cannot read counts as holding something", function()
+	setup()
+	openTrade("Elya")
+	local real = GetCursorInfo
+	GetCursorInfo = function() error("no cursor") end
+	give()
+	GetCursorInfo = real
+	eq(W.clicks, 0, "nothing given")
+	eq(status():find("Empty the cursor") ~= nil, true, "says why")
+end)
+
 test("full trade slots: nothing given, slot 7 never used", function()
 	setup()
 	openTrade("Elya")

@@ -131,6 +131,15 @@ function HB.PCall(fn, ...)
 	return pcall(fn, ...)
 end
 
+-- true only when the game says the cursor holds nothing; false too when it cannot tell
+function HB.CursorEmpty()
+	local ok, kind = HB.PCall(GetCursorInfo)
+	if not ok or kind ~= nil then return false end   -- a secret is not nil either
+	if CursorHasItem == nil then return true end
+	local okItem, has = pcall(CursorHasItem)
+	return okItem and has == false
+end
+
 -- a whole number read from addon message text of at most 10 digits, else nil
 function HB.WireNumber(s)
 	local n = type(s) == "string" and #s <= 10 and tonumber(s:match("^%d+$"))
