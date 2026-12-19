@@ -603,6 +603,10 @@ internal static class SelfTest
         view = source.Refresh(root, null);
         Check(view.State == TeamState.Agreed && view.From == "#5" && view.Verified?.RoleOf("Haplina Runeheart") == "dps",
             "An account that has not learned a role yet agrees, and the team takes the role another account knows");
+        Save("#6", "HaploBoxTeam = {\n}", 0);
+        view = source.Refresh(root, null);
+        Check(view.State == TeamState.Agreed && view.Problems.Count == 0,
+            "An account whose saved team is still the empty table HaploBox makes at load has no team and blocks nothing");
         var tankHealer = saved.Replace("[\"Haplina Pureheart\"] = \"healer\",", "", StringComparison.Ordinal);
         var dpsHealer = stale;
         Save("#5", tankHealer, 9);
@@ -644,7 +648,7 @@ internal static class SelfTest
         view = source.Refresh(root, null);
         Check(view.State == TeamState.Unconfirmed && view.Verified == null && view.Problems.Any(p => p.StartsWith("#3 the team is missing", StringComparison.Ordinal)),
             "A file that held a team and is saved again without it blocks a verified team");
-        System.IO.File.WriteAllText(File("#3"), "HaploBoxTeam = { [\"order\"] = {} }");
+        System.IO.File.WriteAllText(File("#3"), "HaploBoxTeam = { [\"leader\"] = \"Haplina Wildheart\", [\"order\"] = {} }");
         view = source.Refresh(root, null);
         var chosenEmpty = source.Refresh(root, "#3");
         Check(view.Verified == null && chosenEmpty.Verified == null && view.Problems.Any(p => p.Contains("no leader or members", StringComparison.Ordinal)),
