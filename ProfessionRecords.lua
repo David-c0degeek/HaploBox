@@ -26,6 +26,7 @@ end
 -- the profession the window shows: its ID, name, skill and highest skill; nil when unreadable
 -- blizzard: tradeskill-records
 local function shown()
+	if not C_TradeSkillUI then return nil end
 	local ok, info = HB.PCall(C_TradeSkillUI.GetBaseProfessionInfo)
 	info = ok and HB.Readable(info, "table")
 	if not info then return nil end
@@ -73,32 +74,42 @@ local function record(asked, profession)
 	all[p.id] = r
 end
 
--- one read a frame, bound to this window and its profession
-local scheduled
+-- one read a frame, bound to this window and the profession of its latest change (read
+-- again then: a profession shown without a change of its own is not read)
+local scheduled, wanted
 local function changed()
-	if not open or scheduled == session then return end
+	if not open then return end
 	local p = shown()
 	if not p then return end
+	wanted = p.id
+	if scheduled == session then return end
 	local asked = session
 	scheduled = asked
 	C_Timer.After(0, function()
 		if scheduled == asked then scheduled = nil end
-		record(asked, p.id)
+		record(asked, wanted)
 	end)
 end
 
--- a recorded profession as one line
+local function number(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
+
+-- a recorded profession as one line, nil when the record is damaged. Each recipe counts as
+-- last seen, maybe at another skill (a filter shows some recipes only now and then).
 local function summary(r)
-	local learned, unlearned, coloured, by = 0, 0, 0, {}
+	if not (type(r) == "table" and type(r.name) == "string" and number(r.skill) and number(r.at)
+		and (r.max == nil or number(r.max)) and type(r.recipes) == "table") then return nil end
+	local learned, unlearned, coloured, unsure, by = 0, 0, 0, 0, {}
 	for _, c in pairs(r.recipes) do
 		if type(c) == "table" then
+			local colour = COLOURS[c.d]
 			if c.learned == true then
 				learned = learned + 1
-				local colour = COLOURS[c.d] or "unknown"
-				by[colour] = (by[colour] or 0) + 1
-			else
+				by[colour or "unknown"] = (by[colour or "unknown"] or 0) + 1
+			elseif c.learned == false then
 				unlearned = unlearned + 1
-				if COLOURS[c.d] then coloured = coloured + 1 end
+				if colour then coloured = coloured + 1 end
+			else
+				unsure = unsure + 1
 			end
 		end
 	end
@@ -106,18 +117,19 @@ local function summary(r)
 	for _, colour in ipairs({ "orange", "yellow", "green", "grey", "unknown" }) do
 		if by[colour] then parts[#parts + 1] = by[colour] .. " " .. colour end
 	end
-	return ("%s %d/%d (seen %s): %d learned%s; %d not learned, %d of them with a colour"):format(
-		r.name, r.skill, r.max or 0, HB.Training.Ago(r.at), learned, #parts > 0 and (": " .. table.concat(parts, ", ")) or "",
-		unlearned, coloured)
+	return ("%s %d/%s (seen %s): %d learned%s; %d not learned, %d of them with a colour%s; colours as last seen"):format(
+		r.name, r.skill, r.max and tostring(r.max) or "?", HB.Training.Ago(r.at), learned,
+		#parts > 0 and (": " .. table.concat(parts, ", ")) or "", unlearned, coloured,
+		unsure > 0 and ("; " .. unsure .. " not known whether learned") or "")
 end
 
 local function dump()
 	local any = false
 	for _, r in pairs(records()) do
-		if type(r) == "table" and type(r.name) == "string" and type(r.skill) == "number"
-			and type(r.at) == "number" and type(r.recipes) == "table" then
+		local line = summary(r)
+		if line then
 			any = true
-			HB.print(summary(r))
+			HB.print(line)
 		end
 	end
 	if not any then HB.print("profdump: no profession window seen yet on this character; open each one once") end

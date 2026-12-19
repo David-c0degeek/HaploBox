@@ -51,7 +51,7 @@ test("a profession window is kept: the skill, each recipe's colour, grey level a
 	eq(r.recipes[2329].skill, 87, "seen at this skill")
 	W.printed = {}
 	SlashCmdList.HAPLOBOX("profdump")
-	eq(printedMatching("Alchemy 87/150 %(seen today%): 3 learned: 1 orange, 1 yellow, 1 grey; 2 not learned, 1 of them with a colour"), 1, "the summary")
+	eq(printedMatching("Alchemy 87/150 %(seen today%): 3 learned: 1 orange, 1 yellow, 1 grey; 2 not learned, 1 of them with a colour; colours as last seen"), 1, "the summary")
 	restore()
 end)
 
@@ -72,6 +72,10 @@ test("a search or filter, an empty or unreadable list, or a closed window takes 
 	fire("TRADE_SKILL_LIST_UPDATE")
 	advance(1)
 	eq(kept().recipes[2329] ~= nil, true, "an unreadable list adds nothing and removes nothing")
+	W.tradeskill.ids = {}
+	fire("TRADE_SKILL_LIST_UPDATE")
+	advance(1)
+	eq(kept().recipes[2329] ~= nil, true, "an empty list removes nothing")
 	W.tradeskill.ids = { 7836 }
 	fire("TRADE_SKILL_LIST_UPDATE")
 	fire("TRADE_SKILL_CLOSE")
@@ -111,9 +115,36 @@ test("another profession by the time of the read, an NPC's crafting, combat or t
 	restore()
 end)
 
+test("a hidden learned answer is not counted as not learned; a missing highest skill shows ?", function()
+	local restore = window({ prof = { id = 171, name = "Alchemy", skill = 87 }, ids = { 2329, 7836 }, recipes = {
+		[2329] = R("Elixir of Lion's Strength", 3, 55, nil), [7836] = R("Blackmouth Oil", 2, 120, false) } })
+	start()
+	open()
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("profdump")
+	eq(printedMatching("Alchemy 87/%? %(seen today%): 0 learned; 1 not learned, 1 of them with a colour; 1 not known whether learned"), 1, "")
+	restore()
+end)
+
+test("a change to another profession before the read is read for that profession", function()
+	local restore = window({ prof = ALCHEMY, ids = { 2329 }, recipes = RECIPES })
+	start()
+	fire("TRADE_SKILL_SHOW")
+	W.tradeskill.prof = { id = 185, name = "Cooking", skill = 1, max = 75 }
+	W.tradeskill.recipes = { [2538] = R("Charred Wolf Meat", 0, 45, true) }
+	W.tradeskill.ids = { 2538 }
+	fire("TRADE_SKILL_LIST_UPDATE")
+	advance(1)
+	eq(kept(), nil, "nothing under alchemy")
+	eq(HB.Test.ProfRecords()[185].recipes[2538].name, "Charred Wolf Meat", "cooking read")
+	restore()
+end)
+
 test("profdump with nothing seen says to open each window; damaged saved records are skipped", function()
 	start()
-	HaploBoxCharDB.profRecords = { [171] = "bad", [164] = { name = "Blacksmithing" } }
+	HaploBoxCharDB.profRecords = { [171] = "bad", [164] = { name = "Blacksmithing" },
+		[185] = { name = "Cooking", skill = 10, max = "bad", at = 1, recipes = {} },
+		[186] = { name = "Mining", skill = 0 / 0, at = 1, recipes = {} } }
 	W.printed = {}
 	SlashCmdList.HAPLOBOX("profdump")
 	eq(printedMatching("no profession window seen yet"), 1, "")
