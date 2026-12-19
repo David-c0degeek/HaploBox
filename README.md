@@ -312,7 +312,7 @@ HaploBox is built from parts you can switch off one by one: each part's page in 
 | Dispels | team rows coloured by the harmful effects you can remove, and the decurse bar | on |
 | Click-casting | spells and macros on mouse buttons on the team rows and pet tiles | on |
 | Item data | each character records its own bags and keyring, bank tabs and the shared account bank (when the bank opens), mail, owned auctions, equipped items, gold and currencies, for the bag window, item tooltips, the item search and HaploBox Desk (WoW Forever only). The format is in [docs/item-data.md](docs/item-data.md) | on |
-| Item data from the team | team members grouped with you exchange their characters' item data (by addon whisper, only between team members), so the bag window's character menu shows every team character, not only this account's | on |
+| Item data from the team | team members grouped with you exchange their characters' item data (by addon whisper, only between team members), so the bag window's character menu shows every team character, not only this account's; a character whose record is too big to send (about 29 KB) is named once in chat and stays on its own account | on |
 | Item owners on tooltips | an item's tooltip lists who of your characters and team has it, and where (bags, bank, equipped, mail, auctions, the account bank), from Item data (WoW Forever) | on |
 | Item search | `/hb find [text]` (or **Find** on the bag window): find an item by name on every known character, with who has how many | on |
 | Bag window | one window for the bags and keyring, one for the bank and account bank, and any other character's items offline (WoW Forever; replaces another bag addon) | off |

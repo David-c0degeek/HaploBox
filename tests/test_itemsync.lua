@@ -123,6 +123,45 @@ test("a refused piece ends the text, and the next request is answered", function
 	assert(#sentTo("Elya", "X|c|") > 20, "a new text went out")
 end)
 
+local function hugeRecord(stamp)
+	local rec = fullRecord(stamp)
+	for bag = 15, 40 do
+		rec.bank[bag] = {}
+		for s = 1, 200 do rec.bank[bag][s] = "item:1234:250:0:0:0:0:0:0:20:0:0:0:0:0" end
+	end
+	return rec
+end
+local function printedMatching(pattern)
+	local n = 0
+	for _, line in ipairs(W.printed) do if tostring(line):find(pattern) then n = n + 1 end end
+	return n
+end
+
+test("a record too big to send is left out of the digest, said once, and never sent", function()
+	start(nil, { ["Haplo"] = hugeRecord(500), ["Brann"] = { scanned = { bags = 90 } } })
+	fire("GROUP_ROSTER_UPDATE")
+	advance(5)
+	eq(sentTo("Elya", "X|d|")[1].msg, "X|d|Brann=90", "only the record that fits")
+	eq(printedMatching("Haplo.*too big"), 1, "said in chat")
+	advance(700)
+	addon("Elya", "X|r|Haplo", "WHISPER")
+	advance(30)
+	eq(#sentTo("Elya", "X|c|"), 0, "not sent when asked")
+	eq(printedMatching("Haplo.*too big"), 1, "said once")
+end)
+
+test("an own record that cannot be encoded is reported once and blocks no other answer", function()
+	start(nil, { ["Haplo"] = { scanned = { bags = 100 }, auctions = { {} } }, ["Brann"] = { scanned = { bags = 90 } } })
+	addon("Elya", "X|r|Haplo", "WHISPER")
+	advance(30)
+	eq(#W.reported, 1, "reported")
+	W.reported = {}
+	addon("Elya", "X|r|Brann", "WHISPER")
+	advance(30)
+	eq(#sentTo("Elya", "X|c|"), 1, "the next request is answered")
+	eq(#W.reported, 0, "reported once")
+end)
+
 test("a newer digest entry is asked for once, and only the asked peer's answer is kept", function()
 	start()
 	party("Elya", "Nyra")

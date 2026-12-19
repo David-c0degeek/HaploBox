@@ -177,6 +177,21 @@ local function decode(text)
 end
 HB.Test.ItemRecordCodec = function() return encode, decode end
 
+-- The record's text when it can go to the team: it encodes and fits LIMIT pieces under the
+-- longest answer head. One that cannot is said once per session (chat when too big, the
+-- error handler when it does not encode) and stays out of digests and answers, so peers
+-- never ask for it.
+local ANSWER_HEAD = "X|c|9999"
+local unsendable = {}
+local function sendable(key, rec)
+	local ok, text = pcall(encode, key, rec)
+	if ok and HB.SplitText(ANSWER_HEAD, text, LIMIT) then return text end
+	if unsendable[key] then return nil end
+	unsendable[key] = true
+	if ok then HB.print(key .. ": its item record is too big to send to the team")
+	else HB.ReportError("item data " .. key, text) end
+end
+
 -- ---------------------------------------------------------------- digests
 -- The digest's messages go one at a time (the next once the game took the last), so
 -- a big one never holds other team messages; a digest asked for meanwhile follows.
@@ -209,7 +224,7 @@ function sendDigest()
 	for _, key in ipairs(sortedKeys(own())) do
 		local k, rec = cleanKey(key), own()[key]
 		local stamp = k and type(rec) == "table" and stampOf(rec) or 0
-		if stamp > 0 then
+		if stamp > 0 and sendable(k, rec) then
 			local piece = k .. "=" .. stamp
 			local add = (cur == "X|d|" and "" or ",") .. piece
 			if #cur + #add > MAX_MSG then
@@ -299,10 +314,11 @@ function pump()
 	if busy or not waiting[1] then return end
 	local job = table.remove(waiting, 1)
 	local rec = own()[job.key]
-	if type(rec) ~= "table" or not grouped(job.to) then return pump() end
+	local text = type(rec) == "table" and grouped(job.to) and sendable(job.key, rec)
+	if not text then return pump() end
 	busy = true
 	nextId = nextId % 9999 + 1
-	HB.SendText(job.to, "X|c|" .. nextId, encode(job.key, rec), finished, finished,
+	HB.SendText(job.to, "X|c|" .. nextId, text, finished, finished,
 		{ limit = LIMIT, check = stillGrouped(job.to), paced = true })
 end
 
