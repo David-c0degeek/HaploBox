@@ -470,6 +470,24 @@ internal static class SelfTest
             ItemMerge.TestReplace = null;
             Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
                 "A failed replace puts nothing back while a WoW client runs; the backup keeps the old file");
+
+            Reset();
+            before = File.ReadAllBytes(path1);
+            ItemMerge.TestReplace = (_, live, backup) => { File.Move(live, backup!, true); started = true; throw new IOException("1177"); };
+            started = false;
+            var afterReplace = 0;
+            result = ItemMerge.Run(root, () => started && ++afterReplace >= 2, lines.Add);
+            ItemMerge.TestReplace = null;
+            Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A client that starts while the recovery copy is staged: nothing is moved in, the copy is removed");
+
+            Reset();
+            before = File.ReadAllBytes(path1);
+            ItemMerge.TestReadBack = bytes => { File.Delete(path1); return [.. bytes.Take(bytes.Length - 2)]; };
+            result = ItemMerge.Run(root, () => false, lines.Add);
+            ItemMerge.TestReadBack = null;
+            Check(result.Stopped && !File.Exists(path1) && File.ReadAllBytes(backupPath).AsSpan().SequenceEqual(before) && NoTemp("ACCOUNT1"),
+                "A live file removed before the undo's replace is not put back, and merging stops");
             ItemMerge.TestReadBack = bytes => [.. bytes.Take(bytes.Length - 2)];
 
             Reset();

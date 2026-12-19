@@ -232,6 +232,7 @@ internal static class ItemMerge
     {
         var temp = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(account.Path)!, TeamSource.FileName + ".desk-undo");
         byte[]? displaced = null;
+        var replacing = false;
         try
         {
             displaced = File.ReadAllBytes(backup);
@@ -239,6 +240,7 @@ internal static class ItemMerge
             if (File.ReadAllBytes(temp).AsSpan().SequenceEqual(displaced)
                 && File.ReadAllBytes(account.Path).AsSpan().SequenceEqual(output) && !clientRunning())
             {
+                replacing = true;
                 (TestReplace ?? File.Replace)(temp, account.Path, null);
                 log($"item merge: {account.Name} put back as it was (the written file did not check out)");
                 return Outcome.Stop;
@@ -249,7 +251,7 @@ internal static class ItemMerge
             log($"item merge: {account.Name} could not be put back ({ex.GetType().Name})");
             // without a backup name ReplaceFile can fail after it removed the live file (ERROR_UNABLE_TO_MOVE_REPLACEMENT);
             // the live file was this merge's output, and the backup still holds what it displaced
-            if (displaced != null && !File.Exists(account.Path) && Restore(account, backup, displaced, clientRunning, log))
+            if (replacing && !File.Exists(account.Path) && Restore(account, backup, displaced!, clientRunning, log))
             {
                 TryDelete(temp);
                 return Outcome.Stop;
@@ -283,13 +285,15 @@ internal static class ItemMerge
                 return false;
             }
             File.WriteAllBytes(staged, expected);
-            if (File.ReadAllBytes(staged).AsSpan().SequenceEqual(expected))
+            if (clientRunning())
+                log($"item merge: {account.Name} is missing and a WoW client started; nothing is put back, the old file is {BackupName}");
+            else if (File.ReadAllBytes(staged).AsSpan().SequenceEqual(expected))
             {
                 File.Move(staged, account.Path);
                 log($"item merge: {account.Name} put back from {BackupName}");
                 return true;
             }
-            log($"item merge: {account.Name} is missing; the copy of {BackupName} did not read back, nothing is put back");
+            else log($"item merge: {account.Name} is missing; the copy of {BackupName} did not read back, nothing is put back");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
