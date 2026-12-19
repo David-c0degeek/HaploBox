@@ -389,7 +389,9 @@ Windows session.
 
 ## Build and test
 
-Requires **Windows x64** and the **.NET 10 SDK**. There are no third-party packages.
+Requires **Windows x64** and the **.NET 10 SDK**. There are no third-party packages; `test.ps1` also
+needs the PSScriptAnalyzer module (`Install-Module PSScriptAnalyzer`), with which it lints the scripts
+before the build (every default rule but Write-Host; any finding fails).
 
 ```powershell
 .\test.ps1                 # Integration checks using ten separate mock clients

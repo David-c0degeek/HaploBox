@@ -18,6 +18,14 @@ if ([Threading.Mutex]::TryOpenExisting($deskMutex, [ref]$existing)) {
     Write-Host "A live session holds $deskMutex; tests that need the desktop are skipped."
 }
 
+# Lint the scripts: PSScriptAnalyzer's default rules, except Write-Host, which these console
+# scripts use to tell the person running them what happens.
+$findings = @(Invoke-ScriptAnalyzer -Path $PSScriptRoot -Recurse -ExcludeRule PSAvoidUsingWriteHost)
+if ($findings.Count -gt 0) {
+    $findings | Format-Table -AutoSize RuleName, ScriptName, Line, Message | Out-String -Width 200 | Write-Host
+    throw "PSScriptAnalyzer found $($findings.Count) issue(s) in the Desk scripts."
+}
+
 $product = Join-Path $PSScriptRoot 'src\HaploBoxDesk\HaploBoxDesk.csproj'
 $tests = Join-Path $PSScriptRoot 'tests\HaploBoxDesk.Tests\HaploBoxDesk.Tests.csproj'
 # Lint: formatting and code style (desk/.editorconfig); the analyzers run in the build and fail it on any finding.

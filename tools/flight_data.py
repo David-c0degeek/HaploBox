@@ -176,7 +176,10 @@ def main():
     lua_sides("times", times, out)
     out.append("}")
     OUT.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
-    count = lambda t, s: sum(len(v) for v in t[s].values())
+
+    def count(table, side):
+        return sum(len(v) for v in table[side].values())
+
     print("wrote %s: build %s, InFlight %s; legs %d Alliance, %d Horde; times %d Alliance, %d Horde" % (
         OUT.name, build, commit[:12], count(legs, "Alliance"), count(legs, "Horde"),
         count(times, "Alliance"), count(times, "Horde")))

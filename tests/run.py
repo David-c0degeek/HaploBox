@@ -5,8 +5,9 @@ Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
 dialect WoW clients run. Five stages; behaviour runs only when the first four pass:
   0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
      every Lua file under tests/; any warning fails. luacheck is found through the LUACHECK variable, then PATH,
-     then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. Set HAPLOBOX_SKIP_LINT=1
-     to skip it (the skip is printed).
+     then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. ruff (its default rules, on PATH) over the
+     Python files under tests/, tools/ and docs/; any finding fails. Set HAPLOBOX_SKIP_LINT=1
+     to skip both (the skip is printed).
   1. Syntax: every Lua file in the TOC must compile under Lua 5.1, and every
      key binding in Bindings.xml must compile, call an existing function and
      have a name for the keybinding menu. Shipped files may only define test
@@ -117,6 +118,28 @@ def lint():
         return 1
     print("ok   lint: %d files, %d warnings" % (len(files), len(warnings)))
     return len(warnings)
+
+
+def python_lint():
+    """ruff, with its default rules, over the Python tooling."""
+    if os.environ.get("HAPLOBOX_SKIP_LINT"):
+        return 0
+    exe = shutil.which("ruff")
+    if not exe:
+        print("FAIL lint: ruff not found. Install it (pip install ruff) and put it on PATH, "
+              "or set HAPLOBOX_SKIP_LINT=1 to skip")
+        return 1
+    files = sorted(str(p.relative_to(ROOT)) for d in ("tests", "tools", "docs") for p in (ROOT / d).rglob("*.py"))
+    run = subprocess.run([exe, "check", "--no-cache", "--output-format", "concise", *files],
+                         cwd=ROOT, capture_output=True, text=True)
+    findings = [ln for ln in run.stdout.splitlines() if re.match(r"\S+\.py:\d+", ln)]
+    for ln in findings:
+        print("FAIL lint " + ln)
+    if run.returncode != 0 and not findings:
+        print("FAIL lint: ruff exited with %d: %s" % (run.returncode, (run.stderr or run.stdout).strip()))
+        return 1
+    print("ok   lint: %d Python files (ruff), %d findings" % (len(files), len(findings)))
+    return len(findings)
 
 
 def syntax():
@@ -271,7 +294,7 @@ def blizzard():
 
 
 if __name__ == "__main__":
-    bad = lint() + syntax() + blizzard() + wire()
+    bad = lint() + python_lint() + syntax() + blizzard() + wire()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)
