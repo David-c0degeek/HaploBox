@@ -39,11 +39,50 @@ test("UNIT_NAME_UPDATE relays out only for group units", function()
 	HB.LayoutPartyFrame = function() n = n + 1 end
 	fire("UNIT_NAME_UPDATE", "nameplate3")
 	fire("UNIT_NAME_UPDATE", "target")
+	advance(0)
 	eq(n, 0, "ignored")
 	fire("UNIT_NAME_UPDATE", "party1")
+	advance(0)
+	eq(n, 1, "a group unit lays the frame out")
 	fire("UNIT_NAME_UPDATE", "raid12")
+	advance(0)
 	fire("UNIT_NAME_UPDATE", "player")
-	eq(n, 3, "group units relay out")
+	advance(0)
+	eq(n, 3, "each group unit, one frame apart")
+end)
+
+test("a burst of roster events in one frame lays the frame out once, on the next frame", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	local n = 0
+	HB.LayoutPartyFrame = function() n = n + 1 end
+	party("Elya", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	fire("GROUP_ROSTER_UPDATE")
+	fire("PLAYER_ENTERING_WORLD")
+	fire("UNIT_NAME_UPDATE", "party2")
+	eq(n, 0, "nothing yet in this frame")
+	advance(0)
+	eq(n, 1, "once on the next frame")
+	advance(1)
+	eq(n, 1, "and not again")
+end)
+
+test("a roster burst in combat lays the frame out once after combat", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	W.combat = true
+	party("Elya", "Nyra")
+	fire("GROUP_ROSTER_UPDATE")
+	fire("GROUP_ROSTER_UPDATE")
+	advance(0)
+	local n, real = 0, HB.LayoutPartyFrame
+	HB.LayoutPartyFrame = function(...) n = n + 1 return real(...) end
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(0)
+	eq(n, 1, "one layout after combat")
+	HB.LayoutPartyFrame = real
 end)
 
 test("unit-event errors reach the game's error handler", function()

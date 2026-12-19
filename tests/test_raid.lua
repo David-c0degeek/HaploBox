@@ -206,6 +206,7 @@ test("leaving the raid gives the party layout back", function()
 	W.raid = false
 	party("Elya", "Nyra")
 	fire("GROUP_ROSTER_UPDATE")
+	advance(0)   -- the layout runs on the next frame
 	eq(HaploBoxRaidHeader.shown, false, "raid header hidden")
 	eq(HB.Test.TeamHeaderActive(), true, "party header back")
 	eq(HaploBoxPartyFrame.width ~= 2 * (90 + 3) - 3, true, "party size, not raid columns")

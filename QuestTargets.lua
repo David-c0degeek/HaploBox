@@ -314,15 +314,7 @@ local function workOutGivers(style)
 	return out
 end
 
-local pending = false
-local function changed()
-	if pending then return end
-	pending = true
-	C_Timer.After(0, function()
-		pending = false
-		update()
-	end)
-end
+local changed = HB.NextFrame(update)
 
 -- A part that uses the targets: fn runs after every change. The first user starts it.
 function T.Use(fn)

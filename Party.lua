@@ -1572,6 +1572,9 @@ local unitEvents = {
 	UNIT_THREAT_SITUATION_UPDATE = updateAggro,
 }
 
+-- a burst of roster events in one frame lays the frame out once, on the next frame
+local layoutSoon = HB.NextFrame(function() HB.LayoutPartyFrame() end)
+
 function onEvent(event, arg1, ...)
 	if event == "PLAYER_LOGIN" then
 		container = CreateFrame("Frame", "HaploBoxPartyFrame", UIParent)
@@ -1639,7 +1642,9 @@ function onEvent(event, arg1, ...)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if pendingLayout then HB.LayoutPartyFrame() end
 	elseif event ~= "UNIT_NAME_UPDATE" or HB.IsGroupUnit(arg1) then
-		HB.LayoutPartyFrame()  -- GROUP_ROSTER_UPDATE, PLAYER_ENTERING_WORLD, a group member's name
+		-- GROUP_ROSTER_UPDATE, PLAYER_ENTERING_WORLD, a group member's name. In combat the call only
+		-- marks moved rows stale (cheap, and needed at once); out of combat the layout waits a frame.
+		if InCombatLockdown() then HB.LayoutPartyFrame() else layoutSoon() end
 	end
 end
 

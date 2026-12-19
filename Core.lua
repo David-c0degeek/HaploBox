@@ -112,6 +112,20 @@ end
 -- fn's first result as HB.Call gives it, when it is of this kind; else nil
 function HB.Read(kind, fn, ...) return readable(HB.Call(fn, ...), kind) end
 
+-- A function that runs fn once on the next frame, however often it is called before then:
+-- a burst of events does the work once.
+function HB.NextFrame(fn)
+	local pending = false
+	return function()
+		if pending then return end
+		pending = true
+		C_Timer.After(0, function()
+			pending = false
+			fn()
+		end)
+	end
+end
+
 -- This toon's rank in a skill line with its bonuses, 0 without the skill, and the skill's
 -- name when readable; nil when the client gives no readable answer
 function HB.SkillRank(lineID)

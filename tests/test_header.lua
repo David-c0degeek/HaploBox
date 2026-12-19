@@ -146,6 +146,7 @@ test("logging in solo, then grouping, still gets the header rows", function()
 	eq(HaploBoxPartyFrame.shown, false, "hidden solo")
 	party("Elya", "Nyra")
 	fire("GROUP_ROSTER_UPDATE")
+	advance(0)   -- the layout runs on the next frame
 	eq(HB.Test.TeamHeaderActive(), true, "header rows after joining")
 	eq(#shownKids(), 3, "three rows")
 end)

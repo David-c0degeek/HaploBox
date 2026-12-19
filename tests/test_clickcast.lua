@@ -259,6 +259,7 @@ test("a new row made later gets the bindings", function()
 	party("Elya", "Nyra", "Brann")
 	HaploBoxTeam.order = { "Haplo", "Elya", "Nyra", "Brann" }
 	fire("GROUP_ROSTER_UPDATE")
+	advance(0)   -- the layout runs on the next frame
 	local b = rowFor("party3")
 	eq(b.attrs.spell2, "Renew", "bound")
 	eq(ClickCastFrames[b], nil, "not given to Clique")
