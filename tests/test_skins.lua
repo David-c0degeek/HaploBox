@@ -882,6 +882,36 @@ test("professions: the profession window and a linked recipe, customer orders on
 	f.CraftingPage.RecipeList = frame()
 	f.CraftingPage.RecipeList.SearchBox = frame("EditBox")
 	f.CraftingPage.RecipeList.SearchBox.Left = tex(f.CraftingPage.RecipeList.SearchBox)
+	local page, list = f.CraftingPage, f.CraftingPage.RecipeList
+	list.Background, list.BackgroundNineSlice = tex(list), frame()
+	list.ScrollBox = frame()
+	local category, recipeRow = frame("Button"), frame("Button")
+	category.CollapseButton, category.normal = frame("Button"), tex(category)
+	category.GetNormalTexture = function(self) return self.normal end
+	recipeRow.SelectedOverlay = tex(recipeRow)
+	list.ScrollBox.ForEachFrame = function(_, fn) fn(category) fn(recipeRow) end
+	list.ScrollBox.Update = function() end
+	page.SchematicForm = frame()
+	local form = page.SchematicForm
+	local formArt = tex(form)
+	local slot, slots = frame(), {}
+	slot.Button = frame("Button")
+	slot.Button.icon = tex(slot.Button)
+	form.reagentSlotPool = { EnumerateActive = function() return pairs(slots) end }
+	form.Init = function() slots[slot] = true end
+	form.OutputIcon = frame("Button")
+	form.OutputIcon.Icon = tex(form.OutputIcon)
+	form.TrackRecipeCheckbox = frame()
+	local track = form.TrackRecipeCheckbox
+	track.Checkbox = frame("CheckButton")
+	track.Checkbox.normal, track.Checkbox.checked = tex(track.Checkbox), tex(track.Checkbox)
+	track.Checkbox.GetNormalTexture = function(self) return self.normal end
+	track.Checkbox.GetCheckedTexture = function(self) return self.checked end
+	page.CreateMultipleInputBox = frame("EditBox")
+	local count = page.CreateMultipleInputBox
+	count.Left, count.DecrementButton, count.IncrementButton = tex(count), frame("Button"), frame("Button")
+	page.RankBar = frame()
+	page.RankBar.Background, page.RankBar.Border, page.RankBar.Fill = tex(page.RankBar), tex(page.RankBar), tex(page.RankBar)
 	local recipe = frame("Frame", "InspectRecipeFrame")
 	local recipeArt = tex(recipe)
 	recipe.SchematicForm = frame()
@@ -903,6 +933,22 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(art.alpha .. overview.Background.alpha .. f.CraftingPage.CreateButton.Middle.alpha
 		.. f.CraftingPage.RecipeList.SearchBox.Left.alpha, "0000", "its art, a side tab, a Create button and the search box")
 	edgeIs(overview, "accent", "the shown side tab lit")
+	eq(list.Background.alpha .. list.BackgroundNineSlice.alpha .. formArt.alpha .. page.RankBar.Background.alpha
+		.. page.RankBar.Border.alpha, "00000", "the recipe list's, the recipe's and the rank bar's art")
+	eq(page.RankBar.Fill.alpha, nil, "the rank bar's fill kept")
+	eq(category.normal.alpha, 0, "a category header's art")
+	eq(made[category] ~= nil, true, "a category header on our background")
+	eq(made[recipeRow] == nil and recipeRow.SelectedOverlay.alpha == nil, true, "a recipe row kept")
+	eq(made[form.OutputIcon] ~= nil and form.OutputIcon.Icon.texCoord ~= nil, true, "the output slot")
+	eq(track.Checkbox.normal.alpha, 0, "Track Recipe's box art")
+	eq(track.Checkbox.checked.alpha, nil, "its tick kept")
+	eq(made[track] == nil and made[track.Checkbox] ~= nil, true, "the box skinned, not its label frame")
+	eq(count.Left.alpha, 0, "the create count's art")
+	eq(made[count] ~= nil and made[count.DecrementButton] ~= nil and made[count.IncrementButton] ~= nil, true,
+		"the create count and its two step buttons")
+	eq(made[slot.Button], nil, "no reagent slot before a recipe shows")
+	form:Init()
+	eq(made[slot.Button] ~= nil and slot.Button.icon.texCoord ~= nil, true, "a reagent slot once a recipe shows")
 	overview:SetChecked(false)
 	edgeIs(overview, "border", "and unlit as the game unchecks it")
 	eq(recipeArt.alpha, 0, "the linked recipe's art")

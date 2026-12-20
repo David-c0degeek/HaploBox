@@ -263,6 +263,7 @@
   "UnitChannelInfo",
   "UnitClass",
   "UnitClassification",
+  "UnitCreatureType",
   "UnitDetailedThreatSituation",
   "UnitExists",
   "UnitFactionGroup",
@@ -3523,6 +3524,12 @@
    ],
    "hash": "672db7f08ca8"
   },
+  "NumericInputSpinnerTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+   ],
+   "hash": "916fc820ca18"
+  },
   "ObjectiveTrackerFrame": {
    "files": [
     "Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.xml"
@@ -4076,11 +4083,35 @@
    ],
    "hash": "d881bf4e7757"
   },
+  "ProfessionsRankBarTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRankBar.xml"
+   ],
+   "hash": "4d56c7095140"
+  },
+  "ProfessionsReagentSlotTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeReagentSlot.xml"
+   ],
+   "hash": "51c8bddaba0b"
+  },
+  "ProfessionsRecipeListCategoryTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml"
+   ],
+   "hash": "6128d677c448"
+  },
   "ProfessionsRecipeListTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml"
    ],
    "hash": "ff76c65f7157"
+  },
+  "ProfessionsRecipeSchematicFormMixin:Init": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua"
+   ],
+   "hash": "5e965278a99c"
   },
   "PutKeyInKeyRing": {
    "files": [
@@ -4466,6 +4497,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SoundKitConstants.lua"
    ],
    "hash": "6708cce66a5b"
+  },
+  "SchematicFormCraftingTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Camelot/Blizzard_ProfessionsRecipeSchematicForm.xml"
+   ],
+   "hash": "85b51cbde0dc"
   },
   "ScrollBoxListMixin:ForEachFrame": {
    "files": [

@@ -1,7 +1,33 @@
--- The profession window, a recipe another player linked, and customer orders. The recipe page
--- art, gear slots, reagents and rank bar, the linked recipe's schematic, and the orders' money,
--- reagent and output art, rows and listings panel keep the game's look.
+-- The profession window, a recipe another player linked, and customer orders. The gear slots,
+-- the linked recipe's schematic, and the orders' money, reagent and output art, rows and
+-- listings panel keep the game's look.
 local K = HaploBox.Skins
+
+-- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in
+-- our edge, the list's category headers as our buttons, the output and reagent slots as ours
+-- blizzard: skins-professions
+local function craftingPage(page)
+	local list, form, rank = K.Find(page, "RecipeList"), K.Find(page, "SchematicForm"), K.Find(page, "RankBar")
+	K.Strip(page)
+	for _, panel in pairs({ list, form }) do
+		K.Strip(panel)
+		K.Fade(K.Find(panel, "BackgroundNineSlice"))
+		K.Backdrop(panel, "footer")
+	end
+	K.Fade(K.Find(rank, "Background"))
+	K.Fade(K.Find(rank, "Border"))
+	K.Backdrop(rank, "footer")
+	K.Rows(K.Find(list, "ScrollBox"), function(row)
+		if K.Find(row, "CollapseButton") then K.Button(row) end
+	end)
+	K.Item(K.Find(form, "OutputIcon"))
+	K.Pool(form, "Init", "reagentSlotPool", function(slot) K.Item(K.Find(slot, "Button")) end)
+	K.Check(K.Find(form, "TrackRecipeCheckbox.Checkbox"))
+	local count = K.Find(page, "CreateMultipleInputBox")
+	K.Edit(count)
+	K.Arrow(K.Find(count, "DecrementButton"), "left")
+	K.Arrow(K.Find(count, "IncrementButton"), "right")
+end
 
 -- blizzard: skins-professions
 K.Add("Blizzard_Professions", function()
@@ -15,6 +41,7 @@ K.Add("Blizzard_Professions", function()
 			dropdowns = { page .. "RecipeList.FilterDropdown" },
 			edits = { page .. "RecipeList.SearchBox", page .. "MinimizedSearchBox" },
 			scrollbars = { page .. "RecipeList.ScrollBar" } })
+		craftingPage(f.CraftingPage)
 	end
 	K.Panel(InspectRecipeFrame)
 end)
