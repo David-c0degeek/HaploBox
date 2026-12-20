@@ -127,6 +127,7 @@ Out of scope: the visual styling pass (another session); dungeon navigation and 
 | 02 | `docs/plans/extras/02-buff-watch.md` | Buff watch | 00 |
 | 03 | `docs/plans/extras/03-profession-guides.md` | Profession guides | 00 |
 | 04 | `docs/plans/extras/04-interact-glow.md` | Interact glow (the soft-interact object glows by kind, Lueur's effects) | 00 |
+| 05 | `docs/plans/extras/05-gathering-tooltips.md` | Gathering tooltips (the skill a herb, vein or beast needs, with its colour steps) | 00 |
 
 Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden all year today and is the smallest; then 02; then 03, the largest.
 
@@ -159,6 +160,9 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | D021 | 2026-12-18 | All 15 effects | Every Lueur effect, adopted from Lueur 2.2.1 (MIT per its CurseForge licence page) with its notice | Owner: "all 15" | 04.3 |
 | D022 | 2026-12-18 | Order | Subject 04 now, then the buff watch (02.3 on) | Owner: "now then buff watch" | 04, 02 |
 | D023 | 2026-12-19 | Buff families | 15 families by spell ID: on others Arcane Intellect, Fortitude, Divine Spirit, Shadow Protection, Mark of the Wild, Thorns, any blessing; self Mage/Ice/Frost Armor, Inner Fire, Demon Armor/Skin, Lightning Shield, Trueshot Aura, Battle Shout, any aspect, any paladin aura. A family counts every rank, the group version and its exclusive members; the cast is the first line known, highest rank (preference: Mage Armor, Ice, Frost; Demon Armor; Kings, Might, Wisdom; Hawk; Devotion). Out: situational or proc buffs (Amplify/Dampen Magic, Unending Breath, Righteous Fury), weapon poisons and imbues (not auras). Every ID is checked in game with /hb buffids; 22 of the 147 are not in the Forever trainer data | Agent, pair challenge: D007 means every maintained family, including Battle Shout, aspects and auras; per-member switches turn off what is not wanted | 02.3 |
+| D024 | 2026-12-20 | Team frame skills deferred | The leader's view of each toon's profession skills (D014's second half, 03.7) waits until the owner sees a use for it | Owner: "deferr, i dont see the use of it yet" | 03.7 |
+| D025 | 2026-12-20 | Gathering tooltips | Hovering a herb, an ore vein or a beast shows the skill it needs, either only that or every colour step (red, orange, yellow, green, grey) with its level, picked in the settings; WoW Forever's numbers (research §6) | Owner: "i want to see the skill needed as well as skill up range and color per range ... You should be able to select what you can show" | 05 |
+| D026 | 2026-12-20 | One node table, one skill line | Gathering nodes' node table moves to GatherSkills.lua for both parts; its tooltip skill line and setting (nodeSkill) are retired for Gathering tooltips, losing that line on minimap tooltips; veins only Classic lists keep their need | Agent, pair review: two parts must not add two skill lines to one tooltip; the owner does not use Gathering nodes (D019); one user, no legacy | 05 |
 
 ## 5. Master progress tracker
 
@@ -169,6 +173,7 @@ Proposed order (owner to confirm, 00.9 Q0): 01 first, as it fixes quests hidden 
 | [ ] | 02 | `docs/plans/extras/02-buff-watch.md` | TODO | agent: 8, product-owner: 2 | yes (02.2, 02.9) |
 | [ ] | 03 | `docs/plans/extras/03-profession-guides.md` | TODO | agent: 6, product-owner: 3 | yes (03.3, 03.5, 03.8) |
 | [ ] | 04 | `docs/plans/extras/04-interact-glow.md` | IN PROGRESS | agent: 4, product-owner: 1 | yes (04.5) |
+| [ ] | 05 | `docs/plans/extras/05-gathering-tooltips.md` | IN PROGRESS | agent: 2, product-owner: 1 | yes (05.3) |
 
 ---
 

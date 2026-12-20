@@ -17,7 +17,7 @@ Skill-up paths for all 12 professions in the guide window with a profession pick
 - [ ] **03.4** (agent) Path format and steps: train, buy, gather, craft (with a count) in the guide's step model; the guide window and arrow show them.
 - [ ] **03.5** (product-owner + agent) Paths for all 12 professions from the records (03.3) and our own play; the owner plays a profession along a draft path and notes where it was wrong.
 - [ ] **03.6** (agent) Profession pick: automatic from the toon's professions, and a pick beside the zone pick on the Guide page.
-- [ ] **03.7** (agent) Team frame: each toon's profession skills on the leader.
+- [ ] **03.7** (agent) Team frame: each toon's profession skills on the leader. Deferred (D024).
 - [ ] **03.8** (product-owner) In game: each profession guide, the pick, the team frame skills.
 
 ## Hindsight checkpoint

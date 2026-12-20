@@ -62,6 +62,8 @@ Training\Shaman.lua
 Training\Warlock.lua
 Training\Warrior.lua
 ProfessionRecords.lua
+GatherSkills.lua
+GatherTips.lua
 Interface.lua
 WorldMap.lua
 Loadout.lua

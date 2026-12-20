@@ -33639,6 +33639,8 @@ end
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitClass",Returns={1={ConditionalSecret=true,Name="className",Nilable=false,Type="cstring"},2={Name="classFilename",Nilable=false,Type="cstring"},3={Name="classID",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitClassification ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitClassification",Returns={1={Name="result",Nilable=false,Type="cstring"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== UnitCreatureType ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitCreatureType",Returns={1={Name="name",Nilable=false,Type="cstring"},2={Name="id",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitDetailedThreatSituation ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"},2={Name="mobGUID",Nilable=false,Type="UnitToken"}},MayReturnNothing=true,Name="UnitDetailedThreatSituation",Returns={1={Name="isTanking",Nilable=false,Type="bool"},2={Name="status",Nilable=false,Type="number"},3={Name="scaledPercentage",Nilable=false,Type="number"},4={Name="rawPercentage",Nilable=false,Type="number"},5={Name="rawThreat",Nilable=false,Type="number"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitThreatValuesRestricted=true,Type="Function"}
 === UnitExists ===

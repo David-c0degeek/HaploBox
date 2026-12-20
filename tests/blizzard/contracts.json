@@ -1268,10 +1268,11 @@
    ]
   },
   "node-skill": {
-   "why": "A herb or ore tooltip names the gathering skill the node needs, coloured by this toon's skill: C_SkillInfo.GetSkillLineInfoByID(182 Herbalism, 186 Mining) gives SkillLineAttributes (name, rank, modifier; nil without the skill), and the colours are the game's QuestDifficultyColors (impossible, verydifficult, difficult, standard, trivial; r, g, b).",
+   "why": "A herb, ore or beast tooltip names the gathering skill it needs, coloured by this toon's skill: C_SkillInfo.GetSkillLineInfoByID(182 Herbalism, 186 Mining, 393 Skinning) gives SkillLineAttributes (name, rank, modifier; nil without the skill), and the colours are the game's QuestDifficultyColors (impossible, verydifficult, difficult, standard, trivial; r, g, b). A beast is UnitCreatureType's second value 1, its level UnitLevel.",
    "symbols": [
     "C_SkillInfo.GetSkillLineInfoByID",
-    "QuestDifficultyColors"
+    "QuestDifficultyColors",
+    "UnitCreatureType"
    ]
   },
   "rare-probe": {

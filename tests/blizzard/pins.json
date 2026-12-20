@@ -5493,6 +5493,12 @@
    ],
    "hash": "4a35c4cb7d7a"
   },
+  "UnitCreatureType": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "db233035ce7a"
+  },
   "UnitDetailedThreatSituation": {
    "files": [
     "API documentation"

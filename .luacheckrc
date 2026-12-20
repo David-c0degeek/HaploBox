@@ -121,7 +121,7 @@ read_globals = {
 	"TaxiRequestEarlyLanding", "time", "ToggleAllBags", "ToggleBag",
 	"TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",
 	"UISpecialFrames", "UnitAffectingCombat", "UnitBuff", "UnitCastingDuration", "UnitCastingInfo",
-	"UnitChannelDuration", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitDebuff",
+	"UnitChannelDuration", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitCreatureType", "UnitDebuff",
 	"UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGetIncomingHeals",
 	"UnitGroupRolesAssigned", "UnitGUID", "UnitHealth", "UnitHealthMax", "UnitHealthMissing",
 	"UnitHealthPercent", "UnitInParty", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead",

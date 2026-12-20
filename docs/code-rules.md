@@ -73,7 +73,8 @@ checks the ones a tool can check; the review checks the rest.
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A text without its leading and trailing spaces; seconds as minutes:seconds | `HB.Trim(s)`, `HB.MinSec(seconds)` | Core.lua, Auras.lua, Nodes.lua, ProfileShare.lua, Profiles.lua, Meters.lua, Flights.lua |
 | A buff's family by spell ID (every rank, group version, exclusive set; nil for others or a secret); the spell this toon casts for a family; the families it can cast as bits (the team's stats field "buffs") | `HB.BuffFamily(id)`, `HB.BuffCast(family)`, `HB.BuffCasts()`, `HB.BuffFamilies` | BuffFamilies.lua; Core, Auras |
-| This toon's rank in a skill line with its bonuses (0 without the skill) and the skill's name when readable; nil when the client gives no readable answer | `HB.SkillRank(lineID)` | Core.lua; Nodes, InteractGlow |
+| This toon's rank in a skill line with its bonuses (0 without the skill), the skill's name when readable, and the rank without bonuses; nil when the client gives no readable answer | `HB.SkillRank(lineID)` | Core.lua; Nodes, InteractGlow, GatherTips |
+| Herb and ore vein names with their kind and WoW Forever's skill steps (needed, yellow, green, grey; a vein no Forever list covers has the need alone), and the Herbalism and Mining skill lines | `HB.GatherSkills.NODES`, `HB.GatherSkills.LINE` | GatherSkills.lua; Nodes, InteractGlow, GatherTips |
 | Free and total slots of the general bags; money as text with coin icons and thousands commas (compact: the bigger coins only); a whole number with thousands commas | `HB.BagSpace()`, `HB.FormatMoney(copper, compact, coins)`, `HB.Commas(n)` | Core.lua, Minimap.lua, Bags.lua, DataBars.lua |
 | A member's class | `HB.ClassOf(name, unit)` | Core.lua |
 | A member's role, the team order | `HB.RoleOf(name)`, `HB.TeamOrder()` | Core.lua, Party.lua |

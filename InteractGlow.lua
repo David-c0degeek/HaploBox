@@ -310,7 +310,7 @@ local function learnContainer()
 end
 
 -- the skill line a kind is gathered with
-local GATHER_LINE = { herb = 182, ore = 186 }
+local GATHER_LINE = { herb = HB.GatherSkills.LINE.h, ore = HB.GatherSkills.LINE.o }
 
 -- the object's kind and whether the game refuses it now; nil kind: none to glow, also when
 -- nothing tells what it is

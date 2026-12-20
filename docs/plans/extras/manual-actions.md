@@ -10,6 +10,7 @@
 | 03.3 | product-owner | In game: open each profession window on each toon, `/hb profdump`; report whether unlearned recipes have a colour. | 03 | TODO: ready (03.2 built; switch on the Professions part) | |
 | 03.5 | product-owner | Play a profession along a draft path and note where it was wrong. | 03 | TODO | |
 | 03.8 | product-owner | In game: each profession guide, the pick, the team frame skills. | 03 | TODO | |
+| 05.3 | product-owner | In game: herbs, ore and beasts show the skill line in both modes; report a node without one; whether an ore vein or a beast still gives points while it shows green (ore green, the thorium veins' later steps and all skinning steps are estimates). | 05 | TODO: ready (switch on Gathering tooltips) | |
 | 04.5 | product-owner | In game: herbs, ore, a chest, a quest object and the bobber glow in their colours; dim, flash and grey states; a few effects; nothing left changed after the part is switched off and /reload. | 04 | TODO: ready (part switched on on this PC; Interact glow settings in Gathering) | |
 
 ## 00.9 questions for the owner
