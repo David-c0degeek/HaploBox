@@ -56,3 +56,21 @@ K.Add("login", function()
 		end
 	end
 end)
+
+-- a book, plaque or letter read from an item: its page and material faded, the page text the
+-- game colours for the material on each page in the light quest colours
+-- blizzard: skins-mail
+K.Add("login", function()
+	local f = ItemTextFrame
+	if not K.Panel(f) then return end
+	K.ScrollBar(K.Find(ItemTextScrollFrame, "ScrollBar"))
+	local page = ItemTextPageText
+	if not page then return end
+	-- after the frame's own handler colours the page
+	f:HookScript("OnEvent", function(_, event)
+		if event ~= "ITEM_TEXT_READY" then return end
+		local text, title = GetMaterialTextColors("Stone")
+		pcall(page.SetTextColor, page, "P", text[1], text[2], text[3])
+		for _, h in ipairs({ "H1", "H2", "H3" }) do pcall(page.SetTextColor, page, h, title[1], title[2], title[3]) end
+	end)
+end)

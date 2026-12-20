@@ -1,4 +1,5 @@
--- The merchant, guild charter, guild registrar, tabard, bank and flight master windows. The
+-- The merchant, guild charter, guild registrar, tabard, bank, flight master, class trainer and
+-- pet stable windows. The
 -- merchant's page arrows, the tabard's model, emblem and pattern arrows, and the flight
 -- master's route map keep the game's look.
 local K = HaploBox.Skins
@@ -69,4 +70,23 @@ K.Add("login", function()
 
 	-- the route map is drawn on the inset's background
 	K.Panel(TaxiFrame, K.Keep(K.Find(TaxiFrame, "InsetBg")))
+end)
+
+-- the class trainer: its Train button, filter, scroll bar, skill bar and inset; the skill rows
+-- keep the game's look
+-- blizzard: skins-vendors
+K.Add("Blizzard_TrainerUI", function()
+	local f = ClassTrainerFrame
+	if not K.Panel(f) then return end
+	K.Controls(f, { buttons = { "TrainButton" }, dropdowns = { "FilterDropdown" }, scrollbars = { "ScrollBar" } })
+	K.Strip(K.Find(f, "bottomInset"))
+	-- the bar's art has global names only; its fill stays
+	for _, piece in ipairs({ "Left", "Right", "Middle", "Background" }) do K.Fade(_G["ClassTrainerStatusBar" .. piece]) end
+	K.Backdrop(ClassTrainerStatusBar, "footer")
+end)
+
+-- the pet stable: its art and Purchase button; the pet slots, model and diet keep the game's look
+-- blizzard: skins-vendors
+K.Add("Blizzard_StableUI", function()
+	if K.Panel(PetStableFrame) then K.Button(K.Find(PetStableFrame, "purchaseButton")) end
 end)

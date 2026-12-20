@@ -159,3 +159,19 @@ end)
 
 -- blizzard: skins-character
 K.Add("Blizzard_Statistics", function() list(StatisticsFrame) end)
+
+-- inspecting someone: its tabs, side tabs, gear slots and View button; the model and pages keep
+-- the game's look
+-- blizzard: skins-character
+K.Add("Blizzard_InspectUI", function()
+	if not K.Panel(InspectFrame) then return end
+	K.Controls(InspectFrame, { tabs = { "InspectFrameTab1", "InspectFrameTab2", "InspectFrameTab3" },
+		sidetabs = { "InspectFrameModeTab1", "InspectFrameModeTab2", "InspectFrameModeTab3" },
+		buttons = { "InspectPaperDollFrame.ViewButton" } })
+	for _, key in ipairs({ "LeftEquipmentSlots", "RightEquipmentSlots", "WeaponSlots" }) do
+		for _, b in ipairs(K.Find(InspectPaperDollFrame, key) or {}) do
+			K.Fade(K.Find(b, "BorderFrame"))
+			K.Item(b)
+		end
+	end
+end)

@@ -1336,3 +1336,71 @@ test("statistics uses the character lists and PvP dresses only reward rows", fun
 	eq(dial.alpha, nil, "rank dial stays")
 	StatisticsFrame, PVPRankFrame = nil, nil
 end)
+
+test("windows on their addons' load: inspect, the class trainer, the pet stable, chat channels and the clock", function()
+	local inspect = frame("Frame", "InspectFrame")
+	local inspectArt = tex(inspect)
+	local tab = frame("Button", "InspectFrameTab1")
+	tab.Left = tex(tab)
+	local side = frame("Frame", "InspectFrameModeTab1")
+	side.Background, side.SelectedTexture, side.Icon = tex(side), tex(side), tex(side)
+	side.SetChecked = function() end
+	local doll = frame("Frame", "InspectPaperDollFrame")
+	local slot = frame("Button")
+	slot.icon, slot.IconBorder, slot.BorderFrame = tex(slot), tex(slot), frame()
+	doll.LeftEquipmentSlots = { slot }
+	local trainer = frame("Frame", "ClassTrainerFrame")
+	trainer.TrainButton = frame("Button")
+	trainer.TrainButton.Middle = tex(trainer.TrainButton)
+	trainer.bottomInset = frame()
+	local insetArt = tex(trainer.bottomInset)
+	local bar = frame("StatusBar", "ClassTrainerStatusBar")
+	ClassTrainerStatusBarLeft = tex(bar)
+	local stable = frame("Frame", "PetStableFrame")
+	local stableArt = tex(stable)
+	stable.purchaseButton = frame("Button")
+	stable.purchaseButton.Middle = tex(stable.purchaseButton)
+	local channels = frame("Frame", "ChannelFrame")
+	channels.LeftInset = frame()
+	local leftArt = tex(channels.LeftInset)
+	channels.NewButton = frame("Button")
+	channels.NewButton.Middle = tex(channels.NewButton)
+	local clock = frame("Frame", "TimeManagerFrame")
+	local clockArt = tex(clock)
+	TimeManagerGlobe = tex(clock)
+	on()
+	eq(made[inspect], nil, "nothing before its addon loads")
+	for _, addon in ipairs({ "Blizzard_InspectUI", "Blizzard_TrainerUI", "Blizzard_StableUI", "Blizzard_Channels", "Blizzard_TimeManager" }) do
+		fire("ADDON_LOADED", addon)
+	end
+	eq(inspectArt.alpha .. tab.Left.alpha .. side.Background.alpha .. slot.BorderFrame.alpha .. slot.IconBorder.alpha, "00000",
+		"inspect: its art, a tab, a side tab and a gear slot's frame and border")
+	eq(made[slot] ~= nil, true, "the gear slot in our edge")
+	eq(trainer.TrainButton.Middle.alpha .. insetArt.alpha .. ClassTrainerStatusBarLeft.alpha, "000", "the trainer's Train button, inset and bar art")
+	eq(made[bar] ~= nil, true, "the trainer's bar on our background")
+	eq(stableArt.alpha .. stable.purchaseButton.Middle.alpha, "00", "the stable's art and Purchase")
+	eq(leftArt.alpha .. channels.NewButton.Middle.alpha, "00", "the channels' inset and New")
+	eq(clockArt.alpha, 0, "the clock's art")
+	eq(TimeManagerGlobe.alpha, nil, "its globe kept")
+	InspectFrame, InspectFrameTab1, InspectFrameModeTab1, InspectPaperDollFrame = nil, nil, nil, nil
+	ClassTrainerFrame, ClassTrainerStatusBar, ClassTrainerStatusBarLeft, PetStableFrame = nil, nil, nil, nil
+	ChannelFrame, TimeManagerFrame, TimeManagerGlobe = nil, nil, nil
+end)
+
+test("a book or letter read from an item: its art faded, the page text light after the game colours it", function()
+	questInfo()
+	local f = frame("Frame", "ItemTextFrame")
+	local art = tex(f)
+	local page = frame("Frame", "ItemTextPageText")
+	page.SetTextColor = function(self, part, r, g, b)
+		self.colours = self.colours or {}
+		self.colours[part] = c({ r, g, b })
+	end
+	on()
+	eq(art.alpha, 0, "the page and frame art")
+	page:SetTextColor("P", unpack(DARK))
+	for _, fn in ipairs(f.hooks.OnEvent) do fn(f, "ITEM_TEXT_READY") end
+	eq(page.colours.P .. "|" .. page.colours.H1, c(STONE_TEXT) .. "|" .. c(STONE_TITLE), "the page text and headings light")
+	ItemTextFrame, ItemTextPageText = nil, nil
+	noQuestInfo()
+end)

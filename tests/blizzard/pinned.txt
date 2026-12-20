@@ -3496,6 +3496,82 @@ function CastingBarMixin:UpdateShownState(desiredShow)
 
 	self:SetShown(self.casting and self:ShouldShowCastBar());
 end
+=== ChannelFrame ===
+-- Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ChannelFrame" toplevel="true" enableMouse="true" parent="UIParent" hidden="true" mixin="ChannelFrameMixin" inherits="ButtonFrameTemplate">
+		<ns0:Size x="402" y="423" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture parentKey="Icon" file="Interface\FriendsFrame\Battlenet-Portrait">
+					<ns0:Size x="60" y="60" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-5" y="7" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button parentKey="NewButton" inherits="UIPanelButtonTemplate" text="ADD">
+				<ns0:Size x="80" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="1.0" y="4.0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():ToggleCreateChannel();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button parentKey="SettingsButton" inherits="UIPanelButtonTemplate" text="SETTINGS">
+				<ns0:Size x="136" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="4" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						self:GetParent():ToggleVoiceSettings();
+					</ns0:OnClick>
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:ScrollFrame parentKey="ChannelList" inherits="ChannelListTemplate" enableMouseMotion="true">
+				<ns0:Size x="178" y="0" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="7" y="-67" />
+					<ns0:Anchor point="BOTTOMLEFT" x="7" y="28" />
+				</ns0:Anchors>
+			</ns0:ScrollFrame>
+			<ns0:Frame parentKey="LeftInset" inherits="InsetFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ChannelList" x="-5" y="7" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent.ChannelList" x="20" y="-2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="ChannelRoster" inherits="ChannelRosterTemplate" enableMouseMotion="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.LeftInset" relativePoint="TOPRIGHT" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-26" y="28" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="RightInset" inherits="InsetFrameTemplate">
+				<ns0:Size x="191" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ChannelRoster" />
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.LeftInset" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnUpdate method="OnUpdate" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === CharacterFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CharacterFrame" toplevel="true" movable="true" parent="UIParent" hidden="true" mixin="CharacterFrameMixin" inherits="PortraitFrameBaseTemplate">
@@ -5062,6 +5138,59 @@ end
 			<ns0:OnEvent function="ClassTrainerFrame_OnEvent" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== ClassTrainerStatusBar ===
+-- Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml
+<ns0:StatusBar xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTrainerStatusBar" drawLayer="BACKGROUND" minValue="0" maxValue="1" defaultValue="0" enableMouse="false">
+				<ns0:Size x="130" y="18" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="64" y="-35" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentSkillRank" inherits="GameFontHighlightSmall" justifyH="CENTER" parentKey="rankText">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" relativeTo="ClassTrainerStatusBar" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:Texture name="$parentLeft" file="Interface\GuildFrame\GuildFrame">
+							<ns0:Size x="18" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="-2" y="0" />
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="$parent" relativePoint="BOTTOMLEFT" x="-2" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.60742188" right="0.62500000" top="0.78710938" bottom="0.82226563" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentRight" file="Interface\GuildFrame\GuildFrame">
+							<ns0:Size x="18" y="0" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPRIGHT" x="2" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parent" relativePoint="BOTTOMRIGHT" x="2" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.60742188" right="0.62500000" top="0.82617188" bottom="0.86132813" />
+						</ns0:Texture>
+						<ns0:Texture name="$parentMiddle" file="Interface\GuildFrame\GuildFrame">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="$parentLeft" relativePoint="TOPRIGHT" x="0" y="0" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="$parentRight" relativePoint="BOTTOMLEFT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.60742188" right="0.62500000" top="0.74804688" bottom="0.78320313" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="$parentBackground">
+							<ns0:Color r="0" g="0" b="0.75" a="0.5" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						ClassTrainerStatusBarBackground:SetVertexColor(0.0, 0.0, 0.75, 0.5);
+					</ns0:OnLoad>
+				</ns0:Scripts>
+				<ns0:BarTexture name="$parentBar" file="Interface\PaperDollInfoFrame\UI-Character-Skills-Bar" />
+				<ns0:BarColor r="0" g="0" b="1" a="0.5" />
+			</ns0:StatusBar>
+
 === ClassTrainerTrainButton ===
 -- Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" parentKey="TrainButton" name="ClassTrainerTrainButton" inherits="MagicButtonTemplate" motionScriptsWhileDisabled="true" text="TRAIN">
@@ -11478,6 +11607,423 @@ ITEM_QUALITY_COLORS = { }
 	</ns0:Frame>
 
 
+=== InspectFrame ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="InspectFrameMixin">
+		<ns0:Frames>
+			<ns0:Button name="InspectFrameTab1" inherits="PanelTabButtonTemplate" id="1" text="CHARACTER" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="11" y="2" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(CHARACTER_INFO, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="InspectFrameTab2" inherits="PanelTabButtonTemplate" id="2" text="PVP" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="InspectFrameTab1" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(PLAYER_V_PLAYER, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Button name="InspectFrameTab3" inherits="PanelTabButtonTemplate" id="3" text="GUILD" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="InspectFrameTab2" relativePoint="RIGHT" x="-16" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick function="InspectFrameTab_OnClick" />
+					<ns0:OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+						GameTooltip:SetText(GUILD, 1.0,1.0,1.0 );
+					</ns0:OnEnter>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="InspectUITabs" parentKey="ModeTabs">
+				<ns0:Size x="64" y="384" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativePoint="TOPRIGHT" y="-30" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame name="InspectFrameModeTab1" parentArray="Tabs" parentKey="CharacterTab" inherits="InspectFrameModeSideTabTemplate" id="1">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="CHARACTER_INFO" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="InspectFrameModeTab2" parentArray="Tabs" parentKey="PvPTab" inherits="InspectFrameModeSideTabTemplate" id="2">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="PLAYER_V_PLAYER" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="InspectFrameModeTab3" parentArray="Tabs" parentKey="GuildTab" inherits="InspectFrameModeSideTabTemplate" id="3">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltipText" value="GUILD" type="global" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TabIndicators" inherits="GamepadTabIndicatorsTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="isVertical" value="true" type="boolean" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== InspectFrameModeSideTabTemplate ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectFrameModeSideTabTemplate" inherits="LargeSideTabButtonTemplate" mixin="InspectTabButtonMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="fillToInterior" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+=== InspectFrameModeTab1 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Frame id="1" inherits="InspectFrameModeSideTabTemplate" name="InspectFrameModeTab1" parentArray="Tabs" parentKey="CharacterTab">
+=== InspectFrameModeTab2 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Frame id="2" inherits="InspectFrameModeSideTabTemplate" name="InspectFrameModeTab2" parentArray="Tabs" parentKey="PvPTab">
+=== InspectFrameModeTab3 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Frame id="3" inherits="InspectFrameModeSideTabTemplate" name="InspectFrameModeTab3" parentArray="Tabs" parentKey="GuildTab">
+=== InspectFrameTab1 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Button hidden="true" id="1" inherits="PanelTabButtonTemplate" name="InspectFrameTab1" text="CHARACTER">
+=== InspectFrameTab2 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Button hidden="true" id="2" inherits="PanelTabButtonTemplate" name="InspectFrameTab2" text="PVP">
+=== InspectFrameTab3 ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml
+<Button hidden="true" id="3" inherits="PanelTabButtonTemplate" name="InspectFrameTab3" text="GUILD">
+=== InspectPaperDollFrame ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectPaperDollFrame" setAllPoints="true" useParentLevel="true" parent="InspectFrame" id="1" mixin="InspectPaperDollFrameMixin">
+		<ns0:Frames>
+			<ns0:Frame parentKey="LevelTextWrapper" inherits="ResizeLayoutFrame" mixin="LevelTextMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-40" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString name="InspectLevelText" inherits="GameFontNormalMed2Outline" wordwrap="false">
+							<ns0:Size x="220" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOP" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Button parentKey="ViewButton" inherits="UIPanelButtonTemplate" text="VIEW_IN_DRESSUP_FRAME" hidden="true">
+				<ns0:Size x="0" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-39" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="InspectPaperDollViewButton_OnLoad" />
+					<ns0:OnClick function="InspectPaperDollViewButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:PlayerModel name="InspectModelFrame" inherits="ModelWithControlsTemplate">
+				<ns0:Size x="231" y="320" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="52" y="-66" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture name="InspectModelFrameBackgroundTopLeft" parentKey="BackgroundTopLeft">
+							<ns0:Size x="212" y="245" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.171875" right="1" top="0.0392156862745098" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundTopRight" parentKey="BackgroundTopRight">
+							<ns0:Size x="19" y="245" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="TOPRIGHT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.296875" top="0.0392156862745098" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundBotLeft" parentKey="BackgroundBotLeft">
+							<ns0:Size x="212" y="128" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMLEFT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0.171875" right="1" top="0" bottom="1" />
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBackgroundBotRight" parentKey="BackgroundBotRight">
+							<ns0:Size x="19" y="128" />
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" relativePoint="BOTTOMRIGHT" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="0.296875" top="0" bottom="1" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="BORDER">
+						<ns0:Texture name="InspectModelFrameBackgroundOverlay" parentKey="BackgroundOverlay">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBackgroundTopLeft" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBackgroundBotRight" x="0" y="52" />
+							</ns0:Anchors>
+							<ns0:Color r="0" g="0" b="0" />
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture name="InspectModelFrameBorderTopLeft" inherits="Char-Corner-UpperLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="46" y="-4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderTopRight" inherits="Char-Corner-UpperRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-47" y="-4" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottomLeft" inherits="Char-Corner-LowerLeft">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" x="46" y="31" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottomRight" inherits="Char-Corner-LowerRight">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" x="-47" y="31" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderLeft" inherits="Char-Inner-Left">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="BOTTOMLEFT" x="-1" />
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="TOPLEFT" x="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderRight" inherits="Char-Inner-Right">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="BOTTOMRIGHT" x="1" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="TOPRIGHT" x="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderTop" inherits="Char-Inner-Top">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" relativeTo="InspectModelFrameBorderTopLeft" relativePoint="TOPRIGHT" y="1" />
+								<ns0:Anchor point="TOPRIGHT" relativeTo="InspectModelFrameBorderTopRight" relativePoint="TOPLEFT" y="1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottom" inherits="Char-Inner-Bottom">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectModelFrameBorderBottomLeft" relativePoint="BOTTOMRIGHT" y="-1" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectModelFrameBorderBottomRight" relativePoint="BOTTOMLEFT" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:Texture name="InspectModelFrameBorderBottom2" inherits="Char-Inner-Bottom">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOMLEFT" relativeTo="InspectFrameInset" y="27" />
+								<ns0:Anchor point="BOTTOMRIGHT" relativeTo="InspectFrameInset" y="27" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						Model_OnLoad(self, MODELFRAME_MAX_PLAYER_ZOOM);
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:PlayerModel>
+			<ns0:Frame name="InspectPaperDollItemsFrame" setAllPoints="true">
+				<ns0:Frames>
+					<ns0:ItemButton name="InspectHeadSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFrameInset" x="4" y="-2" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectNeckSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHeadSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectShoulderSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectNeckSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectBackSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShoulderSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectChestSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectBackSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectShirtSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectChestSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTabardSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectShirtSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectWristSlot" inherits="InspectPaperDollItemSlotButtonLeftTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTabardSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectHandsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeTo="InspectFrameInset" x="-4" y="-2" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectWaistSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectHandsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectLegsSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectWaistSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFeetSlot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectLegsSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFinger0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFeetSlot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectFinger1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTrinket0Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectFinger1Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectTrinket1Slot" inherits="InspectPaperDollItemSlotButtonRightTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectTrinket0Slot" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectMainHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" x="108" y="16" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectSecondaryHandSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectMainHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+					<ns0:ItemButton name="InspectRangedSlot" inherits="InspectPaperDollItemSlotButtonBottomTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="InspectSecondaryHandSlot" relativePoint="TOPRIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:ItemButton>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="InspectTitleText" inherits="GameFontNormalSmall" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="InspectLevelText" relativePoint="BOTTOM" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="InspectGuildText" inherits="GameFontNormalSmall" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="InspectTitleText" relativePoint="BOTTOM" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:Texture name="InspectFaction" file="Interface\Timer\Panda-Logo" hidden="true">
+					<ns0:Size x="256" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="-10" />
+					</ns0:Anchors>
+					<ns0:TexCoords left="0" right="1" top="0" bottom="1" />
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== InspectPaperDollItemSlotButtonTemplate ===
+-- Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml
+<ns0:ItemButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectPaperDollItemSlotButtonTemplate" virtual="true" frameLevel="100">
+		<ns0:Frames>
+			<ns0:Frame parentKey="BorderFrame">
+				<ns0:Size x="1" y="1" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture atlas="UI-Character-Info-GearSlot" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="InspectPaperDollItemSlotButton_OnLoad" />
+			<ns0:OnEvent function="InspectPaperDollItemSlotButton_OnEvent" />
+			<ns0:OnClick function="InspectPaperDollItemSlotButton_OnClick" />
+			<ns0:OnUpdate>
+				CursorOnUpdate(self);
+				if ( GameTooltip:IsOwned(self) ) then
+				InspectPaperDollItemSlotButton_OnEnter(self);
+				end
+			</ns0:OnUpdate>
+			<ns0:OnEnter function="InspectPaperDollItemSlotButton_OnEnter" />
+			<ns0:OnLeave>
+				GameTooltip:Hide();
+				ResetCursor();
+			</ns0:OnLeave>
+		</ns0:Scripts>
+		<ns0:NormalTexture file="Interface\Buttons\UI-Quickslot2">
+			<ns0:Size x="64" y="64" />
+			<ns0:Anchors>
+				<ns0:Anchor point="CENTER" x="0" y="-1" />
+			</ns0:Anchors>
+		</ns0:NormalTexture>
+	</ns0:ItemButton>
+
 === InspectRecipeFrame ===
 -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="InspectRecipeFrame" mixin="InspectRecipeMixin" inherits="PortraitFrameTemplateNoCloseButton" parent="UIParent" toplevel="true" hidden="true" enableMouse="true">
@@ -11915,6 +12461,364 @@ end
 					</ns0:Frame>
 				</ns0:ScrollChild>
 			</ns0:EventScrollFrame>
+
+=== ItemTextFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent" inherits="ButtonFrameTemplate" mixin="ItemTextFrameMixin">
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture file="Interface\Spellbook\Spellbook-Icon">
+					<ns0:Size x="53" y="51" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-1" y="4" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture name="ItemTextFramePageBg" atlas="QuestBG-Parchment">
+					<ns0:Size x="299" y="357" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="ItemTextMaterialTopLeft">
+					<ns0:Size x="256" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialTopRight">
+					<ns0:Size x="64" y="256" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialBotLeft">
+					<ns0:Size x="256" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="ItemTextMaterialBotRight">
+					<ns0:Size x="64" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="ItemTextMaterialTopLeft" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="ItemTextCurrentPage" inherits="GameFontNormal">
+					<ns0:Size x="192" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="20" y="-35" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:ScrollFrame name="ItemTextScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarX" value="7" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-33" y="-83" />
+					<ns0:Anchor point="BOTTOMLEFT" x="25" y="6" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemTextPageScrollChild">
+						<ns0:Size x="10" y="10" />
+						<ns0:Frames>
+							<ns0:SimpleHTML name="ItemTextPageText">
+								<ns0:Size x="270" y="304" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
+			<ns0:StatusBar name="ItemTextStatusBar" hidden="true">
+				<ns0:Size x="250" y="21" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeTo="ItemTextFrame" x="-5" y="128" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture file="Interface\PaperDollInfoFrame\UI-Character-Skills-BarBorder">
+							<ns0:Size x="256" y="23" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+							<ns0:TexCoords left="0" right="1.0" top="0.0625" bottom="0.75" />
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevel" />
+				</ns0:Scripts>
+				<ns0:BarTexture file="Interface\TargetingFrame\UI-TargetingFrame-BarFill" />
+				<ns0:BarColor r="0.25" g="0.75" b="0.25" />
+			</ns0:StatusBar>
+			<ns0:Button name="ItemTextPrevPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPLEFT" x="75" y="-41" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" text="PREV">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" relativePoint="RIGHT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						ItemTextFrame_PrevPageOnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-PrevPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="ItemTextNextPageButton">
+				<ns0:Size x="32" y="32" />
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPRIGHT" x="-23" y="-41" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString inherits="GameFontNormal" justifyH="RIGHT" text="NEXT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativePoint="LEFT" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnClick>
+						ItemTextFrame_NextPageOnClick();
+					</ns0:OnClick>
+				</ns0:Scripts>
+				<ns0:NormalTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Up" />
+				<ns0:PushedTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Down" />
+				<ns0:DisabledTexture file="Interface\Buttons\UI-SpellbookIcon-NextPage-Disabled" />
+				<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
+			</ns0:Button>
+			<ns0:Button name="GamepadItemTextPrevPageButton" inherits="GamepadPrevPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPLEFT" x="75" y="-41" />
+				</ns0:Anchors>
+			</ns0:Button>
+			<ns0:Button name="GamepadItemTextNextPageButton" inherits="GamepadNextPageButtonTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" relativePoint="TOPRIGHT" x="-23" y="-41" />
+				</ns0:Anchors>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnUpdate method="OnUpdate" />
+			<ns0:OnShow>
+				PlaySound(SOUNDKIT.IG_MAINMENU_OPEN);
+			</ns0:OnShow>
+			<ns0:OnHide>
+				CloseItemText();
+				PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE);
+			</ns0:OnHide>
+		</ns0:Scripts>
+	</ns0:Frame>
+=== ItemTextFrameMixin:OnEvent ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua
+function ItemTextFrameMixin:OnEvent(event, ...)
+	if ( event == "ITEM_TEXT_BEGIN" ) then
+		self:SetTitle(ItemTextGetItem());
+		ItemTextScrollFrame:Hide();
+		ItemTextCurrentPage:Hide();
+		ItemTextStatusBar:Hide();
+		ItemTextPrevPageButton:Hide();
+		ItemTextNextPageButton:Hide();
+		local material = ItemTextGetMaterial();
+		if ( not material ) then
+			material = "Parchment";
+		end
+
+		-- Set up fonts
+		local fontTable = ITEM_TEXT_FONTS[material];
+		if(fontTable == nil) then
+			fontTable = ITEM_TEXT_FONTS["default"];
+		end
+		for tag, font in pairs(fontTable) do
+			ItemTextPageText:SetFontObject(tag, font);
+		end
+
+		-- Set up text colors
+		local textColor, titleColor = GetMaterialTextColors(material);
+		if QuestTextContrast.UseLightText() then
+			textColor, titleColor = GetMaterialTextColors("Stone");
+		end
+		if(material == "ParchmentLarge") then
+			ItemTextPageText:SetTextColor("P", textColor[1], textColor[2], textColor[3]);
+			ItemTextPageText:SetTextColor("H1", titleColor[1], titleColor[2], titleColor[3]);
+			ItemTextPageText:SetTextColor("H2", titleColor[1], titleColor[2], titleColor[3]);
+			ItemTextPageText:SetTextColor("H3", titleColor[1], titleColor[2], titleColor[3]);
+		else
+			-- Legacy behavior - ignore the title color
+			ItemTextPageText:SetTextColor("P", textColor[1], textColor[2], textColor[3]);
+			ItemTextPageText:SetTextColor("H1", textColor[1], textColor[2], textColor[3]);
+			ItemTextPageText:SetTextColor("H2", textColor[1], textColor[2], textColor[3]);
+			ItemTextPageText:SetTextColor("H3", textColor[1], textColor[2], textColor[3]);
+		end
+
+		return;
+	elseif ( event == "ITEM_TEXT_TRANSLATION" ) then
+		local arg1 = ...;
+		ItemTextPrevPageButton:Hide();
+		ItemTextNextPageButton:Hide();
+		self.translationElapsed = 0;
+		ItemTextStatusBar:SetMinMaxValues(0, arg1);
+		ItemTextStatusBar:Show();
+		ShowUIPanel(self);
+		if ( not self:IsShown() ) then
+			CloseItemText();
+		end
+		return;
+	elseif ( event == "ITEM_TEXT_READY" ) then
+
+		local material = ItemTextGetMaterial();
+		if ( not material ) then
+			material = "Parchment";
+		end
+
+		if (material == "ParchmentLarge") then
+			self:SetWidth(EXPANDED_ITEM_TEXT_FRAME_WIDTH);
+			self:SetHeight(EXPANDED_ITEM_TEXT_FRAME_HEIGHT);
+			ItemTextScrollFrame:SetPoint("TOPRIGHT", self, "TOPRIGHT", -27, -89);
+			ItemTextScrollFrame:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 6, 6);
+			ItemTextPageText:SetPoint("TOPLEFT", 34, -15);
+			ItemTextPageText:SetWidth(412);
+			ItemTextPageText:SetHeight(440);
+		else
+			self:SetWidth(DEFAULT_ITEM_TEXT_FRAME_WIDTH);
+			self:SetHeight(DEFAULT_ITEM_TEXT_FRAME_HEIGHT);
+			if (ItemTextIsFullPage()) then
+				ItemTextScrollFrame:SetPoint("TOPRIGHT", self, "TOPRIGHT", -31, -63);
+				ItemTextScrollFrame:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 6, 6);
+				ItemTextPageText:SetPoint("TOPLEFT", 0, 0);
+				ItemTextPageText:SetWidth(301);
+				ItemTextPageText:SetHeight(355);
+			else
+				ItemTextScrollFrame:SetPoint("TOPRIGHT", self, "TOPRIGHT", -31, -63);
+				ItemTextScrollFrame:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 6, 6);
+				ItemTextPageText:SetPoint("TOPLEFT", 18, -15);
+				ItemTextPageText:SetWidth(270);
+				ItemTextPageText:SetHeight(304);
+			end
+		end
+
+		local creator = ItemTextGetCreator();
+		if ( creator ) then
+			creator = "\n\n"..ITEM_TEXT_FROM.."\n"..creator.."\n";
+			ItemTextPageText:SetText(ItemTextGetText()..creator);
+		else
+			ItemTextPageText:SetText(ItemTextGetText());
+		end
+
+		-- Add some padding at the bottom if the bar can scroll appreciably
+		ItemTextScrollFrame:GetScrollChild():SetHeight(1);
+		ItemTextScrollFrame:UpdateScrollChildRect();
+		if(floor(ItemTextScrollFrame:GetVerticalScrollRange()) > 0) then
+			ItemTextScrollFrame:GetScrollChild():SetHeight(ItemTextScrollFrame:GetHeight() + ItemTextScrollFrame:GetVerticalScrollRange() + 30);
+		end
+
+		ItemTextScrollFrame.ScrollBar:ScrollToBegin();
+		ItemTextScrollFrame:Show();
+
+		if ( material == "Parchment" ) then
+			ItemTextMaterialTopLeft:Hide();
+			ItemTextMaterialTopRight:Hide();
+			ItemTextMaterialBotLeft:Hide();
+			ItemTextMaterialBotRight:Hide();
+			ItemTextFramePageBg:Show();
+			ItemTextFramePageBg:SetAtlas(QuestTextContrast.GetDefaultBackgroundAtlas());
+			ItemTextFramePageBg:SetWidth(299);
+			ItemTextFramePageBg:SetHeight(357);
+		elseif ( material == "ParchmentLarge" ) then
+			ItemTextMaterialTopLeft:Hide();
+			ItemTextMaterialTopRight:Hide();
+			ItemTextMaterialBotLeft:Hide();
+			ItemTextMaterialBotRight:Hide();
+			ItemTextFramePageBg:Show();
+			ItemTextFramePageBg:SetAtlas("Book-bg", true);
+		else
+			ItemTextFramePageBg:Hide();
+			ItemTextMaterialTopLeft:Show();
+			ItemTextMaterialTopRight:Show();
+			ItemTextMaterialBotLeft:Show();
+			ItemTextMaterialBotRight:Show();
+			ItemTextMaterialTopLeft:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-TopLeft");
+			ItemTextMaterialTopRight:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-TopRight");
+			ItemTextMaterialBotLeft:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-BotLeft");
+			ItemTextMaterialBotRight:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-BotRight");
+		end
+		self:HandlePagingDisplay();
+		ItemTextStatusBar:Hide();
+		ShowUIPanel(self);
+		if ( not self:IsShown() ) then
+			CloseItemText();
+		end
+		return;
+	elseif ( event == "ITEM_TEXT_CLOSED" ) then
+		HideUIPanel(self);
+		return;
+	end
+end
+=== ItemTextPageText ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
+<ns0:SimpleHTML xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextPageText">
+								<ns0:Size x="270" y="304" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+
+=== ItemTextScrollFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml
+<ns0:ScrollFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemTextScrollFrame" inherits="ScrollFrameTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="scrollBarX" value="7" type="number" />
+					<ns0:KeyValue key="scrollBarTopY" value="-5" type="number" />
+					<ns0:KeyValue key="scrollBarBottomY" value="5" type="number" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="-33" y="-83" />
+					<ns0:Anchor point="BOTTOMLEFT" x="25" y="6" />
+				</ns0:Anchors>
+				<ns0:ScrollChild>
+					<ns0:Frame name="ItemTextPageScrollChild">
+						<ns0:Size x="10" y="10" />
+						<ns0:Frames>
+							<ns0:SimpleHTML name="ItemTextPageText">
+								<ns0:Size x="270" y="304" />
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" x="0" y="-15" />
+								</ns0:Anchors>
+								<ns0:FontString inherits="QuestFont" justifyH="LEFT" />
+							</ns0:SimpleHTML>
+						</ns0:Frames>
+					</ns0:Frame>
+				</ns0:ScrollChild>
+			</ns0:ScrollFrame>
 
 === ItemUpgradeFrame ===
 -- Interface/AddOns/Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.xml
@@ -21452,6 +22356,243 @@ end
 						</ns0:Anchors>
 					</ns0:Frame>
 
+=== PetStableFrame ===
+-- Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetStableFrame" mixin="StableFrameMixin" inherits="PortraitFrameTemplate" toplevel="true" movable="true" parent="UIParent" enableMouse="true" hidden="true">
+		<ns0:Size x="384" y="522" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" x="0" y="-104" />
+		</ns0:Anchors>
+		<ns0:HitRectInsets>
+			<ns0:AbsInset left="0" right="34" top="0" bottom="75" />
+		</ns0:HitRectInsets>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString name="PetStableLevelText" inherits="GameFontNormalLarge" text="">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-31" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableLoyaltyText" inherits="GameFontHighlight" text="">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeTo="PetStableLevelText" relativePoint="BOTTOM" x="0" y="-3">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableSlotText" inherits="GameFontNormalSmall" text="STABLE_SLOT_TEXT">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOM" x="0" y="60">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="PetStableCostLabel" inherits="GameFontNormal" text="COSTS_LABEL">
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="100" y="35">
+						</ns0:Anchor>
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="GamepadSlotCostText" inherits="GameFontWhite" justifyH="LEFT" text="STABLE_SLOT_COST_TEXT" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="100" y="60" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-100" y="25" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" name="BottomBackground" atlas="ui-stables-footer-bg">
+					<ns0:Size y="132" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="20" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-4" y="20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="Background" name="TopBackground" atlas="ui-stables-subheader-bg">
+					<ns0:Size y="50" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="4" y="-20" />
+						<ns0:Anchor point="TOPRIGHT" x="-4" y="-20" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="insideFrameBottom" atlas="common-insideframe">
+					<ns0:Size y="126" />
+					<ns0:Anchors>
+						<ns0:Anchor point="BOTTOMLEFT" x="4" y="22" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="34" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:ModelScene parentKey="modelScene" inherits="PanningModelSceneMixinTemplate" mixin="StablePetModelSceneMixin">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="6" y="-72" />
+					<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="150" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:Texture parentKey="Background" atlas="ui-stables-pet-model-bg">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" />
+								<ns0:Anchor point="BOTTOMRIGHT" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="PetShadow" atlas="perks-char-shadow" alpha="0.6">
+							<ns0:Size x="410" y="90" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="-8" y="-80" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:Frame parentKey="ControlFrame" inherits="ModelSceneControlFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" y="-10" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="Inset" useParentLevel="true" inherits="InsetFrameTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+					<ns0:Frame parentKey="PetModelSceneShadow" inherits="ShadowOverlayTemplate" useParentLevel="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" />
+							<ns0:Anchor point="BOTTOMRIGHT" x="1" y="-1" />
+						</ns0:Anchors>
+					</ns0:Frame>
+
+				</ns0:Frames>
+			</ns0:ModelScene>
+
+			<ns0:Frame parentKey="diet" enableMouse="true" inherits="PetFrameHappinessTemplate" frameLevel="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.modelScene" x="14" y="-18" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame name="expBar" parentKey="expBar" mixin="StableExpBarMixin" inherits="PetExpColoredProgressBarTemplate">
+				<ns0:Size x="257" y="29" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" y="10" relativeKey="$parent.modelScene" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:CheckButton name="PetStableCurrentPet" inherits="PetStableSlotTemplate" id="1">
+				<ns0:Anchors>
+
+					<ns0:Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.modelScene" x="-69" y="-34" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormalSmall" text="CURRENT_PET">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="TOP" x="0" y="9" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="PetStableStabledPet1" inherits="PetStableSlotTemplate" id="2">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableCurrentPet" relativePoint="RIGHT" x="53" y="0" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="BACKGROUND">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormalSmall" text="STABLED_PETS">
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="TOP" x="24" y="9" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="PetStableStabledPet2" inherits="PetStableSlotTemplate" id="3">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableStabledPet1" relativePoint="RIGHT" x="15" y="0" />
+				</ns0:Anchors>
+			</ns0:CheckButton>
+
+			<ns0:Button parentKey="purchaseButton" inherits="UIPanelButtonTemplate" mixin="PetStablePurchaseButtonMixin" text="PURCHASE">
+				<ns0:Size x="105" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-85" y="31" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnClick method="OnClick" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame name="PetStableMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMRIGHT" x="-6" y="28" />
+					<ns0:Anchor point="BOTTOMLEFT" x="6" y="7" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="Border" inherits="ContainerFrameCurrencyBorderTemplate">
+						<ns0:KeyValues>
+							<ns0:KeyValue key="leftEdge" value="common-coinbox-left" type="string" />
+							<ns0:KeyValue key="rightEdge" value="common-coinbox-right" type="string" />
+							<ns0:KeyValue key="centerEdge" value="_common-coinbox-center" type="string" />
+						</ns0:KeyValues>
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" />
+							<ns0:Anchor point="RIGHT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:Frame name="PetStableCostMoneyFrame" inherits="SmallMoneyFrameTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeTo="PetStableCostLabel" relativePoint="RIGHT" x="0" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						SmallMoneyFrame_OnLoad(self);
+						MoneyFrame_SetType(self, "STATIC");
+					</ns0:OnLoad>
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BottomDividerFrame" setAllPoints="true" frameLevel="500">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="horzDivider" atlas="ui-stables-horz-divider">
+							<ns0:Size x="372" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+			<ns0:Frame parentKey="TopDividerFrame" setAllPoints="true" frameLevel="500">
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="horzDivider" atlas="ui-stables-horz-divider">
+							<ns0:Size x="372" y="12" />
+							<ns0:Anchors>
+								<ns0:Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === PetitionFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/PetitionFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PetitionFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
@@ -34120,6 +35261,196 @@ function TaxiFrame_OnShow(self)
 
 	DrawOneHopLines();
 end
+=== TimeManagerAlarmMessageEditBox ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<EditBox autoFocus="false" historyLines="1" inherits="InputBoxTemplate" letters="32" name="TimeManagerAlarmMessageEditBox">
+=== TimeManagerFrame ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerFrame" toplevel="true" parent="UIParent" enableMouse="true" frameStrata="DIALOG" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Size x="220" y="240" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPRIGHT" x="-10" y="-190" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="-1">
+				<ns0:Texture name="TimeManagerGlobe" file="Interface\TimeManager\GlobeIcon">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-6" y="9" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="TimeManagerFrameTicker" inherits="GameFontHighlightLarge" text="TIMEMANAGER_TICKER" justifyH="CENTER">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeTo="TimeManagerGlobe" x="-2" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:FontString inherits="GameFontWhite" text="TIMEMANAGER_TITLE">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="15" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="TimeManagerStopwatchFrame">
+				<ns0:Size x="160" y="60" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" x="10" y="-12" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerStopwatchFrameText" text="TIMEMANAGER_SHOW_STOPWATCH" inherits="GameFontNormalSmall" justifyH="RIGHT">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" x="-48" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:CheckButton name="TimeManagerStopwatchCheck">
+						<ns0:Size x="28" y="28" />
+						<ns0:Anchors>
+							<ns0:Anchor point="RIGHT" x="-17" y="1" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="TimeManagerStopwatchCheck_OnClick" />
+						</ns0:Scripts>
+						<ns0:NormalTexture file="Interface\Icons\INV_Misc_PocketWatch_01">
+							<ns0:Size x="28" y="28" />
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" x="0" y="-1" />
+							</ns0:Anchors>
+						</ns0:NormalTexture>
+						<ns0:HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square" />
+						<ns0:CheckedTexture alphaMode="ADD" file="Interface\Buttons\CheckButtonHilight" />
+					</ns0:CheckButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="AlarmTimeFrame" name="TimeManagerAlarmTimeFrame">
+				<ns0:Size x="145" y="52" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="12" y="-65" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerAlarmTimeLabel" inherits="GameFontNormalSmall" text="TIMEMANAGER_ALARM_TIME">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="HourDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmTimeLabel" relativePoint="BOTTOMLEFT" x="0" y="-4" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:DropdownButton parentKey="MinuteDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.HourDropdown" relativePoint="RIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:DropdownButton parentKey="AMPMDropdown" inherits="WowStyle1DropdownTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.MinuteDropdown" relativePoint="RIGHT" x="5" y="0" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame name="TimeManagerAlarmMessageFrame">
+				<ns0:Size x="160" y="40" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.AlarmTimeFrame.HourDropdown" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="TimeManagerAlarmMessageLabel" inherits="GameFontNormalSmall" text="TIMEMANAGER_ALARM_MESSAGE">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="0" y="0" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:EditBox name="TimeManagerAlarmMessageEditBox" inherits="InputBoxTemplate" autoFocus="false" letters="32" historyLines="1">
+						<ns0:Size x="190" y="20" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeTo="TimeManagerAlarmMessageLabel" relativePoint="BOTTOMLEFT" x="4" y="-4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnEnterPressed function="TimeManagerAlarmMessageEditBox_OnEnterPressed" />
+							<ns0:OnEscapePressed function="TimeManagerAlarmMessageEditBox_OnEscapePressed" />
+							<ns0:OnEditFocusLost function="TimeManagerAlarmMessageEditBox_OnEditFocusLost" />
+						</ns0:Scripts>
+					</ns0:EditBox>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:CheckButton name="TimeManagerAlarmEnabledButton" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="12" y="-45" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_ALARM_ENABLED);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerAlarmEnabledButton_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="TimeManagerMilitaryTimeCheck" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="185" y="-190" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_24HOURMODE);
+						TimeManagerMilitaryTimeCheckText:ClearAllPoints();
+						TimeManagerMilitaryTimeCheckText:SetPoint("RIGHT", self, "RIGHT", -self:GetWidth(), 0);
+						TimeManagerMilitaryTimeCheckText:SetFontObject(GameFontHighlightSmall);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerMilitaryTimeCheck_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+			<ns0:CheckButton name="TimeManagerLocalTimeCheck" inherits="UICheckButtonTemplate">
+				<ns0:Size x="24" y="24" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativeTo="TimeManagerMilitaryTimeCheck" relativePoint="BOTTOMRIGHT" x="0" y="6" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad>
+						_G[self:GetName().."Text"]:SetText(TIMEMANAGER_LOCALTIME);
+						TimeManagerLocalTimeCheckText:ClearAllPoints();
+						TimeManagerLocalTimeCheckText:SetPoint("RIGHT", self, "RIGHT", -self:GetWidth(), 0);
+						TimeManagerLocalTimeCheckText:SetFontObject(GameFontHighlightSmall);
+					</ns0:OnLoad>
+					<ns0:OnClick function="TimeManagerLocalTimeCheck_OnClick" />
+				</ns0:Scripts>
+			</ns0:CheckButton>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="TimeManagerFrame_OnLoad" />
+			<ns0:OnUpdate function="TimeManagerFrame_OnUpdate" />
+			<ns0:OnShow function="TimeManagerFrame_OnShow" />
+			<ns0:OnHide function="TimeManagerFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
+
+=== TimeManagerGlobe ===
+-- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml
+<ns0:Texture xmlns:ns0="http://www.blizzard.com/wow/ui/" name="TimeManagerGlobe" file="Interface\TimeManager\GlobeIcon">
+					<ns0:Size x="64" y="64" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="-6" y="9" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
 === TimeManager_Toggle ===
 -- Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua
 function TimeManager_Toggle()
@@ -37453,6 +38784,8 @@ end
 {LiteralName="INPUT_DEVICE_INTERFACE_TRANSITION",Name="InputDeviceInterfaceTransition",Payload={1={Name="newMode",Nilable=false,Type="InputDeviceInterfaceType"},2={Name="oldMode",Nilable=false,Type="InputDeviceInterfaceType"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_READY ===
+{LiteralName="ITEM_TEXT_READY",Name="ItemTextReady",SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
 {LiteralName="LOOT_BIND_CONFIRM",Name="LootBindConfirm",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_CLOSED ===

@@ -1529,6 +1529,12 @@
    ],
    "hash": "c19c73a56fa7"
   },
+  "ChannelFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_Channels/Mainline/ChannelFrame.xml"
+   ],
+   "hash": "cbb7bb87d793"
+  },
   "CharacterFrame": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/CharacterFrame.xml"
@@ -1696,6 +1702,12 @@
     "Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml"
    ],
    "hash": "2f86dea06e28"
+  },
+  "ClassTrainerStatusBar": {
+   "files": [
+    "Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.xml"
+   ],
+   "hash": "49e45159542c"
   },
   "ClassTrainerTrainButton": {
    "files": [
@@ -2827,6 +2839,66 @@
    ],
    "hash": "78ddcd7a15fc"
   },
+  "InspectFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "21916bd887a6"
+  },
+  "InspectFrameModeSideTabTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "091d4d371b5c"
+  },
+  "InspectFrameModeTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "b511c254c2af"
+  },
+  "InspectFrameModeTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "b39d7c385899"
+  },
+  "InspectFrameModeTab3": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "889be58d72ce"
+  },
+  "InspectFrameTab1": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "160ecaf65629"
+  },
+  "InspectFrameTab2": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "626abcbb2ccf"
+  },
+  "InspectFrameTab3": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/Blizzard_InspectUI.xml"
+   ],
+   "hash": "8f6dd2cfcb07"
+  },
+  "InspectPaperDollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml"
+   ],
+   "hash": "91bed6e179b5"
+  },
+  "InspectPaperDollItemSlotButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_InspectUI/Camelot/InspectPaperDollFrame.xml"
+   ],
+   "hash": "ac031e9e2371"
+  },
   "InspectRecipeFrame": {
    "files": [
     "Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsInspectRecipe.xml"
@@ -2952,6 +3024,30 @@
     "Interface/AddOns/Blizzard_ItemSocketingUI/Blizzard_ItemSocketingUI.xml"
    ],
    "hash": "317bf0552d01"
+  },
+  "ItemTextFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+   ],
+   "hash": "ed7317c1c498"
+  },
+  "ItemTextFrameMixin:OnEvent": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.lua"
+   ],
+   "hash": "1a7f5452f4e2"
+  },
+  "ItemTextPageText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+   ],
+   "hash": "cfcb0d86f130"
+  },
+  "ItemTextScrollFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemTextFrame.xml"
+   ],
+   "hash": "2e0588e67137"
   },
   "ItemUpgradeFrame": {
    "files": [
@@ -3866,6 +3962,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml"
    ],
    "hash": "796a7ad19abc"
+  },
+  "PetStableFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_StableUI/Camelot/Blizzard_StableUI.xml"
+   ],
+   "hash": "94b23a8ba83c"
   },
   "PetitionFrame": {
    "files": [
@@ -5453,6 +5555,24 @@
    ],
    "hash": "261103fb7747"
   },
+  "TimeManagerAlarmMessageEditBox": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "b5dcdb884c15"
+  },
+  "TimeManagerFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "f87bab96612d"
+  },
+  "TimeManagerGlobe": {
+   "files": [
+    "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.xml"
+   ],
+   "hash": "02987f6b78e6"
+  },
   "TimeManager_Toggle": {
    "files": [
     "Interface/AddOns/Blizzard_TimeManager/Mainline/Blizzard_TimeManager.lua"
@@ -6317,6 +6437,12 @@
     "API documentation"
    ],
    "hash": "e8560c501dbf"
+  },
+  "event ITEM_TEXT_READY": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e2dfed8f0ffa"
   },
   "event LOOT_BIND_CONFIRM": {
    "files": [

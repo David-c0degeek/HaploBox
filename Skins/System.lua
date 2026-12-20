@@ -100,3 +100,13 @@ K.Add("Blizzard_ClickBindingUI", function()
 	K.Dropdown(K.Find(f, "MouseoverCastKeyDropdown"))
 	K.ScrollBar(K.Find(f, "ScrollBar"))
 end)
+
+-- the clock: its alarm drop-downs and message box; the globe and check boxes keep the game's look
+-- blizzard: skins-system
+K.Add("Blizzard_TimeManager", function()
+	local f = TimeManagerFrame
+	if not K.Panel(f, K.Keep(TimeManagerGlobe)) then return end
+	local alarm = "AlarmTimeFrame."
+	K.Controls(f, { dropdowns = { alarm .. "HourDropdown", alarm .. "MinuteDropdown", alarm .. "AMPMDropdown" },
+		edits = { "TimeManagerAlarmMessageEditBox" } })
+end)

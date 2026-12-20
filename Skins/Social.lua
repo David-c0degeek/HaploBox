@@ -93,3 +93,13 @@ K.Add("Blizzard_GuildControlUI", function()
 			"discordFrame.channelDropdown" },
 		scrollbars = { "bankTabFrame.inset.scrollFrame.ScrollBar" } })
 end)
+
+-- the chat channels window: its insets, buttons and both lists' scroll bars
+-- blizzard: skins-social
+K.Add("Blizzard_Channels", function()
+	local f = ChannelFrame
+	if not K.Panel(f) then return end
+	K.Strip(K.Find(f, "LeftInset"))
+	K.Strip(K.Find(f, "RightInset"))
+	controls(f, { buttons = { "NewButton", "SettingsButton" }, scrollbars = { "ChannelList.ScrollBar", "ChannelRoster.ScrollBar" } })
+end)
