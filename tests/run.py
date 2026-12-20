@@ -46,9 +46,14 @@ def addon_files():
     return files
 
 
+def rel(path):
+    """A file's name as the TOC lists it, folder included, so files of one name in two folders stay apart."""
+    return path.relative_to(ROOT).as_posix()
+
+
 def load(lua, path, *args):
     loader = lua.eval("function(s, n) local f, e = loadstring(s, n) if not f then error(e, 0) end return f end")
-    return loader(path.read_text(encoding="utf-8"), "@" + path.name)(*args)
+    return loader(path.read_text(encoding="utf-8"), "@" + rel(path))(*args)
 
 
 @functools.lru_cache(maxsize=None)
@@ -147,8 +152,8 @@ def syntax():
     loader = lua.eval("function(s, n) local _, e = loadstring(s, n) return e end")
     bad = 0
     for path in addon_files():
-        err = loader(path.read_text(encoding="utf-8"), "@" + path.name)
-        print(("ok   " if err is None else "FAIL ") + path.name + ("" if err is None else ": " + err))
+        err = loader(path.read_text(encoding="utf-8"), "@" + rel(path))
+        print(("ok   " if err is None else "FAIL ") + rel(path) + ("" if err is None else ": " + err))
         bad += err is not None
     return bad + bindings() + test_hooks()
 
@@ -173,7 +178,7 @@ def hook_misuse(name, text):
 
 
 def test_hooks():
-    bad = [b for p in addon_files() for b in hook_misuse(p.name, p.read_text(encoding="utf-8"))]
+    bad = [b for p in addon_files() for b in hook_misuse(rel(p), p.read_text(encoding="utf-8"))]
     for b in bad:
         print("FAIL test hook read in shipped code " + b)
     if not bad:
@@ -227,9 +232,9 @@ def fresh(test_file):
     for path in addon_files():
         load(lua, path, "HaploBox")
     # reloadUI() (helpers.lua) runs every file again, as after /reload
-    src = {p.name: p.read_text(encoding="utf-8") for p in addon_files()}
+    src = {rel(p): p.read_text(encoding="utf-8") for p in addon_files()}
     lua.globals().ADDON_SOURCE = lua.table_from(src)
-    lua.globals().ADDON_FILES = lua.table_from([p.name for p in addon_files()])
+    lua.globals().ADDON_FILES = lua.table_from([rel(p) for p in addon_files()])
     # saved files as the game wrote them (tests/fixtures/savedvariables/README.md)
     fixtures = {p.stem: p.read_text(encoding="utf-8") for p in (TESTS / "fixtures" / "savedvariables").glob("*.lua")}
     lua.globals().FIXTURES = lua.table_from(fixtures)

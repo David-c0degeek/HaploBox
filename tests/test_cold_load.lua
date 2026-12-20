@@ -135,3 +135,13 @@ test("the check sees what a part that is on does", function()
 	assert(((did["ClickCast.lua"] or {}).rows or 0) > 0, "unit button hooks count for the file that wrote them")
 	assert((registry.quests or 0) > 0, "registry calls count for their part")
 end)
+
+test("a reload runs each file by its path in the TOC, so files of one name in two folders stay apart", function()
+	local seen = {}
+	for _, name in ipairs(ADDON_FILES) do
+		assert(not seen[name], name .. " listed twice")
+		seen[name] = true
+		assert(ADDON_SOURCE[name], name .. " has its source")
+	end
+	assert(seen["Skins/Professions.lua"], "a file in a folder is named with its folder")
+end)
