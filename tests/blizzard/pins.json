@@ -2621,7 +2621,25 @@
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml"
    ],
-   "hash": "edf8a3a36b71"
+   "hash": "adea51001630"
+  },
+  "GossipFramePanelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml"
+   ],
+   "hash": "18139870d014"
+  },
+  "GossipGreetingTextTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.xml"
+   ],
+   "hash": "ae8a4afa1c44"
+  },
+  "GossipTitleButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml"
+   ],
+   "hash": "0cb795d6f881"
   },
   "GreetingText": {
    "files": [
@@ -4166,7 +4184,7 @@
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
    ],
-   "hash": "7f3c955236b3"
+   "hash": "bf24e9740c43"
   },
   "QuestFrameAcceptButton": {
    "files": [
@@ -4216,6 +4234,18 @@
    ],
    "hash": "a5747c193327"
   },
+  "QuestFrameGreetingPanel_OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua"
+   ],
+   "hash": "28ba6a4ff97e"
+  },
+  "QuestFramePanelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrameTemplates.xml"
+   ],
+   "hash": "ce80269bd4fe"
+  },
   "QuestFrameProgressPanel": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
@@ -4227,6 +4257,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
    ],
    "hash": "b209e00df41d"
+  },
+  "QuestFrame_SetMaterial": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua"
+   ],
+   "hash": "b4ae90019228"
   },
   "QuestFrame_SetTextColor": {
    "files": [

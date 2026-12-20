@@ -1,5 +1,5 @@
--- A quest opened from the quest log, the world map with its quest log, and the Legacy
--- window. The parchments quest text sits on go, and the text on them takes the game's light
+-- The NPC's quest and gossip windows, a quest opened from the quest log, the world map with
+-- its quest log, and the Legacy window. The parchments quest text sits on go, and the text on them takes the game's light
 -- colours. The map canvas, the portrait, the legend and campaign pages keep the game's look.
 local K = HaploBox.Skins
 local HB = HaploBox
@@ -115,6 +115,54 @@ local function took(f)
 	if ourWindow(parent) == f then light() end
 end
 
+-- a text in the light quest colour; fixed, so a button's states keep it
+-- blizzard: skins-quest
+local function lightText(fs, title)
+	if not fs then return end
+	local text, titleColour = GetMaterialTextColors("Stone")
+	local c = title and titleColour or text
+	HB.Call(fs.SetFixedColor, fs, true)
+	pcall(fs.SetTextColor, fs, c[1], c[2], c[3])
+end
+
+local QUEST_PANELS = { "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "QuestFrameGreetingPanel" }   -- blizzard: skins-quest
+
+-- the NPC's quest window: each panel's parchment and material faded; the panel texts and
+-- greeting quest titles the game colours for the material on each show take the light colours
+-- blizzard: skins-quest
+local function questWindow()
+	local quest = QuestFrame
+	if not K.Panel(quest) then return end
+	for _, name in ipairs(QUEST_PANELS) do K.Strip(named(name)) end
+	K.Controls(quest, { buttons = { "QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteButton",
+		"QuestFrameGoodbyeButton", "QuestFrameCompleteQuestButton", "QuestFrameGreetingGoodbyeButton" },
+		scrollbars = { "QuestDetailScrollFrame.ScrollBar", "QuestProgressScrollFrame.ScrollBar", "QuestRewardScrollFrame.ScrollBar",
+			"QuestGreetingScrollFrame.ScrollBar" } })
+	took(quest)
+	hooksecurefunc("QuestFrame_SetTitleTextColor", function(fs) if ourWindow(fs) then lightText(fs, true) end end)
+	hooksecurefunc("QuestFrame_SetTextColor", function(fs) if ourWindow(fs) then lightText(fs) end end)
+	local greeting = named("QuestFrameGreetingPanel")
+	if not greeting then return end
+	-- after the panel's own OnShow fills its title buttons
+	greeting:HookScript("OnShow", function(self)
+		local pool = HB.ReadField(self, "titleButtonPool", "table")
+		if not pool then return end
+		for b in pool:EnumerateActive() do lightText(HB.Call(b.GetFontString, b)) end
+	end)
+end
+
+-- the gossip window: its material faded, the greeting and options light
+-- blizzard: skins-quest
+local function gossipWindow()
+	local gossip = GossipFrame
+	if not K.Panel(gossip) then return end
+	K.Strip(K.Find(gossip, "GreetingPanel"))
+	K.Controls(gossip, { buttons = { "GreetingPanel.GoodbyeButton" }, scrollbars = { "GreetingPanel.ScrollBar" } })
+	K.Rows(K.Find(gossip, "GreetingPanel.ScrollBox"), function(row)
+		lightText(K.Find(row, "GreetingText") or HB.Call(row.GetFontString, row))
+	end)
+end
+
 -- the world map's frame and its quest log, skinned on the map itself so ours sits under its
 -- canvas (its border frame is HIGH strata and would cover the map)
 -- blizzard: skins-quest
@@ -127,6 +175,8 @@ local MAP_ART = { "BorderFrame.NineSlice", "BorderFrame.Bg", "BorderFrame.TopTil
 -- blizzard: skins-quest
 K.Add("login", function()
 	hooksecurefunc("QuestInfo_Display", function(_, parent, _, material) displayed(parent, material) end)
+	questWindow()
+	gossipWindow()
 
 	local popup = QuestLogPopupDetailFrame
 	if K.Panel(popup) then

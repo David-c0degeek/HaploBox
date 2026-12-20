@@ -1081,6 +1081,55 @@ local function noQuestInfo()
 	GRAY_FONT_COLOR = nil
 end
 
+test("quest: the NPC's quest and gossip windows; art and parchment faded, their texts in the light colours", function()
+	questInfo()
+	local quest = frame("Frame", "QuestFrame")
+	local questArt = tex(quest)
+	local detail = frame("Frame", "QuestFrameDetailPanel")
+	detail:SetParent(quest)
+	local parchment = tex(detail)
+	local accept = frame("Button", "QuestFrameAcceptButton")
+	accept.Middle = tex(accept)
+	local greeting = frame("Frame", "QuestFrameGreetingPanel")
+	greeting:SetParent(quest)
+	local fixed = function(self, kept) self.fixed = kept end
+	local titleButton, titleText = frame("Button"), darkText()
+	titleText.SetFixedColor = fixed
+	titleButton.GetFontString = function() return titleText end
+	greeting.titleButtonPool = { EnumerateActive = function() return pairs({ [titleButton] = true }) end }
+	local panelText = darkText()
+	panelText:SetParent(detail)
+	local elsewhere = darkText()
+	QuestFrame_SetTextColor = function(fs) fs:SetTextColor(unpack(DARK)) end
+	QuestFrame_SetTitleTextColor = function(fs) fs:SetTextColor(0, 0, 0) end
+	local gossip = frame("Frame", "GossipFrame")
+	gossip.Background = tex(gossip)
+	gossip.GreetingPanel = frame()
+	local gossipArt = tex(gossip.GreetingPanel)
+	local greetingRow, optionRow, optionText = frame(), frame("Button"), darkText()
+	greetingRow.GreetingText = darkText()
+	optionText.SetFixedColor = fixed
+	optionRow.GetFontString = function() return optionText end
+	gossip.GreetingPanel.ScrollBox = frame()
+	gossip.GreetingPanel.ScrollBox.ForEachFrame = function(_, fn) fn(greetingRow) fn(optionRow) end
+	gossip.GreetingPanel.ScrollBox.Update = function() end
+	on()
+	eq(questArt.alpha .. parchment.alpha .. accept.Middle.alpha .. gossip.Background.alpha .. gossipArt.alpha, "00000",
+		"the quest window's art, a panel's parchment, Accept, the gossip window's art and its panel's material")
+	eq(made[quest] ~= nil and made[gossip] ~= nil, true, "both on our background")
+	QuestFrame_SetTextColor(panelText, "Parchment")
+	QuestFrame_SetTitleTextColor(elsewhere, "Parchment")
+	eq(c({ panelText:GetTextColor() }), c(STONE_TEXT), "a panel text the game colours for the parchment, light")
+	eq(c({ elsewhere:GetTextColor() }), "0,0,0", "a text outside our window keeps the game's colour")
+	for _, fn in ipairs(greeting.hooks.OnShow) do fn(greeting) end
+	eq(c({ titleText:GetTextColor() }) .. tostring(titleText.fixed), c(STONE_TEXT) .. "true", "a greeting quest title, light and kept")
+	eq(c({ greetingRow.GreetingText:GetTextColor() }) .. "|" .. c({ optionText:GetTextColor() }) .. tostring(optionText.fixed),
+		c(STONE_TEXT) .. "|" .. c(STONE_TEXT) .. "true", "the gossip greeting and an option, light")
+	QuestFrame, QuestFrameDetailPanel, QuestFrameAcceptButton, QuestFrameGreetingPanel, GossipFrame = nil, nil, nil, nil, nil
+	QuestFrame_SetTextColor, QuestFrame_SetTitleTextColor = nil, nil
+	noQuestInfo()
+end)
+
 test("quest: a quest opened from the log and the world map with its quest log; the map canvas kept", function()
 	questInfo()
 	local popup, map, canvas = questWindows()

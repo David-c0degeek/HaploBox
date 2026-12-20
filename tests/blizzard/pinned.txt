@@ -9827,7 +9827,121 @@ end
 {Name="GetZoneText",Returns={1={Name="text",Nilable=false,Type="cstring"}},Type="Function"}
 === GossipFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml
-<UIThemeContainerFrame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="GossipFrameMixin" movable="true" name="GossipFrame" parent="UIParent" toplevel="true">
+<ns0:UIThemeContainerFrame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GossipFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="GossipFrameMixin">
+		<ns0:Size x="338" y="496" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="GreetingPanel" inherits="GossipFramePanelTemplate" hidden="false">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Button parentKey="GoodbyeButton" inherits="UIPanelButtonTemplate" text="GOODBYE">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="GossipFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(GossipFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
+						<ns0:Size x="300" y="403" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="8" y="-65" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="6" y="-3" />
+							<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="6" y="3" />
+						</ns0:Anchors>
+					</ns0:EventFrame>
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:StatusBar parentKey="FriendshipStatusBar" inherits="NPCFriendshipStatusBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="80" y="-41" />
+				</ns0:Anchors>
+			</ns0:StatusBar>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnMouseWheel function="" />
+		</ns0:Scripts>
+	</ns0:UIThemeContainerFrame>
+
+=== GossipFramePanelTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GossipFramePanelTemplate" virtual="true">
+		<ns0:Size x="384" y="512" />
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture parentKey="MaterialTopLeft">
+					<ns0:Size x="239" y="241" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="21" y="-75" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialTopRight">
+					<ns0:Size x="64" y="241" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MaterialTopLeft" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialBotLeft">
+					<ns0:Size x="239" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MaterialTopLeft" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialBotRight">
+					<ns0:Size x="64" y="128" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.MaterialTopLeft" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+=== GossipGreetingTextTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GossipGreetingTextTemplate" mixin="GossipGreetingTextMixin" virtual="true">
+		<ns0:Size x="270" y="10" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="GreetingText" inherits="QuestFont" justifyH="LEFT">
+					<ns0:Size x="270" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
+=== GossipTitleButtonTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GossipTitleButtonTemplate" inherits="GossipTitleButtonArtTemplate" mixin="GossipTitleButtonMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+	</ns0:Button>
 === GreetingText ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <FontString inherits="QuestFont" justifyH="LEFT" name="GreetingText" text="Filler Text">
@@ -25160,7 +25274,263 @@ QuestDifficultyColors = {
 }
 === QuestFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
-<Frame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" movable="true" name="QuestFrame" parent="UIParent" toplevel="true">
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFrame" toplevel="true" parent="UIParent" movable="true" enableMouse="true" hidden="true" inherits="ButtonFrameTemplate">
+		<ns0:Size x="338" y="496" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture name="QuestFramePortrait">
+					<ns0:Size x="60" y="60" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-6" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame name="QuestNpcNameFrame">
+				<ns0:Size x="0" y="14" />
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeTo="QuestFrame" relativePoint="TOP" x="0" y="-4" />
+					<ns0:Anchor point="LEFT" relativeTo="QuestFramePortrait" relativePoint="RIGHT" x="10" y="0" />
+					<ns0:Anchor point="RIGHT" x="-38" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad function="RaiseFrameLevelByTwo" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:Frame parentKey="AccountCompletedNotice" inherits="QuestAccountCompletedNoticeTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" relativeKey="$parent.TopTileStreaks" x="-8" />
+				</ns0:Anchors>
+			</ns0:Frame>
+ 			<ns0:Frame name="QuestFrameRewardPanel" inherits="QuestFramePanelTemplate" hidden="true">
+ 				<ns0:Frames>
+					<ns0:Button name="QuestFrameCompleteQuestButton" inherits="UIPanelButtonTemplate" text="COMPLETE_QUEST">
+						<ns0:Size x="120" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestRewardCompleteButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:ScrollFrame name="QuestRewardScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestRewardScrollChildFrame">
+								<ns0:Size x="300" y="334" />
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnShow function="QuestFrameRewardPanel_OnShow" />
+				</ns0:Scripts>
+ 			</ns0:Frame>
+			<ns0:Frame name="QuestFrameProgressPanel" inherits="QuestFramePanelTemplate" hidden="true">
+ 				<ns0:Frames>
+ 					<ns0:Button name="QuestFrameGoodbyeButton" inherits="UIPanelButtonTemplate" text="CANCEL">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestGoodbyeButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="QuestFrameCompleteButton" inherits="UIPanelButtonTemplate" text="CONTINUE">
+						<ns0:Size x="120" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestProgressCompleteButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:ScrollFrame name="QuestProgressScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestProgressScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+								<ns0:Layers>
+									<ns0:Layer level="BACKGROUND">
+										<ns0:FontString name="QuestProgressTitleText" inherits="QuestTitleFont" text="Quest Title" justifyH="LEFT">
+											<ns0:Size x="285" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressText" inherits="QuestFont" justifyH="LEFT">
+											<ns0:Size x="275" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressTitleText" relativePoint="BOTTOMLEFT" x="0" y="-5" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressRequiredItemsText" inherits="QuestTitleFont" text="TURN_IN_ITEMS" justifyH="LEFT">
+											<ns0:Size x="295" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="QuestProgressRequiredMoneyText" inherits="QuestFontNormalSmall" text="REQUIRED_MONEY" justifyH="LEFT">
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressRequiredItemsText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+								<ns0:Frames>
+									<ns0:Frame name="QuestProgressRequiredMoneyFrame" inherits="MoneyFrameTemplate">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressRequiredMoneyText" relativePoint="RIGHT" x="10" y="0" />
+										</ns0:Anchors>
+										<ns0:Scripts>
+											<ns0:OnLoad>
+												SmallMoneyFrame_OnLoad(self);
+												MoneyFrame_SetType(self, "STATIC");
+											</ns0:OnLoad>
+										</ns0:Scripts>
+									</ns0:Frame>
+									<ns0:Button name="QuestProgressItem1" inherits="QuestProgressItemTemplate" id="1">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOPLEFT" relativeTo="QuestProgressRequiredItemsText" relativePoint="BOTTOMLEFT" x="-3" y="-5" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem2" inherits="QuestProgressItemTemplate" id="2">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem1" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem3" inherits="QuestProgressItemTemplate" id="3">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOP" relativeTo="QuestProgressItem1" relativePoint="BOTTOM" x="0" y="-3" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem4" inherits="QuestProgressItemTemplate" id="4">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem3" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem5" inherits="QuestProgressItemTemplate" id="5">
+										<ns0:Anchors>
+											<ns0:Anchor point="TOP" relativeTo="QuestProgressItem3" relativePoint="BOTTOM" x="0" y="-3" />
+										</ns0:Anchors>
+									</ns0:Button>
+									<ns0:Button name="QuestProgressItem6" inherits="QuestProgressItemTemplate" id="6">
+										<ns0:Anchors>
+											<ns0:Anchor point="LEFT" relativeTo="QuestProgressItem5" relativePoint="RIGHT" x="2" y="0" />
+										</ns0:Anchors>
+									</ns0:Button>
+								</ns0:Frames>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+ 				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnShow function="QuestFrameProgressPanel_OnShow" />
+				</ns0:Scripts>
+ 			</ns0:Frame>
+			<ns0:Frame name="QuestFrameDetailPanel" inherits="QuestFramePanelTemplate" hidden="true">
+				<ns0:Size x="338" y="496" />
+ 				<ns0:Frames>
+					<ns0:Button name="QuestFrameDeclineButton" inherits="UIPanelButtonTemplate" text="DECLINE">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestDetailDeclineButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="QuestFrameAcceptButton" inherits="UIPanelButtonTemplate" text="ACCEPT">
+						<ns0:Size x="77" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMLEFT" relativeTo="QuestFrame" relativePoint="BOTTOMLEFT" x="6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick function="QuestDetailAcceptButton_OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:ScrollFrame name="QuestDetailScrollFrame" parentKey="ScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestDetailScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnShow function="QuestFrameDetailPanel_OnShow" />
+					<ns0:OnHide function="QuestFrameDetailPanel_OnHide" />
+					<ns0:OnUpdate function="QuestFrameDetailPanel_OnUpdate" />
+				</ns0:Scripts>
+ 			</ns0:Frame>
+			<ns0:Frame name="QuestFrameGreetingPanel" inherits="QuestFramePanelTemplate" hidden="true">
+				<ns0:Frames>
+					<ns0:Button name="QuestFrameGreetingGoodbyeButton" inherits="UIPanelButtonTemplate" text="GOODBYE">
+						<ns0:Size x="78" y="22" />
+						<ns0:Anchors>
+							<ns0:Anchor point="BOTTOMRIGHT" relativeTo="QuestFrame" relativePoint="BOTTOMRIGHT" x="-6" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								HideUIPanel(QuestFrame);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:ScrollFrame name="QuestGreetingScrollFrame" inherits="QuestScrollFrameTemplate">
+						<ns0:ScrollChild>
+							<ns0:Frame name="QuestGreetingScrollChildFrame">
+								<ns0:Size x="300" y="403" />
+								<ns0:Layers>
+									<ns0:Layer>
+										<ns0:FontString name="GreetingText" inherits="QuestFont" text="Filler Text" justifyH="LEFT">
+											<ns0:Size x="270" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:FontString name="CurrentQuestsText" inherits="QuestTitleFont" text="CURRENT_QUESTS" justifyH="LEFT">
+											<ns0:Size x="300" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="GreetingText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+										<ns0:Texture name="QuestGreetingFrameHorizontalBreak" file="Interface\QuestFrame\UI-HorizontalBreak">
+											<ns0:Size x="256" y="32" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" x="22" y="5" />
+											</ns0:Anchors>
+										</ns0:Texture>
+										<ns0:FontString name="AvailableQuestsText" inherits="QuestTitleFont" text="AVAILABLE_QUESTS" justifyH="LEFT">
+											<ns0:Size x="300" y="0" />
+											<ns0:Anchors>
+												<ns0:Anchor point="TOPLEFT" relativeTo="GreetingText" relativePoint="BOTTOMLEFT" x="0" y="-10" />
+											</ns0:Anchors>
+										</ns0:FontString>
+									</ns0:Layer>
+								</ns0:Layers>
+							</ns0:Frame>
+						</ns0:ScrollChild>
+					</ns0:ScrollFrame>
+				</ns0:Frames>
+				<ns0:Scripts>
+					<ns0:OnLoad function="QuestFrameGreetingPanel_OnLoad" />
+					<ns0:OnShow function="QuestFrameGreetingPanel_OnShow" />
+				</ns0:Scripts>
+			</ns0:Frame>
+			<ns0:StatusBar parentKey="FriendshipStatusBar" inherits="NPCFriendshipStatusBarTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="80" y="-41" />
+				</ns0:Anchors>
+			</ns0:StatusBar>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="QuestFrame_OnLoad" />
+			<ns0:OnEvent function="QuestFrame_OnEvent" />
+			<ns0:OnShow function="QuestFrame_OnShow" />
+			<ns0:OnHide function="QuestFrame_OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
 === QuestFrameAcceptButton ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Button inherits="UIPanelButtonTemplate" name="QuestFrameAcceptButton" text="ACCEPT">
@@ -25185,12 +25555,187 @@ QuestDifficultyColors = {
 === QuestFrameGreetingPanel ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameGreetingPanel">
+=== QuestFrameGreetingPanel_OnShow ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua
+function QuestFrameGreetingPanel_OnShow()
+	QuestFrameGreetingPanel.titleButtonPool:ReleaseAll();
+
+	QuestFrameRewardPanel:Hide();
+	QuestFrameProgressPanel:Hide();
+	QuestFrameDetailPanel:Hide();
+	QuestFrame_HideQuestPortrait();
+	if ( GetCVar("instantQuestText") == "0" ) then
+		QuestGreetingScrollChildFrame:SetAlpha(0);
+		UIFrameFadeIn(QuestGreetingScrollChildFrame, QUESTINFO_FADE_IN);
+	end
+	local material = QuestFrame_GetMaterial();
+	QuestFrame_SetMaterial(QuestFrameGreetingPanel, material);
+	GreetingText:SetText(GetGreetingText());
+	QuestFrame_SetTextColor(GreetingText, material);
+	QuestFrame_SetTitleTextColor(CurrentQuestsText, material);
+	QuestFrame_SetTitleTextColor(AvailableQuestsText, material);
+	local numActiveQuests = GetNumActiveQuests();
+	local numAvailableQuests = GetNumAvailableQuests();
+	local lastTitleButton = nil;
+	if ( numActiveQuests == 0 ) then
+		CurrentQuestsText:Hide();
+		QuestGreetingFrameHorizontalBreak:Hide();
+	else
+		CurrentQuestsText:SetPoint("TOPLEFT", "GreetingText", "BOTTOMLEFT", 0, -10);
+		CurrentQuestsText:Show();
+		for i=1, numActiveQuests do
+			local questTitleButton = QuestFrameGreetingPanel.titleButtonPool:Acquire();
+			local title, isComplete = GetActiveTitle(i);
+			if ( IsActiveQuestTrivial(i) ) then
+				questTitleButton:SetFormattedText(TRIVIAL_QUEST_DISPLAY, title);
+				questTitleButton.Icon:SetVertexColor(0.75,0.75,0.75);
+			else
+				questTitleButton:SetFormattedText(NORMAL_QUEST_DISPLAY, title);
+				questTitleButton.Icon:SetVertexColor(1,1,1);
+			end
+			if QuestTextContrast.UseLightText() then
+				questTitleButton:GetFontString():SetFixedColor(true);
+				questTitleButton:GetFontString():SetTextColor(STONE_MATERIAL_TEXT_COLOR:GetRGB());
+			else
+				questTitleButton:GetFontString():SetFixedColor(false);
+			end
+
+			local activeQuestID = GetActiveQuestID(i);
+			QuestUtil.ApplyQuestIconActiveToTextureForQuestID(questTitleButton.Icon, activeQuestID, isComplete);
+			questTitleButton:SetHeight(math.max(questTitleButton:GetTextHeight() + 2, questTitleButton.Icon:GetHeight()));
+			questTitleButton:SetID(i);
+			questTitleButton.isActive = 1;
+			questTitleButton:Show();
+			if ( lastTitleButton ) then
+				questTitleButton:SetPoint("TOPLEFT", lastTitleButton,"BOTTOMLEFT", 0, -2);
+			else
+				questTitleButton:SetPoint("TOPLEFT", "CurrentQuestsText", "BOTTOMLEFT", -10, -5);
+			end
+			questTitleButton:SetText(title);
+			questTitleButton:Show();
+			lastTitleButton = questTitleButton;
+		end
+	end
+	if ( numAvailableQuests == 0 ) then
+		AvailableQuestsText:Hide();
+		QuestGreetingFrameHorizontalBreak:Hide();
+	else
+		if ( numActiveQuests > 0 ) then
+			QuestGreetingFrameHorizontalBreak:SetPoint("TOPLEFT", lastTitleButton, "BOTTOMLEFT",22,-10);
+			QuestGreetingFrameHorizontalBreak:Show();
+			AvailableQuestsText:SetPoint("TOPLEFT", "QuestGreetingFrameHorizontalBreak", "BOTTOMLEFT", -12, -10);
+		else
+			AvailableQuestsText:SetPoint("TOPLEFT", "GreetingText", "BOTTOMLEFT", 0, -10);
+		end
+		AvailableQuestsText:Show();
+		lastTitleButton = nil;
+		for i=(numActiveQuests + 1), (numActiveQuests + numAvailableQuests) do
+			local questTitleButton = QuestFrameGreetingPanel.titleButtonPool:Acquire();
+			local isTrivial, frequency, isRepeatable, isLegendary, questID, isImportant, isMeta, questInfoID = GetAvailableQuestInfo(i - numActiveQuests);
+			QuestUtil.ApplyQuestIconOfferToTextureForQuestID(questTitleButton.Icon, questID, isLegendary, frequency, isRepeatable, isImportant, isMeta, questInfoID);
+
+			local title = GetAvailableTitle(i - numActiveQuests);
+			if ( isTrivial ) then
+				questTitleButton:SetFormattedText(TRIVIAL_QUEST_DISPLAY, title);
+				questTitleButton.Icon:SetVertexColor(0.5,0.5,0.5);
+			else
+				questTitleButton:SetFormattedText(NORMAL_QUEST_DISPLAY, title);
+				questTitleButton.Icon:SetVertexColor(1,1,1);
+			end
+			if QuestTextContrast.UseLightText() then
+				questTitleButton:GetFontString():SetFixedColor(true);
+				questTitleButton:GetFontString():SetTextColor(STONE_MATERIAL_TEXT_COLOR:GetRGB());
+			else
+				questTitleButton:GetFontString():SetFixedColor(false);
+			end
+			questTitleButton:SetHeight(math.max(questTitleButton:GetTextHeight() + 2, questTitleButton.Icon:GetHeight()));
+			questTitleButton:SetID(i - numActiveQuests);
+			questTitleButton.isActive = 0;
+			questTitleButton:Show();
+			if ( lastTitleButton ) then
+				questTitleButton:SetPoint("TOPLEFT", lastTitleButton,"BOTTOMLEFT", 0, -2);
+			else
+				questTitleButton:SetPoint("TOPLEFT", "AvailableQuestsText", "BOTTOMLEFT", -10, -5);
+			end
+			questTitleButton:SetText(title);
+			questTitleButton:Show();
+			lastTitleButton = questTitleButton;
+		end
+	end
+end
+=== QuestFramePanelTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrameTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="QuestFramePanelTemplate" virtual="true">
+		<ns0:Size x="384" y="512" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Bg" name="$parentBg" atlas="QuestBG-Parchment" useAtlasSize="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture name="$parentMaterialTopLeft" parentKey="MaterialTopLeft">
+					<ns0:Size x="239" y="300" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialTopRight" parentKey="MaterialTopRight">
+					<ns0:Size x="64" y="300" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentMaterialTopLeft" relativePoint="TOPRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialBotLeft" parentKey="MaterialBotLeft">
+					<ns0:Size x="239" y="138" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentMaterialTopLeft" relativePoint="BOTTOMLEFT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture name="$parentMaterialBotRight" parentKey="MaterialBotRight">
+					<ns0:Size x="64" y="138" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeTo="$parentMaterialTopLeft" relativePoint="BOTTOMRIGHT" />
+					</ns0:Anchors>
+				</ns0:Texture>
+				<ns0:Texture parentKey="SealMaterialBG" hidden="true">
+					<ns0:Size x="299" y="407" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="7" y="-62" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:Frame>
+
 === QuestFrameProgressPanel ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameProgressPanel">
 === QuestFrameRewardPanel ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameRewardPanel">
+=== QuestFrame_SetMaterial ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua
+function QuestFrame_SetMaterial(frame, material)
+	local hasMaterial = material ~= "Parchment";
+	frame.MaterialTopLeft:SetShown(hasMaterial);
+	frame.MaterialTopRight:SetShown(hasMaterial);
+	frame.MaterialBotLeft:SetShown(hasMaterial);
+	frame.MaterialBotRight:SetShown(hasMaterial);
+
+	if hasMaterial then
+		frame.MaterialTopLeft:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-TopLeft");
+		frame.MaterialTopRight:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-TopRight");
+		frame.MaterialBotLeft:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-BotLeft");
+		frame.MaterialBotRight:SetTexture("Interface\\ItemTextFrame\\ItemText-"..material.."-BotRight");
+	end
+	frame.Bg:SetAtlas(QuestTextContrast.GetDefaultBackgroundAtlas());
+end
 === QuestFrame_SetTextColor ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua
 function QuestFrame_SetTextColor(fontString, material)
