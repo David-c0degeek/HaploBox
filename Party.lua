@@ -42,6 +42,10 @@ local M = HB.NewModule("teamframe", {
 			{ "teamBuffOverview", "toggle", "Window: the buff watch (buffs each member should have, missing in red)" },
 			{ "teamWatchList", "text", "The buff watch also watches",
 				help = "Buff names as the game shows them, or spell IDs, comma separated; add <N for members below level N. Well Fed, and Well-Rested below 60, are watched without this; an entry of the same name replaces one." },
+			{ "teamWatchSend", "action", "Send to the team", run = function() HB.SendWatchToTeam() end,
+				help = "The leader sends the list above and each member's switches to the team members in the group; each asks before it takes them." },
+			{ "teamWatchUndo", "action", "Undo the buff watch received", run = function() HB.UndoReceivedWatch() end,
+				help = "Puts back the list and switches the last accepted buff watch replaced; what you changed since stays." },
 			{ "teamWatchSwitches", "custom", "Buffs watched per member", build = function(...) return HB.WatchSwitches(...) end },
 		},
 		frame = {

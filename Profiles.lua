@@ -613,9 +613,20 @@ end
 -- The received-profiles undo record follows a renamed profile (new) and forgets a
 -- deleted one (new nil). A stale record under the new name is dropped either way.
 local function rekeyBackup(old, new)
+-- The profile the received buff watch's list went to follows a renamed profile (new) and
+-- is forgotten with a deleted one (new nil), or when a profile takes its name.
+local function rekeyWatch(old, new)
+	local w = root().watchBackup
+	if type(w) ~= "table" then return end
+	if new and w.profile == new then w.profile = nil end
+	if w.profile == old then w.profile = new end
+end
+
 	local b = root().profileBackup
-	if type(b) ~= "table" or old == new then return end
+	if type(b) ~= "table" then return end
 	if type(b.profiles) == "table" then
+	if old == new then return end
+	rekeyWatch(old, new)
 		local e = b.profiles[old]
 		b.profiles[old] = nil
 		if new then b.profiles[new] = e end   -- a stale record under the new name goes
@@ -860,6 +871,21 @@ P.Escape, P.Unescape = esc, unesc
 -- a name a new profile may have (not Default, auto, list, send or undo)
 function P.FreeName(name)
 	return type(name) == "string" and cleanName(name) == name and not RESERVED[name:lower()]
+-- One profile setting of a profile not in use, by the profile's name (Default too); nil
+-- when there is no such profile. SetSetting writes only a value the setting's own check
+-- keeps as it is, never an account or layout key; true when written. The profile in use
+-- goes through HB.SetOption.
+function P.Setting(name, key)
+	if exists(name) then return tableOf(name)[key] end
+end
+function P.SetSetting(name, key, value)
+	if name == active or not exists(name) or ACCOUNT[key] or LAYOUT[key] then return false end
+	local default = HB.DEFAULTS[key]
+	if default == nil or type(value) ~= type(default) or HB.CheckOption(key, value) ~= value then return false end
+	tableOf(name)[key] = value
+	return true
+end
+
 end
 
 -- a profile's checked content (fresh tables), or nil (no such profile, or Default)
@@ -874,6 +900,7 @@ function P.Put(name, content)
 		store()[name] = nil
 	elseif exists(name) then
 		replace(name, content)
+		rekeyWatch(name, nil)
 	else
 		for k in pairs(ACCOUNT) do content[k] = nil end
 		store()[name] = content

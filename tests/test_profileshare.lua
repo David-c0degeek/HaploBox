@@ -748,3 +748,277 @@ test("an unreadable undo record is dropped, nothing put back", function()
 	eq(HB.db.layoutBackup, nil, "dropped")
 	eq(HaploBoxDB.layouts.main.decursePos[1], 300, "the layout as it is")
 end)
+
+-- ---------------------------------------------------------------- the buff watch
+local ODD = "list:a,b!c;d%e"   -- a list entry's key with every delimiter in it
+
+-- off: a function giving the switches, called after login (members by HB.Norm)
+local function watchFromHaplo(list, off)
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	login({ teamWatchList = list }, standardTeam("Haplo"))
+	HB.db.teamWatchOff = off and off()
+	HB.SendWatchToTeam()
+	advance(60)
+	return sends("Elya")
+end
+
+local function asElya(list, off)
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	login({ teamWatchList = list }, standardTeam("Haplo"))
+	HB.db.teamWatchOff = off and off()
+	W.printed = {}
+end
+
+test("the leader's buff watch reaches a follower after Accept: the list and every switch, delimiters and all", function()
+	local got = watchFromHaplo("Arcane Intellect, 1459<40", function()
+		return { [HB.Norm("Nyra")] = { [ODD] = true, ["list:arcane intellect"] = true }, [HB.Norm("Elya")] = { mark = true } }
+	end)
+	assert(#got > 0, "sent")
+	asElya("Old", function() return { [HB.Norm("Haplo")] = { fort = true } } end)
+	deliver(got, "Haplo")
+	assert(W.popup and W.popup.text:find("Haplo sends buff watch"), "asks first")
+	assert(W.popup.text:find("switches for 2 members"), "names what it replaces")
+	eq(HB.db.teamWatchList, "Old", "nothing before Accept")
+	clickPopup(1)
+	eq(HB.db.teamWatchList, "Arcane Intellect, 1459<40", "the list")
+	local off = HB.db.teamWatchOff
+	eq(off[HB.Norm("Nyra")][ODD] and off[HB.Norm("Nyra")]["list:arcane intellect"] and off[HB.Norm("Elya")].mark, true, "every switch")
+	eq(off[HB.Norm("Haplo")], nil, "the old switches replaced whole")
+	eq(printedMatching("buff watch from .*Haplo.* taken"), 1, "said")
+end)
+
+test("an empty list and no switches clear the follower's", function()
+	local got = watchFromHaplo("", nil)
+	asElya("Old", function() return { [HB.Norm("Haplo")] = { fort = true } } end)
+	deliver(got, "Haplo")
+	clickPopup(1)
+	eq(HB.db.teamWatchList, "", "no list")
+	eq(next(HB.db.teamWatchOff), nil, "no switches")
+end)
+
+test("only the leader sends the buff watch, and only the leader's is taken, also at Accept", function()
+	asElya("Mine", nil)
+	HB.SendWatchToTeam()
+	eq(printedMatching("only the team's leader sends the buff watch"), 1, "a follower does not send")
+	eq(#sends(), 0, "nothing went")
+	deliver(crafted(9999999950, "HBW1,1!W,Nyras"), "Nyra")
+	eq(W.popup, nil, "not from a follower")
+	deliver(crafted(9999999951, "HBW1,1!W,Haplos"), "Haplo")
+	assert(W.popup, "from the leader it asks")
+	HB.SetLeaderRaw("Nyra")
+	clickPopup(1)
+	eq(HB.db.teamWatchList, "Mine", "not taken: Haplo no longer leads")
+	eq(printedMatching("not taken"), 1, "said")
+end)
+
+test("a malformed, incomplete or replayed buff watch changes nothing", function()
+	asElya("Mine", function() return { [HB.Norm("Haplo")] = { fort = true } } end)
+	local nyra = HB.Profiles.Escape(HB.Norm("Nyra"))
+	for i, text in ipairs({
+		"HBW1,3!W,x!O," .. nyra .. ",a",                            -- the count is wrong
+		"HBW1,3!W,x!O," .. nyra .. ",a!O," .. nyra .. ",b",         -- a member twice
+		"HBW1,2!W,x!O," .. nyra .. ",",                             -- an empty key
+		"HBW1,2!W,x!O," .. nyra .. ",a,a",                          -- a key twice
+		"HBW1,2!W,x!O," .. nyra,                                    -- a member without keys
+		"HBW1,2!W,x!X," .. nyra .. ",a",                            -- a record of no kind
+		"HBW1,1!W,%41",                                             -- an escape the sender never writes
+	}) do
+		deliver(crafted(9999999900 + i, text), "Haplo")
+		eq(W.popup, nil, "refused: " .. text)
+	end
+	eq(printedMatching("could not be read"), 7, "each said")
+	local pieces = HB.SplitText("G|9999999910", "HBW1,1!W," .. ("x"):rep(400), 64)
+	addon("Haplo", "G|9999999910|1|" .. #pieces .. "|" .. pieces[1], "WHISPER")
+	eq(W.popup, nil, "incomplete: no offer")
+	deliver(crafted(9999999911, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(2)
+	deliver(crafted(9999999911, "HBW1,1!W,Theirs"), "Haplo")
+	eq(W.popup, nil, "the same batch again is not offered again")
+	eq(HB.db.teamWatchList, "Mine", "the list unchanged")
+	eq(HB.db.teamWatchOff[HB.Norm("Haplo")].fort, true, "the switches unchanged")
+end)
+
+test("undo puts back the list and switches; what changed since stays and is named", function()
+	local got = watchFromHaplo("Theirs", function() return { [HB.Norm("Nyra")] = { a = true } } end)
+	asElya("Mine", function() return { [HB.Norm("Haplo")] = { fort = true } } end)
+	deliver(got, "Haplo")
+	clickPopup(1)
+	eq(HB.db.teamWatchList, "Theirs", "taken")
+	HB.UndoReceivedWatch()
+	eq(HB.db.teamWatchList, "Mine", "the list back")
+	eq(HB.db.teamWatchOff[HB.Norm("Haplo")].fort and HB.db.teamWatchOff[HB.Norm("Nyra")] == nil, true, "the switches back")
+	eq(printedMatching("received buff watch undone$"), 1, "said")
+	deliver(crafted(9999999920, "HBW1,2!W,Theirs!O," .. HB.Profiles.Escape(HB.Norm("Nyra")) .. ",a"), "Haplo")
+	clickPopup(1)
+	HB.SetOption("teamWatchList", "Changed")
+	HB.UndoReceivedWatch()
+	eq(HB.db.teamWatchList, "Changed", "a list changed since stays")
+	eq(HB.db.teamWatchOff[HB.Norm("Haplo")].fort, true, "the switches back")
+	eq(printedMatching("kept as changed since: the list"), 1, "named")
+	HB.UndoReceivedWatch()
+	eq(printedMatching("no received buff watch to undo"), 1, "once only")
+end)
+
+test("undo after a profile switch puts the list back in the profile it went to, not in the one in use", function()
+	asElya("Mine", nil)
+	HaploBoxDB.profiles = { Other = { teamWatchList = "Other list" } }
+	deliver(crafted(9999999930, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	HB.Profiles.Pick("Other")
+	eq(HB.db.teamWatchList, "Other list", "the other profile's list")
+	HB.UndoReceivedWatch()
+	eq(HB.db.teamWatchList, "Other list", "the profile in use untouched")
+	eq(printedMatching("received buff watch undone$"), 1, "nothing kept")
+	HB.Profiles.Pick(nil)
+	eq(HB.db.teamWatchList, "Mine", "Default has its list back")
+end)
+
+test("the undo record follows a renamed profile; a deleted one's list is never put into a new one of its name", function()
+	asElya("Mine", nil)
+	HaploBoxDB.profiles = { Other = { teamWatchList = "Other list" } }
+	HB.Profiles.Pick("Other")
+	deliver(crafted(9999999940, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	eq(HB.db.teamWatchList, "Theirs", "taken into Other")
+	HB.Profiles.Rename("Other", "Renamed")
+	HB.Profiles.Pick(nil)
+	HB.UndoReceivedWatch()
+	eq(HB.Profiles.Setting("Renamed", "teamWatchList"), "Other list", "put back under its new name")
+	HB.Profiles.Pick("Renamed")
+	deliver(crafted(9999999941, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	HB.Profiles.Pick(nil)
+	HB.Profiles.Delete("Renamed")
+	HB.Profiles.New("Renamed")
+	HB.Profiles.SetSetting("Renamed", "teamWatchList", "Theirs")
+	W.printed = {}
+	HB.UndoReceivedWatch()
+	eq(HB.Profiles.Setting("Renamed", "teamWatchList"), "Theirs", "a new profile of that name untouched")
+	eq(printedMatching("kept as changed since: the list"), 1, "named")
+end)
+
+test("undo waits for the end of combat; the longest list key and a whole team's switches go, more do not", function()
+	asElya("Mine", nil)
+	deliver(crafted(9999999945, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	W.combat = true
+	HB.UndoReceivedWatch()
+	eq(printedMatching("not in combat"), 1, "not in combat")
+	eq(HB.db.teamWatchList, "Theirs", "nothing undone")
+	W.combat = false
+	local long = "list:" .. ("a"):rep(HB.TEXT_MAX)
+	local got = watchFromHaplo("", function() return { [HB.Norm("Nyra")] = { [long] = true } } end)
+	asElya("Mine", nil)
+	deliver(got, "Haplo")
+	clickPopup(1)
+	eq(HB.db.teamWatchOff[HB.Norm("Nyra")][long], true, "the longest key a list entry can have")
+	watchFromHaplo("", function()
+		local off = {}
+		for i = 1, 41 do off["member" .. i] = { a = true } end
+		return off
+	end)
+	eq(printedMatching("more members or switches than can be sent"), 1, "too many: said, not sent")
+	eq(#sends("Elya"), 0, "nothing went")
+end)
+
+test("a waiting send that can no longer go is skipped and the next one goes", function()
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	UIParent:SetSize(1000, 800)
+	local db = { teamWatchList = "Watch", profiles = { Healer = { teamHotNames = "30" } },
+		layouts = { main = { decursePos = { 100, 650 }, screen = { 1000, 800 } } } }
+	for i = 1, 6 do db.profiles["P" .. i] = { teamHotNames = ("Renew Rejuvenation "):rep(9) .. i } end
+	login(db, standardTeam("Haplo"))
+	HB.SendProfilesToTeam()
+	HB.SendWatchToTeam()
+	HB.SendLayoutsToTeam()
+	HB.SetLeaderRaw("Nyra")
+	advance(200)
+	eq(printedMatching("only the team's leader sends the buff watch"), 1, "the watch no longer goes: Haplo does not lead")
+	eq(HB.Test.ProfileTransfer().what, "layouts", "the layouts after it went")
+	eq(HB.Test.ProfileTransfer().members.Elya, "sent", "")
+end)
+
+test("three kinds sent back to back go one after another; a newer one of a waiting kind replaces it", function()
+	W.me = "Haplo"
+	party("Elya", "Nyra")
+	UIParent:SetSize(1000, 800)
+	local db = { teamWatchList = "Watch", profiles = { Healer = { teamHotNames = "30" } },
+		layouts = { main = { decursePos = { 100, 650 }, screen = { 1000, 800 } } } }
+	for i = 1, 6 do db.profiles["P" .. i] = { teamHotNames = ("Renew Rejuvenation "):rep(9) .. i } end
+	login(db, standardTeam("Haplo"))
+	HB.SendProfilesToTeam()
+	HB.SendLayoutsToTeam()
+	HB.SendWatchToTeam()
+	HB.SendLayoutsToTeam()
+	advance(200)
+	local kinds = {}
+	for _, line in ipairs(W.printed) do
+		for _, kind in ipairs({ "profiles", "layouts", "buff watch" }) do
+			if line:find("sending " .. kind, 1, true) then kinds[#kinds + 1] = kind end
+		end
+	end
+	eq(table.concat(kinds, ";"), "profiles;buff watch;layouts", "each kind once, the layouts' newer send after the watch")
+	local got = sends("Elya")
+	asElya("Mine", nil)
+	deliver(got, "Haplo")
+	for _, kind in ipairs({ "profiles", "buff watch", "layouts" }) do
+		assert(W.popup and W.popup.text:find("Haplo sends " .. kind), "asks for the " .. kind)
+		clickPopup(1)
+	end
+	eq(HB.db.teamWatchList, "Watch", "the watch taken")
+end)
+
+test("undo puts back a larger saved switch set than a batch may carry; edits after Accept stay", function()
+	asElya("Mine", function()
+		local off = {}
+		for i = 1, 45 do
+			local keys = {}
+			for k = 1, 70 do keys["key" .. k] = true end
+			off["member" .. i] = keys
+		end
+		return off
+	end)
+	deliver(crafted(9999999960, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	eq(next(HB.db.teamWatchOff), nil, "replaced")
+	HB.UndoReceivedWatch()
+	eq(HB.db.teamWatchOff.member45 and HB.db.teamWatchOff.member45.key70, true, "every saved switch back")
+	deliver(crafted(9999999961, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	HB.db.teamWatchOff[HB.Norm("Nyra")] = { mark = true }
+	HB.UndoReceivedWatch()
+	eq(HB.db.teamWatchOff[HB.Norm("Nyra")].mark, true, "a switch set after Accept stays")
+	eq(HB.db.teamWatchList, "Mine", "the list back")
+	eq(printedMatching("kept as changed since: the switches"), 1, "named")
+end)
+
+test("a profile removed by a received-profiles undo is not written by the buff watch undo once recreated", function()
+	asElya("Mine", nil)
+	HaploBoxDB.profiles = { Other = { teamWatchList = "Other list" } }
+	HB.Profiles.Pick("Other")
+	deliver(crafted(9999999970, "HBW1,1!W,Theirs"), "Haplo")
+	clickPopup(1)
+	HB.Profiles.Pick(nil)
+	HB.Profiles.Put("Other", nil)
+	HB.Profiles.New("Other")
+	HB.Profiles.SetSetting("Other", "teamWatchList", "Theirs")
+	HB.UndoReceivedWatch()
+	eq(HB.Profiles.Setting("Other", "teamWatchList"), "Theirs", "untouched")
+	eq(printedMatching("kept as changed since: the list"), 1, "named")
+end)
+
+test("a profile's own setting is written only to a profile not in use, with a value its check keeps", function()
+	asElya("Mine", nil)
+	HaploBoxDB.profiles = { Other = {} }
+	eq(HB.Profiles.SetSetting("Other", "teamWatchList", "Fine"), true, "written")
+	eq(HB.Profiles.Setting("Other", "teamWatchList"), "Fine", "read back")
+	eq(HB.Profiles.SetSetting(HB.Profiles.Active(), "teamWatchList", "x"), false, "not the profile in use")
+	eq(HB.Profiles.SetSetting("Missing", "teamWatchList", "x"), false, "no such profile")
+	eq(HB.Profiles.SetSetting("Other", "teamWatchList", 5), false, "not of the setting's type")
+	eq(HB.Profiles.SetSetting("Other", "teamWatchList", "a|b"), false, "not as its check keeps it")
+	eq(HB.Profiles.SetSetting("Other", "enemiesPos", { 1, 2 }), false, "not a layout key")
+	eq(HB.Profiles.SetSetting("Other", "teamWatchOff", {}), false, "not an account key")
+end)

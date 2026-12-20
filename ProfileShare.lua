@@ -6,9 +6,12 @@
 -- what it replaced. "Send layouts to the team" does the same for the frame layouts (the
 -- Main view's and each role's Follower view one); positions travel as offsets from the
 -- screen's anchors (left, centre, right; bottom, middle, top), so they keep their place
--- beside the centred bars on a small and a big game window.
+-- beside the centred bars on a small and a big game window. "Send to the team" on the Buff
+-- watch page (the leader only) does the same for the buff watch: its list, in the profile in
+-- use, and each member's switches, which are the account's.
 local HB = HaploBox
 local P = HB.Profiles
+P.AccountKey("watchBackup")
 
 local M = HB.NewModule("profileshare", {
 	title = "Profile sharing",
@@ -26,8 +29,9 @@ local SEEN = 8
 
 -- ---------------------------------------------------------------- batch text
 -- "HBP1,<count>" then records separated by "!": "P,<name>,<profile string>" and
--- "R,<role>,<name>"; layouts: "HBL2,<count>" then "L,<layout>,<layout string>". Names
--- are percent-escaped, profile and layout strings never hold , or !.
+-- "R,<role>,<name>"; layouts: "HBL2,<count>" then "L,<layout>,<layout string>"; the buff
+-- watch: "HBW1,<count>" then "W,<list>" and per member "O,<member>,<key>,<key>...". Names,
+-- the list and the keys are percent-escaped, profile and layout strings never hold , or !.
 -- only: one profile's name, or nil for all of them
 local function batchText(only)
 	local records, names, sent = {}, {}, {}
@@ -45,6 +49,76 @@ local function batchText(only)
 		if n and sent[n] then records[#records + 1] = "R," .. role .. "," .. P.Escape(n) end
 	end
 	return "HBP1," .. #records .. "!" .. table.concat(records, "!"), names
+end
+
+-- the buff watch's switches as "O" records joined by "!", members and keys in order: the
+-- same switches give the same text
+local function offText(off)
+	local members = {}
+	for member, keys in pairs(type(off) == "table" and off or {}) do
+		if type(member) == "string" and type(keys) == "table" then members[#members + 1] = member end
+	end
+	table.sort(members)
+	local records = {}
+	for _, member in ipairs(members) do
+		local keys = {}
+		for k, v in pairs(off[member]) do
+			if type(k) == "string" and v == true then keys[#keys + 1] = P.Escape(k) end
+		end
+		table.sort(keys)
+		if #keys > 0 then records[#records + 1] = "O," .. P.Escape(member) .. "," .. table.concat(keys, ",") end
+	end
+	return table.concat(records, "!")
+end
+
+local function watchText()
+	local off = offText(HB.db.teamWatchOff)
+	local records = { "W," .. P.Escape(HB.db.teamWatchList or "") }
+	if off ~= "" then records[2] = off end
+	local text = table.concat(records, "!")
+	local count = select(2, text:gsub("!", "!")) + 1
+	return "HBW1," .. count .. "!" .. text
+end
+
+-- a list entry's key is "list:" and the entry, which a text setting keeps up to HB.TEXT_MAX
+local MAX_MEMBERS, MAX_KEYS, MAX_KEY = 40, 64, HB.TEXT_MAX + #"list:"
+
+-- a field as the sender escapes it, or nil (a malformed or loose escape)
+local function unescaped(field)
+	local v = P.Unescape(field)
+	if P.Escape(v) == field then return v end
+end
+-- "O" records back to switches: { member = { key = true } }; nil when one is malformed, a
+-- member twice or not in its canonical form, a key empty or twice, or (unless local: the
+-- toon's own saved switches, which have no such limits) past the sending bounds
+local function readOff(recs, isLocal)
+	local most = isLocal and math.huge
+	if #recs > (most or MAX_MEMBERS) then return nil end
+	local off = {}
+	for _, r in ipairs(recs) do
+		local fields = {}
+		for f in (r .. ","):gmatch("([^,]*),") do fields[#fields + 1] = f end
+		if fields[1] ~= "O" or #fields < 3 or #fields > (most or MAX_KEYS + 2) then return nil end
+		local member = unescaped(fields[2])
+		if not member or member == "" or HB.Norm(member) ~= member or off[member] then return nil end
+		local keys = {}
+		for i = 3, #fields do
+			local k = unescaped(fields[i])
+			if not k or k == "" or #k > (most or MAX_KEY) or keys[k] then return nil end
+			keys[k] = true
+		end
+		off[member] = keys
+	end
+	return off
+end
+
+local function parseWatch(recs, count)
+	if count ~= #recs - 1 or count > MAX_MEMBERS + 1 then return nil end
+	local field = recs[2] and recs[2]:match("^W,([^,]*)$")
+	local list = field and unescaped(field)
+	if not list or HB.CheckOption("teamWatchList", list) ~= list then return nil end
+	local off = readOff({ unpack(recs, 3) })
+	return off and { watch = { list = list, off = off } }
 end
 
 -- every layout, positions as offsets from this screen's anchors
@@ -85,6 +159,8 @@ local function parse(text)
 	for r in text:gmatch("[^!]+") do recs[#recs + 1] = r end
 	local layouts = tonumber(recs[1] and recs[1]:match("^HBL2,(%d+)$"))
 	if layouts then return parseLayouts(recs, layouts) end
+	local watch = tonumber(recs[1] and recs[1]:match("^HBW1,(%d+)$"))
+	if watch then return parseWatch(recs, watch) end
 	local count = tonumber(recs[1] and recs[1]:match("^HBP1,(%d+)$"))
 	if not count or count ~= #recs - 1 then return nil end
 	local b = { profiles = {}, order = {}, roles = {}, lower = {} }
@@ -116,22 +192,22 @@ local transfer  -- the newest: { id, pieces, members = { name = state } }
 local stillTarget = HB.TeamMemberHere
 
 local STATE_TEXT = { sent = "sent", left = "left the group, not sent", failed = "could not be sent" }
-local waitingSend   -- { text, what, names }: a batch of the other kind, sent once the one going out is done
+local waiting = {}   -- { what, again }: sends of other kinds, one per kind, run in turn once the one going out is done; again makes the batch anew then
 local sendBatch
 local function sending(t)
 	if not t then return false end
 	for _, state in pairs(t.members) do if state == "sending" then return true end end
 	return false
 end
+-- the waiting sends in turn until one goes out (one that cannot go says why and the next runs)
+local function drain()
+	while #waiting > 0 and not sending(transfer) do table.remove(waiting, 1).again() end
+end
 local function finish(t, name, state)
 	if transfer ~= t or t.members[name] ~= "sending" then return end
 	t.members[name] = state
 	HB.print(t.what .. " to |cffffff00" .. HB.ShortName(name) .. "|r: " .. (STATE_TEXT[state] or state))
-	if waitingSend and not sending(t) then
-		local w = waitingSend
-		waitingSend = nil
-		C_Timer.After(0, function() sendBatch(w.text, w.what, w.names) end)
-	end
+	if #waiting > 0 and not sending(t) then C_Timer.After(0, drain) end
 end
 
 -- one piece at a time per toon, so other messages still go out in between
@@ -146,15 +222,24 @@ local function sendPiece(t, name, k)
 	end, function() return transfer == t and stillTarget(name) end)
 end
 
--- Whispers a batch to every team member in the group. what: "profiles" or "layouts"
--- (for the chat lines); names: what is in it, for the chat line.
-function sendBatch(text, what, names)
-	-- profiles and layouts each go whole: one of the other kind still going out first
+local function unqueue(what)
+	for i, w in ipairs(waiting) do
+		if w.what == what then table.remove(waiting, i) return end
+	end
+end
+
+-- Whispers a batch to every team member in the group. what: "profiles", "layouts" or
+-- "buff watch" (for the chat lines); names: what is in it, for the chat line; again: the
+-- send to run while another kind goes out first.
+function sendBatch(text, what, names, again)
+	-- each kind goes whole: one of another kind still going out first
 	if sending(transfer) and transfer.what ~= what then
-		waitingSend = { text = text, what = what, names = names }
+		unqueue(what)
+		waiting[#waiting + 1] = { what = what, again = again }
 		HB.print(what .. " go out once the " .. transfer.what .. " are sent")
 		return
 	end
+	unqueue(what)   -- this send is newer than a waiting one of its kind
 	local now = HB.ServerTime()
 	local id = math.max((tonumber(HB.db.profileShareLastId) or 0) + 1, now)
 	local pieces = HB.SplitText("G|" .. id, text, MAX_PIECES)
@@ -187,7 +272,7 @@ function HB.SendProfilesToTeam(only)
 	if only and not P.Content(only) then HB.print("no profile " .. tostring(only)) return end
 	local text, names = batchText(only)
 	if not text or #names == 0 then HB.print("no profiles to send (each toon keeps its own Default)") return end
-	sendBatch(text, "profiles", names)
+	sendBatch(text, "profiles", names, function() HB.SendProfilesToTeam(only) end)
 end
 
 local LAYOUT_NAMES = { main = "Main view", tank = "tank", healer = "healer", dps = "damage" }
@@ -198,7 +283,16 @@ function HB.SendLayoutsToTeam()
 	if not text then return end
 	local names = {}
 	for i, kind in ipairs(P.LAYOUTS) do names[i] = LAYOUT_NAMES[kind] end
-	sendBatch(text, "layouts", names)
+	sendBatch(text, "layouts", names, HB.SendLayoutsToTeam)
+end
+
+-- the buff watch's list and each member's switches; the leader's only
+function HB.SendWatchToTeam()
+	if not M.enabled then HB.print("profile sharing is switched off") return end
+	if not HB.IAmLeader() then HB.print("only the team's leader sends the buff watch") return end
+	local text = watchText()
+	if not parse(text) then HB.print("the buff watch has more members or switches than can be sent") return end
+	sendBatch(text, "buff watch", { "list and switches" }, HB.SendWatchToTeam)
 end
 
 function HB.Test.ProfileTransfer() return transfer end
@@ -207,9 +301,12 @@ function HB.Test.ProfileTransfer() return transfer end
 local incoming = HB.NewAssembler({ pieces = MAX_PIECES, life = LIFE, keep = 4 })
 -- one offer per kind ("profiles", "layouts"): { kind, sender, id, batch, shown } waiting for Accept
 local offers = {}
-local POPUP = { profiles = "HAPLOBOX_PROFILES", layouts = "HAPLOBOX_LAYOUTS" }
+local POPUP = { profiles = "HAPLOBOX_PROFILES", layouts = "HAPLOBOX_LAYOUTS", ["buff watch"] = "HAPLOBOX_WATCH" }
 
-local senderOk = HB.FromTeamHere
+-- a team member here; the buff watch only from the leader
+local function senderOk(sender, kind)
+	return HB.FromTeamHere(sender) and (kind ~= "buff watch" or HB.IsLeaderName(sender))
+end
 
 local seen = HB.SeenIds("profileShareNewest", SEEN)
 
@@ -219,6 +316,11 @@ local function target(name) return P.Find(name) or name end
 -- what Accept would do, as text: new profiles, replaced ones, role changes (with what
 -- each role uses now, so a change while the popup is open shows)
 local function describe(b)
+	if b.watch then
+		local n = 0
+		for _ in pairs(b.watch.off) do n = n + 1 end
+		return "Replaces your buff watch: its list in profile " .. P.Active() .. ", and the switches for " .. n .. " members"
+	end
 	if b.layouts then
 		local names = {}
 		for i, kind in ipairs(b.order) do names[i] = LAYOUT_NAMES[kind] end
@@ -263,9 +365,22 @@ local function applyLayouts(o)
 	HB.print("layouts from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken (|cffffff00/hb layout undo|r puts back what they replaced)")
 end
 
+-- The buff watch: the switches first, so every view redraws with both once the list is set.
+-- The undo record keeps each as it was and as written, and the profile the list went to.
+local function applyWatch(o)
+	local w = o.batch.watch
+	local before = { list = HB.db.teamWatchList or "", off = offText(HB.db.teamWatchOff) }
+	HB.db.teamWatchOff = w.off
+	HB.SetOption("teamWatchList", w.list)
+	HB.db.watchBackup = { from = o.sender, profile = P.Active(),
+		list = { before = before.list, wrote = HB.db.teamWatchList }, off = { before = before.off, wrote = offText(w.off) } }
+	HB.print("buff watch from |cffffff00" .. HB.ShortName(o.sender) .. "|r taken (Undo on the Buff watch page puts back what it replaced)")
+end
+
 local function apply(o)
 	local b = o.batch
 	if b.layouts then applyLayouts(o) return end
+	if b.watch then applyWatch(o) return end
 	-- replacing the profile in use: unlock mode closes first, so a resize still going is
 	-- undone before the backup reads that profile
 	for _, name in ipairs(b.order) do
@@ -305,7 +420,7 @@ local function accept(data)
 		HB.print("not in combat: the " .. kind .. " popup comes back after combat")
 		return
 	end
-	if not (M.enabled and HB.db.acceptSharedProfiles and senderOk(o.sender)) then
+	if not (M.enabled and HB.db.acceptSharedProfiles and senderOk(o.sender, kind)) then
 		offers[kind] = nil
 		HB.print(kind .. " from " .. HB.ShortName(o.sender) .. " not taken: no longer a team member here, or turned off")
 		return
@@ -349,7 +464,8 @@ local function onBatch(sender, id, text)
 	if not (HB.db.acceptSharedProfiles and senderOk(sender)) then return end
 	local b = parse(text)
 	if not b then HB.print("profiles from " .. HB.ShortName(sender) .. " could not be read; nothing changed") return end
-	local kind = b.layouts and "layouts" or "profiles"
+	local kind = b.layouts and "layouts" or b.watch and "buff watch" or "profiles"
+	if not senderOk(sender, kind) then return end
 	offers[kind] = { kind = kind, sender = sender, id = id, batch = b }  -- a newer one of its kind replaces a waiting one
 	showOffer(kind)
 end
@@ -431,6 +547,35 @@ function HB.UndoReceivedLayouts()
 	end
 	HB.db.layoutBackup = nil
 	HB.print("received layouts undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
+end
+
+-- Puts back the buff watch the last accepted one replaced: the list in the profile it went
+-- to (in use or not) while it is as written there, the switches while they are as written;
+-- what changed since, or a list whose profile was deleted, stays and is named.
+function HB.UndoReceivedWatch()
+	if InCombatLockdown() then HB.print("not in combat") return end
+	local b = HB.db.watchBackup
+	local ok = type(b) == "table" and type(b.list) == "table" and type(b.off) == "table"
+		and (b.profile == nil or type(b.profile) == "string")
+		and type(b.list.before) == "string" and type(b.list.wrote) == "string"
+		and type(b.off.before) == "string" and type(b.off.wrote) == "string"
+	local recs = {}
+	for r in (ok and b.off.before or ""):gmatch("[^!]+") do recs[#recs + 1] = r end
+	local before = ok and readOff(recs, true)
+	local list = ok and HB.CheckOption("teamWatchList", b.list.before)
+	HB.db.watchBackup = nil
+	if not (before and list) then HB.print("no received buff watch to undo") return end
+	local kept = {}
+	if offText(HB.db.teamWatchOff) == b.off.wrote then HB.db.teamWatchOff = before else kept[#kept + 1] = "the switches" end
+	local where = b.profile
+	if where == P.Active() and (HB.db.teamWatchList or "") == b.list.wrote then
+		HB.SetOption("teamWatchList", list)
+	else
+		local there = where and where ~= P.Active() and (P.Setting(where, "teamWatchList") or "") == b.list.wrote
+		if not (there and P.SetSetting(where, "teamWatchList", list)) then kept[#kept + 1] = "the list" end
+		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
+	end
+	HB.print("received buff watch undone" .. (#kept > 0 and ("; kept as changed since: " .. table.concat(kept, ", ")) or ""))
 end
 
 function HB.Test.ProfileOffer(kind) return offers[kind or "profiles"] end
