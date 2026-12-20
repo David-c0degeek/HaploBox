@@ -90,3 +90,24 @@ end)
 K.Add("Blizzard_StableUI", function()
 	if K.Panel(PetStableFrame) then K.Button(K.Find(PetStableFrame, "purchaseButton")) end
 end)
+
+-- the guild bank: its frame, marble and tab title art, tabs, buttons, search and scroll bars;
+-- the slot backdrops, the black fill behind them, the guild's emblem and portrait and the bank
+-- tab icons keep the game's look
+-- blizzard: skins-vendors
+local GUILD_BANK_ART = { "RedMarbleBG", "TabTitleBG", "TabTitleBGLeft", "TabTitleBGRight", "TabLimitBG", "TabLimitBGLeft",
+	"TabLimitBGRight" }
+-- blizzard: skins-vendors
+K.Add("Blizzard_GuildBankUI", function()
+	local f = GuildBankFrame
+	if not K.Panel(f, K.Keep(K.Find(f, "Portrait"), K.Find(f, "BlackBG"))) then return end
+	for _, key in ipairs(GUILD_BANK_ART) do K.Fade(K.Find(f, key)) end
+	-- its edge pieces have global names only
+	for _, side in ipairs({ "BottomLeft", "BottomRight", "TopRight", "TopLeft", "Left", "Right", "Top", "Bottom" }) do
+		K.Fade(_G["GuildBankFrame" .. side .. "Outer"])
+		K.Fade(_G["GuildBankFrame" .. side .. "Inner"])
+	end
+	K.Controls(f, { tabs = { "GuildBankFrameTab1", "GuildBankFrameTab2", "GuildBankFrameTab3", "GuildBankFrameTab4" },
+		buttons = { "DepositButton", "WithdrawButton", "BuyInfo.PurchaseButton", "Info.SaveButton" },
+		edits = { "GuildItemSearchBox" }, scrollbars = { "Log.ScrollBar", "Info.ScrollFrame.ScrollBar" } })
+end)

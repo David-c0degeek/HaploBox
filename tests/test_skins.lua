@@ -1404,3 +1404,32 @@ test("a book or letter read from an item: its art faded, the page text light aft
 	ItemTextFrame, ItemTextPageText = nil, nil
 	noQuestInfo()
 end)
+
+test("the guild bank and the calendar with its dialogs on their addons' load", function()
+	local bank = frame("Frame", "GuildBankFrame")
+	local bankArt = tex(bank)
+	bank.Portrait, bank.BlackBG, bank.RedMarbleBG = tex(bank), tex(bank), tex(bank)
+	GuildBankFrameLeftOuter = tex(bank)
+	local tab = frame("Button", "GuildBankFrameTab1")
+	tab.Left = tex(tab)
+	local cal = frame("Frame", "CalendarFrame")
+	local weekday = tex(cal)
+	CalendarFrameTopLeftTexture, CalendarMonthBackground = tex(cal), tex(cal)
+	local dialog = frame("Frame", "CalendarViewEventFrame")
+	dialog.Border, dialog.Header = frame(), frame()
+	dialog.Header.LeftBG = tex(dialog.Header)
+	local accept = frame("Button", "CalendarViewEventAcceptButton")
+	accept.Middle = tex(accept)
+	on()
+	fire("ADDON_LOADED", "Blizzard_GuildBankUI")
+	fire("ADDON_LOADED", "Blizzard_Calendar")
+	eq(bankArt.alpha .. bank.RedMarbleBG.alpha .. GuildBankFrameLeftOuter.alpha .. tab.Left.alpha, "0000",
+		"the guild bank's frame, marble and edge art and a tab")
+	eq(bank.Portrait.alpha == nil and bank.BlackBG.alpha == nil, true, "its portrait and the black fill behind the slots kept")
+	eq(CalendarFrameTopLeftTexture.alpha .. CalendarMonthBackground.alpha .. dialog.Border.alpha .. dialog.Header.LeftBG.alpha
+		.. accept.Middle.alpha, "00000", "the calendar's frame art and month banner, a dialog's border, header and button")
+	eq(made[cal] ~= nil and made[dialog] ~= nil, true, "the calendar and a dialog on our background")
+	eq(weekday.alpha, nil, "the calendar's other art, the weekday headers among it, kept")
+	GuildBankFrame, GuildBankFrameLeftOuter, GuildBankFrameTab1 = nil, nil, nil
+	CalendarFrame, CalendarFrameTopLeftTexture, CalendarMonthBackground, CalendarViewEventFrame, CalendarViewEventAcceptButton = nil, nil, nil, nil, nil
+end)

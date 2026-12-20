@@ -1,4 +1,4 @@
--- The dressing room, game menu, loot, help, settings and click-binding windows. The
+-- The dressing room, game menu, loot, help, settings, click-binding, clock and calendar windows. The
 -- dressing room's model backdrop, the loot cards, the help browser, the settings' key
 -- binding controls and the click-binding portraits keep the game's look; the add-on list is
 -- not skinned.
@@ -109,4 +109,58 @@ K.Add("Blizzard_TimeManager", function()
 	local alarm = "AlarmTimeFrame."
 	K.Controls(f, { dropdowns = { alarm .. "HourDropdown", alarm .. "MinuteDropdown", alarm .. "AMPMDropdown" },
 		edits = { "TimeManagerAlarmMessageEditBox" } })
+end)
+
+-- the calendar: its frame art has global names only; the weekday headers, the day grid and the
+-- month arrows keep the game's look
+-- blizzard: skins-system
+local CALENDAR_ART = { "TopLeft", "TopMiddle", "TopRight", "LeftTop", "LeftMiddle", "LeftBottom", "RightTop", "RightMiddle",
+	"RightBottom", "BottomLeft", "BottomMiddle", "BottomRight" }
+
+-- a calendar dialog: its border and header art, title and close button, and its controls
+-- blizzard: skins-system
+local function calendarDialog(f, close, c)
+	if not K.Backdrop(f) then return end
+	K.Fade(K.Find(f, "Border"))
+	for _, piece in ipairs({ "LeftBG", "RightBG", "CenterBG" }) do K.Fade(K.Find(f, "Header." .. piece)) end
+	K.Title(K.Find(f, "Header.Text"))
+	K.Close(_G[close or ""])
+	-- the button bars' metal and the collars round their buttons have global names only
+	for _, name in ipairs(c.art or {}) do K.Fade(_G[name]) end
+	K.Controls(f, c)
+end
+
+-- blizzard: skins-system
+K.Add("Blizzard_Calendar", function()
+	local f = CalendarFrame
+	if not K.Backdrop(f) then return end
+	for _, piece in ipairs(CALENDAR_ART) do K.Fade(_G["CalendarFrame" .. piece .. "Texture"]) end
+	K.Fade(CalendarMonthBackground)
+	K.Fade(CalendarYearBackground)
+	K.Title(CalendarMonthName)
+	K.Close(CalendarCloseButton)
+	K.Dropdown(K.Find(f, "FilterButton"))
+	calendarDialog(CalendarViewHolidayFrame, "CalendarViewHolidayCloseButton", {})
+	calendarDialog(CalendarViewRaidFrame, "CalendarViewRaidCloseButton", {})
+	calendarDialog(CalendarViewEventFrame, "CalendarViewEventCloseButton", { buttons = { "CalendarViewEventAcceptButton",
+		"CalendarViewEventTentativeButton", "CalendarViewEventDeclineButton", "CalendarViewEventRemoveButton" },
+		scrollbars = { "CalendarViewEventDescriptionContainer.ScrollBar", "CalendarViewEventInviteList.ScrollBar" } })
+	calendarDialog(CalendarCreateEventFrame, "CalendarCreateEventCloseButton", {
+		art = { "CalendarCreateEventFrameButtonBackground", "CalendarCreateEventMassInviteButtonBorder",
+			"CalendarCreateEventRaidInviteButtonBorder", "CalendarCreateEventCreateButtonBorder" },
+		dropdowns = { "EventTypeDropdown", "HourDropdown", "MinuteDropdown", "AMPMDropdown", "DifficultyOptionDropdown",
+			"CommunityDropdown" },
+		edits = { "CalendarCreateEventTitleEdit", "CalendarCreateEventInviteEdit" },
+		buttons = { "CalendarCreateEventInviteButton", "CalendarCreateEventMassInviteButton", "CalendarCreateEventRaidInviteButton",
+			"CalendarCreateEventCreateButton" },
+		scrollbars = { "CalendarCreateEventDescriptionContainer.ScrollBar", "CalendarCreateEventInviteList.ScrollBar" } })
+	calendarDialog(CalendarMassInviteFrame, "CalendarMassInviteCloseButton", { dropdowns = { "CommunityDropdown", "RankDropdown" },
+		edits = { "CalendarMassInviteMinLevelEdit", "CalendarMassInviteMaxLevelEdit" }, buttons = { "CalendarMassInviteAcceptButton" } })
+	calendarDialog(CalendarEventPickerFrame, nil, {
+		art = { "CalendarEventPickerFrameButtonBackground", "CalendarEventPickerCloseButtonBorder" },
+		buttons = { "CalendarEventPickerCloseButton" }, scrollbars = { "ScrollBar" } })
+	calendarDialog(CalendarTexturePickerFrame, nil, {
+		art = { "CalendarTexturePickerFrameButtonBackground", "CalendarTexturePickerCancelButtonBorder",
+			"CalendarTexturePickerAcceptButtonBorder" },
+		buttons = { "CalendarTexturePickerCancelButton", "CalendarTexturePickerAcceptButton" }, scrollbars = { "ScrollBar" } })
 end)
