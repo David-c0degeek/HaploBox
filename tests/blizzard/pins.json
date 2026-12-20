@@ -100,6 +100,7 @@
   "GetUnitSpeed",
   "GetXPExhaustion",
   "GetZoneText",
+  "GossipFrame",
   "GuildControlUI",
   "GuildControlUIHbar",
   "GuildControlUITitle",
@@ -2616,6 +2617,18 @@
    ],
    "hash": "b47fab56f592"
   },
+  "GossipFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml"
+   ],
+   "hash": "edf8a3a36b71"
+  },
+  "GreetingText": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "5534cd97ffdb"
+  },
   "GroupLootFrame1": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml"
@@ -3980,11 +3993,35 @@
    ],
    "hash": "f11e37c060e8"
   },
+  "PrimaryProfessionTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml"
+   ],
+   "hash": "5a0baadf168e"
+  },
+  "ProfessionButtonTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsBook/Blizzard_ProfessionsBookTemplates.xml"
+   ],
+   "hash": "03aaac5fe7b1"
+  },
   "ProfessionMicroButton": {
    "files": [
     "Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml"
    ],
    "hash": "b04d86fb5549"
+  },
+  "ProfessionsBookFrameTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml"
+   ],
+   "hash": "b2cc7bd7e826"
+  },
+  "ProfessionsBookPageTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml"
+   ],
+   "hash": "c929785f17b9"
   },
   "ProfessionsCraftingPageMixin:CreateControls": {
    "files": [
@@ -4130,6 +4167,78 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
    ],
    "hash": "7f3c955236b3"
+  },
+  "QuestFrameAcceptButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "ae8a3c4a6e9d"
+  },
+  "QuestFrameCompleteButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "2e69bc8b48b3"
+  },
+  "QuestFrameCompleteQuestButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "cf1268c78332"
+  },
+  "QuestFrameDeclineButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "6ee00e7e362a"
+  },
+  "QuestFrameDetailPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "eb601e179680"
+  },
+  "QuestFrameGoodbyeButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "fe892b245bc4"
+  },
+  "QuestFrameGreetingGoodbyeButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "bc6494691676"
+  },
+  "QuestFrameGreetingPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "a5747c193327"
+  },
+  "QuestFrameProgressPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "00d16597dd50"
+  },
+  "QuestFrameRewardPanel": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml"
+   ],
+   "hash": "b209e00df41d"
+  },
+  "QuestFrame_SetTextColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua"
+   ],
+   "hash": "7fb5a45f6ada"
+  },
+  "QuestFrame_SetTitleTextColor": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua"
+   ],
+   "hash": "aeeedc4dabaa"
   },
   "QuestInfoDescriptionHeader": {
    "files": [
@@ -4533,6 +4642,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "885a46582ce9"
+  },
+  "SecondaryProfessionTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml"
+   ],
+   "hash": "0f0ca3c5877e"
   },
   "SecureActionButtonTemplate": {
    "files": [
@@ -7522,6 +7637,12 @@
     "API documentation"
    ],
    "hash": "baff8992780b"
+  },
+  "method SetFixedColor": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "5069a3b128eb"
   },
   "method SetFocus": {
    "files": [

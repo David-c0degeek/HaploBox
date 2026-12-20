@@ -3,30 +3,64 @@
 -- listings panel keep the game's look.
 local K = HaploBox.Skins
 
+-- a rank bar: its fill in our edge; the fill is offset from the bar's frame (down by 3 px), so
+-- the edge follows the fill, whose full width the game clips to the rank
+-- blizzard: skins-professions
+local function rankBar(bar)
+	K.Fade(K.Find(bar, "Background"))
+	K.Fade(K.Find(bar, "Border"))
+	local bd, fill = K.Backdrop(bar, "footer"), K.Find(bar, "Fill")
+	if not (bd and fill) then return end
+	bd:ClearAllPoints()
+	bd:SetPoint("TOPLEFT", fill, "TOPLEFT", -1, 1)
+	bd:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 1, -1)
+end
+
 -- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in
 -- our edge, the list's category headers as our buttons, the output and reagent slots as ours
 -- blizzard: skins-professions
 local function craftingPage(page)
-	local list, form, rank = K.Find(page, "RecipeList"), K.Find(page, "SchematicForm"), K.Find(page, "RankBar")
+	local list, form = K.Find(page, "RecipeList"), K.Find(page, "SchematicForm")
 	K.Strip(page)
 	for _, panel in pairs({ list, form }) do
 		K.Strip(panel)
 		K.Fade(K.Find(panel, "BackgroundNineSlice"))
 		K.Backdrop(panel, "footer")
 	end
-	K.Fade(K.Find(rank, "Background"))
-	K.Fade(K.Find(rank, "Border"))
-	K.Backdrop(rank, "footer")
+	rankBar(K.Find(page, "RankBar"))
 	K.Rows(K.Find(list, "ScrollBox"), function(row)
 		if K.Find(row, "CollapseButton") then K.Button(row) end
 	end)
 	K.Item(K.Find(form, "OutputIcon"))
 	K.Pool(form, "Init", "reagentSlotPool", function(slot) K.Item(K.Find(slot, "Button")) end)
-	K.Check(K.Find(form, "TrackRecipeCheckbox.Checkbox"))
+	K.Check(K.Find(form, "TrackRecipeCheckbox"))
 	local count = K.Find(page, "CreateMultipleInputBox")
 	K.Edit(count)
-	K.Arrow(K.Find(count, "DecrementButton"), "left")
-	K.Arrow(K.Find(count, "IncrementButton"), "right")
+	-- the step buttons' art has empty margins, and the decrement one ends 1 px from Create All
+	K.Arrow(K.Find(count, "DecrementButton"), "left", -3)
+	K.Arrow(K.Find(count, "IncrementButton"), "right", -3)
+end
+
+local CARDS = { "PrimaryProfession1", "PrimaryProfession2", "SecondaryProfession1", "SecondaryProfession2", "SecondaryProfession3" }   -- blizzard: skins-professions
+
+-- The overview page: each profession's card on our background (inset: the game overlaps the
+-- cards by a few pixels), its rank bar, and its spell buttons' slot frames as our edge; the
+-- unlearn mark stays
+-- blizzard: skins-professions
+local function bookPage(page)
+	local content = K.Find(page, "ProfessionsContentFrame")
+	for _, key in ipairs(CARDS) do
+		local card = K.Find(content, key)
+		K.Fade(K.Find(card, "Background"))
+		K.Backdrop(card, "footer", -5)
+		rankBar(K.Find(card, "StatusBar"))
+		for _, b in ipairs(K.Find(card, "spellButtons") or {}) do
+			K.Fade(K.Find(b, "IconBorder"))
+			local icon = K.Find(b, "IconTexture")
+			if icon then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+			K.Backdrop(b, "footer", 1)
+		end
+	end
 end
 
 -- blizzard: skins-professions
@@ -42,6 +76,7 @@ K.Add("Blizzard_Professions", function()
 			edits = { page .. "RecipeList.SearchBox", page .. "MinimizedSearchBox" },
 			scrollbars = { page .. "RecipeList.ScrollBar" } })
 		craftingPage(f.CraftingPage)
+		bookPage(f.BookPage)
 	end
 	K.Panel(InspectRecipeFrame)
 end)

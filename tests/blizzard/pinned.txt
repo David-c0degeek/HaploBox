@@ -9825,6 +9825,12 @@ end
 {Name="GetXPExhaustion",Returns={1={Name="result",Nilable=true,Type="number"}},Type="Function"}
 === GetZoneText ===
 {Name="GetZoneText",Returns={1={Name="text",Nilable=false,Type="cstring"}},Type="Function"}
+=== GossipFrame ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GossipFrame.xml
+<UIThemeContainerFrame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" mixin="GossipFrameMixin" movable="true" name="GossipFrame" parent="UIParent" toplevel="true">
+=== GreetingText ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<FontString inherits="QuestFont" justifyH="LEFT" name="GreetingText" text="Filler Text">
 === GroupLootFrame1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GroupLootFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GroupLootFrame1" inherits="MKBGroupLootFrameTemplate" id="1" />
@@ -22238,6 +22244,204 @@ end
 === PowerBarColor ===
 -- Interface/AddOns/Blizzard_UnitFrame/Mainline/PowerBarColorUtil.lua
 PowerBarColor = {}
+=== PrimaryProfessionTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="PrimaryProfessionTemplate" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="isPrimary" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Size x="664" y="142" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" setAllPoints="true" />
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" parentKey="ProfessionName" text="TRADE_SKILLS">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="20" y="-24" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="$parentSpecialization" inherits="GameFontNormal" justifyH="LEFT" parentKey="specialization" text="">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.ProfessionName" relativePoint="BOTTOMLEFT" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString inherits="GameFontNormal" justifyH="LEFT" parentKey="missingHeader" text="PROFESSIONS_FIRST_PROFESSION">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="20" y="-24" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString inherits="GameFontHighlightSmall2" justifyH="LEFT" parentKey="missingText" text="PROFESSIONS_MISSING_PROFESSION">
+					<ns0:Size x="485" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton1" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativePoint="BOTTOMLEFT" x="15" y="10" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton2" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" relativeKey="$parent.SpellButton1" relativePoint="TOPLEFT" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:Frame parentKey="StatusBar" frameStrata="HIGH" inherits="ProfessionsRankBarTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="overrideBorderAtlas" value="Profession-ProgressBar-frame" type="string" />
+					<ns0:KeyValue key="overrideBackgroundAtlas" value="Profession-ProgressBar-BG" type="string" />
+					<ns0:KeyValue key="overrideWidth" value="441" type="number" />
+					<ns0:KeyValue key="overrideFillAnchorLeft" value="2" type="number" />
+					<ns0:KeyValue key="overrideMaskRightOffset" value="-7" type="number" />
+					<ns0:KeyValue key="ownerManagesEvents" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-40" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Button parentKey="UnlearnButton" mixin="ProfessionsUnlearnButtonMixin">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="20" y="20" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.StatusBar" relativePoint="RIGHT" x="1" y="-4" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Icon" atlas="Profession-button-red-crossmark" useAtlasSize="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="Overlay" atlas="Profession-button-red-crossmark-pressed" useAtlasSize="true" hidden="true">
+							<ns0:Anchors>
+								<ns0:Anchor point="CENTER" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Scripts>
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+					<ns0:OnMouseDown method="OnMouseDown" />
+					<ns0:OnMouseUp method="OnMouseUp" />
+				</ns0:Scripts>
+			</ns0:Button>
+			<ns0:Frame parentKey="GamepadUnlearnButton" inherits="InputIconTextureFrameTemplate" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_FACE_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="22" y="22" />
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.UnlearnButton" relativePoint="RIGHT" x="3" y="2" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+
+
+=== ProfessionButtonTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsBook/Blizzard_ProfessionsBookTemplates.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionButtonTemplate" inherits="SecureFrameTemplate, FlyoutButtonTemplate" mixin="ProfessionSpellButtonMixin" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="popupDirection" value="RIGHT" type="string" />
+			<ns0:KeyValue key="popupOffset" value="-4" type="number" />
+			<ns0:KeyValue key="popupCrossAxisSize" value="42" type="number" />
+			<ns0:KeyValue key="openArrowOffset" value="2" type="number" />
+			<ns0:KeyValue key="closedArrowOffset" value="4" type="number" />
+			<ns0:KeyValue key="buttonContext" value="ButtonContext_ProfessionsButton" type="string" />
+		</ns0:KeyValues>
+		<ns0:Size x="40" y="40" />
+		<ns0:Layers>
+			<ns0:Layer level="BORDER">
+				<ns0:Texture setAllPoints="true" parentKey="IconTexture" />
+				<ns0:MaskTexture parentKey="OutlineMask" atlas="SquareMask" hWrapMode="CLAMPTOBLACKADDITIVE" vWrapMode="CLAMPTOBLACKADDITIVE" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="3" y="-3" />
+						<ns0:Anchor point="BOTTOMRIGHT" x="-3" y="3" />
+					</ns0:Anchors>
+					<ns0:MaskedTextures>
+						<ns0:MaskedTexture childKey="IconTexture" />
+					</ns0:MaskedTextures>
+				</ns0:MaskTexture>
+				<ns0:FontString inherits="GameFontNormal" maxLines="2" justifyH="LEFT" parentKey="spellString">
+					<ns0:Size x="100" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="5" y="7" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString inherits="NewSubSpellFont" justifyH="LEFT" justifyV="TOP" parentKey="subSpellString">
+					<ns0:Size x="95" y="28" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.spellString" relativePoint="BOTTOMLEFT" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:Texture parentKey="IconTextureOverlay" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.IconTexture" />
+					</ns0:Anchors>
+				</ns0:Texture>
+
+				<ns0:Texture parentKey="Flash" file="Interface\Buttons\CheckButtonGlow" alphaMode="ADD" hidden="true">
+					<ns0:Size x="71" y="71" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Cooldown name="$parentCooldown" inherits="CooldownFrameTemplate" parentKey="cooldown" />
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:PreClick>
+				self:SetChecked(false);
+			</ns0:PreClick>
+			<ns0:OnClick method="OnClick" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnDragStart method="OnDragStart" />
+			<ns0:OnDragStop method="OnDragStop" />
+			<ns0:OnReceiveDrag method="OnReceiveDrag" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+		<ns0:PushedTexture file="Interface\Buttons\UI-Quickslot-Depress" />
+		<ns0:HighlightTexture name="$parentHighlight" file="Interface\Buttons\ButtonHilight-Square" alphaMode="ADD" parentKey="highlightTexture" />
+		<ns0:CheckedTexture file="Interface\Buttons\CheckButtonHilight" alphaMode="ADD" />
+	</ns0:CheckButton>
+
 === ProfessionMicroButton ===
 -- Interface/AddOns/Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionMicroButton" inherits="MainMenuBarMicroButton" mixin="ProfessionMicroButtonMixin">
@@ -22258,6 +22462,81 @@ PowerBarColor = {}
 
 
 
+=== ProfessionsBookFrameTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsBookFrameTemplate" virtual="true">
+		<ns0:Frames>
+			<ns0:Frame parentKey="ProfessionsContentFrame">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent" relativePoint="TOPLEFT" />
+					<ns0:Anchor point="BOTTOMRIGHT" relativeKey="$parent" relativePoint="BOTTOMRIGHT" />
+				</ns0:Anchors>
+				<ns0:Frames>
+					<ns0:Frame parentKey="PrimaryProfession1" inherits="PrimaryProfessionTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="5" y="-41" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="PrimaryProfession2" inherits="PrimaryProfessionTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.PrimaryProfession1" relativePoint="BOTTOMLEFT" x="0" y="5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.missingHeader:SetText(PROFESSIONS_SECOND_PROFESSION);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="SecondaryProfession1" inherits="SecondaryProfessionTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.PrimaryProfession2" relativePoint="BOTTOMLEFT" x="0" y="4" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.Background:SetAtlas("Profession-overview-card-generic-cooking", true);
+								self.missingHeader:SetText(PROFESSIONS_COOKING);
+								self.missingText:SetText(PROFESSIONS_COOKING_MISSING);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="SecondaryProfession2" inherits="SecondaryProfessionTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SecondaryProfession1" relativePoint="TOPRIGHT" x="-6" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.Background:SetAtlas("Profession-overview-card-generic-fishing", true);
+								self.missingHeader:SetText(PROFESSIONS_FISHING);
+								self.missingText:SetText(PROFESSIONS_FISHING_MISSING);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+					<ns0:Frame parentKey="SecondaryProfession3" inherits="SecondaryProfessionTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" relativeKey="$parent.SecondaryProfession2" relativePoint="TOPRIGHT" x="-6" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad>
+								self.Background:SetAtlas("Profession-overview-card-generic-firstaid", true);
+								self.missingHeader:SetText(PROFESSIONS_FIRST_AID);
+								self.missingText:SetText(PROFESSIONS_FIRST_AID_MISSING);
+							</ns0:OnLoad>
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
+=== ProfessionsBookPageTemplate ===
+-- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsBookPageTemplate" inherits="ProfessionsBookFrameTemplate" mixin="ProfessionsBookPageFrameMixin" parent="ProfessionsFrame" setAllPoints="true" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+		</ns0:Scripts>
+	</ns0:Frame>
 === ProfessionsCraftingPageMixin:CreateControls ===
 -- Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.lua
 function ProfessionsCraftingPageMixin:CreateControls()
@@ -24882,6 +25161,54 @@ QuestDifficultyColors = {
 === QuestFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
 <Frame enableMouse="true" hidden="true" inherits="ButtonFrameTemplate" movable="true" name="QuestFrame" parent="UIParent" toplevel="true">
+=== QuestFrameAcceptButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameAcceptButton" text="ACCEPT">
+=== QuestFrameCompleteButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameCompleteButton" text="CONTINUE">
+=== QuestFrameCompleteQuestButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameCompleteQuestButton" text="COMPLETE_QUEST">
+=== QuestFrameDeclineButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameDeclineButton" text="DECLINE">
+=== QuestFrameDetailPanel ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameDetailPanel">
+=== QuestFrameGoodbyeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameGoodbyeButton" text="CANCEL">
+=== QuestFrameGreetingGoodbyeButton ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Button inherits="UIPanelButtonTemplate" name="QuestFrameGreetingGoodbyeButton" text="GOODBYE">
+=== QuestFrameGreetingPanel ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameGreetingPanel">
+=== QuestFrameProgressPanel ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameProgressPanel">
+=== QuestFrameRewardPanel ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.xml
+<Frame hidden="true" inherits="QuestFramePanelTemplate" name="QuestFrameRewardPanel">
+=== QuestFrame_SetTextColor ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua
+function QuestFrame_SetTextColor(fontString, material)
+	local materialTextColor = GetMaterialTextColors(material);
+	if QuestTextContrast.UseLightText() then
+		materialTextColor = GetMaterialTextColors("Stone");
+	end
+	fontString:SetTextColor(materialTextColor[1], materialTextColor[2], materialTextColor[3]);
+end
+=== QuestFrame_SetTitleTextColor ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestFrame.lua
+function QuestFrame_SetTitleTextColor(fontString, material)
+	local temp, materialTitleTextColor = GetMaterialTextColors(material);
+	if QuestTextContrast.UseLightText() then
+		temp, materialTitleTextColor = GetMaterialTextColors("Stone");
+	end
+	fontString:SetTextColor(materialTitleTextColor[1], materialTitleTextColor[2], materialTitleTextColor[3]);
+end
 === QuestInfoDescriptionHeader ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.xml
 <FontString inherits="QuestTitleFont" justifyH="LEFT" name="QuestInfoDescriptionHeader" text="QUEST_DESCRIPTION">
@@ -28852,6 +29179,106 @@ end
 			<ns0:OnEditFocusGained method="OnFocusGained" />
 		</ns0:Scripts>
 	</ns0:EditBox>
+
+
+=== SecondaryProfessionTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBookTemplates.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="SecondaryProfessionTemplate" virtual="true">
+		<ns0:Size x="225" y="275" />
+		<ns0:Layers>
+			<ns0:Layer level="BACKGROUND">
+				<ns0:Texture parentKey="Background" setAllPoints="true" />
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY">
+				<ns0:FontString name="$parentProfessionName" inherits="GameFontNormal" justifyH="LEFT" parentKey="ProfessionName" text="TRADE_SKILLS">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-25" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString name="$parentMissing" inherits="GameFontNormal" justifyH="LEFT" parentKey="missingHeader" text="">
+					<ns0:Size x="0" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" x="0" y="-25" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString inherits="GameFontHighlightSmall2" justifyH="LEFT" justifyV="TOP" parentKey="missingText" text="">
+					<ns0:Size x="175" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOP" relativeKey="$parent.missingHeader" relativePoint="BOTTOM" x="5" y="-13" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton1" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="20" y="25" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton2" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.SpellButton1" relativePoint="TOP" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton3" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.SpellButton2" relativePoint="TOP" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+			<ns0:CheckButton inherits="ProfessionButtonTemplate" parentKey="SpellButton4" parentArray="spellButtons">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="doNotCloseParentUI" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOM" relativeKey="$parent.SpellButton3" relativePoint="TOP" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="IconBorder" atlas="Professions-Slot-Frame" />
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:CheckButton>
+
+			<ns0:Frame parentKey="StatusBar" frameStrata="HIGH" inherits="ProfessionsRankBarTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="overrideBorderAtlas" value="Profession-ProgressBar-frame" type="string" />
+					<ns0:KeyValue key="overrideBackgroundAtlas" value="Profession-ProgressBar-BG" type="string" />
+					<ns0:KeyValue key="overrideWidth" value="190" type="number" />
+					<ns0:KeyValue key="overrideFillAnchorLeft" value="2" type="number" />
+					<ns0:KeyValue key="overrideMaskRightOffset" value="-5" type="number" />
+					<ns0:KeyValue key="ownerManagesEvents" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" x="0" y="-47" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+	</ns0:Frame>
 
 
 === SecureActionButtonTemplate ===
@@ -36660,6 +37087,8 @@ SimpleEditBoxAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type
 SimpleSliderAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFading ===
 SimpleMessageFrameAPI: {Arguments={1={Name="fading",Nilable=false,Type="bool"}},Name="SetFading",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetFixedColor ===
+SimpleFontStringAPI: {Arguments={1={Name="fixedColor",Nilable=false,Type="bool"}},Name="SetFixedColor",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetFocus ===
 FrameAPISimpleCheckout: {Arguments={},Name="SetFocus",Type="Function"}
 SimpleBrowserAPI: {Arguments={},Name="SetFocus",Type="Function"}

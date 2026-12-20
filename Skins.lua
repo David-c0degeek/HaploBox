@@ -94,13 +94,14 @@ local function fadeStates(b)
 	for _, get in ipairs(STATES) do K.Fade(HB.Call(b[get], b)) end
 end
 
--- a panel button (UIPanelButtonTemplate's three pieces) or a plain state-texture button
+-- a panel button (UIPanelButtonTemplate's three pieces) or a plain state-texture button; out
+-- as K.Backdrop's
 -- blizzard: skins
-function K.Button(b)
+function K.Button(b, out)
 	if not usable(b) or skinned[b] then return end
 	for _, key in ipairs({ "Left", "Middle", "Right", "Center" }) do K.Fade(field(b, key)) end
 	fadeStates(b)
-	if K.Backdrop(b, "control") then hover(b) end
+	if K.Backdrop(b, "control", out) then hover(b) end
 end
 
 local function glyph(b, kind)
@@ -184,7 +185,7 @@ end
 -- EventButton steppers redraw their atlas through OnButtonStateChanged. Ordinary
 -- buttons expose the same states through scripts. The game owns the repeat action.
 -- blizzard: skins
-function K.Arrow(b, direction)
+function K.Arrow(b, direction, out)
 	if not usable(b) or skinned[b] then return end
 	local stepper = field(b, "Texture") and type(b.OnButtonStateChanged) == "function"
 	if stepper then
@@ -193,7 +194,7 @@ function K.Arrow(b, direction)
 		skinned[b] = true
 	else
 		K.Strip(b)
-		K.Button(b)
+		K.Button(b, out)
 	end
 	local draw = UI.Chevron(b, direction)
 	local function update(dir)

@@ -901,17 +901,25 @@ test("professions: the profession window and a linked recipe, customer orders on
 	form.Init = function() slots[slot] = true end
 	form.OutputIcon = frame("Button")
 	form.OutputIcon.Icon = tex(form.OutputIcon)
-	form.TrackRecipeCheckbox = frame()
+	form.TrackRecipeCheckbox = frame("CheckButton")
 	local track = form.TrackRecipeCheckbox
-	track.Checkbox = frame("CheckButton")
-	track.Checkbox.normal, track.Checkbox.checked = tex(track.Checkbox), tex(track.Checkbox)
-	track.Checkbox.GetNormalTexture = function(self) return self.normal end
-	track.Checkbox.GetCheckedTexture = function(self) return self.checked end
+	track.normal, track.checked = tex(track), tex(track)
+	track.GetNormalTexture = function(self) return self.normal end
+	track.GetCheckedTexture = function(self) return self.checked end
 	page.CreateMultipleInputBox = frame("EditBox")
 	local count = page.CreateMultipleInputBox
 	count.Left, count.DecrementButton, count.IncrementButton = tex(count), frame("Button"), frame("Button")
 	page.RankBar = frame()
 	page.RankBar.Background, page.RankBar.Border, page.RankBar.Fill = tex(page.RankBar), tex(page.RankBar), tex(page.RankBar)
+	f.BookPage = frame()
+	f.BookPage.ProfessionsContentFrame = frame()
+	local card, spell = frame(), frame("CheckButton")
+	card.Background, card.StatusBar, card.UnlearnButton = tex(card), frame(), frame("Button")
+	card.UnlearnButton.Icon = tex(card.UnlearnButton)
+	card.StatusBar.Background, card.StatusBar.Border, card.StatusBar.Fill = tex(card.StatusBar), tex(card.StatusBar), tex(card.StatusBar)
+	spell.IconTexture, spell.IconBorder = tex(spell), tex(spell)
+	card.spellButtons = { spell }
+	f.BookPage.ProfessionsContentFrame.SecondaryProfession2 = card
 	local recipe = frame("Frame", "InspectRecipeFrame")
 	local recipeArt = tex(recipe)
 	recipe.SchematicForm = frame()
@@ -936,16 +944,24 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(list.Background.alpha .. list.BackgroundNineSlice.alpha .. formArt.alpha .. page.RankBar.Background.alpha
 		.. page.RankBar.Border.alpha, "00000", "the recipe list's, the recipe's and the rank bar's art")
 	eq(page.RankBar.Fill.alpha, nil, "the rank bar's fill kept")
+	eq(made[page.RankBar].points.TOPLEFT[2] == page.RankBar.Fill and made[page.RankBar].points.BOTTOMRIGHT[2] == page.RankBar.Fill, true,
+		"the rank bar's edge around its fill, which the game draws below the bar's frame")
+	eq(card.Background.alpha .. card.StatusBar.Background.alpha .. card.StatusBar.Border.alpha .. spell.IconBorder.alpha, "0000",
+		"the overview page: a profession's card, its rank bar and its spell button's slot frame")
+	eq(made[card] ~= nil and made[card.StatusBar] ~= nil and made[spell] ~= nil, true, "each on our background")
+	eq(card.StatusBar.Fill.alpha == nil and card.UnlearnButton.Icon.alpha == nil, true, "the fill and the unlearn mark kept")
+	eq(spell.IconTexture.texCoord ~= nil, true, "the spell's icon cropped")
 	eq(category.normal.alpha, 0, "a category header's art")
 	eq(made[category] ~= nil, true, "a category header on our background")
 	eq(made[recipeRow] == nil and recipeRow.SelectedOverlay.alpha == nil, true, "a recipe row kept")
 	eq(made[form.OutputIcon] ~= nil and form.OutputIcon.Icon.texCoord ~= nil, true, "the output slot")
-	eq(track.Checkbox.normal.alpha, 0, "Track Recipe's box art")
-	eq(track.Checkbox.checked.alpha, nil, "its tick kept")
-	eq(made[track] == nil and made[track.Checkbox] ~= nil, true, "the box skinned, not its label frame")
+	eq(track.normal.alpha, 0, "Track Recipe's box art")
+	eq(track.checked.alpha, nil, "its tick kept")
+	eq(made[track] ~= nil, true, "the box on our background")
 	eq(count.Left.alpha, 0, "the create count's art")
 	eq(made[count] ~= nil and made[count.DecrementButton] ~= nil and made[count.IncrementButton] ~= nil, true,
 		"the create count and its two step buttons")
+	eq(made[count.DecrementButton].points.TOPLEFT[4], 3, "a step button's edge inside its art, clear of Create All")
 	eq(made[slot.Button], nil, "no reagent slot before a recipe shows")
 	form:Init()
 	eq(made[slot.Button] ~= nil and slot.Button.icon.texCoord ~= nil, true, "a reagent slot once a recipe shows")
