@@ -18,7 +18,7 @@ Every Spy and Spy Guild KOS Sync part (D004): enemy players the toons see on nam
 - [x] **04.3** (agent) Statistics: wins and losses per enemy from PARTY_KILL and the toon's own deaths, kept per toon and summed for the team.
 - [x] **04.4** (agent) Team sync: the KOS and ignore lists shared between the team's toons (last writer wins, removals kept).
 - [x] **04.5** (agent) Guild sync: the KOS list shared with the guild, HaploBox users and Spy Guild KOS Sync users alike, rate limited.
-- [ ] **04.6** (product-owner) In game: lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync (manual-actions.md).
+- [x] **04.6** (product-owner) In game: lists, alerts, KOS button and sync with the team and a guild member; then uninstall Spy and Spy Guild KOS Sync (manual-actions.md).
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide
@@ -38,3 +38,4 @@ Every Spy and Spy Guild KOS Sync part (D004): enemy players the toons see on nam
 - 2026-12-17, 10, 04.5 review round 3 fix: a received message in another guild than the one sync started in reads the roster again first (and starts over), so a former member's whisper is not read before the roster event; a start over also drops half-received messages and the last-piece times. Tests: former member before the event, a list begun before off/on. Mutations caught.
 - 2026-12-17, 11, 04.5 review round 4 fix: on a guild change no member is known until the game sends that guild's roster (GUILD_ROSTER_UPDATE); the roster still readable may be the old guild's, so it is not read then. Test covers the old roster readable, the new roster before and after its event.
 - 2026-12-17, 12, 04.5 review round 5 fix: the roster remembers which guild it was read for (from the game's roster event, and at the first start only); a member is one of that roster while it is the player's guild, so a switch off and on after a guild change does not take the old roster for the new guild. Test: guild change, off and on, former member dropped, new member read after the event.
+- 2026-12-20, 13, 04.6: owner accepted the box: /hb enemies and kill on sight work, and Spy and Spy Guild KOS Sync are uninstalled. Team and guild sync were not reported on their own. Owner asks for a smaller window option for the nearby list (follow-up).
