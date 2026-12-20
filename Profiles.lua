@@ -292,13 +292,16 @@ local function size(v) return finite(v, 1, 4000) end
 P.METER = { minW = 120, maxW = 500, minRows = 3, maxRows = 20 }
 -- the minimap's size bounds (a square)
 P.MINIMAP = { min = 120, max = 360 }
--- the enemy players window's size bounds: { width, height }
+-- the enemy players window's size bounds: { width, height }; ENEMIES_SMALL: its small form
 P.ENEMIES = { min = { 320, 140 }, max = { 700, 900 } }
-local function enemiesSize(v)
-	if type(v) ~= "table" then return nil end
-	local w = finite(v[1], P.ENEMIES.min[1], P.ENEMIES.max[1])
-	local h = finite(v[2], P.ENEMIES.min[2], P.ENEMIES.max[2])
-	if w and h then return { w, h } end
+P.ENEMIES_SMALL = { min = { 160, 60 }, max = { 700, 900 } }
+local function sizeIn(bounds)
+	return function(v)
+		if type(v) ~= "table" then return nil end
+		local w = finite(v[1], bounds.min[1], bounds.max[1])
+		local h = finite(v[2], bounds.min[2], bounds.max[2])
+		if w and h then return { w, h } end
+	end
 end
 local function meterW(v) return finite(v, P.METER.minW, P.METER.maxW) end
 local function meterRows(v)
@@ -343,7 +346,7 @@ local LAYOUT = {
 	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, chatCopyPos = corner, errorsPos = corner, errorsCounterPos = corner, flightBarPos = corner, wmPos = corner, nodeCompassPos = corner, nodeArrowPos = corner,
 	teamBuffsPos = corner, teamDebuffsPos = corner, bagBarPos = corner, questTrackerPos = corner, guideWindowPos = corner, guideArrowPos = corner,
-	enemiesPos = corner, enemiesSize = enemiesSize,
+	enemiesPos = corner, enemiesSize = sizeIn(P.ENEMIES), enemiesSmallSize = sizeIn(P.ENEMIES_SMALL),
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),
@@ -610,9 +613,6 @@ local function replace(name, content)
 	if waiting then P.Check() end   -- a switch that waited for unlock mode (inside P.Hold: the caller's)
 end
 
--- The received-profiles undo record follows a renamed profile (new) and forgets a
--- deleted one (new nil). A stale record under the new name is dropped either way.
-local function rekeyBackup(old, new)
 -- The profile the received buff watch's list went to follows a renamed profile (new) and
 -- is forgotten with a deleted one (new nil), or when a profile takes its name.
 local function rekeyWatch(old, new)
@@ -622,11 +622,14 @@ local function rekeyWatch(old, new)
 	if w.profile == old then w.profile = new end
 end
 
+-- The received-profiles undo record follows a renamed profile (new) and forgets a
+-- deleted one (new nil). A stale record under the new name is dropped either way.
+local function rekeyBackup(old, new)
+	if old == new then return end
+	rekeyWatch(old, new)
 	local b = root().profileBackup
 	if type(b) ~= "table" then return end
 	if type(b.profiles) == "table" then
-	if old == new then return end
-	rekeyWatch(old, new)
 		local e = b.profiles[old]
 		b.profiles[old] = nil
 		if new then b.profiles[new] = e end   -- a stale record under the new name goes
@@ -868,9 +871,6 @@ end
 -- ---------------------------------------------------------------- for sending profiles
 P.Escape, P.Unescape = esc, unesc
 
--- a name a new profile may have (not Default, auto, list, send or undo)
-function P.FreeName(name)
-	return type(name) == "string" and cleanName(name) == name and not RESERVED[name:lower()]
 -- One profile setting of a profile not in use, by the profile's name (Default too); nil
 -- when there is no such profile. SetSetting writes only a value the setting's own check
 -- keeps as it is, never an account or layout key; true when written. The profile in use
@@ -886,6 +886,9 @@ function P.SetSetting(name, key, value)
 	return true
 end
 
+-- a name a new profile may have (not Default, auto, list, send or undo)
+function P.FreeName(name)
+	return type(name) == "string" and cleanName(name) == name and not RESERVED[name:lower()]
 end
 
 -- a profile's checked content (fresh tables), or nil (no such profile, or Default)
@@ -897,10 +900,10 @@ end
 function P.Put(name, content)
 	if name == DEFAULT or not P.FreeName(name) then return end
 	if content == nil then
+		rekeyWatch(name, nil)
 		store()[name] = nil
 	elseif exists(name) then
 		replace(name, content)
-		rekeyWatch(name, nil)
 	else
 		for k in pairs(ACCOUNT) do content[k] = nil end
 		store()[name] = content

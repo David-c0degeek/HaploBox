@@ -19,9 +19,12 @@ local M = HB.NewModule("enemies", {
 	default = false,
 	defaults = {
 		enemyGuildSync = false,   -- share the kill-on-sight list with the guild
+		enemiesCompact = false,   -- the small window: who is nearby, one line each
 	},
 	options = {
 		combat = {
+			{ "enemiesCompact", "toggle", "Small window: only who is nearby, one line each",
+				help = "No tabs and no guild bar; the window can be made much smaller in unlock mode, with its own size. A /reload switches it." },
 			{ "enemyGuildSync", "toggle", "Share the kill-on-sight list with my guild",
 				help = "With guild members on HaploBox or on Spy Guild KOS Sync: only the names on the list and when they were put on or taken off. The team's leader speaks for the team. Off while Spy Guild KOS Sync is loaded." },
 		},
@@ -45,6 +48,7 @@ local RELAY_WAITING, RELAY_GAP, RELAY_STALE = 5, 2, 30
 local REDRAW = 5                    -- seconds between redraws while the window shows
 local TOKENS = { target = true, focus = true, mouseover = true }
 local W, ROW, PAD = 420, 34, 8
+local SMALL_W, SMALL_ROW = 220, 18   -- the small window's default width, and its one-line rows
 
 local seen = {}     -- name key -> { key, name, level, class, guild, zone, at, by }
 local plates = {}   -- nameplate tokens shown now
@@ -57,6 +61,7 @@ local stats         -- HaploBoxCharDB.enemyStats: name key -> { name, w, l, at }
 local teamStats = {}   -- leader: follower key -> name key -> { w, l }, this session's reports
 local relay
 local win, tab = nil, "nearby"
+local compact   -- the small window, read once when the window is made
 local queueRedraw
 
 -- a name, guild or zone without the message separator and control characters, at most
@@ -762,24 +767,33 @@ local function rowMenu(r)
 	HB.UI.ShowMenu(r, rows, { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", width = 180 })
 end
 
+local function rowHeight() return compact and SMALL_ROW or ROW end
+
+local function line(r)
+	local fs = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+	fs:SetPoint("RIGHT", -6, 0)
+	fs:SetJustifyH("LEFT")
+	fs:SetWordWrap(false)
+	return fs
+end
+
+-- a row: the name, level and its details on two lines; in the small window one line
 local function row(i)
 	local r = win.rows[i]
 	if r then return r end
 	r = CreateFrame("Button", nil, win.content)
-	r:SetSize(win.content:GetWidth(), ROW - 2)
-	r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW)
+	r:SetSize(win.content:GetWidth(), rowHeight() - 2)
+	r:SetPoint("TOPLEFT", 0, -(i - 1) * rowHeight())
 	r:RegisterForClicks("RightButtonUp")
 	S.Border(r)
-	r.name = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	r.name:SetPoint("TOPLEFT", 6, -3)
-	r.name:SetPoint("RIGHT", -6, 0)
-	r.name:SetJustifyH("LEFT")
-	r.name:SetWordWrap(false)
-	r.info = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	r.info:SetPoint("BOTTOMLEFT", 6, 3)
-	r.info:SetPoint("RIGHT", -6, 0)
-	r.info:SetJustifyH("LEFT")
-	r.info:SetWordWrap(false)
+	r.name = line(r)
+	if compact then
+		r.name:SetPoint("LEFT", 6, 0)
+	else
+		r.name:SetPoint("TOPLEFT", 6, -3)
+		r.info = line(r)
+		r.info:SetPoint("BOTTOMLEFT", 6, 3)
+	end
 	r:SetScript("OnClick", rowMenu)
 	win.rows[i] = r
 	return r
@@ -794,22 +808,29 @@ local function redraw()
 		local cr, cg, cb = S.ClassColor(e.class)
 		local listOnly = e.ignored or e.kos
 		local label = e.kos and e.guild and ("<" .. e.guild .. ">") or e.name
-		r.name:SetText((cr and S.ColorText(cr, cg, cb, label) or label) .. (listOnly and "" or ("  " .. levelText(e.level))))
-		local parts = {}
-		local w, l = score(e.key)
-		if w + l > 0 then parts[#parts + 1] = "won " .. w .. ", lost " .. l end
-		if not listOnly then
-			parts[#parts + 1] = kosWhy(e.name, e.guild) and "|cffff3333KOS|r" or nil
-			parts[#parts + 1] = e.guild and ("<" .. e.guild .. ">") or nil
-			parts[#parts + 1] = e.zone
-			parts[#parts + 1] = HB.MinSec(now - e.at) .. " ago"
-			parts[#parts + 1] = e.by and ("seen by " .. e.by) or nil
+		local name = (cr and S.ColorText(cr, cg, cb, label) or label) .. (listOnly and "" or ("  " .. levelText(e.level)))
+		local kosMark = not listOnly and kosWhy(e.name, e.guild) and "|cffff3333KOS|r" or nil
+		if compact then
+			-- the mark first: a long name is cut at the window's edge
+			r.name:SetText((kosMark and (kosMark .. " ") or "") .. name .. "  " .. HB.MinSec(now - e.at))
+		else
+			r.name:SetText(name)
+			local parts = {}
+			local w, l = score(e.key)
+			if w + l > 0 then parts[#parts + 1] = "won " .. w .. ", lost " .. l end
+			if not listOnly then
+				parts[#parts + 1] = kosMark
+				parts[#parts + 1] = e.guild and ("<" .. e.guild .. ">") or nil
+				parts[#parts + 1] = e.zone
+				parts[#parts + 1] = HB.MinSec(now - e.at) .. " ago"
+				parts[#parts + 1] = e.by and ("seen by " .. e.by) or nil
+			end
+			r.info:SetText(table.concat(parts, " - "))
 		end
-		r.info:SetText(table.concat(parts, " - "))
 		r:Show()
 	end
 	for i = #list + 1, #win.rows do win.rows[i].entry = nil win.rows[i]:Hide() end
-	win.content:SetHeight(math.max(1, #list * ROW))
+	win.content:SetHeight(math.max(1, #list * rowHeight()))
 	for _, b in ipairs(win.tabs) do
 		b.highlight = b.id == tab
 		b:Paint()
@@ -840,7 +861,7 @@ end
 local function fitWidth(w)
 	if not w.content then return end
 	local inner = w:GetWidth() - 2 * PAD
-	local tw = (inner - 6 * (#w.tabs - 1)) / #w.tabs
+	local tw = #w.tabs > 0 and (inner - 6 * (#w.tabs - 1)) / #w.tabs
 	for i, b in ipairs(w.tabs) do
 		b:SetWidth(tw)
 		b:SetPoint("TOPLEFT", PAD + (i - 1) * (tw + 6), -30)
@@ -849,30 +870,35 @@ local function fitWidth(w)
 	for _, r in ipairs(w.rows) do r:SetWidth(inner - 12) end
 end
 
+-- The small window (enemiesCompact) is the Nearby list alone, with its own size; the
+-- unlock element keeps the size key it is made with, so the choice waits for a /reload.
 local function build()
+	compact = HB.db.enemiesCompact == true
+	local bounds = compact and HB.Profiles.ENEMIES_SMALL or HB.Profiles.ENEMIES
 	win = HB.Unlock.Window("HaploBoxEnemyWindow", { id = "enemies", title = "Enemy players",
 		posKey = "enemiesPos", defaultPoint = { "CENTER", 260, 80 }, onShow = function() if ticking then redraw() else tick() end end,
-		sizeKey = "enemiesSize", size = { W, 360 }, minSize = HB.Profiles.ENEMIES.min, maxSize = HB.Profiles.ENEMIES.max,
-		onSize = fitWidth })
+		sizeKey = compact and "enemiesSmallSize" or "enemiesSize", size = compact and { SMALL_W, 160 } or { W, 360 },
+		minSize = bounds.min, maxSize = bounds.max, onSize = fitWidth })
 	win.rows, win.tabs = {}, {}
-	for _, t in ipairs(TABS) do
+	for _, t in ipairs(compact and {} or TABS) do
 		local b = HB.UI.Button(win, t[2], 90, 22)
 		b.id = t[1]
 		b:SetScript("OnClick", function() tab = t[1] redraw() end)
 		win.tabs[#win.tabs + 1] = b
 	end
 	win.scroll = HB.UI.ScrollArea(win)
-	win.scroll:SetPoint("TOPLEFT", PAD, -58)
-	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, PAD + 26)
+	local top = compact and 28 or 58
+	win.scroll:SetPoint("TOPLEFT", PAD, -top)
+	win.scroll:SetPoint("BOTTOMRIGHT", -PAD - 10, compact and PAD or PAD + 26)
 	win.content = CreateFrame("Frame", nil, win.scroll)
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	HB.Unlock.PlaceWindow(win)   -- its saved size, and the tabs and list fitted to it
 	win.scroll:SetScrollChild(win.content)
 	win.empty = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-	win.empty:SetPoint("TOPLEFT", PAD, -62)
+	win.empty:SetPoint("TOPLEFT", PAD, -top - 4)
 	win.empty:SetPoint("RIGHT", -PAD, 0)
 	win.empty:SetJustifyH("LEFT")   -- wraps in a narrow window
-	win.empty:SetText("Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
+	win.empty:SetText(compact and "Nobody nearby." or "Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
 	win.guild = HB.UI.Button(win, "Sync with the guild", 140, 20)
 	win.guild:SetPoint("BOTTOMLEFT", PAD, PAD)
 	win.guild:SetScript("OnClick", function()
