@@ -207,7 +207,7 @@ test("every effect draws, and a changed effect, size or height redraws the glow"
 	clear()
 end)
 
-test("the interact CVars are held as temporary values from login; the reach follows its setting; another's change is left alone", function()
+test("the interact CVars are held as temporary values from login; the reach follows its setting; another's change is taken back", function()
 	W.cvarSaved = { SoftTargetInteract = "2", SoftTargetIconGameObject = "0", nameplateGameObjectMaxDistance = "40", SoftTargetInteractRange = "10" }
 	party("Elya", "Nyra")
 	HaploBoxDB = nil
@@ -227,12 +227,16 @@ test("the interact CVars are held as temporary values from login; the reach foll
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
 	eq(cvar("SoftTargetInteractRange"), "7", "written once combat ends")
-	W.cvarTemp.SoftTargetInteractRange = "12"   -- someone else changes it meanwhile
+	W.cvarTemp.SoftTargetIconGameObject = "0"   -- someone else changes it meanwhile
+	fire("CVAR_UPDATE", "SOFTTARGETICONGAMEOBJECT", "0")
+	eq(cvar("SoftTargetIconGameObject"), "0", "not in the change's own handler")
+	advance(1)
+	eq(cvar("SoftTargetIconGameObject"), "1", "taken back on the next frame, the name in any case: the object's plate needs it")
+	W.cvarTemp.SoftTargetInteractRange = "12"
 	HB.SetOption("glowRange", 9)
-	eq(cvar("SoftTargetInteractRange"), "12", "someone else's change left alone")
+	eq(cvar("SoftTargetInteractRange"), "9", "a reach someone else changed follows the setting again")
 	fire("PLAYER_LOGOUT")
 	eq(cvar("SoftTargetInteract") .. "," .. cvar("SoftTargetIconGameObject") .. "," .. cvar("nameplateGameObjectMaxDistance"), "2,0,40", "logout: the player's own back")
-	eq(cvar("SoftTargetInteractRange"), "12", "someone else's change stays")
 	W.cvarSaved, W.cvarTemp = nil, nil
 end)
 

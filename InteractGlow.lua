@@ -89,8 +89,9 @@ end
 -- values, which the game never saves; the game's own UI load resets only the gamepad's
 -- (GAMEPAD), so the rest are given back at logout and /reload. The gamepad mode keeps
 -- temporary values of its own in GAMEPAD, which are then left to it. SoftTargetInteract 3
--- also targets friendly NPCs: their icon and plate stay off. A value someone else changed
--- after ours is left alone, and stays at logout.
+-- also targets friendly NPCs: their icon and plate stay off. A value someone else changes
+-- is taken back on the next frame, since without it the object has no plate to glow on;
+-- switching the part off frees them.
 -- blizzard: interact-glow
 local GAMEPAD = { SoftTargetInteract = true, SoftTargetInteractRange = true, SoftTargetInteractArc = true,
 	SoftTargetIconGameObject = true, SoftTargetIconInteract = true, SoftTargetNameplateInteract = true }
@@ -118,7 +119,7 @@ local function gamepadMode()
 end
 
 -- The client may clamp a value it is given (the reach): what it kept counts as ours. Not
--- written in combat: held once it ends.
+-- written in combat: held once it ends. "was" stays the value from before the first hold.
 -- blizzard: interact-glow
 local function holdCVars()
 	if InCombatLockdown() then
@@ -128,7 +129,7 @@ local function holdCVars()
 	local pad = gamepadMode()
 	for name, want in pairs(wanted()) do
 		local mine = held[name]
-		if mine and mine.asked ~= want and C_CVar.GetCVar(name) == mine.ours then
+		if mine and (mine.asked ~= want or C_CVar.GetCVar(name) ~= mine.ours) then
 			C_CVar.SetTempCVar(name, want)
 			mine.asked, mine.ours = want, C_CVar.GetCVar(name)
 		elseif not mine and not (pad and GAMEPAD[name]) then
@@ -890,6 +891,15 @@ function M:OnEnable()
 		evaluate()
 	end)
 	self:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED", evaluate)
+	-- blizzard: interact-glow
+	-- the name may come in any case
+	local holdSoon = HB.NextFrame(holdCVars)
+	self:RegisterEvent("CVAR_UPDATE", function(name)
+		name = type(name) == "string" and name:lower()
+		for mine in pairs(held) do
+			if mine:lower() == name then return holdSoon() end
+		end
+	end)
 	self:RegisterEvent("LOOT_READY", learnContainer)
 	HB.QuestTargets.Use(function()
 		readQuests()
