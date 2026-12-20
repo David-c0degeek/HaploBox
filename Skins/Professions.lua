@@ -3,17 +3,18 @@
 -- listings panel keep the game's look.
 local K = HaploBox.Skins
 
--- a rank bar: its fill in our edge; the fill is offset from the bar's frame (down by 3 px), so
--- the edge follows the fill, whose full width the game clips to the rank
+-- a rank bar: its fill in our edge. The fill is as tall as the bar but drawn 3 px below its
+-- frame, and keeps its full width (441) when a narrower bar masks it, so the edge runs from the
+-- fill's corner to the bar's own right end.
 -- blizzard: skins-professions
 local function rankBar(bar)
 	K.Fade(K.Find(bar, "Background"))
 	K.Fade(K.Find(bar, "Border"))
 	local bd, fill = K.Backdrop(bar, "footer"), K.Find(bar, "Fill")
-	if not (bd and fill) then return end
+	if not (bd and fill and K.AnchorSafe(fill)) then return end
 	bd:ClearAllPoints()
 	bd:SetPoint("TOPLEFT", fill, "TOPLEFT", -1, 1)
-	bd:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 1, -1)
+	bd:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, -4)
 end
 
 -- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in

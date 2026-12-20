@@ -910,13 +910,13 @@ test("professions: the profession window and a linked recipe, customer orders on
 	local count = page.CreateMultipleInputBox
 	count.Left, count.DecrementButton, count.IncrementButton = tex(count), frame("Button"), frame("Button")
 	page.RankBar = frame()
-	page.RankBar.Background, page.RankBar.Border, page.RankBar.Fill = tex(page.RankBar), tex(page.RankBar), tex(page.RankBar)
+	page.RankBar.Background, page.RankBar.Border, page.RankBar.Fill = tex(page.RankBar), tex(page.RankBar), plain(tex(page.RankBar))
 	f.BookPage = frame()
 	f.BookPage.ProfessionsContentFrame = frame()
 	local card, spell = frame(), frame("CheckButton")
 	card.Background, card.StatusBar, card.UnlearnButton = tex(card), frame(), frame("Button")
 	card.UnlearnButton.Icon = tex(card.UnlearnButton)
-	card.StatusBar.Background, card.StatusBar.Border, card.StatusBar.Fill = tex(card.StatusBar), tex(card.StatusBar), tex(card.StatusBar)
+	card.StatusBar.Background, card.StatusBar.Border, card.StatusBar.Fill = tex(card.StatusBar), tex(card.StatusBar), plain(tex(card.StatusBar))
 	spell.IconTexture, spell.IconBorder = tex(spell), tex(spell)
 	card.spellButtons = { spell }
 	f.BookPage.ProfessionsContentFrame.SecondaryProfession2 = card
@@ -944,8 +944,11 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(list.Background.alpha .. list.BackgroundNineSlice.alpha .. formArt.alpha .. page.RankBar.Background.alpha
 		.. page.RankBar.Border.alpha, "00000", "the recipe list's, the recipe's and the rank bar's art")
 	eq(page.RankBar.Fill.alpha, nil, "the rank bar's fill kept")
-	eq(made[page.RankBar].points.TOPLEFT[2] == page.RankBar.Fill and made[page.RankBar].points.BOTTOMRIGHT[2] == page.RankBar.Fill, true,
-		"the rank bar's edge around its fill, which the game draws below the bar's frame")
+	local edge = made[page.RankBar].points
+	eq(edge.TOPLEFT[2] == page.RankBar.Fill and edge.BOTTOMRIGHT[2] == page.RankBar, true,
+		"the rank bar's edge from its fill's corner to the bar's own right end")
+	eq(edge.BOTTOMRIGHT[5], -4, "down with the fill, which the game draws 3 px below the bar's frame")
+	eq(made[card.StatusBar].points.BOTTOMRIGHT[2], card.StatusBar, "a card's bar ends at its own width, not its wider fill")
 	eq(card.Background.alpha .. card.StatusBar.Background.alpha .. card.StatusBar.Border.alpha .. spell.IconBorder.alpha, "0000",
 		"the overview page: a profession's card, its rank bar and its spell button's slot frame")
 	eq(made[card] ~= nil and made[card.StatusBar] ~= nil and made[spell] ~= nil, true, "each on our background")

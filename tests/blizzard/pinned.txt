@@ -4365,6 +4365,20 @@ end
 === ChatTypeInfo ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatTypeInfoConstants.lua
 ChatTypeInfo = {}
+=== CheckboxWithLabelTemplate ===
+-- Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml
+<ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CheckboxWithLabelTemplate" inherits="MinimalCheckboxArtTemplate" virtual="true">
+		<ns0:Size x="30" y="29" />
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString inherits="GameFontNormalSmall" parentKey="Text">
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativePoint="RIGHT" x="3" y="0" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+	</ns0:CheckButton>
 === ClassTalentActiveSpecTemplate ===
 -- Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ClassTalentActiveSpecTemplate" mixin="ClassTalentActiveSpecMixin" virtual="true" frameLevel="1010">
@@ -24036,6 +24050,33 @@ function ProfessionsMixin:RightTabSelected(frame)
 		self:UpdateSmartNavFocus();
 	end
 end
+=== ProfessionsRankBarMixin:OnLoad ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRankBar.lua
+function ProfessionsRankBarMixin:OnLoad()
+	if self.overrideBorderAtlas then
+		self.Border:SetAtlas(self.overrideBorderAtlas, TextureKitConstants.UseAtlasSize);
+	end
+
+	if self.overrideBackgroundAtlas then
+		self.Background:SetAtlas(self.overrideBackgroundAtlas, TextureKitConstants.UseAtlasSize);
+	end
+
+	if self.overrideWidth then
+		self:SetWidth(self.overrideWidth);
+
+		self.Background:SetWidth(self.overrideWidth);
+		self.Border:SetWidth(self.overrideWidth);
+
+		self.Mask:SetWidth(self:GetMaskWidth(1));
+	end
+
+	if self.overrideFillAnchorLeft then
+		self.Fill:SetPoint("TOPLEFT", self.overrideFillAnchorLeft, -3);
+	end
+
+	self.Flare:ClearAllPoints();
+	self.Flare:SetPoint("RIGHT", self.Mask, "RIGHT", 0, 0);
+end
 === ProfessionsRankBarTemplate ===
 -- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRankBar.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRankBarTemplate" frameStrata="BACKGROUND" mixin="ProfessionsRankBarMixin" virtual="true">
@@ -25243,6 +25284,243 @@ function ProfessionsRecipeSchematicFormMixin:Init(recipeInfo, isRecraftOverride)
 		self.postInit();
 	end
 end
+=== ProfessionsRecipeSchematicFormTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRecipeSchematicFormTemplate" mixin="ProfessionsRecipeSchematicFormMixin" hyperlinksEnabled="true" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="canShowFavoriteButton" value="true" type="boolean" />
+			<ns0:KeyValue key="showTrackRecipe" value="true" type="boolean" />
+		</ns0:KeyValues>
+		<ns0:Frames>
+			<ns0:Button parentKey="OutputIcon" inherits="ProfessionsOutputButtonTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="noProfessionQualityOverlay" value="true" type="boolean" />
+					<ns0:KeyValue key="buttonContext" value="ButtonContext_ProfessionsRecipeButton" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" x="28" y="-33" />
+				</ns0:Anchors>
+			</ns0:Button>
+
+			<ns0:CheckButton parentKey="FavoriteButton" mixin="ProfessionsFavoriteButtonMixin" hidden="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="smartNavigationIgnored" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Size x="20" y="18" />
+				<ns0:NormalTexture parentKey="NormalTexture" atlas="auctionhouse-icon-favorite" />
+				<ns0:HighlightTexture parentKey="HighlightTexture" atlas="auctionhouse-icon-favorite-off" alphaMode="ADD" />
+			</ns0:CheckButton>
+
+			<ns0:Frame parentKey="QualityDialog" inherits="ProfessionsQualityDialogTemplate" frameStrata="DIALOG" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="CENTER" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:CheckButton parentKey="TrackRecipeCheckbox" inherits="CheckboxWithLabelTemplate">
+				<ns0:Size x="26" y="26" />
+			</ns0:CheckButton>
+
+			<ns0:CheckButton parentKey="AllocateBestQualityCheckbox" inherits="CheckboxWithLabelTemplate">
+				<ns0:Size x="26" y="26" />
+				<ns0:Anchors>
+					<ns0:Anchor point="BOTTOMLEFT" x="30" y="20" />
+				</ns0:Anchors>
+			</ns0:CheckButton>
+
+			<ns0:Frame parentKey="Reagents" inherits="ProfessionsReagentContainerTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="PROFESSIONS_REAGENT_CONTAINER_LABEL" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOP" relativeKey="$parent.OutputIcon" relativePoint="BOTTOM" x="75" y="-65" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="OptionalReagents" inherits="ProfessionsReagentContainerTemplate">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="PROFESSIONS_OPTIONAL_REAGENT_CONTAINER_LABEL" type="global" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.Reagents" relativePoint="BOTTOMLEFT" x="0" y="-20" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="FinishingReagents" inherits="ProfessionsReagentContainerTemplate" collapsesLayout="true">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="labelText" value="PROFESSIONS_CRAFTING_FINISHING_HEADER" type="global" />
+				</ns0:KeyValues>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="Concentrate" inherits="ProfessionsConcentrateContainerTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.FinishingReagents" relativePoint="TOPLEFT" x="100" y="20" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Frame parentKey="Stars">
+				<ns0:Size x="52" y="16" />
+				<ns0:Frames>
+					<ns0:Frame parentKey="Star1" parentArray="Stars" inherits="ProfessionsRecipeFormStarTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="Star2" parentArray="Stars" inherits="ProfessionsRecipeFormStarTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Star1" relativePoint="RIGHT" x="2" />
+						</ns0:Anchors>
+					</ns0:Frame>
+					<ns0:Frame parentKey="Star3" parentArray="Stars" inherits="ProfessionsRecipeFormStarTemplate">
+						<ns0:Anchors>
+							<ns0:Anchor point="LEFT" relativeKey="$parent.Star2" relativePoint="RIGHT" x="2" />
+						</ns0:Anchors>
+					</ns0:Frame>
+				</ns0:Frames>
+			</ns0:Frame>
+
+			<ns0:StatusBar parentKey="RecipeLevelBar" mixin="ProfessionsRecipeLevelBarMixin" inherits="ProfessionsRecipeLevelBar" />
+
+			<ns0:DropdownButton parentKey="RecipeLevelDropdown" inherits="ProfessionsRecipeLevelDropdownTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" relativeKey="$parent.RecipeLevelBar" relativePoint="RIGHT" x="20" />
+				</ns0:Anchors>
+			</ns0:DropdownButton>
+
+			<ns0:Frame parentKey="Details" inherits="ProfessionsRecipeCrafterDetailsTemplate">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-27" y="-125" />
+				</ns0:Anchors>
+			</ns0:Frame>
+
+			<ns0:Button parentKey="RecipeSourceButton">
+				<ns0:Size x="150" y="16" />
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:FontString parentKey="Text" inherits="GameFontNormal" justifyH="LEFT" text="PROFESSIONS_RECIPE_UNLEARNED">
+							<ns0:Anchors>
+								<ns0:Anchor point="LEFT" x="23" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:NormalTexture parentKey="LetterI" file="Interface\common\help-i">
+					<ns0:Size x="30" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" x="-6" y="0" />
+					</ns0:Anchors>
+				</ns0:NormalTexture>
+				<ns0:HighlightTexture file="Interface\common\help-i" alphaMode="ADD" hidden="true">
+					<ns0:Size x="30" y="30" />
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" relativeKey="$parent.LetterI" />
+					</ns0:Anchors>
+					<ns0:Color r="1" g="1" b="1" a=".2" />
+				</ns0:HighlightTexture>
+				<ns0:Scripts>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+			</ns0:Button>
+
+			<ns0:Frame parentKey="FirstCraftBonus" inherits="HorizontalLayoutFrame">
+				<ns0:KeyValues>
+					<ns0:KeyValue key="fixedHeight" value="16" type="number" />
+					<ns0:KeyValue key="spacing" value="5" type="number" />
+					<ns0:KeyValue key="ignoreInLayout" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Scripts>
+					<ns0:OnLeave function="GameTooltip_Hide" />
+				</ns0:Scripts>
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:Texture parentKey="Icon" atlas="professions_icon_firsttimecraft" useAtlasSize="true">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="layoutIndex" value="1" type="number" />
+								<ns0:KeyValue key="align" value="center" type="string" />
+							</ns0:KeyValues>
+						</ns0:Texture>
+						<ns0:FontString parentKey="Text" inherits="GameFontNormal" justifyH="LEFT" justifyV="MIDDLE" text="PROFESSIONS_FIRST_CRAFT">
+							<ns0:KeyValues>
+								<ns0:KeyValue key="layoutIndex" value="2" type="number" />
+								<ns0:KeyValue key="align" value="center" type="string" />
+							</ns0:KeyValues>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Frame>
+		</ns0:Frames>
+
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:FontString parentKey="OutputText" inherits="GameFontHighlightMed2" justifyV="TOP" justifyH="LEFT">
+					<ns0:Size x="400" y="0" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.OutputIcon" relativePoint="RIGHT" x="14" y="17" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="RecraftingOutputText" inherits="GameFontHighlightMed2" justifyV="TOP" justifyH="LEFT">
+					<ns0:Size x="400" y="1" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="28" y="-32" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="RecraftingDescription" inherits="GameFontHighlight" text="PROFESSIONS_RECRAFT_RECIPE_INSTRUCTION" justifyV="TOP" justifyH="LEFT" parentArray="recipeInfoFrames">
+					<ns0:Size x="280" y="200" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" x="28" y="-250" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="OutputSubText" inherits="GameFontNormal" justifyH="LEFT">
+					<ns0:Size x="300" y="20" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.OutputText" relativePoint="BOTTOMLEFT" y="-5" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="RequiredTools" inherits="GameFontHighlightSmall2" wordwrap="true" justifyV="TOP" justifyH="LEFT">
+					<ns0:Size x="392" y="60" />
+					<ns0:Anchors>
+						<ns0:Anchor point="TOPLEFT" relativeKey="$parent.OutputText" relativePoint="BOTTOMLEFT" y="-3" />
+					</ns0:Anchors>
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="RecraftingRequiredTools" inherits="GameFontHighlightSmall2" justifyH="LEFT">
+					<ns0:Size x="400" y="20" />
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="Cooldown" inherits="GameFontRedSmall" justifyH="LEFT">
+					<ns0:Size x="400" y="0" />
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="MinimizedCooldown" inherits="GameFontRedSmall" justifyH="LEFT">
+					<ns0:Size x="250" y="0" />
+				</ns0:FontString>
+
+				<ns0:FontString parentKey="Description" inherits="GameFontHighlightSmall2" justifyV="TOP" justifyH="LEFT">
+					<ns0:Size x="460" y="0" />
+				</ns0:FontString>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Frame parentKey="recraftSlot" inherits="ProfessionsRecraftSlotTemplate" parentArray="extraSlotFrames" hidden="true">
+				<ns0:Anchors>
+					<ns0:Anchor point="TOPLEFT" relativeKey="$parent.RecraftingOutputText" relativePoint="BOTTOMLEFT" x="0" y="-30" />
+				</ns0:Anchors>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEvent method="OnEvent" />
+			<ns0:OnShow method="OnShow" />
+			<ns0:OnHide method="OnHide" />
+			<ns0:OnHyperlinkEnter method="OnHyperlinkEnter" />
+			<ns0:OnHyperlinkLeave method="OnHyperlinkLeave" />
+		</ns0:Scripts>
+	</ns0:Frame>
+
 === PutKeyInKeyRing ===
 -- Interface/AddOns/Blizzard_MainMenuBarBagButtons/Camelot/MainMenuBarBagButtons.lua
 function PutKeyInKeyRing()

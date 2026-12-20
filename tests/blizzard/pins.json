@@ -1661,6 +1661,12 @@
    ],
    "hash": "76f2af2d7b2e"
   },
+  "CheckboxWithLabelTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
+   ],
+   "hash": "46d40366839f"
+  },
   "ClassTalentActiveSpecTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml"
@@ -4138,6 +4144,12 @@
    ],
    "hash": "d881bf4e7757"
   },
+  "ProfessionsRankBarMixin:OnLoad": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRankBar.lua"
+   ],
+   "hash": "5490e4d7e77d"
+  },
   "ProfessionsRankBarTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRankBar.xml"
@@ -4167,6 +4179,12 @@
     "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua"
    ],
    "hash": "5e965278a99c"
+  },
+  "ProfessionsRecipeSchematicFormTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.xml"
+   ],
+   "hash": "fc6479c0cd31"
   },
   "PutKeyInKeyRing": {
    "files": [
