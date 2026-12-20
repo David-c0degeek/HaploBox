@@ -2635,6 +2635,12 @@
    ],
    "hash": "18139870d014"
   },
+  "GossipFrameSharedMixin:Update": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.lua"
+   ],
+   "hash": "387b25e77410"
+  },
   "GossipGreetingTextTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.xml"
@@ -5650,6 +5656,12 @@
     "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
    ],
    "hash": "58354b4f10a8"
+  },
+  "UIThemeContainerMixin:UpdateFontStrings": {
+   "files": [
+    "Interface/AddOns/Blizzard_AccessibilityTemplates/Mainline/AccessibilityTemplates.lua"
+   ],
+   "hash": "1c624d56a704"
   },
   "UiMapPoint.CreateFromCoordinates": {
    "files": [

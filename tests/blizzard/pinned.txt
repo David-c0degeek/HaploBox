@@ -9932,6 +9932,63 @@ end
 		</ns0:Layers>
 	</ns0:Frame>
 
+=== GossipFrameSharedMixin:Update ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.lua
+function GossipFrameSharedMixin:Update()
+	self.buttons = {};
+
+	if not greetingTextFrame then
+		greetingTextFrame = CreateFrame("FRAME", nil, self, "GossipGreetingTextTemplate");
+		titleOptionButton = CreateFrame("Button", nil, self,"GossipTitleOptionButtonTemplate");
+		activeQuestButton = CreateFrame("Button", nil, self, "GossipTitleActiveQuestButtonTemplate");
+		availableQuestButton = CreateFrame("Button", nil, self, "GossipTitleAvailableQuestButtonTemplate");
+	end
+
+	local dataProvider = CreateDataProvider();
+	dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_TITLE, text=C_GossipInfo.GetText() or "", greetingTextFrame = greetingTextFrame});
+	dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_DIVIDER});
+	dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_DIVIDER});
+
+	local availableQuests = C_GossipInfo.GetAvailableQuests();
+	local hasAvailableQuests = availableQuests and #availableQuests > 0;
+	self.hasAvailableQuests = hasAvailableQuests;
+
+	local index = 1;
+	for _, questInfo in ipairs(availableQuests) do
+		dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_AVAILABLE_QUEST, info=questInfo, availableQuestButton = availableQuestButton, index = index});
+		index = index + 1;
+	end
+
+	if(hasAvailableQuests) then
+		dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_DIVIDER});
+	end
+
+	local activeQuests = C_GossipInfo.GetActiveQuests();
+	self.hasActiveQuests = (#activeQuests > 0);
+	for _, questInfo in ipairs(activeQuests) do
+		dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_ACTIVE_QUEST, info=questInfo, activeQuestButton = activeQuestButton, index = index});
+		index = index + 1;
+	end
+
+	if(self.hasActiveQuests) then
+		dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_DIVIDER});
+	end
+
+	for _, optionInfo in ipairs(self.gossipOptions) do
+		dataProvider:Insert({buttonType= GOSSIP_BUTTON_TYPE_OPTION, info=optionInfo, titleOptionButton = titleOptionButton, index = index});
+		index = index + 1;
+	end
+
+	self.GreetingPanel.ScrollBox:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition);
+	self:SetGossipTitle(UnitName("npc"));
+	if ( UnitExists("npc") ) then
+		self:SetPortraitToUnit("npc");
+	else
+		self:SetPortraitToAsset("Interface\\QuestFrame\\UI-QuestLog-BookIcon");
+	end
+
+	self:UpdateTheme();
+end
 === GossipGreetingTextTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Shared/GossipFrameShared.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="GossipGreetingTextTemplate" mixin="GossipGreetingTextMixin" virtual="true">
@@ -36098,6 +36155,17 @@ UISpecialFrames = {
 	"FloatingGarrisonFollowerTooltip",
 	"FloatingGarrisonShipyardFollowerTooltip"
 }
+=== UIThemeContainerMixin:UpdateFontStrings ===
+-- Interface/AddOns/Blizzard_AccessibilityTemplates/Mainline/AccessibilityTemplates.lua
+function UIThemeContainerMixin:UpdateFontStrings(cvarValue)
+	local colorEntry = textColors[self:IsDarkMode(cvarValue)];
+	local fixedColor, color = unpack(colorEntry);
+
+	for fontString in pairs(self.fontStrings) do
+		fontString:SetFixedColor(fixedColor);
+		fontString:SetTextColor(color:GetRGB());
+	end
+end
 === UiMapPoint.CreateFromCoordinates ===
 -- Interface/AddOns/Blizzard_ObjectAPI/Mainline/UiMapPoint.lua
 function UiMapPoint.CreateFromCoordinates(mapID, x, y, z)

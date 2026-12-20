@@ -1111,7 +1111,16 @@ test("quest: the NPC's quest and gossip windows; art and parchment faded, their 
 	local gossipArt = tex(gossip.GreetingPanel)
 	local greetingRow, optionRow, optionText = frame(), frame("Button"), darkText()
 	greetingRow.GreetingText = darkText()
+	greetingRow.GreetingText.SetFixedColor = fixed
 	optionText.SetFixedColor = fixed
+	-- the game's theme pass: every registered font string back to the parchment colour
+	gossip.fontStrings = { [greetingRow.GreetingText] = true, [optionText] = true }
+	gossip.UpdateFontStrings = function(self)
+		for fs in pairs(self.fontStrings) do
+			fs:SetFixedColor(false)
+			fs:SetTextColor(unpack(DARK))
+		end
+	end
 	optionRow.GetFontString = function() return optionText end
 	gossip.GreetingPanel.ScrollBox = frame()
 	gossip.GreetingPanel.ScrollBox.ForEachFrame = function(_, fn) fn(greetingRow) fn(optionRow) end
@@ -1128,6 +1137,9 @@ test("quest: the NPC's quest and gossip windows; art and parchment faded, their 
 	eq(c({ titleText:GetTextColor() }) .. tostring(titleText.fixed), c(STONE_TEXT) .. "true", "a greeting quest title, light and kept")
 	eq(c({ greetingRow.GreetingText:GetTextColor() }) .. "|" .. c({ optionText:GetTextColor() }) .. tostring(optionText.fixed),
 		c(STONE_TEXT) .. "|" .. c(STONE_TEXT) .. "true", "the gossip greeting and an option, light")
+	gossip:UpdateFontStrings()
+	eq(c({ greetingRow.GreetingText:GetTextColor() }) .. "|" .. c({ optionText:GetTextColor() }) .. tostring(optionText.fixed),
+		c(STONE_TEXT) .. "|" .. c(STONE_TEXT) .. "true", "light again after the game's theme pass on each update")
 	QuestFrame, QuestFrameDetailPanel, QuestFrameAcceptButton, QuestFrameGreetingPanel, GossipFrame = nil, nil, nil, nil, nil
 	QuestFrame_SetTextColor, QuestFrame_SetTitleTextColor = nil, nil
 	noQuestInfo()

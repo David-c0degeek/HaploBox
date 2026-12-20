@@ -161,6 +161,13 @@ local function gossipWindow()
 	K.Rows(K.Find(gossip, "GreetingPanel.ScrollBox"), function(row)
 		lightText(K.Find(row, "GreetingText") or HB.Call(row.GetFontString, row))
 	end)
+	-- each update ends with the game's theme pass, which puts every registered text back in
+	-- the parchment colour
+	if type(gossip.UpdateFontStrings) ~= "function" then return end
+	hooksecurefunc(gossip, "UpdateFontStrings", function(self)
+		local texts = HB.ReadField(self, "fontStrings", "table")
+		for fs in pairs(texts or {}) do lightText(fs) end
+	end)
 end
 
 -- the world map's frame and its quest log, skinned on the map itself so ours sits under its
