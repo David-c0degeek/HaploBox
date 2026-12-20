@@ -197,13 +197,10 @@ local function drawPage()
 		return top
 	end
 	local pick = HB.Guide.Pick() or {}
-	page.zones, page.dungeons = HB.Guide.Zones(), HB.Guide.Dungeons()   -- nil: QuestieDB has no list
+	page.zones, page.dungeons = HB.Guide.Zones(), HB.QuestDB.Dungeons()   -- nil: QuestieDB has no list
 	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its area negated
 	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
 	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.area] = d.name end
-	if pick.dungeon and not zoneText[-pick.dungeon] then
-		zoneText[-pick.dungeon] = HB.QuestDB.Name("dungeon", pick.dungeon) or ("area " .. pick.dungeon)
-	end
 	page.zone.choiceText = zoneText
 	page.zone:SetValue(pick.dungeon and -pick.dungeon or pick.map or 0)
 	page.levels:SetValue(pick.any and ANY or pick.min or 0)
@@ -306,10 +303,8 @@ local function buildGuide()
 		end
 		local dungeons = {}
 		for _, d in ipairs(page.dungeons or {}) do dungeons[#dungeons + 1] = item(-d.area, d.name) end
-		if not page.dungeons then
+		if #dungeons == 0 then
 			items[#items + 1] = { text = "Dungeons: QuestieDB's dungeon list not found", disabled = true }
-		elseif #dungeons == 0 then
-			items[#items + 1] = { text = "Dungeons: none with a quest for you", disabled = true }
 		else
 			items[#items + 1] = { text = "Dungeons", submenu = dungeons }
 		end

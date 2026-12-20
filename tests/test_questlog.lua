@@ -591,7 +591,6 @@ end)
 test("the Guide page's picker: a dungeon from the Dungeons menu, back to a zone", function()
 	local page, tabs = guideLog()
 	HB.Guide.Zones = function() return { { map = 1431, name = "Duskwood" } } end
-	HB.Guide.Dungeons = function() return { { area = 717, name = "The Stockade", areas = { [717] = true }, entrances = {}, quests = { 1 } } } end
 	HB.QuestDB.Dungeons = function() return { { area = 717, name = "The Stockade", areas = { [717] = true }, entrances = {} } } end
 	click(tabs.guide)
 	page.zone.scripts.OnClick(page.zone)
@@ -609,7 +608,7 @@ test("the Guide page's picker: a dungeon from the Dungeons menu, back to a zone"
 	eq(HB.Guide.Pick().map .. " " .. tostring(HB.Guide.Pick().dungeon), "1431 nil", "a zone again")
 end)
 
-test("the Guide page's picker says why it offers no dungeon: no list from QuestieDB, or none with a quest", function()
+test("the Guide page's picker says why it offers no dungeon: no list from QuestieDB, or an empty one", function()
 	local page, tabs = guideLog()
 	HB.Guide.Zones = function() return {} end
 	local function dungeonRow()
@@ -621,14 +620,14 @@ test("the Guide page's picker says why it offers no dungeon: no list from Questi
 		page.zone.scripts.OnClick(page.zone)   -- closed again
 		return found
 	end
-	HB.Guide.Dungeons = function() return nil end
+	HB.QuestDB.Dungeons = function() return nil end
 	click(tabs.guide)
 	local found = dungeonRow()
 	eq(found.text .. " " .. tostring(found.disabled), "Dungeons: QuestieDB's dungeon list not found true", "no list")
-	HB.Guide.Dungeons = function() return {} end
+	HB.QuestDB.Dungeons = function() return {} end
 	HB.Notify("GuideChanged")
 	found = dungeonRow()
-	eq(found.text .. " " .. tostring(found.disabled), "Dungeons: none with a quest for you true", "an empty list")
+	eq(found.text .. " " .. tostring(found.disabled), "Dungeons: QuestieDB's dungeon list not found true", "an empty list")
 end)
 
 test("a long zone list goes in submenus, so every zone can be reached; the last band ends at the level cap", function()

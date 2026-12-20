@@ -174,17 +174,18 @@ local function clientMap(map)
 	return ok and type(info) == "table" and map or nil
 end
 
--- a dungeon QuestieDB still lists, else nil
+-- a dungeon QuestieDB still lists ({ area, name, areas, entrances }), else nil
 local function knownDungeon(area)
 	if not whole(area) then return nil end
 	for _, d in ipairs(HB.QuestDB.Dungeons() or {}) do
-		if d.area == area then return area end
+		if d.area == area then return d end
 	end
 end
 
 local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
-	local dungeon = knownDungeon(p.dungeon)
+	local known = knownDungeon(p.dungeon)
+	local dungeon = known and known.area
 	local map, min, max = not dungeon and clientMap(p.map) or nil, whole(p.min) and p.min, whole(p.max) and p.max
 	local any = p.any == true or nil
 	if any or not (min and max and min <= max) then min, max = nil, nil end
@@ -250,30 +251,6 @@ local function band(pick, level)
 	return { kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE }
 end
 
--- The dungeons this toon can still do a quest of: { { area, name, areas, entrances, quests = { questID } } }:
--- the quests it can take in the guide's level band and those in its log, whose area is one
--- of the dungeon's, raid quests left out; nil while QuestieDB's dungeons are not known.
-function G.Dungeons()
-	local Q, T = HB.QuestDB, HB.QuestTargets
-	local all = Q.Dungeons()
-	local level = HB.Read("number", UnitLevel, "player")
-	if not (all and level) then return nil end
-	local areas = {}   -- { questID, area } for the quests the guide would take or do
-	for _, q in ipairs(T.Givers(band(G.Pick() or {}, level))) do
-		if takeable(q, level) then areas[#areas + 1] = { q.questID, q.zone } end
-	end
-	for _, q in ipairs(T.Quests()) do areas[#areas + 1] = { q.questID, areaOf(q.questID) } end
-	local out = {}
-	for _, dungeon in ipairs(all) do
-		local d = { area = dungeon.area, name = dungeon.name, areas = dungeon.areas, entrances = dungeon.entrances, quests = {} }
-		for _, a in ipairs(areas) do
-			if ofDungeon(dungeon, a[1], a[2]) then d.quests[#d.quests + 1] = a[1] end
-		end
-		if #d.quests > 0 then out[#out + 1] = d end
-	end
-	return out
-end
-
 local function workOut()
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
@@ -282,10 +259,7 @@ local function workOut()
 	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
 	if map ~= here then x, y = nil, nil end
-	local dungeon   -- the picked dungeon while it has a quest for this toon; else the zone guide
-	for _, d in ipairs(pick.dungeon and G.Dungeons() or {}) do
-		if d.area == pick.dungeon then dungeon = d end
-	end
+	local dungeon = pick.dungeon and knownDungeon(pick.dungeon)   -- else the zone guide
 	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
 	-- a dungeon's quests are done inside: the place is its entrance nearest the player
 	local door = dungeon and nearest(dungeon.entrances, map, x, y)

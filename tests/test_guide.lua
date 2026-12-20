@@ -922,13 +922,21 @@ local function dungeonZones(rows)
 end
 local function dungeonNames()
 	local out = {}
-	for _, d in ipairs(HB.Guide.Dungeons() or {}) do out[#out + 1] = d.name .. "=" .. table.concat(d.quests, ",") end
+	for _, d in ipairs(HB.QuestDB.Dungeons() or {}) do out[#out + 1] = d.name end
 	return table.concat(out, ";")
 end
 
-test("dungeons: a dungeon's quests, also under its other area; raid, world, other faction, done and unknown left out", function()
+test("dungeons: every dungeon is offered, also one with no quest for this toon; a raid is none", function()
+	start({ { id = 4, questLevel = 10, zoneOrSort = 12, givers = at(55, 50) } }, { zones = dungeonZones() })
+	eq(dungeonNames(), "Razorfen Kraul;The Stockade", "no quest in either; Molten Core left out")
+	local rfk = HB.QuestDB.Dungeons()[1]
+	eq(#rfk.entrances, 1, "an entrance on a map the client lacks is left out")
+	eq(string.format("%d:%.2f,%.2f", rfk.entrances[1].map, rfk.entrances[1].x, rfk.entrances[1].y), "1429:0.20,0.80", "in 0-1 on map 1429")
+end)
+
+test("a dungeon pick takes its quests, also under its other area; raid, world, other faction, done and unknown left out", function()
 	W.questsDone = { [6] = true }
-	start({
+	local rows = {
 		{ id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) },
 		{ id = 2, questLevel = 10, zoneOrSort = 1717, givers = at(53, 50) },           -- Razorfen Kraul's other area
 		{ id = 3, questLevel = 10, zoneOrSort = 2717, givers = at(54, 50) },           -- a raid area
@@ -940,66 +948,73 @@ test("dungeons: a dungeon's quests, also under its other area; raid, world, othe
 		{ id = 9, questLevel = 10, zoneOrSort = 717, flags = 72, givers = at(60, 50) },   -- raid among other flags
 		{ id = 10, questLevel = 20, zoneOrSort = 717, givers = at(61, 50) },           -- above the band
 		{ id = 13, questLevel = 12, requiredLevel = 12, zoneOrSort = 717, givers = at(62, 50) },   -- in the band, not yet takeable
-	}, { zones = dungeonZones() })
-	eq(dungeonNames(), "Razorfen Kraul=2;The Stockade=1", "")
-	local rfk = HB.Guide.Dungeons()[1]
-	eq(#rfk.entrances, 1, "an entrance on a map the client lacks is left out")
-	eq(string.format("%d:%.2f,%.2f", rfk.entrances[1].map, rfk.entrances[1].x, rfk.entrances[1].y), "1429:0.20,0.80", "in 0-1 on map 1429")
+	}
+	start(rows, { zones = dungeonZones() })
+	HB.Guide.SetPick({ dungeon = 717 })
+	advance(1)
+	eq(steps(), "accept:1", "the Stockade")
+	HB.Guide.SetPick({ dungeon = 491 })
+	advance(1)
+	eq(steps(), "accept:2", "Razorfen Kraul, by its other area")
+	W.questsDone = nil
 end)
 
-test("dungeons: a quest in the log counts, a raid quest in the log does not; no doable quest, no dungeon", function()
+test("a dungeon pick: a quest in the log counts, a raid quest in the log does not; nothing left, no steps", function()
 	local raid = logRow(12)
 	raid.flags = 64
 	local stock = logRow(11)
 	stock.zoneOrSort, raid.zoneOrSort = 717, 717
-	start({ stock, raid }, { log = {}, zones = dungeonZones() })
-	eq(dungeonNames(), "The Stockade=11", "to take; the raid quest left out")
+	start({ stock, raid, { id = 4, questLevel = 10, zoneOrSort = 12, givers = at(55, 50) } }, { log = {}, zones = dungeonZones() })
+	HB.Guide.SetPick({ dungeon = 717 })
+	advance(1)
+	eq(steps(), "accept:11", "to take; the raid quest left out")
 	accept(11)
 	accept(12)
-	eq(dungeonNames(), "The Stockade=11", "in the log; the raid quest left out there too")
+	eq(steps(), "do:11", "in the log; the raid quest left out there too")
 	W.quests = {}
 	W.questsDone = { [11] = true, [12] = true }
 	fire("QUEST_TURNED_IN", 11)
 	advance(1)
-	eq(dungeonNames(), "", "nothing left to do there: no dungeon")
+	eq(steps(), "", "nothing left there: no steps, not the zone's")
+	eq(HB.Guide.Pick().dungeon, 717, "still the dungeon")
 	W.questsDone = nil
 end)
 
 test("dungeons: the client's name first, QuestieDB's else; a missing or changed table gives none", function()
 	W.areaNames = { [717] = "Stormwind Stockade" }
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } }, { zones = dungeonZones() })
-	eq(dungeonNames(), "Stormwind Stockade=1", "the client's name")
+	eq(dungeonNames(), "Razorfen Kraul;Stormwind Stockade", "the client's name")
 	W.areaNames = nil
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } },
 		{ zones = { base = "return { [12] = 1429 }", over = "return {}" } })
-	eq(HB.Guide.Dungeons(), nil, "no dungeon table")
+	eq(HB.QuestDB.Dungeons(), nil, "no dungeon table")
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } },
 		{ zones = dungeonZones({ [717] = { "The Stockade", "not a list", 1519, {} } }) })
-	eq(HB.Guide.Dungeons(), nil, "a changed row")
+	eq(HB.QuestDB.Dungeons(), nil, "a changed row")
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } },
 		{ zones = dungeonZones({ [717] = { "The Stockade", nil, 1519, { { 12, "x", 60 } } } }) })
-	eq(HB.Guide.Dungeons(), nil, "a changed entrance")
+	eq(HB.QuestDB.Dungeons(), nil, "a changed entrance")
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } },
 		{ zones = dungeonZones({ [717] = { "The Stockade", nil, 1519, { primary = { 12, 40, 60 } } } }) })
-	eq(HB.Guide.Dungeons(), nil, "entrances keyed, not a list")
+	eq(HB.QuestDB.Dungeons(), nil, "entrances keyed, not a list")
 	W.areaNames = { [717] = "" }
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } }, { zones = dungeonZones() })
-	eq(dungeonNames(), "The Stockade=1", "an empty client name: QuestieDB's")
+	eq(dungeonNames(), "Razorfen Kraul;The Stockade", "an empty client name: QuestieDB's")
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } },
 		{ zones = dungeonZones({ [717] = { "", nil, 1519, {} } }) })
-	eq(dungeonNames(), "area 717=1", "no name at all")
+	eq(dungeonNames(), "area 717", "no name at all")
 	W.areaNames = nil
 end)
 
 test("dungeons: QuestieDB's table is read once for many asks", function()
 	start({ { id = 1, questLevel = 10, zoneOrSort = 717, givers = at(52, 50) } }, { zones = dungeonZones() })
-	HB.Guide.Dungeons()
+	HB.QuestDB.Dungeons()
 	local reads, get = 0, LibQuestieDB.Support.Get
 	LibQuestieDB.Support.Get = function(name)
 		if name == "ZoneDB" then reads = reads + 1 end
 		return get(name)
 	end
-	for _ = 1, 5 do HB.Guide.Dungeons() end
+	for _ = 1, 5 do HB.QuestDB.Dungeons() end
 	eq(reads, 0, "kept from the first read")
 end)
 
@@ -1039,11 +1054,11 @@ test("a dungeon pick: its quests to take, then each one inside, then the hand-in
 	eq(steps():find("accept:4") ~= nil, true, "back to the zone guide")
 end)
 
-test("a dungeon pick with nothing left to do there is the zone guide", function()
+test("a dungeon pick with nothing for this toon stays that dungeon, with no steps", function()
 	start({ { id = 4, questLevel = 10, zoneOrSort = 12, givers = at(52, 50) } }, { zones = dungeonZones() })
 	HB.Guide.SetPick({ dungeon = 491 })
 	advance(1)
-	eq(steps(), "accept:4", "the zone's quests")
+	eq(steps(), "", "not the zone's quests")
 	HB.Guide.SetPick({ dungeon = 2717 })
 	eq(HB.Guide.Pick(), nil, "a raid is no dungeon pick")
 end)
