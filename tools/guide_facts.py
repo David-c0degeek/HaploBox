@@ -502,19 +502,17 @@ def read_records(facts, accounts):
 
 def merge_walks(accounts):
     """Every account's walked cells, for the walk graph: {continent: {"x:y": directions}}, the
-    directions joined over every visit and account; a damaged cell, or one whose build the
-    account does not list, is left out."""
+    directions joined over every visit and account; a damaged cell, out of the walk graph's range
+    or stamped with a build the account does not list, is left out (as WalkGraph.lua reads them)."""
     out = {}
     for r in unique(accounts):
         for c, cells in table(r.get("cells")).items():
             if not (isinstance(c, int) and not isinstance(c, bool) and 0 <= c < MAX_ID):
                 continue
             for key, v in table(cells).items():
-                if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int)
-                        and not isinstance(v, bool) and 0 <= v < 2 ** 53
+                if not (isinstance(key, str) and re.fullmatch(r"-?\d{1,6}:-?\d{1,6}", key) and isinstance(v, int)
+                        and not isinstance(v, bool) and v >= 0 and stamped(r, v // 256)
                         and all(abs(int(a)) < FAR_CELL for a in key.split(":"))):
-                    continue
-                if not r["builds"].get(v // 256 % 256):
                     continue
                 cells_c = out.setdefault(c, {})
                 cells_c[key] = cells_c.get(key, 0) | v % 256
