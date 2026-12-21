@@ -288,7 +288,10 @@ end
 local function itemQuest(id)
 	return HB.QuestDB.StartsForGroup(id) == nil and HB.QuestDB.ProvidesItem(id) == true
 end
-local function npcSafe(id) return HB.QuestDB.StartsForGroup(id) == false or itemQuest(id) end
+-- Under HaploBox's own quest facts a quest's class limits and gates are not known, so no
+-- quest is taken or confirmed for the player unless the facts say this character may take it.
+local function judged(id) return not HB.QuestDB.Native() or HB.QuestTargets.Eligible(id) == true end
+local function npcSafe(id) return judged(id) and (HB.QuestDB.StartsForGroup(id) == false or itemQuest(id)) end
 
 -- Accepts the open quest offer id (a readable quest ID, else nil): from an NPC (npc) when
 -- it is known not to start for the whole group, or is an item quest; shared by the leader
@@ -298,6 +301,7 @@ local function takeOffer(id, hide, npc)
 	local group = id and HB.QuestDB.StartsForGroup(id)
 	local take
 	if npc then take = group == false or itemQuest(id) else take = id ~= nil and group ~= true end
+	take = take and judged(id)
 	if take then
 		AcceptQuest()
 		if hide then HideUIPanel(QuestFrame) end
@@ -308,6 +312,8 @@ local function takeOffer(id, hide, npc)
 	leftSaid[key] = true
 	if group then
 		HB.print("this quest starts for the whole group (an escort): accept it yourself when the team is ready")
+	elseif not judged(id) then
+		HB.print("this quest is left to you: HaploBox's quest facts do not say whether this character can take it")
 	else
 		HB.print("this quest is left to you: without QuestieDB's record for it, HaploBox cannot tell whether it starts for the whole group")
 	end
@@ -591,7 +597,7 @@ end
 local function sayYes()
 	if not (HB.db.escortYes and prompt and asked and prompt.id == asked.id and HB.IsLeaderName(prompt.from)
 		and not HB.IAmLeader() and math.abs(prompt.at - asked.at) <= ASK_FRESH
-		and HB.ServerTime() - asked.at <= ASK_FRESH and promptOpen()) then return end
+		and HB.ServerTime() - asked.at <= ASK_FRESH and promptOpen() and judged(prompt.id)) then return end
 	local id = prompt.id
 	prompt, asked = nil, nil
 	saying = id
@@ -626,7 +632,7 @@ end
 
 -- the leader took a quest that starts for the whole group: the followers say Yes to it
 function askEscort(questID)
-	if HB.db.escortYes and HB.IAmLeader() and IsInGroup() and HB.QuestDB.StartsForGroup(questID) == true then
+	if HB.db.escortYes and HB.IAmLeader() and IsInGroup() and HB.QuestDB.StartsForGroup(questID) == true and judged(questID) then
 		HB.SendGroup("C|" .. questID .. "|" .. HB.ServerTime())
 	end
 end

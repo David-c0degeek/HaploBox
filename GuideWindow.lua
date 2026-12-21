@@ -89,7 +89,12 @@ local function directions(s)
 			for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or WHITE, true) end
 		else
 			add(VERB[s.kind] .. s.titles[i] .. (s.escort and " (escort)" or ""), WHITE, true)
-			if s.kind == "accept" then aboutQuest(add, id) end
+			if s.kind == "accept" then
+				if HB.QuestDB.Native() and HB.QuestTargets.Eligible(id) == nil then
+					add("not sure this character can take it", GREY, true)
+				end
+				aboutQuest(add, id)
+			end
 		end
 	end
 	return out
@@ -242,6 +247,7 @@ local function draw()
 	win.band:Hide()
 	win.icon:Hide()
 	win.bar:Hide()
+	if HB.QuestDB.Native() then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
 	if not s then
 		add(HB.Guide.Off() and "Guide off: /hb guide on" or "No guide steps", GREY, 0)
 	else

@@ -1648,3 +1648,19 @@ test("a point the minimap drew is not kept once the points are made again", func
 	HB.SetOption("questPinMinimap", true)
 	finish()
 end)
+
+test("HaploBox's own quest facts: a giver's quest is marked not sure in its tooltip", function()
+	start(nil, { before = function() W.quests = {} end })
+	ownFacts({ quests = { [600] = { level = 8, minLevel = 6, starts = { npcs = { 9100 } } } },
+		npcs = { [9100] = { name = "Recorded Giver", points = { { 1429, 0.51, 0.5 } } } }, objects = {}, items = {} })
+	HB.SetOption("questFacts", "haplobox")
+	advance(1)
+	eq(offered(), "600", "listed, though not known to be takeable")
+	local pin
+	for _, p in ipairs(HB.Test.QuestPinsShown()) do if p.questPoint and p.questPoint.questID == 600 then pin = p end end
+	GameTooltip.lines = {}
+	pin.scripts.OnEnter(pin)
+	eq(GameTooltip.lines[1], "Recorded Giver | (Hold Shift)", "who gives it")
+	eq(GameTooltip.lines[3], "  not sure this character can take it", "the doubt under the quest")
+	finish()
+end)

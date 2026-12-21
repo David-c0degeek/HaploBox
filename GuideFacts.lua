@@ -3,7 +3,7 @@
 -- ForeverQuestDB (CC0), commit de856ea939519d6f28d5233e89a190e5f8598d44; ChrRaces from the WoW Forever client, build 1.60.1.71542.
 -- A missing field is not known. before, seen, unseen, doneBy, xp, places and completedAt are
 -- observations (what players did and where they stood), never rules.
--- A function: the tables are built only when it is called, so they cost no memory until used.
+-- A function, so the tables are built only when it is called (its code alone is loaded until then).
 function HaploBox.GuideFacts() return {
 	quests = {
 		[1] = {flags = 512, level = 4, minLevel = 1, races = true, seen = {Horde = 1}, zone = 15},

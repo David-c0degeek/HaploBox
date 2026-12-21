@@ -438,6 +438,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb options [page]` (or `/hb config`) | Open the settings window, optionally at a page: team, profiles, look, group, sounds, modules, advanced, or a part such as frame (the team frame), loot, quests, whispers. |
 | `/hb quick` | Open the team frame quick settings. |
 | `/hb debug` | Toggle debug output. |
+| `/hb questfacts [questie\|haplobox]` | Where quest facts come from: QuestieDB (the default), or HaploBox's own tables (testing: class limits and quest gates are not known yet, so quests show as not sure and none is taken automatically). Also under Settings > Advanced. |
 
 ---
 

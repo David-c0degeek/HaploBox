@@ -336,12 +336,12 @@ local function build()
 		if names[key] == nil then names[key] = HB.QuestDB.Name(p.kind, p.id) or false end
 		return names[key] or nil
 	end
-	local function add(p, kind, look, questID, label, team, dim, title, level)
+	local function add(p, kind, look, questID, label, team, dim, title, level, uncertain)
 		local list = new[p.map] or {}
 		-- src: the place read for this objective or turn-in, kept while the quest stays;
 		-- giver: who stands there (givers and turn-ins), for the tooltip
 		list[#list + 1] = { x = p.x, y = p.y, kind = kind, look = look, questID = questID, label = label, team = team,
-			dim = dim, src = p, title = title, level = level,
+			dim = dim, src = p, title = title, level = level, uncertain = uncertain,
 			giver = (kind == "available" or kind == "turnin") and nameOf(p) or nil }
 		new[p.map] = list
 		found = true
@@ -377,7 +377,9 @@ local function build()
 			if not switchedOff(g) then
 				local label = g.level > 0 and ("Level " .. g.level) or "Quest"
 				local look = g.grey and "grey" or g.repeatable and "repeatable" or "available"
-				for _, p in ipairs(g.places) do add(p, "available", look, g.questID, label, nil, nil, g.title, g.level) end
+				for _, p in ipairs(g.places) do
+					add(p, "available", look, g.questID, label, nil, nil, g.title, g.level, g.uncertain)
+				end
 			end
 		end
 	end
@@ -743,6 +745,7 @@ function pinTooltip(hovered)
 			local r, g, b = difficulty(q.level or 0)
 			local level = (q.level or 0) > 0 and q.level or "?"
 			GameTooltip:AddDoubleLine("[" .. level .. "] " .. tagged(q.questID, q.title), KIND_TEXT[q.look] or "", r, g, b, 1, 1, 0)
+			if q.uncertain then GameTooltip:AddLine("  not sure this character can take it", 0.8, 0.8, 0.8) end
 			if shift then shiftDetails(q.questID) end
 		end
 	end

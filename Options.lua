@@ -87,6 +87,9 @@ local SECTIONS = {
 	{ id = "modules", title = "Parts on or off", modules = true },
 	{ id = "advanced", title = "Advanced", shortTitle = "General", items = {
 		{ "debug", "toggle", "Debug messages in chat (ignored addon messages, failed sends)" },
+		{ "questFacts", "cycle", "Quest facts from", choices = { "questie", "haplobox" },
+			text = { questie = "QuestieDB", haplobox = "HaploBox's own (testing)" },
+			help = "Where the guide, quest pins and quest automation read quests, NPCs and places. HaploBox's own facts come from players' recordings: class limits and quest gates are not known yet, so quests are shown with that doubt and none is taken for you automatically. /hb questfacts switches too." },
 	} },
 }
 for _, section in ipairs(SECTIONS) do HB.RegisterChoices(section.items) end   -- their allowed values

@@ -1,0 +1,180 @@
+-- Quest facts from HaploBox's own tables (GuideFacts.lua), answering the calls of
+-- QuestDB.lua (HB.QuestDB) when the player picks them over QuestieDB (setting questFacts).
+-- What the tables do not state is not known: nil, never 0, false or an empty list. Class
+-- limits and quest gates are never stated, so no quest is known to be takeable (Eligible
+-- is never true) and automation leaves every quest to the player. Observations (the
+-- quests players had done before, the sides that saw a quest) are not used as rules.
+local HB = HaploBox
+
+local F = {}
+HB.QuestFacts = F
+
+local GROUP_BITS = { 1, 2 }   -- quest flags: stay-alive escort, party accept (escorts and group events)
+local RAID_BIT = 64
+local REPEATABLE = 1          -- the specialFlags bit QuestTargets reads for a quest done again
+local OBJECTIVE_KINDS = { monster = "creature", item = "item", gameObject = "object" }
+
+-- The tables, built on first use and kept for the session; the builder is dropped so its
+-- code is freed. They never change while the game runs, so the table is also the source's
+-- identity for caches (SourceKey). nil when GuideFacts.lua did not load.
+local facts
+local function data()
+	if facts == nil then
+		local build = HaploBox.GuideFacts
+		facts = type(build) == "function" and build() or false
+		HaploBox.GuideFacts = nil
+	end
+	return facts or nil
+end
+
+local whole = function(n) return HB.QuestDB.IsID(n) end
+local function quest(id) local d = data() return d and whole(id) and d.quests[id] or nil end
+
+local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
+
+function F.Key() return data() end
+
+function F.Status() return data() and "ok" or "missing" end
+
+local questIDs
+function F.QuestIDs()
+	local d = data()
+	if not d then return nil end
+	if not questIDs then
+		questIDs = {}
+		for id in pairs(d.quests) do questIDs[#questIDs + 1] = id end
+		table.sort(questIDs)
+	end
+	return questIDs
+end
+
+-- { requiredLevel, questLevel } when both are stated; requiredMaxLevel, requiredRaces and
+-- requiredClasses are not known (nil).
+function F.Basics(questID)
+	local q = quest(questID)
+	if not (q and type(q.level) == "number" and type(q.minLevel) == "number") then return nil end
+	return { requiredLevel = q.minLevel, questLevel = q.level }
+end
+
+function F.Level(questID)
+	local q = quest(questID)
+	return q and type(q.level) == "number" and q.level > 0 and q.level or nil
+end
+
+-- The character as QuestTargets' me() keeps it: the race ID itself (races are listed by ID)
+function F.RaceMask(raceID) return data() and whole(raceID) and raceID or nil end
+
+-- false when the quest's races leave the character's out; else nil: its class limits are
+-- not known.
+function F.Eligible(questID, c)
+	local q = quest(questID)
+	if not (q and c) then return nil end
+	if type(q.races) == "table" then
+		local found = false
+		for _, r in ipairs(q.races) do if r == c.raceID then found = true break end end
+		if not found then return false end
+	end
+	return nil
+end
+
+-- The gates the tables state (the next quest of a chain, the zone or category, repeatable)
+-- with unknown = true: every other gate is not known.
+function F.Gates(questID)
+	local q = quest(questID)
+	if not q then return nil end
+	local repeatable = type(q.repeatable) == "table" and (q.repeatable["true"] or 0) > 0
+	return { nextQuestInChain = q.next, zoneOrSort = q.zone, specialFlags = repeatable and REPEATABLE or nil,
+		unknown = true }
+end
+
+-- true when the stated flags mark a quest that starts for the whole group; nil otherwise
+function F.StartsForGroup(questID)
+	local q = quest(questID)
+	if not (q and whole(q.flags)) then return nil end
+	for _, b in ipairs(GROUP_BITS) do if hasBit(q.flags, b) then return true end end
+	return nil
+end
+
+function F.IsRaid(questID)
+	local q = quest(questID)
+	if q and whole(q.flags) and hasBit(q.flags, RAID_BIT) then return true end
+	return nil
+end
+
+local function people(questID, key)
+	local q = quest(questID)
+	local by = q and q[key]
+	if not by then return nil end
+	return { npcs = by.npcs or {}, objects = by.objects or {}, items = {} }
+end
+function F.Givers(questID) return people(questID, "starts") end
+function F.TurnIns(questID)
+	local by = people(questID, "ends")
+	if by then by.items = nil end
+	return by
+end
+
+-- Every NPC and object is kept: a side seen once is not hostility to the other.
+function F.ForMyFaction(_, list)
+	local out = {}
+	for i, id in ipairs(list) do out[i] = id end
+	return out
+end
+
+local function clientMap(map)
+	local ok, info = pcall(C_Map.GetMapInfo, map)
+	return ok and type(info) == "table"
+end
+
+-- recorded points { map, x, y } as places on maps the client has
+local function placesOf(points)
+	local out = {}
+	for _, p in ipairs(points or {}) do
+		if clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
+	end
+	return out
+end
+
+function F.Spawns(kind, id)
+	local d = data()
+	local rec = d and whole(id) and (kind == "npc" and d.npcs[id] or kind == "object" and d.objects[id])
+	if not (rec and rec.points) then return nil end
+	return placesOf(rec.points)
+end
+
+function F.Name(kind, id)
+	local d = data()
+	if not (d and whole(id)) then return nil end
+	if kind == "npc" or kind == "object" then
+		local rec = (kind == "npc" and d.npcs or d.objects)[id]
+		return rec and rec.name
+	end
+	if kind == "quest" then return HB.Str(HB.Read("string", C_QuestLog.GetTitleForQuestID, id)) end
+	if kind == "item" then return HB.Str(HB.Read("string", C_Item.GetItemNameByID, id)) end
+end
+
+function F.ItemSources(itemID)
+	local d = data()
+	local rec = d and whole(itemID) and d.items[itemID]
+	if not (rec and (rec.npcs or rec.objects)) then return nil end
+	return { npcs = rec.npcs or {}, objects = rec.objects or {} }
+end
+
+-- The objectives as stated, in order: monster, item and gameObject ones as QuestieDB's
+-- creature, item and object entries; any other as kind "unknown". index is the objective's
+-- place in the game's list (storageIndex + 1) when stated; the places where players' counts
+-- went up are attached only to the objective at that same index.
+function F.Objectives(questID)
+	local q = quest(questID)
+	if not (q and q.objectives) then return nil end
+	local out = {}
+	for _, o in ipairs(q.objectives) do
+		local kind = OBJECTIVE_KINDS[o.type] or "unknown"
+		local index = type(o.storageIndex) == "number" and o.storageIndex + 1 or nil
+		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index }
+		local seen = index and q.places and q.places[index]
+		if seen then e.spawns = placesOf(seen) end
+		out[#out + 1] = e
+	end
+	return out
+end

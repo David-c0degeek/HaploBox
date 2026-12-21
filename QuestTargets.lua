@@ -14,8 +14,8 @@ HB.QuestTargets = T
 -- the game's objective type for each kind of QuestieDB objective
 local GAME_TYPE = { creature = "monster", killcredit = "monster", object = "object", item = "item", spell = "item" }
 
-local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, read from cacheLib
-local cacheLib
+local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, read from the source cacheKey names
+local cacheKey       -- HB.QuestDB.SourceKey() the cache was read from
 local quests = {}    -- the log now: { questID, complete, records, turnIns }
 local inLog = {}     -- every quest ID in the log now, QuestieDB's or not
 local givers = {}        -- low-level choice key -> { questID, title, level, places } of quests this toon can take
@@ -149,9 +149,9 @@ local function read(questID)
 end
 
 local function update()
-	local lib = rawget(_G, "LibQuestieDB")
-	if lib ~= cacheLib then
-		cache, spawns, cacheLib = {}, {}, lib
+	local key = HB.QuestDB.SourceKey()
+	if key ~= cacheKey then
+		cache, spawns, cacheKey = {}, {}, key
 		giversStale = true
 	end
 	local now, seen, logged = {}, {}, {}
@@ -202,7 +202,7 @@ local function me()
 	local classID = select(3, UnitClass("player"))
 	local race = HB.QuestDB.RaceMask(raceID)
 	if not (level and race and type(classID) == "number") then return nil end
-	return { level = level, race = race, class = 2 ^ (classID - 1),
+	return { level = level, race = race, class = 2 ^ (classID - 1), raceID = raceID, classID = classID,
 		trivial = HB.Read("number", C_QuestLog.GetTrivialRange) }
 end
 
@@ -224,18 +224,11 @@ end
 local function levelAllows(b, c, w, parentOn)
 	local L, R = levels(b, c)
 	if parentOn then return true end
-	if b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel then return false end
+	if b.requiredMaxLevel and b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel then return false end
 	if R > w.max then return false end
 	if w.max >= L then return not (w.min and w.min > L) end
 	return not w.range
 end
-
-local function basicsAllow(b, c)
-	if b.requiredRaces ~= 0 and not HB.QuestDB.HasBit(b.requiredRaces, c.race) then return false end
-	if b.requiredClasses ~= 0 and not HB.QuestDB.HasBit(b.requiredClasses, c.class) then return false end
-	return true
-end
-
 -- Questie's grey: a quest below the toon's green range, or one it cannot take yet
 local function grey(b, c)
 	local L, R = levels(b, c)
@@ -244,22 +237,25 @@ end
 
 -- a seasonal event's quest only while the event is on (HB.Holidays)
 local function gatesAllow(questID, g, active)
-	local function on(id) return id ~= 0 and active[id] == true end
+	-- a gate the source does not state (nil) holds nothing back; the entry is marked uncertain instead
+	local function on(id) return id ~= nil and id ~= 0 and active[id] == true end
+	local function past(id) return id ~= nil and maybeDone(id) end
 	if g.unchecked then return false end
 	local holiday = HB.Holidays.HolidayOf(questID, g.zoneOrSort)
 	if holiday and not HB.Holidays.Active(holiday) then return false end
-	for _, id in ipairs(g.all) do if not done(id) then return false end end
-	if #g.any > 0 then
+	for _, id in ipairs(g.all or {}) do if not done(id) then return false end end
+	if g.any and #g.any > 0 then
 		local one = false
 		for _, id in ipairs(g.any) do if done(id) then one = true break end end
 		if not one then return false end
 	end
-	for _, id in ipairs(g.exclusiveTo) do if maybeDone(id) or on(id) then return false end end
-	if g.availableStartingWith ~= 0 and not (on(g.availableStartingWith) or done(g.availableStartingWith)) then return false end
-	if maybeDone(g.availableUntilCompleted) or on(g.disabledByQuest) then return false end
-	if on(g.nextQuestInChain) or maybeDone(g.nextQuestInChain) then return false end
-	if g.parentQuest ~= 0 and not on(g.parentQuest) then return false end
-	if on(g.breadcrumbForQuestId) or maybeDone(g.breadcrumbForQuestId) then return false end
+	for _, id in ipairs(g.exclusiveTo or {}) do if maybeDone(id) or on(id) then return false end end
+	local first = g.availableStartingWith
+	if first and first ~= 0 and not (on(first) or done(first)) then return false end
+	if past(g.availableUntilCompleted) or on(g.disabledByQuest) then return false end
+	if on(g.nextQuestInChain) or past(g.nextQuestInChain) then return false end
+	if g.parentQuest and g.parentQuest ~= 0 and not on(g.parentQuest) then return false end
+	if on(g.breadcrumbForQuestId) or past(g.breadcrumbForQuestId) then return false end
 	return true
 end
 
@@ -292,8 +288,9 @@ local function workOutGivers(style)
 		for _, id in ipairs(ids) do
 			if HB.QuestDB.IsID(id) and not active[id] then
 				local b = Q.Basics(id)
-				local g = b and basicsAllow(b, c) and Q.Gates(id)
-				g = g and levelAllows(b, c, w, g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
+				local eligible = b and Q.Eligible(id, c)
+				local g = eligible ~= false and b and Q.Gates(id)
+				g = g and levelAllows(b, c, w, g.parentQuest ~= nil and g.parentQuest ~= 0 and active[g.parentQuest] == true) and g
 				local by = g and doneState(id) == false and gatesAllow(id, g, active) and Q.Givers(id)
 				if by then
 					local found = placesFor(Q.ForMyFaction("npc", by.npcs), Q.ForMyFaction("object", by.objects), {})
@@ -305,7 +302,8 @@ local function workOutGivers(style)
 					if #places > 0 then
 						local L, R = levels(b, c)
 						out[#out + 1] = { questID = id, title = Q.Name("quest", id), level = L, requiredLevel = R, places = places,
-							repeatable = HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c), zone = g.zoneOrSort }
+							repeatable = g.specialFlags ~= nil and HB.QuestDB.HasBit(g.specialFlags, REPEATABLE), grey = grey(b, c),
+							zone = g.zoneOrSort, uncertain = eligible == nil or g.unknown == true or nil }
 					end
 				end
 			end
@@ -352,7 +350,9 @@ function T.Quests() return quests end
 -- choice style ({ kind = "game" | "all" | "offset" | "range", offset, min, max }; nil:
 -- "game"), each with its title, level, required level, givers' places ({ map, x, y, kind,
 -- id }), whether it can be done again (repeatable), Questie's grey (below the green
--- range, or not yet takeable) and its zoneOrSort (zone: an area above 0, a category below). Each style's list is kept until a quest is taken, dropped
+-- range, or not yet takeable), its zoneOrSort (zone: an area above 0, a category below)
+-- and uncertain = true when the source does not say whether the character may take it
+-- (its class limits or gates are not known; such a quest is listed, not left out). Each style's list is kept until a quest is taken, dropped
 -- or turned in, a level up, another QuestieDB or a seasonal event beginning or ending.
 function T.Givers(style)
 	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
@@ -402,8 +402,10 @@ local function listable(ids, c, stop)
 	local out = {}
 	for _, id in ipairs(ids) do
 		local b = HB.QuestDB.Basics(id)
-		if b and basicsAllow(b, c) then
-			out[#out + 1] = { questID = id, title = HB.QuestDB.Name("quest", id) or T.Title(id), level = (levels(b, c)) }
+		local eligible = b and HB.QuestDB.Eligible(id, c)
+		if b and eligible ~= false then
+			out[#out + 1] = { questID = id, title = HB.QuestDB.Name("quest", id) or T.Title(id), level = (levels(b, c)),
+				uncertain = eligible == nil or nil }
 		elseif stop then
 			break
 		end
@@ -441,17 +443,26 @@ function T.TurnedIn(questID) return doneState(questID) end
 -- Whether this toon can never take the quest, for reasons playing does not change: its
 -- race, class or faction, too high a level, or the other quest of an exclusive pair taken
 -- or turned in. A missing quest before it or too low a level is not such a reason. nil
--- when not known.
+-- when not known, also while the source cannot say whether the character may take it.
 function T.CannotTake(questID)
 	local c = me()
 	local b = c and HB.QuestDB.Basics(questID)
 	local g = b and HB.QuestDB.Gates(questID)
 	if not g then return nil end
-	if not basicsAllow(b, c) or (b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel) then return true end
-	for _, id in ipairs(g.exclusiveTo) do
+	local eligible = HB.QuestDB.Eligible(questID, c)
+	if eligible == false or (b.requiredMaxLevel and b.requiredMaxLevel ~= 0 and c.level > b.requiredMaxLevel) then return true end
+	for _, id in ipairs(g.exclusiveTo or {}) do
 		if inLog[id] or done(id) then return true end
 	end
+	if eligible == nil or g.unknown then return nil end
 	return false
+end
+
+-- Whether this character may take the quest by race and class: true, false, or nil when
+-- not known (HB.QuestDB.Eligible)
+function T.Eligible(questID)
+	local c = me()
+	return c and HB.QuestDB.Eligible(questID, c)
 end
 
 -- The quest's index in this toon's log: above 0 when it is there, 0 when it is not, nil

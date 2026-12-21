@@ -18,7 +18,7 @@ local function setup(opts)
 	opts = opts or {}
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
 	W.quests = { { title = "Bear Hides", id = 35, objs = { { 3, 10 }, { 5, 5 } } } }
-	login({ modules = opts.modules or { guides = true, guidewindow = true } }, standardTeam("Haplo"))
+	login({ modules = opts.modules or { guides = true, guidewindow = true }, questFacts = opts.facts }, standardTeam("Haplo"))
 	advance(1)
 	HB.QuestDB.Name = function(kind, id) return (opts.names or { npc = { [7] = "Marshal Dughan" }, object = { [9] = "Wanted Poster" } })[kind][id] end
 	HB.Guide.Steps = function() return opts.steps or {
@@ -239,4 +239,12 @@ test("item buttons in combat stay as they are and follow the step when combat en
 	local win = HB.Test.GuideWindow()
 	eq(win.scroll.point[3], -(28 + 20 + 6), "the steps move back up")
 	restore()
+end)
+
+test("HaploBox's own quest facts: a line says what they do not know, and each quest to take is marked not sure", function()
+	setup({ facts = "haplobox" })
+	local win = open()
+	eq(texts(win), "HaploBox facts: class limits and quest gates are not known yet"
+		.. "|Map 1429 53.0, 54.0  (120 yd)|Talk to Marshal Dughan|Accept: Kobold Camp|not sure this character can take it"
+		.. "|Accept: Wolves|not sure this character can take it|Then:|Do: Bear Hides|Hand in: The Letter", "the directions")
 end)

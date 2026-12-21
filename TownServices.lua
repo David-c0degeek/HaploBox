@@ -43,7 +43,7 @@ local WINDOW = 20      -- food, drink, pet food and ammo: the level they need, a
 local FOOD_SPELL, DRINK_SPELL = 433, 430   -- the game's own "Food" and "Drink" spells, for their names
 local CHUNK = 2000     -- IDs looked at a frame
 
-local lib              -- the QuestieDB what is below was read from
+local source           -- HB.QuestDB.SourceKey() of the source what is below was read from
 local found = {}       -- walk name -> what it found, once it is done
 local walks = {}       -- walk name -> the walk under way
 local waiting = {}     -- walk name -> what to run once it is done
@@ -134,10 +134,11 @@ local function sortItem(id, w, into)
 end
 
 local WALKS
--- another QuestieDB than the one read: forget what was read from it
+-- another source than the one read (another QuestieDB, or the other picked source): forget
+-- what was read from it
 local function fresh()
-	local now = rawget(_G, "LibQuestieDB")
-	if now ~= lib then lib, found, walks, places, pendingItems = now, {}, {}, {}, {} end
+	local now = HB.QuestDB.SourceKey()
+	if now ~= source then source, found, walks, places, pendingItems = now, {}, {}, {}, {} end
 end
 
 -- a walk is done (or there is nothing to walk): its lists, then whoever asked
@@ -152,7 +153,7 @@ local function done(name, result)
 end
 
 local startWalk
--- one part of walk w; a walk another QuestieDB dropped stops (the new one walks on its own)
+-- one part of walk w; a walk another source dropped stops (the new one walks on its own)
 local function step(name, w)
 	fresh()
 	if walks[name] ~= w then

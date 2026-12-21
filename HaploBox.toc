@@ -73,6 +73,7 @@ BuffFamilies.lua
 Auras.lua
 ProfileShare.lua
 QuestDB.lua
+QuestFacts.lua
 Holidays.lua
 QuestTargets.lua
 TownServices.lua

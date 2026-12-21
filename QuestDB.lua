@@ -1,6 +1,9 @@
--- Quest facts from the installed QuestieDB, read at runtime and never copied (it is
--- GPL). QuestieDB is an optional dependency: missing, of a contract this file was not
--- written for, or without a record for the quest, every answer is nil ("not known").
+-- Quest facts, from the installed QuestieDB (read at runtime and never copied: it is
+-- GPL) or, when the player picks them (setting questFacts), from HaploBox's own tables
+-- (QuestFacts.lua). HB.QuestDB answers every call from the picked source; the functions
+-- below are QuestieDB's side. QuestieDB is an optional dependency: missing, of a contract
+-- this file was not written for, or without a record for the quest, every answer is nil
+-- ("not known").
 -- It is looked up on every read, never kept from file load: with QuestieDB enabled it
 -- loads first (OptionalDeps), and a nil is never taken for good. The quest facts a scan
 -- of every quest reads (basics, gates, givers, item sources) are kept per ID while the
@@ -9,7 +12,6 @@
 local HB = HaploBox
 
 local Q = {}
-HB.QuestDB = Q
 
 local CONTRACT = 1                      -- the read API this file uses (QuestieDB docs/api.md)
 local STAY_ALIVE, PARTY_ACCEPT, RAID = 1, 2, 64   -- questFlags bits (QuestieDB corrections/enum/quests.lua)
@@ -525,6 +527,16 @@ Q.Basics = memo(function(questID)
 	return numbers(questID, { "requiredLevel", "questLevel", "requiredMaxLevel", "requiredRaces", "requiredClasses" })
 end)
 
+-- Whether the character may take the quest by race and class: c is QuestTargets' me()
+-- (race: its RaceMask bit, class: its class bit); nil when the quest is not known.
+function Q.Eligible(questID, c)
+	local b = Q.Basics(questID)
+	if not (b and c) then return nil end
+	if b.requiredRaces ~= 0 and not hasBit(b.requiredRaces, c.race) then return false end
+	if b.requiredClasses ~= 0 and not hasBit(b.requiredClasses, c.class) then return false end
+	return true
+end
+
 -- the quest's own level, nil when QuestieDB does not give one above 0
 function Q.Level(questID)
 	local b = Q.Basics(questID)
@@ -724,3 +736,22 @@ function Q.Objectives(questID)
 	end
 	return out
 end
+
+-- ---------------------------------------------------------------- the picked source
+-- HB.QuestDB: each call answered by the source picked now (QuestieDB's above, else
+-- HB.QuestFacts); a call a source cannot answer gives nil ("not known").
+local function native() return HB.db ~= nil and HB.db.questFacts == "haplobox" end
+local D = { HasBit = hasBit, IsID = whole, Native = native }
+for name in pairs(Q) do
+	D[name] = D[name] or function(...)
+		local fn = (native() and HB.QuestFacts or Q)[name]
+		if fn then return fn(...) end
+	end
+end
+-- What the answers now come from, for caches to compare (~=): the QuestieDB table loaded
+-- (nil while none), or HaploBox's tables (one table for the whole session).
+function D.SourceKey()
+	if native() then return HB.QuestFacts.Key() end
+	return rawget(_G, "LibQuestieDB")
+end
+HB.QuestDB = D

@@ -239,3 +239,10 @@ function allocatedKB(fn, n)
 	collectgarbage("restart")
 	return kb
 end
+
+-- HaploBox's own quest facts (QuestFacts.lua) read from these tables instead of
+-- GuideFacts.lua's, from the next call on
+function ownFacts(tables)
+	HaploBox.GuideFacts = function() return tables end
+	reloadAddonFile("QuestFacts.lua")
+end

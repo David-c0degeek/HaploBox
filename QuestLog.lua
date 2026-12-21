@@ -197,12 +197,13 @@ local function drawPage()
 		return top
 	end
 	local pick = HB.Guide.Pick() or {}
-	page.zones, page.dungeons = HB.Guide.Zones(), HB.QuestDB.Dungeons()   -- nil: QuestieDB has no list
+	page.zones, page.dungeons = HB.Guide.Zones(), HB.QuestDB.Dungeons()   -- nil: the quest facts have no list
 	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its area negated
 	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
 	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.area] = d.name end
 	page.zone.choiceText = zoneText
-	page.zone:SetValue(pick.dungeon and -pick.dungeon or pick.map or 0)
+	-- a picked dungeon the quest facts do not know shows as the zone the guide then uses
+	page.zone:SetValue(pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
 	page.levels:SetValue(pick.any and ANY or pick.min or 0)
 	page.off:SetText(HB.Guide.Off() and "On" or "Off")
 	page.skip:Hide()
@@ -304,7 +305,8 @@ local function buildGuide()
 		local dungeons = {}
 		for _, d in ipairs(page.dungeons or {}) do dungeons[#dungeons + 1] = item(-d.area, d.name) end
 		if #dungeons == 0 then
-			items[#items + 1] = { text = "Dungeons: QuestieDB's dungeon list not found", disabled = true }
+			items[#items + 1] = { text = HB.QuestDB.Native() and "Dungeons: not in HaploBox's quest facts yet"
+				or "Dungeons: QuestieDB's dungeon list not found", disabled = true }
 		else
 			items[#items + 1] = { text = "Dungeons", submenu = dungeons }
 		end

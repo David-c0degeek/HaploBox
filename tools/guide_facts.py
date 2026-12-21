@@ -341,7 +341,7 @@ def build(eglink_files, fqdb_files, race_table, inputs):
             inputs["fqdb"], inputs["races"]),
         "A missing field is not known. before, seen, unseen, doneBy, xp, places and completedAt are",
         "observations (what players did and where they stood), never rules.",
-        "A function: the tables are built only when it is called, so they cost no memory until used.",
+        "A function, so the tables are built only when it is called (its code alone is loaded until then).",
     ]
     return render(facts, header), provenance(facts, known, inputs)
 

@@ -55,6 +55,7 @@ local DEFAULTS = {
 	ammoLow             = "200",  -- leader: "low" at this many shots or fewer
 	styleFont           = "fira", -- HaploBox frames and tooltips: "fira" (Fira Sans), another font of HB.Style.FONTS, or "game" (the game's standard font)
 	styleAccent         = "teal", -- accent colour: "teal" or "class" (this character's class colour)
+	questFacts          = "questie", -- where quest facts come from: "questie" (the installed QuestieDB) or "haplobox" (GuideFacts.lua)
 	debug               = false,
 }
 
@@ -2203,6 +2204,7 @@ function HB.OptionEffects(key, value, switching)
 		notify("StyleChanged")
 	end
 	if key == "autoPartyRole" and value then HB.ApplyRoles() end
+	if key == "questFacts" then HB.QuestTargets.Refresh() end   -- every user of the quest facts works out its lists again
 	notify("SettingChanged", key, value, switching)
 end
 
@@ -2290,6 +2292,7 @@ local function help()
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
+	print_("  /hb questfacts [questie|haplobox] - where quest facts come from: QuestieDB, or HaploBox's own tables (testing)")
 	print_("  /hb cpu [seconds] - temporary: time the dispatcher's event handlers (30 s) and print the costliest")
 	for _, word in ipairs(slashOrder) do
 		if slashHandlers[word].help then print_("  /hb " .. word .. " " .. slashHandlers[word].help) end
@@ -2384,6 +2387,10 @@ SlashCmdList.HAPLOBOX = function(input)
 		HB.Unlock.Toggle()
 	elseif cmd == "quick" then
 		if HB.ToggleQuickSettings then HB.ToggleQuickSettings() end
+	elseif cmd == "questfacts" then
+		local want = rest:lower()
+		if want ~= "" and not HB.SetOption("questFacts", want) then print_("questfacts: questie or haplobox") end
+		print_("quest facts from " .. (HB.db.questFacts == "haplobox" and "HaploBox's own tables" or "QuestieDB"))
 	elseif cmd == "debug" then
 		HB.SetOption("debug", not HB.db.debug)
 		print_("debug " .. (HB.db.debug and "on" or "off"))

@@ -572,3 +572,18 @@ test("town pins: another map's near the border show on the minimap, past 500 yar
 	W.worldOf, W.rotate, W.facing = nil, nil, nil
 	finish()
 end)
+
+test("a walk under way stops when the quest facts' source changes, and the new source is walked", function()
+	setUp()
+	eq(#HB.TownServices.Places("repair"), 1, "the smith, from QuestieDB")
+	HB.SetOption("questFacts", "haplobox")
+	eq(#HB.TownServices.Places("repair"), 0, "own facts state no services")
+	HB.SetOption("questFacts", "questie")
+	eq(HB.TownServices.Places("repair"), nil, "QuestieDB walked again")
+	HB.SetOption("questFacts", "haplobox")
+	advance(1)
+	eq(#HB.TownServices.Places("repair"), 0, "the dropped walk left nothing behind")
+	HB.SetOption("questFacts", "questie")
+	advance(1)
+	eq(#HB.TownServices.Places("repair"), 1, "the smith again")
+end)
