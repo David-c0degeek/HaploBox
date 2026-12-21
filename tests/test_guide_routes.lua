@@ -46,9 +46,7 @@ local function inLog(id)
 	for i, q in ipairs(W.quests) do if q.id == id then return i end end
 end
 
--- follows the guide on one zone; returns what happened (slowest and spent: the longest step and
--- all steps' working out, in seconds);
--- setup (optional) runs after login
+-- follows the guide on one zone; returns what happened; setup (optional) runs after login
 local function follow(zone, faction, race, level, min, max, x, y, setup)
 	W.faction, W.race = faction, race
 	W.levels = { player = level }
@@ -59,7 +57,7 @@ local function follow(zone, faction, race, level, min, max, x, y, setup)
 	HB.Guide.SetPick({ map = zone, min = min, max = max })
 	advance(1)
 	local run = { accepted = {}, turnedIn = {}, steps = 0, accepts = 0, turnins = 0, dos = 0, noPlace = 0, offPlace = {},
-		denied = {}, heldBack = {}, slowest = 0, spent = 0 }
+		denied = {}, heldBack = {} }
 	local function onZone(t) return not t.place or t.place.map == zone end
 	local n = 0
 	while true do
@@ -120,10 +118,8 @@ local function follow(zone, faction, race, level, min, max, x, y, setup)
 			end
 		end
 		if s.place then W.map.x, W.map.y = s.place.x, s.place.y end
-		local t = os.clock()
 		fire("QUEST_LOG_UPDATE")
 		advance(1)
-		run.slowest, run.spent = math.max(run.slowest, os.clock() - t), run.spent + os.clock() - t
 	end
 	for id in pairs(run.heldBack) do if run.accepted[id] then run.heldBack[id] = nil end end   -- taken once there was room
 	return run
@@ -183,9 +179,24 @@ test("routes: The Barrens for an Orc, levels 10 to 25", function()
 	assert(links > 0, "a chain's next quest taken after the one before, in at least one zone")
 end)
 
+-- the guide worked out again (HB.Guide.SetPick) with the toon at 20 places over the zone, on a
+-- fresh quest log: the mean and the longest, in seconds; the toon is put back where it stood
+local function rebuilds(zone, min, max)
+	local most, sum, x, y = 0, 0, W.map.x, W.map.y
+	for i = 1, 20 do
+		W.map.x, W.map.y = 0.1 + (i % 5) * 0.2, 0.1 + math.floor((i - 1) / 5) * 0.25
+		local t = os.clock()
+		HB.Guide.SetPick({ map = zone, min = min, max = max })
+		most, sum = math.max(most, os.clock() - t), sum + os.clock() - t
+	end
+	W.map.x, W.map.y = x, y
+	return sum / 20, most
+end
+
 test("routes: Elwynn Forest on a walk graph over the whole zone with 40 flight masters, timed", function()
-	local plain = follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42)
-	local travels, nodes = 0, {}
+	local plainMean, plainMost
+	local plain = follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42, function() plainMean, plainMost = rebuilds(1429, 1, 12) end)
+	local travelled, nodes, mean, most, perRebuild = 0, {}, nil, nil, nil
 	local run = follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42, function()
 		local _, nx, wy = HB.MinimapMath.WorldPos(1429, 0, 0)
 		local _, sx, ey = HB.MinimapMath.WorldPos(1429, 1, 1)
@@ -204,15 +215,25 @@ test("routes: Elwynn Forest on a walk graph over the whole zone with 40 flight m
 		end
 		HB.FlightData = { legs = { Alliance = legs }, times = { Alliance = {} } }
 		HB.Flights.Known = function() return nodes end
-		local travel = HB.WalkGraph.Travel
+		local travel, flights = HB.WalkGraph.Travel, HB.WalkGraph.Flights
 		HB.WalkGraph.Travel = function(...)
-			travels = travels + 1
-			return travel(...)
+			local t = os.clock()
+			local out = travel(...)
+			travelled = travelled + os.clock() - t
+			return out
 		end
+		HB.WalkGraph.Flights = function(...)
+			local t = os.clock()
+			local out = flights(...)
+			travelled = travelled + os.clock() - t
+			return out
+		end
+		mean, most = rebuilds(1429, 1, 12)
+		perRebuild = travelled / 20
 	end)
 	check("Elwynn Forest, walk graph", run)
 	eq(run.steps .. " " .. run.accepts .. " " .. run.turnins, plain.steps .. " " .. plain.accepts .. " " .. plain.turnins,
 		"the same steps, in an order by travel time")
-	print(("routes: Elwynn Forest on a walk graph, %d travel costs, a step worked out in %.0f ms on average, %.0f at most (test runner, not the game; straight costs: %.0f, %.0f)")
-		:format(travels, run.spent / run.steps * 1000, run.slowest * 1000, plain.spent / plain.steps * 1000, plain.slowest * 1000))
+	print(("routes: Elwynn Forest worked out in %.0f ms on average, %.0f at most, travel costs %.0f of it; straight costs %.0f, %.0f (test runner, not the game)")
+		:format(mean * 1000, most * 1000, perRebuild * 1000, plainMean * 1000, plainMost * 1000))
 end)

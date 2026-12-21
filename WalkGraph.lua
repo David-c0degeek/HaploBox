@@ -160,8 +160,8 @@ local function search(g, x, y, tx, ty, pause, budget)
 			expanded = expanded + 1
 			if k ~= t and expanded > LIMIT then return nil, "limit" end
 			if budget then
+				if budget.left <= 0 then return nil, "limit" end
 				budget.left = budget.left - 1
-				if budget.left < 0 then return nil, "limit" end
 			end
 			if pause and expanded % 100 == 0 then pause() end
 			local ax, ay = cellOf(k)
@@ -219,14 +219,16 @@ end
 local function walkLeg(g, x, y, tx, ty, pause, budget)
 	if x == tx and y == ty then return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty } }, 0 end
 	local way, why
-	if g then way, why = search(g, x, y, tx, ty, pause, budget) else why = "off" end
+	if not g then why = "off"
+	elseif budget and budget.left <= 0 then why = "limit"
+	else way, why = search(g, x, y, tx, ty, pause, budget) end
 	local yards = way and way.yards + way.entry.yards + way.exit.yards or yardsBetween(x, y, tx, ty)
 	return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty }, way = way, why = why }, yards / W.RUN
 end
 
--- from nodes[a], the stops the game is taken to fly to each other node by: the fewest leg
--- seconds; { [b] = { names in order } }
-local function flightStops(nodes, a, pause)
+-- from node a, the stops the game is taken to fly to each other node by: the fewest leg
+-- seconds (legs[i][j]: the leg's seconds, nil for none; n nodes); { [b] = { node indexes in order } }
+local function flightStops(legs, n, a, pause)
 	local cost, prev, done = { [a] = 0 }, {}, {}
 	while true do
 		if pause then pause() end
@@ -236,8 +238,8 @@ local function flightStops(nodes, a, pause)
 		end
 		if not i then break end
 		done[i] = true
-		for j, n in ipairs(nodes) do
-			local sec = not done[j] and HB.Flights.LegSeconds(nodes[i].name, n.name)
+		for j = 1, n do
+			local sec = not done[j] and legs[i][j]
 			if sec and (not cost[j] or cost[i] + sec < cost[j]) then cost[j], prev[j] = cost[i] + sec, i end
 		end
 	end
@@ -245,7 +247,7 @@ local function flightStops(nodes, a, pause)
 	for b in pairs(prev) do
 		local stops, at = {}, b
 		while at do
-			table.insert(stops, 1, nodes[at].name)
+			table.insert(stops, 1, at)
 			at = prev[at]
 		end
 		out[b] = stops
@@ -260,15 +262,25 @@ end
 function W.Flights(nodes, pause)
 	local okF, factor = pcall(HB.Flights.Factor)
 	factor = positive(okF, factor) or 1
+	local legs = {}
+	for i, A in ipairs(nodes) do
+		if pause then pause() end
+		legs[i] = {}
+		for j, B in ipairs(nodes) do
+			if i ~= j then legs[i][j] = HB.Flights.LegSeconds(A.name, B.name) end
+		end
+	end
 	local out = {}
 	for a in ipairs(nodes) do
-		local stops = flightStops(nodes, a, pause)
+		local stops = flightStops(legs, #nodes, a, pause)
 		for b in ipairs(nodes) do
 			if stops[b] then
 				if pause then pause() end
-				local okR, seconds = pcall(HB.Flights.RouteSeconds, stops[b])
+				local names = {}
+				for k, i in ipairs(stops[b]) do names[k] = nodes[i].name end
+				local okR, seconds = pcall(HB.Flights.RouteSeconds, names)
 				seconds = positive(okR, seconds)
-				if seconds then out[#out + 1] = { a = a, b = b, stops = stops[b], fly = seconds * factor + TAKE } end
+				if seconds then out[#out + 1] = { a = a, b = b, stops = names, fly = seconds * factor + TAKE } end
 			end
 		end
 	end
@@ -319,6 +331,7 @@ function W.Travel(c, x, y, tx, ty, nodes, opts)
 		local legs, seconds
 		local f = flights[o]
 		if f then
+			if pause then pause() end   -- memoised walks pause nowhere else
 			local A, B = nodes[f.a], nodes[f.b]
 			local toLeg, s1 = walk("to" .. f.a, x, y, A.x, A.y)
 			local fromLeg, s2 = walk("from" .. f.b, B.x, B.y, tx, ty)

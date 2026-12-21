@@ -54,10 +54,11 @@ local function off() return HaploBoxCharDB.guideOff == true end
 -- places on one continent (each place's world position read once); seconds(a, b), the quickest
 -- way between them on walked ground or by one of this toon's known flights
 -- (HB.WalkGraph.Travel), once per pair; least(a, b), what seconds can never be below (walking
--- straight, or the quickest flight alone). All searches of one working out share BUDGET cells;
+-- straight, or straight to the master nearest a, the quickest flight and straight on from the
+-- master nearest b). All searches of one working out share BUDGET cells;
 -- once they are spent the rest of its ways are straight-line estimates, so a big walk graph
 -- gives an estimated order rather than a slow one.
-local BUDGET = 5000
+local BUDGET = 2000
 local function costs()
 	local world, flights, memo, budget = {}, {}, {}, { left = BUDGET }
 	local function at(p)
@@ -82,6 +83,16 @@ local function costs()
 		end
 		return flights[c]
 	end
+	-- seconds at a run from p straight to the nearest of the masters f.nodes, once per place
+	local master = {}
+	local function toMaster(p, u, f)
+		if master[p] == nil then
+			local best = math.huge
+			for _, n in ipairs(f.nodes) do best = math.min(best, math.sqrt((u[2] - n.x) ^ 2 + (u[3] - n.y) ^ 2)) end
+			master[p] = best / HB.WalkGraph.RUN
+		end
+		return master[p]
+	end
 	local function seconds(a, b)
 		local u, v = at(a), at(b)
 		if not (u and v and u[1] == v[1]) then return nil end
@@ -94,7 +105,10 @@ local function costs()
 	end
 	local function least(a, b)
 		local d = yards(a, b)
-		return d and math.min(d / HB.WalkGraph.RUN, flightsOn(at(a)[1], a.map).least)
+		if not d then return nil end
+		local u = at(a)
+		local f = flightsOn(u[1], a.map)
+		return math.min(d / HB.WalkGraph.RUN, toMaster(a, u, f) + f.least + toMaster(b, at(b), f))
 	end
 	return { yards = yards, seconds = seconds, least = least }
 end

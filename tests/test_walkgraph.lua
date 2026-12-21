@@ -292,6 +292,7 @@ test("travel: one search budget shared by many calls; spent, the walks are strai
 	assert(t.legs[1].way, "the first way within the budget")
 	t = HB.WalkGraph.Travel(0, 10, 10, 10, 410, {}, { budget = budget })
 	eq(t.legs[1].why, "limit", "the budget spent: no search")
+	eq(budget.left, 0, "no cell counted past it")
 	eq(t.straight, true, "a straight estimate")
 	near(t.seconds, 400 / 7, "the straight line")
 end)

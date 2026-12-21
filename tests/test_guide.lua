@@ -1572,7 +1572,7 @@ test("route: one search budget per working out, each a fresh one", function()
 	changed()
 	changed()
 	eq(#seen, 2, "two workings out, two budgets")
-	eq(seen[1] .. " " .. seen[2], "5000 5000", "each full at its start")
+	eq(seen[1] .. " " .. seen[2], "2000 2000", "each full at its start")
 	HB.WalkGraph.Travel = travel
 end)
 
