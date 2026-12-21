@@ -49,11 +49,17 @@ local steps = {}
 -- answering the leader's asks about its quests
 local function off() return HaploBoxCharDB.guideOff == true end
 
--- Travel costs for one working out: straight-line yards between two places on one
--- continent, each place's world position read once; nil when either is not known (another
--- continent, a map without world positions).
+-- Travel costs for one working out, each nil when either place is not known (another
+-- continent, a map without world positions): yards(a, b), straight-line yards between two
+-- places on one continent (each place's world position read once); seconds(a, b), the quickest
+-- way between them on walked ground or by one of this toon's known flights
+-- (HB.WalkGraph.Travel), once per pair; least(a, b), what seconds can never be below (walking
+-- straight, or the quickest flight alone). All searches of one working out share BUDGET cells;
+-- once they are spent the rest of its ways are straight-line estimates, so a big walk graph
+-- gives an estimated order rather than a slow one.
+local BUDGET = 5000
 local function costs()
-	local world = {}
+	local world, flights, memo, budget = {}, {}, {}, { left = BUDGET }
 	local function at(p)
 		if world[p] == nil then
 			local c, wx, wy = HB.MinimapMath.WorldPos(p.map, p.x, p.y)
@@ -61,20 +67,64 @@ local function costs()
 		end
 		return world[p]
 	end
-	return function(a, b)
+	local function yards(a, b)
 		local u, v = at(a), at(b)
 		if not (u and v and u[1] == v[1]) then return nil end
 		return math.sqrt((u[2] - v[2]) ^ 2 + (u[3] - v[3]) ^ 2)
 	end
+	-- this toon's known flight masters on continent c and their timed flights, made once
+	local function flightsOn(c, map)
+		if not flights[c] then
+			local nodes = HB.Flights.Known(map)
+			local list, least = HB.WalkGraph.Flights(nodes), math.huge
+			for _, f in ipairs(list) do least = math.min(least, f.fly) end
+			flights[c] = { nodes = nodes, list = list, least = least }
+		end
+		return flights[c]
+	end
+	local function seconds(a, b)
+		local u, v = at(a), at(b)
+		if not (u and v and u[1] == v[1]) then return nil end
+		memo[a] = memo[a] or {}
+		if memo[a][b] == nil then
+			local f = flightsOn(u[1], a.map)
+			memo[a][b] = HB.WalkGraph.Travel(u[1], u[2], u[3], v[2], v[3], f.nodes, { flights = f.list, budget = budget }).seconds
+		end
+		return memo[a][b]
+	end
+	local function least(a, b)
+		local d = yards(a, b)
+		return d and math.min(d / HB.WalkGraph.RUN, flightsOn(at(a)[1], a.map).least)
+	end
+	return { yards = yards, seconds = seconds, least = least }
+end
+
+-- Of the places placeOf(i) gives for i = 1..n, the index of the one quickest to reach from
+-- from (cost.seconds), the lowest index on a tie; ways are costed in order of cost.least and
+-- only while one can still beat the best. nil when no cost is known.
+local function quickest(n, placeOf, from, cost)
+	local list = {}
+	for i = 1, n do
+		local least = cost.least(from, placeOf(i))
+		if least then list[#list + 1] = { i = i, least = least } end
+	end
+	table.sort(list, function(p, q) return p.least < q.least or p.least == q.least and p.i < q.i end)
+	local bestI, bestS
+	for _, c in ipairs(list) do
+		if bestS and c.least > bestS then break end
+		local s = cost.seconds(from, placeOf(c.i))
+		if s and (not bestS or s < bestS or s == bestS and c.i < bestI) then bestI, bestS = c.i, s end
+	end
+	return bestI
 end
 
 -- the place on map nearest to from (a place, nil when the toon is elsewhere), else the first
 -- one on map, else the first one; nil for none
-local function nearest(places, map, from, cost)
+local function nearest(places, map, from, yards)
 	local best, bestD
 	for _, p in ipairs(places) do
 		if p.map == map then
-			local d = from and cost(from, p)
+			local d = from and yards(from, p)
 			if d and (not bestD or d < bestD) then best, bestD = p, d end
 			best = best or p
 		end
@@ -143,7 +193,7 @@ local KIND_RANK = { turnin = 1, accept = 2, ["do"] = 3 }   -- inside a visit: a 
 -- Visits: a step joins the first visit on its map whose anchor is within RUN yards (anchors
 -- taken in map, level and step order, so the grouping never depends on the input order);
 -- inside a visit turn-ins come first, then accepts, then do steps.
-local function visits(list, cost)
+local function visits(list, yards)
 	table.sort(list, function(a, b)
 		if a.place.map ~= b.place.map then return a.place.map < b.place.map end
 		return byLevel(a, b)
@@ -152,7 +202,7 @@ local function visits(list, cost)
 	for _, s in ipairs(list) do
 		local into
 		for _, v in ipairs(out) do
-			local d = v.place.map == s.place.map and cost(v.place, s.place)
+			local d = v.place.map == s.place.map and yards(v.place, s.place)
 			if d and d <= RUN then
 				into = v
 				break
@@ -174,27 +224,23 @@ local function visits(list, cost)
 	return out
 end
 
--- the visits' steps into out, nearest next (by its anchor) from from, then from each visit's
+-- the visits' steps into out, quickest next (to its anchor) from from, then from each visit's
 -- last step (a place; nil: the lowest-level visit first); a visit with no known cost from
 -- there comes in level order
 local function tour(list, from, cost, out)
 	table.sort(list, byLevel)
 	while #list > 0 do
-		local bestI, bestD
-		for i, v in ipairs(from and list or {}) do
-			local d = cost(from, v.place)
-			if d and (not bestD or d < bestD) then bestI, bestD = i, d end
-		end
+		local bestI = from and quickest(#list, function(i) return list[i].place end, from, cost)
 		local v = table.remove(list, bestI or 1)
 		for _, s in ipairs(v) do out[#out + 1] = s end
 		from = v[#v].place   -- the visit's last stop
 	end
 end
 
--- The route: map's visits first, nearest next from from (where the toon stands; nil when it
--- is elsewhere); then each other map, entered at the visit nearest the last stop, the map
--- with the nearest such visit next; maps with no known cost (another continent) by their
--- lowest level, then map ID; last the steps without a place, in level order.
+-- The route: map's visits first, quickest next from from (where the toon stands; nil when it
+-- is elsewhere); then each other map, entered at the visit quickest to reach from the last
+-- stop, the map with the quickest such visit next; maps with no known cost (another continent)
+-- by their lowest level, then map ID; last the steps without a place, in level order.
 local function order(list, map, from, cost)
 	local byMap, nowhere = {}, {}
 	for _, s in ipairs(list) do
@@ -207,12 +253,12 @@ local function order(list, map, from, cost)
 	end
 	local out = {}
 	if map then
-		tour(visits(byMap[map] or {}, cost), from, cost, out)
+		tour(visits(byMap[map] or {}, cost.yards), from, cost, out)
 		byMap[map] = nil
 	end
 	local maps = {}
 	for m, list2 in pairs(byMap) do
-		local v = visits(list2, cost)
+		local v = visits(list2, cost.yards)
 		local level = v[1].level
 		for _, one in ipairs(v) do level = math.min(level, one.level) end
 		maps[#maps + 1] = { map = m, visits = v, level = level }
@@ -223,14 +269,12 @@ local function order(list, map, from, cost)
 	end)
 	local last = out[#out] and out[#out].place or from
 	while #maps > 0 do
-		local bestI, bestD
-		for i, m in ipairs(last and maps or {}) do
-			for _, v in ipairs(m.visits) do
-				local d = cost(last, v.place)
-				if d and (not bestD or d < bestD) then bestI, bestD = i, d end
-			end
+		local flat = {}   -- every map's visits in turn, so the quickest one names its map
+		for i, m in ipairs(maps) do
+			for _, v in ipairs(m.visits) do flat[#flat + 1] = { i, v.place } end
 		end
-		tour(table.remove(maps, bestI or 1).visits, last, cost, out)
+		local best = last and quickest(#flat, function(k) return flat[k][2] end, last, cost)
+		tour(table.remove(maps, best and flat[best][1] or 1).visits, last, cost, out)
 		last = out[#out].place
 	end
 	table.sort(nowhere, byLevel)
@@ -383,12 +427,12 @@ local function workOut(team)
 	local dungeon = pick.dungeon and knownDungeon(pick.dungeon)   -- else the zone guide
 	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
 	-- a dungeon's quests are done inside: the place is its entrance nearest the player
-	local door = dungeon and nearest(dungeon.entrances, map, from, cost)
+	local door = dungeon and nearest(dungeon.entrances, map, from, cost.yards)
 	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.area }
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers(band(pick, level))) do
 		if takeable(q, level) and wanted(q.questID, q.zone) then
-			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, from, cost))
+			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, from, cost.yards))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
 			accepts[#accepts + 1] = s
 		end
@@ -398,14 +442,14 @@ local function workOut(team)
 		local kind = q.complete and "turnin" or "do"
 		local mine = not skipped(kind, id) and wanted(id, dungeon and areaOf(id))
 		if mine and kind == "turnin" then
-			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, from, cost))
+			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, from, cost.yards))
 		elseif mine then
 			local places = {}
 			for _, rec in ipairs(q.records) do
 				for _, p in ipairs(rec.places) do places[#places + 1] = p end
 			end
 			local place = inside   -- in the dungeon: its entrance, or no place when none is known
-			if not dungeon then place = nearest(places, map, from, cost) end
+			if not dungeon then place = nearest(places, map, from, cost.yards) end
 			local s = step("do", id, T.Title(id), questLevel(id, level), place)
 			s.id, s.dungeon = stepId("do", { id }), dungeon and dungeon.area
 			dos[#dos + 1] = s
@@ -414,7 +458,7 @@ local function workOut(team)
 	local wait = chainHeld(accepts, T.Quests())
 	for i = #accepts, 1, -1 do if wait[accepts[i].questID] then table.remove(accepts, i) end end
 	accepts = runs(accepts, function(a, b)
-		local d = cost(a, b)
+		local d = cost.yards(a, b)
 		return d ~= nil and d <= RUN
 	end)
 	for _, s in ipairs(team and accepts or {}) do sharedFirst(s) end   -- before the route, at its real first giver

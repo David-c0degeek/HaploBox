@@ -265,6 +265,13 @@ function walkedCells(walks)
 	return cells
 end
 
+-- walks (lists of { ax, ay } cells) saved as today's walked cells on continent 0
+function walkedGround(walks)
+	local cells = {}
+	for key, mask in pairs(walkedCells(walks)) do cells[key] = mask + 256 + 65536 * math.floor(time() / 86400) end
+	HaploBoxDB.guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = { [0] = cells } }
+end
+
 -- a straight run of cells from a to b (one row, column or diagonal)
 function cellRun(a, b)
 	local out, dx, dy = {}, b[1] - a[1], b[2] - a[2]

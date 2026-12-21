@@ -46,17 +46,20 @@ local function inLog(id)
 	for i, q in ipairs(W.quests) do if q.id == id then return i end end
 end
 
--- follows the guide on one zone; returns what happened
-local function follow(zone, faction, race, level, min, max, x, y)
+-- follows the guide on one zone; returns what happened (slowest and spent: the longest step and
+-- all steps' working out, in seconds);
+-- setup (optional) runs after login
+local function follow(zone, faction, race, level, min, max, x, y, setup)
 	W.faction, W.race = faction, race
 	W.levels = { player = level }
 	W.quests, W.questsDone = {}, {}
 	W.map = { id = zone, x = x, y = y, w = 3000, h = 2000 }
 	login({ questFacts = "haplobox", modules = { guides = true } }, standardTeam("Haplo"))
+	if setup then setup() end
 	HB.Guide.SetPick({ map = zone, min = min, max = max })
 	advance(1)
 	local run = { accepted = {}, turnedIn = {}, steps = 0, accepts = 0, turnins = 0, dos = 0, noPlace = 0, offPlace = {},
-		denied = {}, heldBack = {} }
+		denied = {}, heldBack = {}, slowest = 0, spent = 0 }
 	local function onZone(t) return not t.place or t.place.map == zone end
 	local n = 0
 	while true do
@@ -117,8 +120,10 @@ local function follow(zone, faction, race, level, min, max, x, y)
 			end
 		end
 		if s.place then W.map.x, W.map.y = s.place.x, s.place.y end
+		local t = os.clock()
 		fire("QUEST_LOG_UPDATE")
 		advance(1)
+		run.slowest, run.spent = math.max(run.slowest, os.clock() - t), run.spent + os.clock() - t
 	end
 	for id in pairs(run.heldBack) do if run.accepted[id] then run.heldBack[id] = nil end end   -- taken once there was room
 	return run
@@ -176,4 +181,38 @@ end)
 test("routes: The Barrens for an Orc, levels 10 to 25", function()
 	check("The Barrens", follow(1413, "Horde", ORC, 25, 10, 25, 0.52, 0.30))
 	assert(links > 0, "a chain's next quest taken after the one before, in at least one zone")
+end)
+
+test("routes: Elwynn Forest on a walk graph over the whole zone with 40 flight masters, timed", function()
+	local plain = follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42)
+	local travels, nodes = 0, {}
+	local run = follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42, function()
+		local _, nx, wy = HB.MinimapMath.WorldPos(1429, 0, 0)
+		local _, sx, ey = HB.MinimapMath.WorldPos(1429, 1, 1)
+		local n, s = math.floor(nx / 20), math.floor(sx / 20)
+		local w, e = math.floor(wy / 20), math.floor(ey / 20)
+		local grid = {}
+		for ax = math.min(n, s), math.max(n, s) do grid[#grid + 1] = cellRun({ ax, w }, { ax, e }) end
+		for ay = math.min(w, e), math.max(w, e) do grid[#grid + 1] = cellRun({ n, ay }, { s, ay }) end
+		walkedGround(grid)
+		local legs = {}
+		for i = 1, 40 do
+			local name = "N" .. i
+			nodes[i] = { name = name, x = nx + (sx - nx) * (i % 5) / 5, y = wy + (ey - wy) * math.floor(i / 5) / 8 }
+			legs[name] = {}
+			for j = 1, 40 do if j ~= i and math.abs(j - i) <= 3 then legs[name]["N" .. j] = math.abs(j - i) * 300 end end
+		end
+		HB.FlightData = { legs = { Alliance = legs }, times = { Alliance = {} } }
+		HB.Flights.Known = function() return nodes end
+		local travel = HB.WalkGraph.Travel
+		HB.WalkGraph.Travel = function(...)
+			travels = travels + 1
+			return travel(...)
+		end
+	end)
+	check("Elwynn Forest, walk graph", run)
+	eq(run.steps .. " " .. run.accepts .. " " .. run.turnins, plain.steps .. " " .. plain.accepts .. " " .. plain.turnins,
+		"the same steps, in an order by travel time")
+	print(("routes: Elwynn Forest on a walk graph, %d travel costs, a step worked out in %.0f ms on average, %.0f at most (test runner, not the game; straight costs: %.0f, %.0f)")
+		:format(travels, run.spent / run.steps * 1000, run.slowest * 1000, plain.spent / plain.steps * 1000, plain.slowest * 1000))
 end)

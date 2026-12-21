@@ -147,7 +147,7 @@ end
 -- walked by any toon and not in yards) }. nil and why otherwise: "unknown" (no walked cell
 -- within REACH of the start or the goal), "apart" (no recorded steps join them), "limit"
 -- (the search stopped at LIMIT cells: not known).
-local function search(g, x, y, tx, ty, pause)
+local function search(g, x, y, tx, ty, pause, budget)
 	local s, sd = near(g, x, y)
 	local t, td = near(g, tx, ty)
 	if not (s and t) then return nil, "unknown" end
@@ -159,6 +159,10 @@ local function search(g, x, y, tx, ty, pause)
 			done[k] = true
 			expanded = expanded + 1
 			if k ~= t and expanded > LIMIT then return nil, "limit" end
+			if budget then
+				budget.left = budget.left - 1
+				if budget.left < 0 then return nil, "limit" end
+			end
 			if pause and expanded % 100 == 0 then pause() end
 			local ax, ay = cellOf(k)
 			for _, step in ipairs(MOVES[g[k]]) do
@@ -212,10 +216,10 @@ end
 -- the walk from x, y to tx, ty on graph g (nil: walked ground not used) and its seconds: along
 -- the graph's way and its two unwalked legs, else (why: the graph has no way, "off" without one)
 -- the straight line; from a point to itself no walk at all (neither way nor why)
-local function walkLeg(g, x, y, tx, ty, pause)
+local function walkLeg(g, x, y, tx, ty, pause, budget)
 	if x == tx and y == ty then return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty } }, 0 end
 	local way, why
-	if g then way, why = search(g, x, y, tx, ty, pause) else why = "off" end
+	if g then way, why = search(g, x, y, tx, ty, pause, budget) else why = "off" end
 	local yards = way and way.yards + way.entry.yards + way.exit.yards or yardsBetween(x, y, tx, ty)
 	return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty }, way = way, why = why }, yards / W.RUN
 end
@@ -227,8 +231,8 @@ local function flightStops(nodes, a, pause)
 	while true do
 		if pause then pause() end
 		local i
-		for j in pairs(cost) do
-			if not done[j] and (not i or cost[j] < cost[i]) then i = j end
+		for j in pairs(cost) do   -- the cheapest not done, the lowest index on a tie
+			if not done[j] and (not i or cost[j] < cost[i] or cost[j] == cost[i] and j < i) then i = j end
 		end
 		if not i then break end
 		done[i] = true
@@ -249,6 +253,28 @@ local function flightStops(nodes, a, pause)
 	return out
 end
 
+-- The flights between two of nodes (the toon's known flight masters on a continent:
+-- { { name, x, y } }) the game is taken to fly, each timed: { { a, b (indexes into nodes), stops,
+-- fly (seconds: HB.Flights.RouteSeconds times the toon's speed factor, plus TAKE) } }, in a, then
+-- b order. A pair with no usable time is left out. pause as in W.Travel.
+function W.Flights(nodes, pause)
+	local okF, factor = pcall(HB.Flights.Factor)
+	factor = positive(okF, factor) or 1
+	local out = {}
+	for a in ipairs(nodes) do
+		local stops = flightStops(nodes, a, pause)
+		for b in ipairs(nodes) do
+			if stops[b] then
+				if pause then pause() end
+				local okR, seconds = pcall(HB.Flights.RouteSeconds, stops[b])
+				seconds = positive(okR, seconds)
+				if seconds then out[#out + 1] = { a = a, b = b, stops = stops[b], fly = seconds * factor + TAKE } end
+			end
+		end
+	end
+	return out
+end
+
 -- The quickest way on continent c from world x, y to tx, ty, on foot or by a flight between
 -- two of nodes (the toon's known flight masters on c: { { name, x, y } }): { seconds, legs,
 -- straight }. legs: { kind = "walk", from, to, way (W.Way's) or why (its reason for none);
@@ -259,44 +285,44 @@ end
 -- quickest is among those routes, not among every sequence of stops.
 -- opts (optional): ground = false walks no graph (every walk straight, why "off"); pause, a
 -- function called between parts of the work (a caller running this in a coroutine may yield
--- there; without it the search runs to its end at once).
+-- there; without it the search runs to its end at once); flights, W.Flights(nodes) made once
+-- for many calls; budget, { left = cells }, shared by many calls: each search counts its
+-- cells against it and, once it runs out, ends with "limit" (that walk then costs the
+-- straight line), so a caller's whole working out stays bounded.
 function W.Travel(c, x, y, tx, ty, nodes, opts)
 	opts = opts or {}
-	local pause = opts.pause
+	local pause, budget = opts.pause, opts.budget
 	local g = opts.ground ~= false and graph(c, pause) or nil
-	local okF, factor = pcall(HB.Flights.Factor)
-	factor = positive(okF, factor) or 1
-	-- each way's least seconds (straight lines on foot), so ways are costed in that order and
-	-- the search stops once none left can beat the best
-	local options = { { bound = yardsBetween(x, y, tx, ty) / W.RUN, n = 0 } }
-	for a, A in ipairs(nodes) do
-		for b, stops in pairs(flightStops(nodes, a, pause)) do
-			if pause then pause() end
-			local B = nodes[b]
-			local okR, seconds = pcall(HB.Flights.RouteSeconds, stops)
-			seconds = positive(okR, seconds)
-			if seconds then
-				local fly = seconds * factor + TAKE
-				options[#options + 1] = { a = a, b = b, stops = stops, fly = fly, n = #options,
-					bound = (yardsBetween(x, y, A.x, A.y) + yardsBetween(B.x, B.y, tx, ty)) / W.RUN + fly }
-			end
-		end
+	local flights = opts.flights or W.Flights(nodes, pause)
+	local toA, fromB = {}, {}
+	for i, n in ipairs(nodes) do
+		toA[i], fromB[i] = yardsBetween(x, y, n.x, n.y) / W.RUN, yardsBetween(n.x, n.y, tx, ty) / W.RUN
 	end
-	table.sort(options, function(p, q) return p.bound < q.bound or (p.bound == q.bound and p.n < q.n) end)
+	-- each way's least seconds (straight lines on foot); 0 is the walk, i the flight flights[i]
+	local bounds = { [0] = yardsBetween(x, y, tx, ty) / W.RUN }
+	for i, f in ipairs(flights) do bounds[i] = toA[f.a] + f.fly + fromB[f.b] end
 	local walks = {}
 	local function walk(key, ax, ay, bx, by)
-		if not walks[key] then walks[key] = { walkLeg(g, ax, ay, bx, by, pause) } end
+		if not walks[key] then walks[key] = { walkLeg(g, ax, ay, bx, by, pause, budget) } end
 		return walks[key][1], walks[key][2]
 	end
-	local best
-	for _, o in ipairs(options) do
-		if best and o.bound >= best.seconds then break end
+	-- ways are costed least bound first (the lowest index on a tie), until none left can beat the
+	-- best; few are costed, so the least is looked up again each time rather than all sorted
+	local tried, best = {}, nil
+	while true do
+		local o
+		for i = 0, #flights do
+			if not tried[i] and (not o or bounds[i] < bounds[o]) then o = i end
+		end
+		if not o or best and bounds[o] >= best.seconds then break end
+		tried[o] = true
 		local legs, seconds
-		if o.a then
-			local A, B = nodes[o.a], nodes[o.b]
-			local toA, s1 = walk("to" .. o.a, x, y, A.x, A.y)
-			local fromB, s2 = walk("from" .. o.b, B.x, B.y, tx, ty)
-			legs, seconds = { toA, { kind = "fly", from = A, to = B, stops = o.stops, seconds = o.fly }, fromB }, s1 + o.fly + s2
+		local f = flights[o]
+		if f then
+			local A, B = nodes[f.a], nodes[f.b]
+			local toLeg, s1 = walk("to" .. f.a, x, y, A.x, A.y)
+			local fromLeg, s2 = walk("from" .. f.b, B.x, B.y, tx, ty)
+			legs, seconds = { toLeg, { kind = "fly", from = A, to = B, stops = f.stops, seconds = f.fly }, fromLeg }, s1 + f.fly + s2
 		else
 			local leg, s = walk("", x, y, tx, ty)
 			legs, seconds = { leg }, s

@@ -662,15 +662,10 @@ end)
 -- (-800, -1500), cell -40:-75. The walked way: 5 cells west, 10 north, 5 back east.
 local DAY = math.floor(time() / 86400)
 local L_WAY = { cellRun({ -50, -75 }, { -50, -70 }), cellRun({ -50, -70 }, { -40, -70 }), cellRun({ -40, -70 }, { -40, -75 }) }
-local function walkedRecords(walks)
-	local cells = {}
-	for key, mask in pairs(walkedCells(walks)) do cells[key] = mask + 256 + 65536 * DAY end
-	HaploBoxDB.guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = { [0] = cells } }
-end
 local CORNER = HB.MinimapMath.TurnTo(-1000, -1500, -990, -1390, 0)   -- the first corner's cell centre, facing north
 local function graphSetup(walks)
 	local a = setup()
-	walkedRecords(walks or L_WAY)
+	walkedGround(walks or L_WAY)
 	tick()
 	return a
 end
@@ -688,7 +683,7 @@ end)
 test("graph: ground no toon walked between the player and the way is named", function()
 	local a = setup()
 	W.map.x = 1525 / 3000   -- 25 yards east of the start: 36 yards from the way's first cell
-	walkedRecords(L_WAY)
+	walkedGround(L_WAY)
 	tick()
 	eq(HB.GuideArrow.NextMove(), "straight (off walked ground)", "to the walked way")
 	assert(a.where.text:find("(off walked ground)", 1, true), a.where.text)
@@ -709,7 +704,7 @@ test("graph: the switch off leads straight; records replaced or pruned drop the 
 	HaploBoxDB.guideRecords = nil   -- replaced (a forget, another version)
 	tick()
 	assert(near(a.icon.rotation, 0), "no records: straight")
-	walkedRecords(L_WAY)
+	walkedGround(L_WAY)
 	tick()
 	local walked = HB.GuideRecords.Walked
 	HB.GuideRecords.Walked = function() return 5, 1 end   -- a prune
@@ -732,7 +727,7 @@ test("graph: a long search runs a slice a beat; the arrow points straight until 
 	local a = setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })   -- 2800 west, 400 north
 	local t = 0
 	W.clock = function() t = t + 1 return t end   -- each reading a millisecond on: three readings a beat
-	walkedRecords(bigGrid())
+	walkedGround(bigGrid())
 	local beats = 0
 	repeat
 		tick()
@@ -749,7 +744,7 @@ test("graph: steady recording lets a long search end; its way is used", function
 	local a = setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })
 	local t = 0
 	W.clock = function() t = t + 1 return t end
-	walkedRecords(bigGrid())
+	walkedGround(bigGrid())
 	local walked, n = HB.GuideRecords.Walked, 0
 	HB.GuideRecords.Walked = function() return n, 0 end
 	local beats = 0
@@ -764,7 +759,7 @@ end)
 
 test("graph: a beat's slice of a long search, timed", function()
 	setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })
-	walkedRecords(bigGrid())
+	walkedGround(bigGrid())
 	local most, beats = 0, 0
 	repeat
 		local t0 = debugprofilestop()
@@ -791,7 +786,7 @@ test("graph: cells walked during a long search are taken up by the next one", fu
 	local a = setup({ place = { map = 1429, x = 0.5 - 3200 / 3000, y = 0.5 - 400 / 2000 } })
 	local t = 0
 	W.clock = function() t = t + 1 return t end
-	walkedRecords(bigGrid())
+	walkedGround(bigGrid())
 	local walked, n = HB.GuideRecords.Walked, 1
 	HB.GuideRecords.Walked = function() return n, 0 end
 	tick()
@@ -822,7 +817,7 @@ test("graph: a search past its cap says there is no known way; standing at the p
 	grid[#grid + 1] = cellRun({ -120, -75 }, { 30, -75 })
 	grid[#grid + 1] = { { 100, 100 } }   -- an island where the place is
 	setup({ place = { map = 1429, x = 0.5 - 3510 / 3000, y = 0.5 - 3010 / 2000 } })
-	walkedRecords(grid)
+	walkedGround(grid)
 	local beats = 0
 	repeat
 		tick()

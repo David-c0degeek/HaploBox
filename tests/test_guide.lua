@@ -1530,3 +1530,74 @@ test("a quest whose objectives the source could not read shows them once it can"
 	eq(s.id, "do:5", "the same step")
 	near(s.place.x, 0.55, "read again at the next update: at the wolves")
 end)
+
+-- ---------------------------------------------------------------- travel costs
+
+-- the toon at world (-1000, -1500), cell -50:-75; giver 1 100 yards north (cell -45:-75), giver 2
+-- 200 yards east (cell -50:-85). The only walked way between them: east to 2, north, west to 1.
+local CORRIDOR = { cellRun({ -50, -75 }, { -50, -85 }), cellRun({ -50, -85 }, { -45, -85 }), cellRun({ -45, -85 }, { -45, -75 }),
+	cellRun({ -45, -75 }, { -45, -85 }), cellRun({ -45, -85 }, { -50, -85 }), cellRun({ -50, -85 }, { -50, -75 }) }
+-- seconds along the route's placed steps from where the toon stands, on the walk graph
+local function travelled()
+	local c, x, y = HB.MinimapMath.WorldPos(W.map.id, W.map.x, W.map.y)
+	local sum = 0
+	for _, s in ipairs(HB.Guide.Steps()) do
+		local _, tx, ty = HB.MinimapMath.WorldPos(s.place.map, s.place.x, s.place.y)
+		sum = sum + HB.WalkGraph.Travel(c, x, y, tx, ty, {}).seconds
+		x, y = tx, ty
+	end
+	return sum
+end
+
+test("route: the quickest way on walked ground decides the order, not the straight line", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	eq(steps(), "accept:1;accept:2", "no walked ground: the straight-nearest first")
+	walkedGround(CORRIDOR)
+	local before = travelled()
+	changed()
+	eq(steps(), "accept:2;accept:1", "the corridor: giver 2 is on the way to giver 1")
+	local after = travelled()
+	-- the givers stand a few yards off their cells' centres: within 3 s of the corridor's lengths
+	assert(math.abs(before - 800 / 7) < 3, "before: 500 yards around to giver 1, 300 back to giver 2: " .. before)
+	assert(math.abs(after - 500 / 7) < 3, "after: 200 to giver 2, 300 on to giver 1: " .. after)
+end)
+
+test("route: one search budget per working out, each a fresh one", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	local travel, seen = HB.WalkGraph.Travel, {}
+	HB.WalkGraph.Travel = function(c, x, y, tx, ty, nodes, opts)
+		if not seen[opts.budget] then seen[#seen + 1], seen[opts.budget] = opts.budget.left, true end
+		return travel(c, x, y, tx, ty, nodes, opts)
+	end
+	changed()
+	changed()
+	eq(#seen, 2, "two workings out, two budgets")
+	eq(seen[1] .. " " .. seen[2], "5000 5000", "each full at its start")
+	HB.WalkGraph.Travel = travel
+end)
+
+test("route: a quick known flight makes a far giver the quickest next, as a scan of every way would pick", function()
+	-- giver 1 1200 yards east, giver 2 600 yards north; masters A where the toon stands and B at giver 1,
+	-- the measured flight between them 1 s
+	start({ { id = 1, questLevel = 10, givers = at(90, 50) }, { id = 2, questLevel = 10, givers = at(50, 20) } })
+	eq(steps(), "accept:2;accept:1", "no flight known: the straight-nearest first")
+	local nodes = { { name = "A", x = -1000, y = -1500 }, { name = "B", x = -1000, y = -2700 } }
+	HB.FlightData = { legs = { Alliance = { A = { B = 1200 } } }, times = { Alliance = {} } }
+	HaploBoxDB.flightBase = { ["A > B"] = 1 }
+	local known = HB.Flights.Known
+	HB.Flights.Known = function() return nodes end
+	changed()
+	local c, x, y = HB.MinimapMath.WorldPos(W.map.id, W.map.x, W.map.y)
+	local best, least = {}, math.huge
+	for _, f in ipairs(HB.WalkGraph.Flights(nodes)) do least = math.min(least, f.fly) end
+	for _, s in ipairs(HB.Guide.Steps()) do
+		local _, tx, ty = HB.MinimapMath.WorldPos(s.place.map, s.place.x, s.place.y)
+		local t = HB.WalkGraph.Travel(c, x, y, tx, ty, nodes)
+		assert(t.seconds >= math.min(math.sqrt((tx - x) ^ 2 + (ty - y) ^ 2) / HB.WalkGraph.RUN, least),
+			"the least the guide orders by is never above the way's seconds: " .. s.id)
+		if not best.seconds or t.seconds < best.seconds then best = { id = s.id, seconds = t.seconds } end
+	end
+	eq(steps(), "accept:1;accept:2", "the flight to giver 1 first")
+	eq(best.id, "accept:1", "the quickest of every way")
+	HB.Flights.Known = known
+end)

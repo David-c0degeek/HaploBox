@@ -151,8 +151,8 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | [x] | 00 | `docs/plans/guides/00-tooling-research-and-readiness.md` | DONE 2026-12-21 (agent defaults D005-D009; hindsight CLOSE) | agent: 8, product-owner: 1 | yes (00.9) |
 | [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 5, product-owner: 1 | yes (01.5) |
 | [ ] | 02 | `docs/plans/guides/02-recorder.md` | IN PROGRESS (02.0-02.4, 02.6 done; waits on 02.5, 02.7, then hindsight) | agent: 5, product-owner: 2 | yes (02.5, 02.7) |
-| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | IN PROGRESS (03.1-03.4; 03.5 after 04) | agent: 5 | n/a |
-| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | IN PROGRESS (04.1-04.3) | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
+| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | IN PROGRESS (03.1-03.5; hindsight next) | agent: 5 | n/a |
+| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | IN PROGRESS (04.1-04.3, 04.4 paths; crossings wait for the owner) | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
 | [ ] | 05 | `docs/plans/guides/05-trial-and-fixes.md` | TODO | agent: 1, product-owner: 2 | yes (05.1, 05.3) |
 
 ---

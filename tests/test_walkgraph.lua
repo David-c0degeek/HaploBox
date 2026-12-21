@@ -284,3 +284,14 @@ test("travel: the longest stretch between two pauses with many flight masters, t
 	assert(t.seconds > 0, "a way")
 	print(("walk graph: 40 masters, %d pauses, at most %.1f ms between two (test runner, not the game)"):format(pauses, most * 1000))
 end)
+
+test("travel: one search budget shared by many calls; spent, the walks are straight estimates", function()
+	start({ cellRun({ 0, 0 }, { 0, 20 }) })
+	local budget = { left = 25 }
+	local t = HB.WalkGraph.Travel(0, 10, 10, 10, 410, {}, { budget = budget })
+	assert(t.legs[1].way, "the first way within the budget")
+	t = HB.WalkGraph.Travel(0, 10, 10, 10, 410, {}, { budget = budget })
+	eq(t.legs[1].why, "limit", "the budget spent: no search")
+	eq(t.straight, true, "a straight estimate")
+	near(t.seconds, 400 / 7, "the straight line")
+end)
