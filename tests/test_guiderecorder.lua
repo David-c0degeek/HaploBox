@@ -174,6 +174,96 @@ test("recorder: an NPC's window says its service", function()
 	eq(builds[r.npcs[9001].pts[2][6]], "1.61.0.71542", "named")
 end)
 
+-- ---------------------------------------------------------------- walked ground
+
+-- the player at world (-500, -500) on continent 0 (map 1429, 1000 yards a side): cell -25:-25
+local function walker()
+	local r = setup()
+	W.map.x, W.map.y, W.map.w, W.map.h = 0.5, 0.5, 1000, 1000
+	W.speed = 7
+	GetUnitSpeed = function(u) if u == "player" then return W.speed, 7 end end
+	return r
+end
+-- one sample a second later at map x, y (0.01 is 10 yards; map x east, map y south)
+local function at(x, y)
+	W.map.x, W.map.y = x, y
+	advance(1)
+	HB.Test.GuideRecorderSample()
+end
+local function mask(r, key) local v = (r.cells[0] or {})[key] return v and v % 256 end
+
+test("recorder: a step on foot into the next cell keeps that direction, one way only", function()
+	local r = walker()
+	at(0.5, 0.5)
+	at(0.51, 0.5)   -- 10 yards east: from -25:-25 into -25:-26
+	eq(mask(r, "-25:-25"), 1, "east")
+	eq(math.floor(r.cells[0]["-25:-25"] / 256), math.floor(time() / 86400), "the day")
+	eq(mask(r, "-25:-26"), nil, "nothing back yet")
+	at(0.5, 0.5)
+	eq(mask(r, "-25:-26"), 16, "west, its own way")
+	eq(mask(r, "-25:-25"), 1, "unchanged")
+	at(0.5, 0.51)   -- south: world x falls
+	eq(mask(r, "-25:-25"), 1 + 64, "and south")
+	W.speed = 14
+	at(0.51, 0.525)   -- south-east: from -26:-25 into -27:-26
+	eq(mask(r, "-26:-25"), 128, "south-east")
+	at(0.511, 0.525)   -- inside one cell: nothing
+	eq(mask(r, "-27:-26"), nil, "no step out")
+end)
+
+test("recorder: rides, jumps, skipped cells, another continent and unknown states are no steps", function()
+	local r = walker()
+	local function none(what, setupStep, x, y)
+		at(0.5, 0.5)
+		setupStep()
+		at(x or 0.51, y or 0.5)
+		eq(mask(r, "-25:-25"), nil, what)
+		W.speed, W.flying, W.worldOf = 7, nil, nil
+		GetUnitSpeed = function(u) if u == "player" then return W.speed, 7 end end
+	end
+	none("own speed 0 while the ground moves (a boat)", function() W.speed = 0 end)
+	none("standing still with own speed 0 at a border", function() W.speed = 0 end, 0.502, 0.5)
+	none("farther than the speed allows (a moving deck)", function() end, 0.53, 0.5)
+	none("a loading screen between", function() fire("LOADING_SCREEN_DISABLED") end)
+	none("two cells in one sample", function() W.speed = 40 end, 0.54, 0.5)
+	none("flying", function() W.flying = true end)
+	none("the speed not known", function() GetUnitSpeed = nil end)
+	none("another continent", function() W.worldOf = { [1429] = { 1, 0, 0, 0, -1000, -1000, 0 } } end)
+	W.secrets = { [7] = true }
+	none("a hidden speed", function() end)
+	W.secrets = nil
+	at(0.5, 0.5)
+	at(0.51, 0.5)
+	eq(mask(r, "-25:-25"), 1, "then a plain step counts")
+end)
+
+test("recorder: the probe prints the quest events with the unit's kind, rides and loading screens", function()
+	walker()
+	SlashCmdList.HAPLOBOX("recorder probe")
+	W.printed = {}
+	guids.questnpc, W.questFromNpc, W.questID = NPC, true, 42
+	fire("QUEST_DETAIL")
+	fire("QUEST_COMPLETE")
+	fire("QUEST_REMOVED", 42, false)
+	fire("QUEST_TURNED_IN", 42, 0, 0)
+	at(0.5, 0.5)
+	W.speed = 0
+	at(0.52, 0.5)
+	fire("LOADING_SCREEN_DISABLED")
+	at(0.6, 0.5)
+	local said = table.concat(W.printed, "\n")
+	for _, want in ipairs({ "QUEST_DETAIL quest 42, questnpc Creature", "QUEST_COMPLETE quest 42", "QUEST_REMOVED quest 42",
+		"QUEST_TURNED_IN quest 42, window of quest 42", "moved 20.0 yd in 1.0 s, own speed 0", "loading screen",
+		"after the loading screen: 80 yd from before" }) do
+		assert(said:find(want, 1, true), want .. " in " .. said)
+	end
+	assert(not said:find("9001", 1, true), "no GUID")
+	SlashCmdList.HAPLOBOX("recorder probe")
+	W.printed = {}
+	fire("QUEST_DETAIL")
+	eq(#W.printed, 0, "off")
+end)
+
 test("recorder: saved records of another version are left as they are", function()
 	W.map = { id = 1429, x = 0.4, y = 0.6, w = 3000, h = 2000 }
 	login({ modules = { guiderecorder = true } }, standardTeam("Haplo"))

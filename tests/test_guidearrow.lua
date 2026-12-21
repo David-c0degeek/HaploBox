@@ -335,6 +335,23 @@ test("no crossing while flying, swimming, falling, on a taxi, dead, after a jump
 	eq(#known(), 0, "4 s between the steps")
 end)
 
+test("a crossing only where the player's own speed allows the step: no ride on a moving deck", function()
+	crossingsSetup()
+	local speed = 0
+	GetUnitSpeed = function(u) if u == "player" then return speed, 7 end end
+	cross(0.5)
+	eq(#known(), 0, "own speed 0 while moving 20 yards")
+	speed = 14
+	cross(0.5)
+	eq(#known(), 1, "at 14 yards a second 20 yards is a step")
+	advance(4)
+	walk(1429, 0.99, 0.6)
+	fire("LOADING_SCREEN_DISABLED")
+	walk(1431, 0.01, 0.6)
+	eq(#known(), 1, "a loading screen between")
+	GetUnitSpeed = nil
+end)
+
 test("at most four crossings per pair of zones; the least walked goes", function()
 	crossingsSetup()
 	cross(0.1)

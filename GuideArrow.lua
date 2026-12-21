@@ -62,7 +62,7 @@ local SHIP_SECONDS, CAST_SECONDS = 120, 10
 -- chain within REACH yards; points within PASSED yards of the player are behind it.
 local SPACING, CHAIN_GAP, CHAIN_REACH, CAP, REACH, PASSED = 10, 3, 40, 800, 30, 15
 local arrow, ticker, sampler
-local foot    -- the last on-foot sample: { zone, continent, x, y, at }
+local foot    -- the last on-foot sample: { zone, c (continent), x, y, at, speed }
 local trail   -- the walk being recorded: { zone, chain, x, y, at, lx, ly } (last sample, last point)
 local recorded = 0   -- counts the points recorded, so a route with no way looks again after one
 local route   -- the way to the current place: { key, x, y, points = { { x, y, into } }, none, fly = { from, to },
@@ -72,15 +72,6 @@ local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <n
 local hop     -- the way to another continent the arrow takes now (see crossing); nil on the place's continent
 
 local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
-
--- blizzard: guide-arrow-frame
--- walking: not flying, swimming, falling, on a taxi, dead or in an instance; a state the
--- client does not give counts as not walking
-local function no(fn, ...) return HB.Read("boolean", fn, ...) == false end
-local function onFoot()
-	return no(IsFlying) and no(IsSwimming) and no(IsFalling) and no(IsInInstance)
-		and no(UnitOnTaxi, "player") and no(UnitIsDeadOrGhost, "player")
-end
 
 -- the zone a map lies in (a city or cave map gives its zone), else the map itself
 local function zoneOf(map)
@@ -208,16 +199,20 @@ local function pathIn(zone, px, py, gx, gy)
 	return way, true
 end
 
+-- A sample on foot. A move farther than the player's own speed allows (a ride on a moving
+-- transport, a teleport) breaks the walk and any crossing, as a pause does.
 local function sample()
 	local c, x, y, zone = here()
-	if not (c and onFoot()) then foot, trail = nil, nil return end
+	if not (c and HB.MinimapMath.OnFoot()) then foot, trail = nil, nil return end
 	local now = GetTime()
+	local fits, speedNow = HB.MinimapMath.Walked(foot, c, x, y, now)
+	if fits == false then foot, trail = nil, nil end
 	record(zone, x, y, now)
-	local crossed = foot and foot.zone ~= zone and foot.continent == c and now - foot.at <= CROSS_GAP
+	local crossed = foot and foot.zone ~= zone and foot.c == c and now - foot.at <= CROSS_GAP
 		and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH
 	if crossed then learn(c, foot.zone, foot.x, foot.y, zone, x, y) end
 	foot = foot or {}   -- one table, filled again each sample
-	foot.zone, foot.continent, foot.x, foot.y, foot.at = zone, c, x, y, now
+	foot.zone, foot.c, foot.x, foot.y, foot.at, foot.speed = zone, c, x, y, now, speedNow
 end
 
 -- the shortest way from the player (zone from) to a place (zone to) through the known
@@ -617,6 +612,7 @@ function M:OnEnable()
 		route, trail, foot = nil, nil, nil
 		HB.print("guide arrow: the zone crossings and walked ways are forgotten")
 	end, "hide or show the arrow; forget - forget the zone crossings and ways your toons have walked")
+	self:RegisterEvent("LOADING_SCREEN_DISABLED", function() foot, trail = nil, nil end)   -- a hearthstone, portal or instance jump
 	self:RegisterCallback("GuideChanged", refresh)
 	self:RegisterCallback("ProfileChanged", function()
 		if arrow and arrow:IsShown() then HB.Unlock.PlaceWindow(arrow) end

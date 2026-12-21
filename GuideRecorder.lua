@@ -1,8 +1,9 @@
 -- The guide recorder (part "guiderecorder"): what each toon sees while it plays, kept per
 -- account (HaploBoxDB.guideRecords) as evidence for the facts build: who offers and who takes
 -- each quest, where an objective's count rose, where each NPC and object was met and what
--- service its window showed. Only what was seen is kept, never what was not: an observation
--- never rules a quest out for anyone. No names, GUIDs or quest text are kept.
+-- service its window showed, and the ground walked on foot. Only what was seen is kept, never
+-- what was not: an observation never rules a quest out for anyone. No names, GUIDs or quest
+-- text are kept.
 local HB = HaploBox
 
 local M = HB.NewModule("guiderecorder", {
@@ -16,6 +17,14 @@ local VERSION = 1
 local POINTS = 8          -- places kept per NPC, object or objective, the most seen first
 local NEAR = 0.01         -- map positions (0-1) closer than this are one place, as the facts build merges them
 local KINDS = { Creature = "npcs", GameObject = "objects" }
+-- Walked ground: CELL-yard cells of world yards per continent, cell floor(x / CELL):floor(y /
+-- CELL) (world x runs north, world y west). A cell keeps the directions the player was seen
+-- to step out of it on foot into a neighbour, as bits, plus 256 times the day it was last
+-- stepped out of (time() / 86400); a way is never taken as walkable both ways, nor between
+-- cells that were only both visited.
+local CELL = 20
+local DAY = 86400
+local DIRS = { ["1:0"] = 4, ["1:-1"] = 2, ["0:-1"] = 1, ["-1:-1"] = 128, ["-1:0"] = 64, ["-1:1"] = 32, ["0:1"] = 16, ["1:1"] = 8 }
 local IDS = { Creature = true, GameObject = true }
 -- the window an NPC's interaction opens, as the service names QuestFacts gives bits to
 local SERVICES = { MERCHANT_SHOW = "VENDOR", TAXIMAP_OPENED = "FLIGHT_MASTER", TRAINER_SHOW = "TRAINER",
@@ -23,7 +32,7 @@ local SERVICES = { MERCHANT_SHOW = "VENDOR", TAXIMAP_OPENED = "FLIGHT_MASTER", T
 	CONFIRM_BINDER = "INNKEEPER", BATTLEFIELDS_SHOW = "BATTLEMASTER" }
 
 HB.Profiles.AccountKey("guideRecords")   -- the account's observations, not a profile setting
--- HaploBoxDB.guideRecords: { v, builds = { "1.60.1.71542", ... }, quests, npcs, objects }. Each
+-- HaploBoxDB.guideRecords: { v, builds = { "1.60.1.71542", ... }, quests, npcs, objects, cells }. Each
 -- observed fact carries a stamp { time, build index } (the newest), so the facts build can tell
 -- which build saw it. Saved data of another version is left as it is (nil here).
 local function records()
@@ -34,7 +43,7 @@ local function records()
 	end
 	r = r or { v = VERSION }
 	HaploBoxDB.guideRecords = r
-	for _, kind in ipairs({ "builds", "quests", "npcs", "objects" }) do
+	for _, kind in ipairs({ "builds", "quests", "npcs", "objects", "cells" }) do
 		if type(r[kind]) ~= "table" then r[kind] = {} end
 	end
 	return r
@@ -125,9 +134,23 @@ local function observed(r, quest, what)
 	field(field(r.quests, quest), "seen")[what .. ":" .. tostring(c.race) .. ":" .. tostring(c.class)] = c
 end
 
+-- /hb recorder probe: chat lines for checking in the game what the recorder relies on: the
+-- quest events in their order with the kind of the window's unit (never its GUID), a move with
+-- the player's own speed 0 or one its speed does not allow, and the jump after a loading screen
+local probing = false
+local function guidKind(unit)
+	local raw = HB.Call(UnitGUID, unit)
+	if raw == nil then return "none" end
+	if HB.secret(raw) then return "secret" end
+	return tostring((strsplit("-", raw)))
+end
+-- line: a function giving the text, called only while probing
+local function probe(line) if probing then HB.print("probe: " .. line()) end end
+
 local pendingTurnIn   -- { quest, kind, id }: the window that takes a quest, kept until the game says it was taken
 
 local function onDetail()
+	probe(function() return "QUEST_DETAIL quest " .. tostring(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
 	pendingTurnIn = nil
 	local r, quest = records(), id(HB.Call(GetQuestID))
 	if not quest then return end
@@ -140,6 +163,7 @@ local function onDetail()
 end
 
 local function onComplete()
+	probe(function() return "QUEST_COMPLETE quest " .. tostring(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
 	local r, quest = records(), id(HB.Call(GetQuestID))
 	local kind, n = who("questnpc")
 	pendingTurnIn = quest and kind and { quest = quest, kind = kind, id = n } or nil
@@ -147,6 +171,9 @@ local function onComplete()
 end
 
 local function onTurnedIn(quest)
+	probe(function()
+		return "QUEST_TURNED_IN quest " .. tostring(quest) .. (pendingTurnIn and (", window of quest " .. pendingTurnIn.quest) or ", no window")
+	end)
 	quest = id(quest)
 	local p = pendingTurnIn
 	pendingTurnIn = nil
@@ -198,6 +225,7 @@ end
 local logChanged = HB.NextFrame(readLog)
 
 local function onAccepted(quest)
+	probe(function() return "QUEST_ACCEPTED quest " .. tostring(quest) end)
 	quest = id(quest)
 	if not quest then return end
 	progress[quest], pendingTurnIn = nil, nil
@@ -206,8 +234,51 @@ end
 
 -- the pending turn-in stays: a hand-in may remove the quest before the game says it was taken
 local function onRemoved(quest)
+	probe(function() return "QUEST_REMOVED quest " .. tostring(quest) end)
 	quest = id(quest)
 	if quest then progress[quest] = nil end
+end
+
+
+local last, jumped   -- the last on-foot sample { c, x, y, at, speed }; the one before a loading screen
+local function sample()
+	local map, mx, my = where()
+	local c, x, y
+	if map then c, x, y = HB.MinimapMath.WorldPos(map, mx, my) end
+	if not c then last = nil return end
+	local now = GetTime()
+	if jumped then
+		local from = jumped
+		probe(function()
+			return from.c == c and ("after the loading screen: %.0f yd from before"):format(math.sqrt((x - from.x) ^ 2 + (y - from.y) ^ 2))
+				or "after the loading screen: another continent"
+		end)
+		jumped = nil
+	end
+	if not HB.MinimapMath.OnFoot() then last = nil return end
+	local fits, speed = HB.MinimapMath.Walked(last, c, x, y, now)
+	local yards = last and last.c == c and math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2)
+	if yards and yards > 1 and (fits ~= true or speed == 0) then
+		local dt = now - last.at
+		probe(function()
+			return ("moved %.1f yd in %.1f s, own speed %s, flying %s, swimming %s, taxi %s"):format(yards, dt, tostring(speed),
+				tostring(HB.Read("boolean", IsFlying)), tostring(HB.Read("boolean", IsSwimming)), tostring(HB.Read("boolean", UnitOnTaxi, "player")))
+		end)
+	end
+	if fits == true and speed > 0 then
+		local ax, ay = math.floor(last.x / CELL), math.floor(last.y / CELL)
+		local bit = DIRS[(math.floor(x / CELL) - ax) .. ":" .. (math.floor(y / CELL) - ay)]
+		if bit then
+			local cells = field(records().cells, c)
+			local key = ax .. ":" .. ay
+			local v = HB.QuestDB.IsID(cells[key]) and cells[key] or 0
+			local mask = v % 256
+			if not HB.QuestDB.HasBit(mask, bit) then mask = mask + bit end
+			cells[key] = mask + 256 * math.floor(time() / DAY)
+		end
+	end
+	last = last or {}   -- one table, filled again each sample
+	last.c, last.x, last.y, last.at, last.speed = c, x, y, now, speed
 end
 
 local function count(t)
@@ -219,13 +290,27 @@ end
 local function summary()
 	local r = records()
 	if not r then return HB.print("recorder: the saved records are of another version; nothing is recorded") end
-	HB.print(("recorder: %d quests, %d NPCs, %d objects seen on this account"):format(count(r.quests), count(r.npcs), count(r.objects)))
+	local cells = 0
+	for _, list in pairs(r.cells) do cells = cells + count(list) end
+	HB.print(("recorder: %d quests, %d NPCs, %d objects seen, %d cells walked on this account"):format(count(r.quests), count(r.npcs),
+		count(r.objects), cells))
 end
 
+local function slash(rest)
+	if rest == "probe" then
+		probing = not probing
+		HB.print("recorder probe " .. (probing and "on: quest windows, rides and loading screens print here" or "off"))
+	else
+		summary()
+	end
+end
+
+local sampler
 HB.Test.GuideRecords = records
+function HB.Test.GuideRecorderSample() sample() end
 
 function M:OnEnable()
-	self:RegisterSlash("recorder", summary, "- what the guide recorder has seen on this account")
+	self:RegisterSlash("recorder", slash, "- what the guide recorder has seen on this account; probe - chat lines for checking it in the game")
 	if not records() then return end
 	progress, pendingTurnIn = {}, nil
 	self:RegisterEvent("QUEST_DETAIL", onDetail)
@@ -234,6 +319,10 @@ function M:OnEnable()
 	self:RegisterEvent("QUEST_ACCEPTED", onAccepted)
 	self:RegisterEvent("QUEST_REMOVED", onRemoved)
 	self:RegisterEvent("QUEST_LOG_UPDATE", logChanged)
+	self:RegisterEvent("LOADING_SCREEN_DISABLED", function()
+		jumped, last = last and { c = last.c, x = last.x, y = last.y } or nil, nil
+		probe(function() return "loading screen" end)
+	end)
 	local function window(service)
 		return function()
 			local kind, n = who("npc")
@@ -242,5 +331,6 @@ function M:OnEnable()
 	end
 	self:RegisterEvent("GOSSIP_SHOW", window(nil))
 	for event, service in pairs(SERVICES) do self:RegisterEvent(event, window(service)) end
+	sampler = sampler or C_Timer.NewTicker(1, sample)
 	logChanged()
 end
