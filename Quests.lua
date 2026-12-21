@@ -288,6 +288,9 @@ end
 local function itemQuest(id)
 	return HB.QuestDB.StartsForGroup(id) == nil and HB.QuestDB.ProvidesItem(id) == true
 end
+-- whether the leader's automatic share leaves a quest out, so each toon takes it at the
+-- giver: an item quest as above, or one known to start for the whole group
+function Q.NotShared(id) return itemQuest(id) or HB.QuestDB.StartsForGroup(id) == true end
 -- Under HaploBox's own quest facts a quest is taken, opened or confirmed for the player only
 -- when the facts say this character may take it (race, class and gates) and whether it
 -- starts for the whole group. They state class limits and gates for no quest yet, so every

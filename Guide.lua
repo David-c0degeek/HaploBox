@@ -106,6 +106,7 @@ local function runs(list, same)
 		if into then
 			into.quests[#into.quests + 1] = s.quests[1]
 			into.titles[#into.titles + 1] = s.titles[1]
+			into.places[#into.places + 1] = s.place
 			into.escort = into.escort or s.escort
 			into.level = math.min(into.level, s.level)
 		else
@@ -116,21 +117,20 @@ local function runs(list, same)
 	return out
 end
 
--- In a run, the quests the leader can share with the team come first, then those each toon
--- takes at the giver itself (a group start, or a quest that hands an item over: neither is
--- shared), so the followers are there by then.
+-- With the team mode on, in a run the quests the leader's automatic share takes come first,
+-- then those each toon takes at the giver itself (HB.Quests.NotShared), so the followers are
+-- there by then; the run points at its first quest's giver.
 local function sharedFirst(s)
 	local list = {}
 	for i, id in ipairs(s.quests) do
-		local own = HB.QuestDB.StartsForGroup(id) == true or HB.QuestDB.ProvidesItem(id) == true
-		list[i] = { id = id, title = s.titles[i], rank = own and 2 or 1, at = i }
+		list[i] = { id = id, title = s.titles[i], place = s.places[i], rank = HB.Quests.NotShared(id) and 2 or 1, at = i }
 	end
 	table.sort(list, function(a, b)
 		if a.rank ~= b.rank then return a.rank < b.rank end
 		return a.at < b.at
 	end)
-	for i, q in ipairs(list) do s.quests[i], s.titles[i] = q.id, q.title end
-	s.questID, s.title = s.quests[1], s.titles[1]
+	for i, q in ipairs(list) do s.quests[i], s.titles[i], s.places[i] = q.id, q.title, q.place end
+	s.questID, s.title, s.place = s.quests[1], s.titles[1], s.places[1]
 end
 
 local function byLevel(a, b)
@@ -239,7 +239,8 @@ local function order(list, map, from, cost)
 end
 
 local function step(kind, id, title, level, place)
-	return { kind = kind, quests = { id }, titles = { title }, questID = id, title = title, level = level, place = place }
+	return { kind = kind, quests = { id }, titles = { title }, places = { place }, questID = id, title = title, level = level,
+		place = place }
 end
 
 -- skips are kept per character, per quest and kind ("accept:47"): a run's ID changes with
@@ -416,7 +417,6 @@ local function workOut()
 		local d = cost(a, b)
 		return d ~= nil and d <= RUN
 	end)
-	for _, s in ipairs(accepts) do sharedFirst(s) end
 	turnIns = runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)
 	if dungeon then   -- take them all, then each one inside, then hand them in
 		table.sort(dos, byLevel)
@@ -858,7 +858,9 @@ local function build()
 		return
 	end
 	if teamMode() then
-		enqueue(workOut())
+		local mine = workOut()
+		for _, s in ipairs(mine) do if s.kind == "accept" then sharedFirst(s) end end
+		enqueue(mine)
 		steps = queue
 	else
 		queue, waiting, restored = {}, nil, nil
@@ -882,8 +884,8 @@ function rebuild()
 end
 
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
--- titles (one per quest), questID and title (the first), level, place ({ map, x, y } in
--- 0-1 units; nil: none), escort (a quest that starts for the whole group), dungeon (on a
+-- titles (one per quest), places (one per quest, on this toon's own steps), questID, title
+-- and place (the first's; place { map, x, y } in 0-1 units, nil: none), level, escort (a quest that starts for the whole group), dungeon (on a
 -- step done in a dungeon: its area) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 

@@ -1444,15 +1444,30 @@ test("route: the next visit is the nearest to the last step of the one before, n
 	eq(steps(), "accept:600;do:800;accept:602;accept:601", "from the wolves, 602 is nearer")
 end)
 
-test("team: in a run the quests the leader shares come first, then each toon's own (a group start, an item start)", function()
+-- a run of a group start (1), an item start with unknown flags (2, not shared), a plain
+-- quest (3) and an item start known not to start for the group (4, shared), each at its own giver
+local function mixedRun(team)
 	start({
 		{ id = 1, name = "Protect", questLevel = 10, flags = 2, givers = at(52, 50) },
-		{ id = 2, name = "Letter", questLevel = 10, sourceItemId = 5960, givers = at(52.2, 50) },
+		{ id = 2, name = "Letter", questLevel = 10, sourceItemId = 5960, givers = at(52.2, 50) },   -- flags 0: not known
 		{ id = 3, name = "Wolves", questLevel = 10, givers = at(52.4, 50) },
-	}, { team = true })
-	local s = HB.Guide.Steps()[1]
-	eq(s.id, "accept:1,2,3", "one run")
-	eq(table.concat(s.quests, ","), "3,1,2", "the shared one first, then each toon's own in their order")
-	eq(s.questID, 3, "the run points at the shared one")
+		{ id = 4, name = "Parcel", questLevel = 10, flags = 8, sourceItemId = 5961, givers = at(52.6, 50) },   -- known: no group start
+	}, { team = team })
+	return HB.Guide.Steps()[1]
+end
+
+test("team: in a run the quests the leader shares come first, then each toon's own, at the shared one's giver", function()
+	local s = mixedRun(true)
+	eq(s.id, "accept:1,2,3,4", "one run")
+	eq(table.concat(s.quests, ","), "3,4,1,2", "shared (also a known item start) first, then each toon's own")
+	eq(s.questID, 3, "the run's quest: the first shared one")
+	near(s.place.x, 0.524, "its giver's place")
+	eq(s.place.id, 20301, "its giver")
 	eq(s.escort, true, "a group start in it: marked")
+end)
+
+test("solo: a run keeps its order", function()
+	local s = mixedRun(false)
+	eq(table.concat(s.quests, ","), "1,2,3,4", "no team: nothing to share first")
+	eq(s.place.id, 20101, "the first giver")
 end)
