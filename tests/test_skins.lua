@@ -889,6 +889,8 @@ test("professions: the profession window and a linked recipe, customer orders on
 	category.CollapseButton, category.normal = frame("Button"), tex(category)
 	category.GetNormalTexture = function(self) return self.normal end
 	recipeRow.SelectedOverlay = tex(recipeRow)
+	recipeRow.Label, recipeRow.Count = frame("FontString"), frame("FontString")
+	plain(recipeRow)
 	list.ScrollBox.ForEachFrame = function(_, fn) fn(category) fn(recipeRow) end
 	list.ScrollBox.Update = function() end
 	page.SchematicForm = frame()
@@ -957,6 +959,10 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(category.normal.alpha, 0, "a category header's art")
 	eq(made[category] ~= nil, true, "a category header on our background")
 	eq(made[recipeRow] == nil and recipeRow.SelectedOverlay.alpha == nil, true, "a recipe row kept")
+	local countAt, nameEnd = recipeRow.Count.points.RIGHT, recipeRow.Label.points.RIGHT
+	eq(countAt and countAt[2] == recipeRow and nameEnd and nameEnd[2] == recipeRow, true,
+		"its craftable count in a column at the row's end, the name ending before it")
+	eq(countAt[4] > nameEnd[4], true, "the name ends left of the count")
 	eq(made[form.OutputIcon] ~= nil and form.OutputIcon.Icon.texCoord ~= nil, true, "the output slot")
 	eq(track.normal.alpha, 0, "Track Recipe's box art")
 	eq(track.checked.alpha, nil, "its tick kept")

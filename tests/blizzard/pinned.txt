@@ -27432,6 +27432,190 @@ end
 	</ns0:Button>
 
 
+=== ProfessionsRecipeListRecipeMixin:Init ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua
+function ProfessionsRecipeListRecipeMixin:Init(node, hideCraftableCount)
+	local elementData = node:GetData();
+	local recipeInfo = Professions.GetHighestLearnedRecipe(elementData.recipeInfo) or elementData.recipeInfo;
+
+	self.Label:SetText(recipeInfo.name);
+	self.learned = recipeInfo.learned;
+	self:SetLabelFontColors(self:GetLabelColor());
+
+	local rightFrames = {};
+
+	self.LockedIcon:Hide();
+
+	local function OnClick(button, buttonName, down)
+		self:Click(buttonName, down);
+	end
+
+	self.SkillUps:Hide();
+	if recipeInfo.disabled then
+		self.LockedIcon:SetScript("OnClick", OnClick);
+
+		self.LockedIcon:SetScript("OnEnter", function()
+			self:OnEnter();
+
+			if recipeInfo.disabledReason then
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+				GameTooltip_AddDisabledLine(GameTooltip, recipeInfo.disabledReason);
+				GameTooltip:Show();
+			end
+		end);
+
+		self.LockedIcon:Show();
+		table.insert(rightFrames, self.LockedIcon);
+	elseif recipeInfo.canSkillUp and not C_TradeSkillUI.IsTradeSkillGuild() and not C_TradeSkillUI.IsNPCCrafting() and not C_TradeSkillUI.IsRuneforging() then
+		local skillUpAtlas;
+		local xOfs = -9;
+		local yOfs = 0;
+
+		local isDifficultyOptimal = recipeInfo.relativeDifficulty == Enum.TradeskillRelativeDifficulty.Optimal;
+		local tooltipSkillUpString = nil;
+		if recipeInfo.relativeDifficulty == Enum.TradeskillRelativeDifficulty.Easy then
+			skillUpAtlas = "Professions-Icon-Skill-Low";
+			tooltipSkillUpString = PROFESSIONS_SKILL_UP_EASY;
+		elseif recipeInfo.relativeDifficulty == Enum.TradeskillRelativeDifficulty.Medium then
+			skillUpAtlas = "Professions-Icon-Skill-Medium";
+			tooltipSkillUpString = PROFESSIONS_SKILL_UP_MEDIUM;
+		elseif isDifficultyOptimal then
+			skillUpAtlas = "Professions-Icon-Skill-High";
+			tooltipSkillUpString = PROFESSIONS_SKILL_UP_OPTIMAL;
+			yOfs = 1;
+		end
+
+		if skillUpAtlas then
+			self.SkillUps:ClearAllPoints();
+			self.SkillUps:SetPoint("LEFT", self, "LEFT", xOfs, yOfs);
+
+			self.SkillUps.Icon:SetAtlas(skillUpAtlas, TextureKitConstants.UseAtlasSize);
+			self.SkillUps:SetScript("OnClick", OnClick);
+			local numSkillUps = recipeInfo.numSkillUps;
+			local hasMultipleSkillUps = numSkillUps > 1;
+			local hasSkillUps = numSkillUps > 0;
+			local showText = hasMultipleSkillUps and isDifficultyOptimal;
+			self.SkillUps.Text:SetShown(showText);
+			if hasSkillUps then
+				if showText then
+					self.SkillUps.Text:SetText(numSkillUps);
+					self.SkillUps.Text:SetVertexColor(DifficultyColors[recipeInfo.relativeDifficulty]:GetRGB());
+				end
+
+				self.SkillUps:SetScript("OnEnter", function()
+					self:OnEnter();
+					GameTooltip:SetOwner(self.SkillUps, "ANCHOR_RIGHT");
+					GameTooltip_AddNormalLine(GameTooltip, tooltipSkillUpString:format(numSkillUps));
+					GameTooltip:Show();
+				end);
+			else
+				self.SkillUps:SetScript("OnEnter", nil);
+			end
+			self.SkillUps:Show();
+		end
+	end
+
+	local rightFramesWidth = 0;
+	local rightFrame;
+	for index, frame in ipairs(rightFrames) do
+		frame:ClearAllPoints();
+		if rightFrame then
+			frame:SetPoint("RIGHT", rightFrame, "LEFT");
+		else
+			frame:SetPoint("RIGHT");
+		end
+		rightFrame = frame;
+		rightFramesWidth = rightFramesWidth + frame:GetWidth();
+	end
+
+	self:SetCraftableCount(hideCraftableCount);
+
+	local padding = 10;
+	local countWidth = hasCount and self.Count:GetStringWidth() or 0;
+	local width = self:GetWidth() - (rightFramesWidth + countWidth + padding + self.SkillUps:GetWidth());
+	self.Label:SetWidth(self:GetWidth());
+	self.Label:SetWidth(math.min(width, self.Label:GetStringWidth()));
+end
+=== ProfessionsRecipeListRecipeTemplate ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRecipeListRecipeTemplate" mixin="ProfessionsRecipeListRecipeMixin" registerForClicks="RightButtonUp, LeftButtonUp" virtual="true">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="buttonContext" value="ButtonContext_ProfessionsRecipeButton" type="string" />
+		</ns0:KeyValues>
+		<ns0:Size y="20" />
+		<ns0:Frames>
+			<ns0:Button parentKey="SkillUps">
+				<ns0:Size x="26" y="15" />
+
+				<ns0:Anchors>
+					<ns0:Anchor point="LEFT" x="-9" />
+				</ns0:Anchors>
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture parentKey="Icon">
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" x="0" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+						<ns0:FontString parentKey="Text" inherits="GameFontHighlight_NoShadow">
+							<ns0:Size x="0" y="13" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" relativeKey="$parent.Icon" relativePoint="LEFT" x="0" y="1" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Button>
+			<ns0:Button parentKey="LockedIcon" hidden="true">
+				<ns0:Size x="17" y="16" />
+				<ns0:Layers>
+					<ns0:Layer level="OVERLAY">
+						<ns0:Texture file="Interface\LFGFrame\UI-LFG-ICON-LOCK">
+							<ns0:Size x="16" y="16" />
+							<ns0:Anchors>
+								<ns0:Anchor point="RIGHT" x="0" y="-1" />
+							</ns0:Anchors>
+						</ns0:Texture>
+					</ns0:Layer>
+				</ns0:Layers>
+			</ns0:Button>
+		</ns0:Frames>
+		<ns0:Layers>
+			<ns0:Layer level="OVERLAY" textureSubLevel="1">
+				<ns0:FontString parentKey="Label" inherits="GameFontHighlight_NoShadow" justifyH="LEFT">
+					<ns0:Size y="12" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.SkillUps" relativePoint="RIGHT" x="4" />
+					</ns0:Anchors>
+				</ns0:FontString>
+				<ns0:FontString parentKey="Count" inherits="GameFontHighlight_NoShadow" justifyH="LEFT">
+					<ns0:Size y="12" />
+					<ns0:Anchors>
+						<ns0:Anchor point="LEFT" relativeKey="$parent.Label" relativePoint="RIGHT" />
+					</ns0:Anchors>
+				</ns0:FontString>
+			</ns0:Layer>
+			<ns0:Layer level="OVERLAY" textureSubLevel="2">
+				<ns0:Texture parentKey="SelectedOverlay" atlas="Professions_Recipe_Active" useAtlasSize="true" hidden="true">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+			<ns0:Layer level="HIGHLIGHT">
+				<ns0:Texture parentKey="HighlightOverlay" atlas="Professions_Recipe_Hover" useAtlasSize="true" alpha="0.5">
+					<ns0:Anchors>
+						<ns0:Anchor point="CENTER" x="0" y="-1" />
+					</ns0:Anchors>
+				</ns0:Texture>
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Scripts>
+			<ns0:OnLoad method="OnLoad" />
+			<ns0:OnEnter method="OnEnter" />
+			<ns0:OnLeave method="OnLeave" />
+		</ns0:Scripts>
+	</ns0:Button>
 === ProfessionsRecipeListTemplate ===
 -- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRecipeListTemplate" mixin="ProfessionsRecipeListMixin" virtual="true">
@@ -40817,8 +41001,8 @@ end
 {LiteralName="INPUT_DEVICE_INTERFACE_TRANSITION",Name="InputDeviceInterfaceTransition",Payload={1={Name="newMode",Nilable=false,Type="InputDeviceInterfaceType"},2={Name="oldMode",Nilable=false,Type="InputDeviceInterfaceType"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_LOCK_CHANGED ===
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
-=== event ITEM_TEXT_READY ===
-{LiteralName="ITEM_TEXT_READY",Name="ItemTextReady",SynchronousEvent=true,Type="Event"}
+=== event ITEM_TEXT_BEGIN ===
+{LiteralName="ITEM_TEXT_BEGIN",Name="ItemTextBegin",SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
 {LiteralName="LOOT_BIND_CONFIRM",Name="LootBindConfirm",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_CLOSED ===

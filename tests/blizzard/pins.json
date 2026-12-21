@@ -4594,6 +4594,18 @@
    ],
    "hash": "6128d677c448"
   },
+  "ProfessionsRecipeListRecipeMixin:Init": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua"
+   ],
+   "hash": "cbb546429192"
+  },
+  "ProfessionsRecipeListRecipeTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml"
+   ],
+   "hash": "41418b11469a"
+  },
   "ProfessionsRecipeListTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml"
@@ -6756,11 +6768,11 @@
    ],
    "hash": "e8560c501dbf"
   },
-  "event ITEM_TEXT_READY": {
+  "event ITEM_TEXT_BEGIN": {
    "files": [
     "API documentation"
    ],
-   "hash": "e2dfed8f0ffa"
+   "hash": "11e901336214"
   },
   "event LOOT_BIND_CONFIRM": {
    "files": [

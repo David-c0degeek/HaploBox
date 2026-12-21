@@ -17,6 +17,19 @@ local function rankBar(bar)
 	bd:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, -4)
 end
 
+-- a recipe row: its craftable count in a column at the row's right end, the name cut short before
+-- it. The game puts the count right after the name, so it shifts with each name's length.
+-- blizzard: skins-professions
+local function recipeRow(row)
+	local label, count = K.Find(row, "Label"), K.Find(row, "Count")
+	if not (label and count and K.AnchorSafe(row)) then return end
+	count:ClearAllPoints()
+	count:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+	count:SetJustifyH("RIGHT")
+	-- room for " [99] "; with both ends anchored the game's label width no longer applies
+	label:SetPoint("RIGHT", row, "RIGHT", -36, 0)
+end
+
 -- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in
 -- our edge, the list's category headers as our buttons, the output and reagent slots as ours
 -- blizzard: skins-professions
@@ -30,7 +43,7 @@ local function craftingPage(page)
 	end
 	rankBar(K.Find(page, "RankBar"))
 	K.Rows(K.Find(list, "ScrollBox"), function(row)
-		if K.Find(row, "CollapseButton") then K.Button(row) end
+		if K.Find(row, "CollapseButton") then K.Button(row) else recipeRow(row) end
 	end)
 	K.Item(K.Find(form, "OutputIcon"))
 	K.Pool(form, "Init", "reagentSlotPool", function(slot) K.Item(K.Find(slot, "Button")) end)
