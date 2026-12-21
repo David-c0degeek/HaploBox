@@ -247,11 +247,14 @@ def saved_file_as_data():
     damaged = recorded()
     damaged["quests"] = {42: {"starts": 42, "seen": {"x": 5}, "goals": {"1:monster:5": {"index": True}}},
                          43: {"starts": {"npcs": {9001: [T1, 7]}}}, "q": {}}
-    damaged["npcs"] = {9001: {"pts": [[1429, True, 0.5, 1, T1, 1], [1429, 0.5, 0.5, 1, T1, 1]], "services": {"VENDOR": 3}}}
+    damaged["npcs"] = {9001: {"pts": [[1429, True, 0.5, 1, T1, 1], [1429, 10 ** 400, 0.5, 1, T1, 1], [1429, 0.5, 0.5, 1, T1, 1]],
+                              "services": {"VENDOR": 3}}}
     lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [guide_facts.guide_records(account(damaged))])
     dropped = json.loads(prov)["counts"]["dropped"]
     assert dropped == {"recorded quests": 1, "recorded seen": 1, "recorded goals": 1, "recorded starts": 1,
-                       "recorded places": 1, "recorded services": 1}, dropped
+                       "recorded places": 2, "recorded services": 1}, dropped
+    many = ["1.60.1.%d" % i for i in range(1, 12)]
+    assert len(guide_facts.guide_records(account(recorded(builds=many)))["builds"]) == 11, "ten builds and more"
     assert "[9001] = {points = {{1429, 0.5, 0.5}}}" in lua, "the sound place stays"
 
 
@@ -312,6 +315,13 @@ def recorded_evidence_kept():
                                 [guide_facts.guide_records(account(x)) for x in (a, b)])
     assert json.loads(prov)["fields"]["npcs:9001"]["points"] == ["recorded " + BUILD, "recorded 1.61.0.1"], \
         "one place, seen in two builds"
+    c = recorded(builds=("1.61.0.1",),
+                 goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [[1429, 0.3, 0.3, 1, T2, 1]]}})
+    five = quests({"42": {"objectives": [{"type": "monster", "objectId": 7, "amount": 5}]}})
+    _, prov = guide_facts.build(files({"1.60.1.1": five}), {}, RACES, INPUTS,
+                                [guide_facts.guide_records(account(x)) for x in (a, c)])
+    assert json.loads(prov)["fields"]["quests:42"]["places.1"] == ["recorded " + BUILD, "recorded 1.61.0.1"], \
+        "the objective's places name every build they were seen in"
     sys.argv = ["guide_facts.py", "--records"]
     try:
         guide_facts.options("--records")

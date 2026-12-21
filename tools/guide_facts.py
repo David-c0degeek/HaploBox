@@ -363,7 +363,7 @@ def whole(v):
 
 
 def fraction(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 1
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1   # also leaves out nan and huge numbers
 
 
 def table(v):
@@ -391,7 +391,7 @@ def guide_records(text):
     if not (isinstance(r, dict) and r.get("v") == RECORDS_VERSION and isinstance(r.get("builds"), dict)):
         raise ValueError("no guide records of version %d" % RECORDS_VERSION)
     builds = r["builds"]
-    if sorted(builds, key=repr) != list(range(1, len(builds) + 1)) or not all(
+    if set(builds) != set(range(1, len(builds) + 1)) or any(isinstance(k, bool) for k in builds) or not all(
             isinstance(b, str) and re.fullmatch(r"\d+(\.\d+)+", b) for b in builds.values()):
         raise ValueError("a damaged build list")
     return r
@@ -503,7 +503,8 @@ def read_records(facts, accounts):
         facts.goals[(qid, index)] = (kind, need, "recorded " + b)
         seen = facts.points.get(("quests", qid, ("seenGoals", "%d:%s:%d" % (index, kind, need))), [])
         facts.points.setdefault(("quests", qid, ("places", index)), []).extend(seen)
-        facts.source.setdefault(("quests", qid), {})["places.%d" % index] = ["recorded " + b]
+        src = facts.source.setdefault(("quests", qid), {})
+        src["places.%d" % index] = list(src.get("seenGoals.%d:%s:%d" % (index, kind, need), []))
     facts.count("inputs", "recorded accounts", len(accounts))
 
 
