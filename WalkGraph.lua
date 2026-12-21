@@ -33,6 +33,7 @@ for bits = 0, 255 do
 end
 
 local OFF, SPAN = 2 ^ 20, 2 ^ 21   -- a cell as one number: (ax + OFF) * SPAN + ay + OFF
+local FAR = 2 ^ 19   -- a cell this many cells from the origin or farther is damaged (the world is far smaller); below it a neighbour never wraps into another cell's number
 local function node(ax, ay) return (ax + OFF) * SPAN + ay + OFF end
 local function cellOf(k) local ax = math.floor(k / SPAN) return ax - OFF, k - ax * SPAN - OFF end
 local function centre(k) local ax, ay = cellOf(k) return (ax + 0.5) * CELL, (ay + 0.5) * CELL end
@@ -53,19 +54,25 @@ local function graph(c)
 	if madeFrom.r ~= r or madeFrom.walked ~= walked then graphs, madeFrom = {}, { r = r, walked = walked } end
 	if not graphs[c] then
 		local g = {}
-		local function add(list)
+		-- bits(v): the directions a saved value holds, nil when it is damaged
+		local function add(list, bits)
 			for key, v in pairs(type(list) == "table" and list or {}) do
 				local ax, ay
 				if type(key) == "string" then ax, ay = key:match("^(-?%d+):(-?%d+)$") end
-				if ax and type(v) == "number" and v >= 0 and v == math.floor(v) then   -- the recorder adds build and day above 255
-					local k = node(tonumber(ax), tonumber(ay))
-					g[k] = joined(g[k] or 0, v % 256)
+				ax, ay = tonumber(ax), tonumber(ay)
+				local b = ax and math.abs(ax) < FAR and math.abs(ay) < FAR and type(v) == "number" and v == math.floor(v) and bits(v)
+				if b then
+					local k = node(ax, ay)
+					g[k] = joined(g[k] or 0, b)
 				end
 			end
 		end
-		add(r and type(r.cells) == "table" and r.cells[c])
+		-- the recorder's value: the directions + 256 x a stamp of one of the account's builds
+		add(r and type(r.cells) == "table" and r.cells[c], function(v)
+			return v >= 0 and HB.GuideRecords.Stamped(r, math.floor(v / 256)) and v % 256
+		end)
 		local shipped = HB.QuestFacts.Walks()
-		add(shipped and shipped[c])
+		add(shipped and shipped[c], function(v) return v >= 0 and v <= 255 and v end)
 		graphs[c] = g
 	end
 	return graphs[c]
@@ -74,6 +81,7 @@ end
 -- the walked cell whose centre is nearest x, y within REACH, else nil
 local function near(g, x, y)
 	local cx, cy = math.floor(x / CELL), math.floor(y / CELL)
+	if not (math.abs(cx) < FAR and math.abs(cy) < FAR) then return nil end   -- also not a number
 	local reach = math.ceil(REACH / CELL)
 	local best, bestD
 	for ax = cx - reach, cx + reach do

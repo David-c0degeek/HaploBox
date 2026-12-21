@@ -348,13 +348,15 @@ def walks_merge():
     day = 20000
     a = guide_facts.guide_records(account(recorded(cells={0: {"-25:-25": 1 + 256 + 65536 * day, "-25:-26": 0 + 256 + 65536 * day}})))
     b = guide_facts.guide_records(account(recorded(builds=("1.60.1.70000", BUILD),
-                                                   cells={0: {"-25:-25": 16 + 256 + 65536 * (day + 1), "bad": 3},
+                                                   cells={0: {"-25:-25": 16 + 256 + 65536 * (day + 1), "bad": 3,
+                                                              "0:524288": 4 + 256, "-524288:0": 4 + 256, "0:524287": 2 ** 53,
+                                                              "524287:-524287": 1 + 256},
                                                           1: {"5:5": 4 + 512 + 65536 * day}})))
     w = guide_facts.merge_walks([a, b])
-    assert w == {0: {"-25:-25": 17, "-25:-26": 0}, 1: {"5:5": 4}}, w
+    assert w == {0: {"-25:-25": 17, "-25:-26": 0, "524287:-524287": 1}, 1: {"5:5": 4}}, w
     assert guide_facts.merge_walks([b, a, b]) == w
     lua, _ = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [a, b])
-    assert '\twalks = {\n\t\t[0] = {["-25:-25"] = 17, ["-25:-26"] = 0},\n\t\t[1] = {["5:5"] = 4},\n\t},\n} end' in lua, lua[-200:]
+    assert '\twalks = {\n\t\t[0] = {["-25:-25"] = 17, ["-25:-26"] = 0, ["524287:-524287"] = 1},\n\t\t[1] = {["5:5"] = 4},\n\t},\n} end' in lua, lua[-200:]
 
 
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,

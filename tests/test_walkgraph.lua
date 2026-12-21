@@ -93,8 +93,54 @@ end)
 
 test("walk graph: a step into a cell no longer kept is no way", function()
 	start({ run({ 0, 0 }, { 0, 3 }) })
-	HaploBoxDB.guideRecords.cells[0]["0:2"] = nil   -- pruned, before the graph is made
+	HaploBoxDB.guideRecords.cells[0]["0:2"] = nil   -- gone before the graph is made
 	eq(select(2, way({ 0, 0 }, { 0, 3 })), "apart", "the step into it leads nowhere")
+end)
+
+test("walk graph: damaged saved cells are no ground", function()
+	start({ { { 1, 0 } } })
+	local cells = HaploBoxDB.guideRecords.cells[0]
+	cells["0:0"] = 4 + 256 * 9 + 65536 * DAY        -- north into 1:0, stamped with a build the account does not list
+	cells["0:1"] = 4.5 + 256 + 65536 * DAY          -- not a whole number
+	cells["-1:0"] = "4"
+	eq(points(assert(way({ 0, 0 }, { 1, 0 }))), "1:0", "the damaged cell is no node: the start joins 1:0 straight")
+	near(way({ 0, 0 }, { 1, 0 }).entry.yards, 20, "unwalked")
+end)
+
+test("walk graph: a cell number never stands for another cell", function()
+	start({ run({ 0, 0 }, { 2, 0 }), { { 524287, 0 }, { 524288, 0 } } })
+	local cells = HaploBoxDB.guideRecords.cells[0]
+	cells["2:0"] = cells["2:0"] + 4                 -- north, into 3:0, which nobody walked
+	cells["2:2097152"] = 256 + 65536 * DAY          -- out of range: would pack as 3:0
+	eq(way({ 0, 0 }, { 3, 0 }).exit.yards, 20, "no cell 3:0: the way ends at 2:0")
+	assert(way({ 524287, 0 }, { 524287, 0 }), "the last cell in range kept")
+	eq(select(2, way({ 524287, 0 }, { 524288, 0 })), "unknown", "a place past the range is on no ground")
+	eq(select(2, HB.WalkGraph.Way(0, 0 / 0, 10, 10, 10)), "unknown", "a position that is no number")
+end)
+
+test("walk graph: the recorder's cap pruning drops a way's cells at the next search", function()
+	ownFacts({ quests = {}, npcs = {}, objects = {}, items = {}, walks = {} })
+	local old = {}
+	for ay = 0, 8 do old[ay .. ":0"] = (ay < 8 and 16 or 0) + 256 + 65536 * (20 - ay) end   -- west along continent 1; 8:0 walked longest ago
+	local fixed = {}
+	for k, v in pairs(old) do fixed[k:gsub("^(%d+):0$", "0:%1")] = v end
+	W.map = { id = 1429, x = 0.5, y = 0.5, w = 1000, h = 1000 }
+	W.speed = 7
+	GetUnitSpeed = function(u) if u == "player" then return W.speed, 7 end end
+	login({ modules = { guiderecorder = true },
+		guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = { [1] = fixed } } },
+		standardTeam("Haplo"))
+	HB.Test.GuideRecorderCaps.cells = 10
+	advance(1)
+	local w = assert(HB.WalkGraph.Way(1, 10, 10, 10, 170), "the way along continent 1, cached")
+	eq(w.exit.yards, 0, "to the last cell")
+	HB.Test.GuideRecorderSample()
+	W.map.x = 0.51   -- a step on continent 0: two new cells, eleven in all; the two walked longest ago go
+	advance(1)
+	HB.Test.GuideRecorderSample()
+	eq(HaploBoxDB.guideRecords.cells[1]["0:8"], nil, "pruned")
+	w = HB.WalkGraph.Way(1, 10, 10, 10, 170)
+	near(w.exit.yards, 40, "the old last cell is gone: the way ends two cells short")
 end)
 
 test("walk graph: a search that runs out of room says so, not apart", function()

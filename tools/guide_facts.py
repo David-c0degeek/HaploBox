@@ -46,6 +46,7 @@ EGLINK_PIN = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da"
 FQDB_PIN = "de856ea939519d6f28d5233e89a190e5f8598d44"
 RACES_BUILD = "1.60.1.71542"
 CELL = 0.01   # positions closer than this on one map (0-1 across it) are one place
+FAR_CELL = 2 ** 19   # a walked cell this many cells from the origin or farther is damaged (as WalkGraph.lua reads it)
 QUEST_FIELDS = (("level", "level"), ("minLevel", "minLevel"), ("flags", "flags"), ("nextQuestId", "next"),
                 ("startItemId", "startItem"))
 
@@ -510,7 +511,8 @@ def merge_walks(accounts):
                 continue
             for key, v in table(cells).items():
                 if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int)
-                        and not isinstance(v, bool) and 0 <= v < 2 ** 53):
+                        and not isinstance(v, bool) and 0 <= v < 2 ** 53
+                        and all(abs(int(a)) < FAR_CELL for a in key.split(":"))):
                     continue
                 if not r["builds"].get(v // 256 % 256):
                     continue
