@@ -228,7 +228,7 @@ local function met(r, kind, n, service)
 	if map then place(r, field(rec, "pts"), map, x, y) end
 	if service and kind == "npcs" then
 		local services = field(rec, "services")
-		if services[service] == nil then HB.QuestFacts.Changed() end
+		if not stamped(r, services[service]) then HB.QuestFacts.Changed() end
 		services[service] = stamp(r)
 	end
 end
@@ -274,7 +274,7 @@ local function onDetail()
 	if not kind then return end
 	met(r, kind, n, kind == "npcs" and "QUEST_GIVER" or nil)
 	local givers = field(field(entry(r, "quests", quest), "starts"), kind)
-	if givers[n] == nil then HB.QuestFacts.Changed() end
+	if not stamped(r, givers[n]) then HB.QuestFacts.Changed() end
 	room(givers, n, CAPS.givers, stampAge)[n] = stamp(r)
 	observed(r, quest, "offered")
 end
@@ -298,7 +298,7 @@ local function onTurnedIn(quest)
 	local r = records()
 	if p and p.quest == quest then
 		local ends = field(field(entry(r, "quests", quest), "ends"), p.kind)
-		if ends[p.id] == nil then HB.QuestFacts.Changed() end
+		if not stamped(r, ends[p.id]) then HB.QuestFacts.Changed() end
 		room(ends, p.id, CAPS.givers, stampAge)[p.id] = stamp(r)
 	end
 	observed(r, quest, "turnedin")

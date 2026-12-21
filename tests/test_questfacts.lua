@@ -263,7 +263,10 @@ test("own facts: a new recorded fact refreshes the targets once a frame; a place
 	advance(1)
 	local before, revision = runs, HB.QuestDB.Revision()
 	local plain = UnitGUID
-	UnitGUID = function(u) if u == "npc" then return "Creature-0-1-2-3-" .. PLACE_NPC .. "-0000AA" end return plain(u) end
+	UnitGUID = function(u)
+		if u == "npc" or u == "questnpc" then return "Creature-0-1-2-3-" .. PLACE_NPC .. "-0000AA" end
+		return plain(u)
+	end
 	fire("MERCHANT_SHOW")
 	fire("GOSSIP_SHOW")
 	advance(0.1)
@@ -281,11 +284,27 @@ test("own facts: a new recorded fact refreshes the targets once a frame; a place
 	fire("MERCHANT_SHOW")
 	advance(0.1)
 	eq(HB.QuestDB.Revision(), revision + 1, "a fourth place, seen less than the three kept, is not kept: no rise")
+	HaploBoxDB.guideRecords.npcs[PLACE_NPC].services.VENDOR = false
+	eq(HB.QuestDB.Services(PLACE_NPC), nil, "a damaged stamp: not read")
+	W.map.x, W.map.y = 0.1, 0.1
+	fire("MERCHANT_SHOW")
+	advance(0.1)
+	eq(HB.QuestDB.Revision(), revision + 2, "seen again over a damaged stamp: a rise")
+	eq(HB.QuestDB.HasBit(HB.QuestDB.Services(PLACE_NPC), HB.QuestDB.NpcFlagBits().VENDOR), true, "read again")
+	revision = revision + 1
 	eq(#HB.QuestDB.QuestIDs(), 3, "the quests listed")
 	fire("QUEST_ACCEPTED", 900)
 	advance(0.1)
 	eq(HB.QuestDB.Revision(), revision + 2, "a quest record made")
 	eq(HB.QuestDB.QuestIDs()[4], 900, "and listed")
+	HaploBoxDB.guideRecords.quests[900].starts = { npcs = { [PLACE_NPC] = false } }
+	eq(HB.QuestDB.Givers(900), nil, "a giver with a damaged stamp: not read")
+	local risen = HB.QuestDB.Revision()
+	W.questFromNpc, W.questID = true, 900
+	fire("QUEST_DETAIL")
+	advance(0.1)
+	eq(HB.QuestDB.Revision(), risen + 1, "offered there again: a rise")
+	eq(HB.QuestDB.Givers(900).npcs[1], PLACE_NPC, "read again")
 	HB.SetOption("questFacts", "questie")
 	eq(HB.QuestDB.Revision(), 0, "QuestieDB has none")
 end)
