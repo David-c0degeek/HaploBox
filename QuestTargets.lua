@@ -126,11 +126,14 @@ local function completeTurnIns(quest)
 	quest.turnIns, quest.ready = places, to ~= nil and found
 end
 
--- One quest's objectives, or nil when QuestieDB cannot answer for it now.
+-- One quest's objectives, or nil when the source cannot answer for it now or does not know
+-- the quest. A known quest whose objectives the source does not state (a talk-to quest)
+-- comes with none: it is in the log all the same, to be handed in and to hold its chain's
+-- next quest.
 local function read(questID)
 	local Q = HB.QuestDB
 	if Q.Status() ~= "ok" then return nil end
-	local entries = Q.Objectives(questID)
+	local entries = Q.Objectives(questID) or (Q.Basics(questID) and {})
 	if not entries then return nil end
 	local records = {}
 	for _, e in ipairs(entries) do
@@ -351,7 +354,8 @@ function T.Refresh()
 	if frame then changed() end
 end
 
--- The quests in the log that QuestieDB knows: { questID, complete, records, turnIns }.
+-- The quests in the log that the quest source knows: { questID, complete, records (none when
+-- it states no objectives), turnIns }.
 -- A record: { questID, entry, name, npcs, objects, items, names (object ID -> name),
 -- places ({ map, x, y, kind, id }), pinPlaces (the places a map shows, spaced as Questie's
 -- objective icons) }; turnIns: places.

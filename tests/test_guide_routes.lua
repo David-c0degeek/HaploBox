@@ -1,0 +1,161 @@
+-- The guide worked out from HaploBox's shipped facts (GuideFacts.lua) and followed through one
+-- zone band per test: each step is done as the game would see it, and the route is checked
+-- against the facts: the place of every step is one the facts give that quest, a chain's
+-- next quest is taken only after the one before is handed in, and no quest is offered that
+-- the facts deny the toon's race. The numbers of each run are printed for the guide's notes.
+
+local facts = HaploBox.GuideFacts()
+local NEAR = 0.0005
+local LOG_MOST = 20
+local STEP_CAP = 600
+
+local function pointsOf(kind, id)
+	local e = facts[kind] and facts[kind][id]
+	return e and e.points or {}
+end
+
+-- the places the facts give a quest for a step of this kind
+local function support(kind, id)
+	local q, out = facts.quests[id] or {}, {}
+	local function add(list) for _, p in ipairs(list or {}) do out[#out + 1] = p end end
+	local function from(who)
+		for _, n in ipairs(who and who.npcs or {}) do add(pointsOf("npcs", n)) end
+		for _, o in ipairs(who and who.objects or {}) do add(pointsOf("objects", o)) end
+	end
+	if kind == "accept" then from(q.starts)
+	elseif kind == "turnin" then from(q.ends)
+	else
+		for _, list in pairs(q.places or {}) do add(list) end
+		for _, o in ipairs(q.objectives or {}) do
+			if o.type == "monster" then add(pointsOf("npcs", o.objectId))
+			elseif o.type == "gameObject" then add(pointsOf("objects", o.objectId))
+			elseif o.type == "item" then from(facts.items[o.objectId]) end
+		end
+	end
+	return out
+end
+
+local function supported(kind, id, place)
+	for _, p in ipairs(support(kind, id)) do
+		if p[1] == place.map and math.abs(p[2] - place.x) <= NEAR and math.abs(p[3] - place.y) <= NEAR then return true end
+	end
+	return false
+end
+
+local function inLog(id)
+	for i, q in ipairs(W.quests) do if q.id == id then return i end end
+end
+
+-- follows the guide on one zone; returns what happened
+local function follow(zone, faction, race, level, min, max, x, y)
+	W.faction, W.race = faction, race
+	W.levels = { player = level }
+	W.quests, W.questsDone = {}, {}
+	W.map = { id = zone, x = x, y = y, w = 3000, h = 2000 }
+	login({ questFacts = "haplobox", modules = { guides = true } }, standardTeam("Haplo"))
+	HB.Guide.SetPick({ map = zone, min = min, max = max })
+	advance(1)
+	local run = { accepted = {}, turnedIn = {}, steps = 0, accepts = 0, turnins = 0, dos = 0, noPlace = 0, offPlace = {},
+		denied = {}, left = 0 }
+	local n = 0
+	while true do
+		local list = HB.Guide.Steps()
+		local s = list[1]
+		if s and #W.quests >= LOG_MOST and s.kind == "accept" then
+			s = nil
+			for _, t in ipairs(list) do
+				if t.kind ~= "accept" then s = t break end
+			end
+			if not s then
+				for _, t in ipairs(list) do if t.kind == "accept" and t.place and t.place.map == zone then run.left = run.left + 1 end end
+				break
+			end
+		end
+		if not s or (s.place and s.place.map ~= zone) then break end
+		n = n + 1
+		assert(n <= STEP_CAP, zone .. ": the step cap was reached at " .. s.id)
+		run.steps = n
+		for i, id in ipairs(s.quests) do
+			local place = s.places and s.places[i] or (i == 1 and s.place) or nil
+			if not place then run.noPlace = run.noPlace + 1
+			elseif not supported(s.kind, id, place) then
+				run.offPlace[#run.offPlace + 1] = s.kind .. ":" .. id .. " at " .. place.map .. " " .. place.x .. " " .. place.y
+			end
+			local races = (facts.quests[id] or {}).races
+			if type(races) == "table" then
+				local ok = false
+				for _, r in ipairs(races) do ok = ok or r == race[3] end
+				if not ok then run.denied[#run.denied + 1] = id end
+			end
+			if s.kind == "accept" and #W.quests < LOG_MOST then
+				W.quests[#W.quests + 1] = { title = "Quest " .. id, id = id }
+				run.accepted[id] = n
+				run.accepts = run.accepts + 1
+				fire("QUEST_ACCEPTED", id)
+			elseif s.kind == "do" then
+				local at = inLog(id)
+				if at then W.quests[at].complete = true end
+				run.dos = run.dos + 1
+			elseif s.kind == "turnin" then
+				local at = inLog(id)
+				if at then table.remove(W.quests, at) end
+				W.questsDone[id] = true
+				run.turnedIn[id] = n
+				run.turnins = run.turnins + 1
+				fire("QUEST_TURNED_IN", id, 0, 0)
+			end
+		end
+		if s.place then W.map.x, W.map.y = s.place.x, s.place.y end
+		fire("QUEST_LOG_UPDATE")
+		advance(1)
+	end
+	return run
+end
+
+local links = 0
+
+-- the quests whose stated next quest is each quest
+local before = {}
+for id, q in pairs(facts.quests) do
+	if q.next then
+		before[q.next] = before[q.next] or {}
+		table.insert(before[q.next], id)
+	end
+end
+
+-- the checks every zone run passes; the numbers printed
+local function check(name, run)
+	print(("routes %s: %d steps, %d accepts, %d done, %d turn-ins, %d without a known place, %d accepts left for a full log")
+		:format(name, run.steps, run.accepts, run.dos, run.turnins, run.noPlace, run.left))
+	eq(#run.offPlace, 0, name .. ": steps at places the facts do not give: " .. table.concat(run.offPlace, "; "))
+	eq(#run.denied, 0, name .. ": quests the facts deny the race: " .. table.concat(run.denied, ","))
+	assert(run.accepts > 0 and run.turnins > 0, name .. ": quests taken and handed in")
+	for id, at in pairs(run.accepted) do
+		for _, p in ipairs(before[id] or {}) do
+			if run.accepted[p] or run.turnedIn[p] then
+				local done = run.turnedIn[p]
+				assert(done and done < at, name .. ": " .. id .. " taken at step " .. at .. " before " .. p .. " was handed in")
+				links = links + 1
+			end
+		end
+	end
+end
+
+local HUMAN, ORC = { "Human", "Human", 1 }, { "Orc", "Orc", 2 }
+
+test("routes: Elwynn Forest for a Human, levels 1 to 12", function()
+	check("Elwynn Forest", follow(1429, "Alliance", HUMAN, 12, 1, 12, 0.48, 0.42))
+end)
+
+test("routes: Westfall for a Human, levels 9 to 20", function()
+	check("Westfall", follow(1436, "Alliance", HUMAN, 20, 9, 20, 0.56, 0.47))
+end)
+
+test("routes: Durotar for an Orc, levels 1 to 12", function()
+	check("Durotar", follow(1411, "Horde", ORC, 12, 1, 12, 0.43, 0.68))
+end)
+
+test("routes: The Barrens for an Orc, levels 10 to 25", function()
+	check("The Barrens", follow(1413, "Horde", ORC, 25, 10, 25, 0.52, 0.30))
+	assert(links > 0, "a chain's next quest taken after the one before, in at least one zone")
+end)

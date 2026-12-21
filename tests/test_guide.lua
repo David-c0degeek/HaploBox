@@ -1495,3 +1495,20 @@ test("team: the route goes to a run's first shared giver, so a nearer place can 
 	}, { team = true })
 	eq(steps(), "accept:6;accept:1,3", "the run is where its shared quest is: farther than 6")
 end)
+
+test("a quest in the log whose objectives the source does not state is handed in, and holds its chain's next quest", function()
+	local five = logRow(5)
+	five.objectives = false   -- none stated: a talk-to quest
+	five.nextQuestInChain = 6
+	start({ five, { id = 6, questLevel = 10, givers = at(51, 50) } }, { log = { { title = "Five", id = 5 } } })
+	eq(steps(), "do:5", "taken, not done as the log says: 6 waits")
+	W.quests[1].complete = true
+	changed()
+	eq(steps(), "turnin:5", "handed in at the guard; 6 still waits")
+	table.remove(W.quests, 1)
+	W.questsDone = { [5] = true }
+	fire("QUEST_TURNED_IN", 5, 0, 0)
+	advance(1)
+	eq(steps(), "accept:6", "then the next quest")
+	W.questsDone = nil
+end)
