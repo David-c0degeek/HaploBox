@@ -1443,3 +1443,16 @@ test("route: the next visit is the nearest to the last step of the one before, n
 	advance(1)
 	eq(steps(), "accept:600;do:800;accept:602;accept:601", "from the wolves, 602 is nearer")
 end)
+
+test("team: in a run the quests the leader shares come first, then each toon's own (a group start, an item start)", function()
+	start({
+		{ id = 1, name = "Protect", questLevel = 10, flags = 2, givers = at(52, 50) },
+		{ id = 2, name = "Letter", questLevel = 10, sourceItemId = 5960, givers = at(52.2, 50) },
+		{ id = 3, name = "Wolves", questLevel = 10, givers = at(52.4, 50) },
+	}, { team = true })
+	local s = HB.Guide.Steps()[1]
+	eq(s.id, "accept:1,2,3", "one run")
+	eq(table.concat(s.quests, ","), "3,1,2", "the shared one first, then each toon's own in their order")
+	eq(s.questID, 3, "the run points at the shared one")
+	eq(s.escort, true, "a group start in it: marked")
+end)

@@ -116,6 +116,23 @@ local function runs(list, same)
 	return out
 end
 
+-- In a run, the quests the leader can share with the team come first, then those each toon
+-- takes at the giver itself (a group start, or a quest that hands an item over: neither is
+-- shared), so the followers are there by then.
+local function sharedFirst(s)
+	local list = {}
+	for i, id in ipairs(s.quests) do
+		local own = HB.QuestDB.StartsForGroup(id) == true or HB.QuestDB.ProvidesItem(id) == true
+		list[i] = { id = id, title = s.titles[i], rank = own and 2 or 1, at = i }
+	end
+	table.sort(list, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		return a.at < b.at
+	end)
+	for i, q in ipairs(list) do s.quests[i], s.titles[i] = q.id, q.title end
+	s.questID, s.title = s.quests[1], s.titles[1]
+end
+
 local function byLevel(a, b)
 	if a.level ~= b.level then return a.level < b.level end
 	return a.id < b.id
@@ -399,6 +416,7 @@ local function workOut()
 		local d = cost(a, b)
 		return d ~= nil and d <= RUN
 	end)
+	for _, s in ipairs(accepts) do sharedFirst(s) end
 	turnIns = runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)
 	if dungeon then   -- take them all, then each one inside, then hand them in
 		table.sort(dos, byLevel)
