@@ -27,4 +27,5 @@ Research what this plan needs before implementation: each allowed source's licen
 - **Verdict:** CLOSE
 
 ## Progress log
+- 2026-12-21, 2, follow-through on review: research §4 precedence rewritten after D009 (pfQuest ships and decides nothing; EG tie rule; faction from positive and negative scans; race mask decoded to IDs; class and exclusive groups unknown; prerequisites as hard gates only when stable, else ordering only; names vs quest prose; walkable ground only from recordings); staged QuestieDB cutover behind a setting with a parity report (01); offline merge of every account's export (02.3); facts build command in §2; Integration analysis for 01-05; probes 1-6 as owner boxes 01.5, 02.7, 04.6; caps scheduled in 02.4 and 04.3.
 - 2026-12-21, 1, 00.1-00.9: research.md written (sources and licences at pinned commits, prior-art map, Forever APIs, source comparison, capability discovery, harness gaps, owner questions). Owner on 2026-12-21: autopilot, stop only when really needed; Q1-Q6 settled as agent defaults D005-D009 (playback in research §8), the rest asked at 05. Docs only.

@@ -4,7 +4,13 @@
 Guide steps ordered per zone and level band for each faction from the facts database: accept, do and turn-in runs grouped by place, chains in order, the multibox mode from the Questing plan, and the shared step model the profession paths (Extras 03) also use.
 
 ## Integration analysis
-TBD in 00.2/00.8: Guide.lua already builds steps from quest targets nearest-first; this subject replaces the ordering with a computed route, keeping Guide's step model, picker, team queue and the window, tracker and arrow that read it.
+- **Existing code:** Guide.lua builds steps at runtime from the quest targets: accept, do and turn-in steps, grouped runs, nearest first on the toon's map, a zone pick and a level band, the team queue (research §2). GuideWindow, the tracker, the quest log's Guide page and GuideArrow read HB.Guide.
+- **Behaviour to preserve:** the step model and its readers, the picker, the team queue and Skip.
+- **Reuse / extend:** the ordering inside Guide.lua is replaced by the route rules; the step model is extended only where a rule needs a field (Extras 03.4 shares it).
+- **Not duplicated:** no second step model or window.
+- **Integration point:** Guide.lua's ordering function.
+- **Fit:** D007 (runtime, per toon); §6.29.
+- **Risks:** a route that looks worse than nearest-first; travel costs before subject 04 are straight lines.
 
 ## Boxes
 - [ ] **03.1** (agent) Route rules written down (order of runs; travel cost straight-line until subject 04's graph exists), with tests per faction.

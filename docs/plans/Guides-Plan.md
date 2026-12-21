@@ -80,7 +80,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | Sources disagree or are wrong for Forever | Steps at the wrong place or for the wrong faction | Recordings from play outrank imported facts (rule set in subject 01); the owner's trial runs (manual actions) |
 | Farming trails make the arrow wander | Bad directions | Trails feed only the walk graph, never the route (D003); the graph is simplified and checked against straight lines |
 | Saved recordings grow large | Load time, SavedVariables size | Sizes measured in 02; grid cells instead of raw points; pruned per zone |
-| Replacing QuestieDB reads breaks the existing guide, pins and tracker | Questing features regress | QuestDB.lua stays the one reader; its source changes behind the same calls, with the Questing tests kept green; rollback: point QuestDB back at QuestieDB |
+| Replacing QuestieDB reads breaks the existing guide, pins and tracker | Questing features regress | QuestDB.lua stays the one reader; the HaploBox source is a second backend behind the same calls, QuestieDB stays the default until parity (01.4) and the owner's acceptance (05.Q); rollback: the `questFacts` setting back to QuestieDB |
 
 ## 2. Authoritative inputs
 
@@ -103,7 +103,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | Lint/format | run inside the Test command (luacheck) | 0 warnings |
 | Blizzard touch points | `python tests/blizzard/check.py --ui D:/repos/HaploBox-refs/clones/wow-ui-source-forever` | Every tagged game touch point against its contract (docs/code-rules.md) |
 | In game | owner checks in manual-actions.md | Behaviour the harness cannot show |
-| Facts build | TBD in 00.3 (the build script's invocation, its tests and a repeat-build hash check) | Generated tables match a rerun from the pinned sources |
+| Facts build | `python tools/guide_facts.py` (sources pinned in the script; recorder exports as optional inputs) | Its tests, including a repeat build giving the same bytes, run inside `python tests/run.py` (01.1); ruff covers tools/ |
 
 ---
 
@@ -143,10 +143,10 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/guides/00-tooling-research-and-readiness.md` | DONE 2026-12-21 (agent defaults D005-D009; hindsight CLOSE) | agent: 8, product-owner: 1 | yes (00.9) |
-| [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 4 | n/a |
-| [ ] | 02 | `docs/plans/guides/02-recorder.md` | TODO | agent: 5, product-owner: 1 | yes (02.5) |
+| [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 5, product-owner: 1 | yes (01.5) |
+| [ ] | 02 | `docs/plans/guides/02-recorder.md` | TODO | agent: 5, product-owner: 2 | yes (02.5, 02.7) |
 | [ ] | 03 | `docs/plans/guides/03-route-generator.md` | TODO | agent: 5 | n/a |
-| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | TODO | agent: 4, product-owner: 1 | yes (04.5) |
+| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | TODO | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
 | [ ] | 05 | `docs/plans/guides/05-trial-and-fixes.md` | TODO | agent: 1, product-owner: 2 | yes (05.1, 05.3) |
 
 ---

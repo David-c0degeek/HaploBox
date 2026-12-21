@@ -338,23 +338,26 @@ pfQuest (`db/quests.lua`, quest 5; `db/units.lua` unit 2):
 [2] = { ["coords"] = { [1] = { 46.2, 9.3, 14, 25 } }, ["fac"] = "AH", ["lvl"] = "63" },
 ```
 
-### Precedence proposal (field by field)
+### Precedence (field by field, after D009)
 
-General order: **own recordings > EG Link > ForeverQuestDB (`data/` only) > pfQuest**. Within EG
-Link, the newest build that has the record wins; a record with `sources >= 2` beats one with 1.
+Sources that ship: **own recordings > EG Link > ForeverQuestDB (`data/` only)**. pfQuest ships nothing and decides nothing: no value, gate, route or tie-break comes from it (D009). The build report may compare aggregate counts with it (how many quests or prerequisites each side has), without reading any of its facts into the output.
+
+Within EG Link, per field: take the value from the newest build whose record has that field; a field that is missing in a record is not a value, but a field present and empty (an empty list) is a value. Two builds with the field at the same build date: the one with more `sources` wins; still tied, the lower build folder name in sort order, so a rerun picks the same record.
 
 | Field | Rule |
 |---|---|
-| Quest exists on Forever | EG `quests.<locale>` or `quest_scan.described`, or a recording. A pfQuest-only quest is not shipped |
-| Level, min level, race mask | EG; recordings only to confirm |
-| Faction | EG quest_scan per side, then raceMask; recordings (a toon of that side took it) |
-| Class mask | pfQuest for IDs EG confirms; else unknown (nil, as today) |
-| Giver, turn-in | recordings > EG offers/takes > FQDB > pfQuest (vanilla IDs only, NPC must exist in EG or a recording) |
-| Positions (NPC, object, objective) | recordings > EG positions > FQDB > pfQuest coords (converted) |
-| Prerequisites | For a vanilla quest: pfQuest `pre` kept only if also in EG's `before` set (EG's set holds every real prerequisite, so a pfQuest prerequisite missing there is wrong for Forever). Forever-new quest: EG `before` once it is short, else recordings |
-| Exclusive, breadcrumb | pfQuest `close` for vanilla IDs; else unknown |
+| Quest exists on Forever | EG `quests.<locale>` or `quest_scan.described`, or a recording |
+| Level, min level | EG; recordings confirm |
+| Races | EG's race mask decoded by the build script into a list of race IDs (never a number in Lua, so no precision loss); missing: unknown |
+| Faction | `quest_scan.described[q].factions` (a side's scans got it) and `noDataFactions` (a side's scans got nothing) give positive and negative observations per side; a side with a positive is available, a side with only negatives is unavailable, neither is unknown; races refine it; recordings (a toon of that side took it) add a positive |
+| Class | No imported source: unknown until a recording (a toon of a class took it) or the client says so. Unknown never means "any class": a guide step for a quest whose class is unknown is marked so, and nothing is accepted for it automatically |
+| Giver, turn-in | recordings > EG offers/takes > FQDB |
+| Positions (NPC, object, objective) | recordings > EG positions > FQDB |
+| Prerequisites | Hard gates only from recordings (a quest the client refused before X was done) or from an EG `before` set seen with at least 2 members whose list is the same in the two newest builds that have it. Otherwise EG's `before` is kept apart as "done before by everyone seen", which holds real prerequisites and quests the characters happened to share (DATASETS.md, quest_prerequisites): it orders steps, it never hides a quest |
+| Exclusive, breadcrumb | Unknown: no source ships it; recordings (one quest vanished from the log when another was taken) may add it |
 | NPC services | EG interactions; recordings |
-| Names | the client at runtime where it can (quest titles, item names); EG names for NPCs and objects (enUS) |
+| Names | Quest titles and objective text from the client at runtime (C_QuestLog), never shipped. NPC and object names are identifiers the current lookups need (QuestDB's Name and ObjectsNamed answers): shipped from EG (enUS) as names, never as quest prose |
+| Walkable ground | Recordings only. Explored map area (C_MapExplorationInfo) is not proof of walkability |
 
 The build report lists the source of every shipped field (Guides-Plan §1 Risks).
 
@@ -368,8 +371,12 @@ The build report lists the source of every shipped field (Guides-Plan §1 Risks)
 - Ownership: each account owns its own records; a merged copy is read-only and replaced by newer.
 - Limits today: 800 points per zone (GuideArrow.lua:63), 3 numbers each, about 2,400 numbers per zone.
   Message size 255 bytes (Core.lua:1280). The behaviour harness can measure memory (`allocatedKB`,
-  tests/helpers.lua:233). Targets for 02 and 04 still to set; a budget suggestion: graph search under
-  5 ms per replan, saved recordings under 1 MB per account [unverified: needs 02.5 numbers].
+  tests/helpers.lua:233). Starting caps, measured and set in 02.4 and 04.3 before those subjects close: graph search under
+  5 ms per replan, saved recordings under 1 MB per account, the merged build input under 20 MB
+  [unverified: needs 02.5 numbers].
+- Team-wide data without cross-account sync (D008): each account's `/hb` export is a file the build
+  script reads; the script merges all exports given to it (bounded, idempotent, newest record wins per
+  field), so the graph and facts cover the team without one account reading another's saved data.
 
 ---
 
@@ -424,7 +431,7 @@ GetWorldPosFromMapPos (tests/stubs.lua:1555-1563).
 | 04 native paths | Walk graph from recorded chains; crossings; flights | W.worldOf transforms exist (tests/stubs.lua:1557-1559); add a fixture with two farming loops and one through-walk, and assert the path does not follow a loop |
 | all | Cold load with the part off | tests/test_cold_load.lua covers each new part (Guides-Plan §7 gate) |
 
-Baseline: `python tests/run.py` was not run for this research (docs only; box 00.3).
+Baseline: `python tests/run.py` 2168/2168, lint 0, ruff 0, run 2026-12-21 on the same addon tree (the research commits change docs only; box 00.3). The facts build's command and checks are in the plan's §2 (01.1).
 
 ---
 

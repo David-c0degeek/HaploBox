@@ -4,7 +4,11 @@
 The generated guides played by the owner's team on both factions, and what was wrong fixed in the rules or the fix table.
 
 ## Integration analysis
-TBD: replaces the Questing plan's trial boxes 08.7-08.9 only if the owner agrees in 00.9 (a decision row), so the guide is tried once, on HaploBox's own data; otherwise those checks stay open as they are. Extras 03.4/03.5 (profession paths) share the step model and stay their own subject.
+- **Existing code:** the Questing plan's trial boxes 08.7-08.9 (guide) and 12.5 (arrow); the fix table from 02.6.
+- **Behaviour to preserve:** those checks stay open until the owner decides at 05.Q (D006).
+- **Reuse / extend:** fixes go into the route rules (03) or the fix table (02.6), never into the generated tables (§6.28).
+- **Integration point:** the owner's trials on the HaploBox source (01's setting).
+- **Fit:** D002, D005, D006. Extras 03.4/03.5 stay their own subject.
 
 ## Boxes
 - [ ] **05.1** (product-owner) Trial: a zone band on each faction with the team; note each poor step (where, what was wrong).
