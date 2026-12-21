@@ -349,11 +349,11 @@ Within EG Link, per field: take the value from the newest build whose record has
 | Quest exists on Forever | EG `quests.<locale>` or `quest_scan.described`, or a recording |
 | Level, min level | EG; recordings confirm |
 | Races | EG's race mask decoded by the build script into a list of race IDs (never a number in Lua, so no precision loss); missing: unknown |
-| Faction | `quest_scan.described[q].factions` (a side's scans got it) and `noDataFactions` (a side's scans got nothing) give positive and negative observations per side; a side with a positive is available, a side with only negatives is unavailable, neither is unknown; races refine it; recordings (a toon of that side took it) add a positive |
-| Class | No imported source: unknown until a recording (a toon of a class took it) or the client says so. Unknown never means "any class": a guide step for a quest whose class is unknown is marked so, and nothing is accepted for it automatically |
+| Faction | `quest_scan.described[q].factions` (a side's scans got it), recordings (a toon of that side took it) and EG's race mask give positive observations; a positive proves availability only for the side, race and level it was seen at. `noDataFactions` (a side's scans got nothing) is a negative observation, never proof of exclusion: the quest stays unknown for that side unless the race mask, a verified rule, excludes it. Unknown is shown as unknown and never picked up automatically |
+| Class | No imported source. A recording (a toon of a class took it) proves that class only; it does not prove the quest is limited to it. Unknown never means "any class": a guide step for such a quest is marked, and nothing is accepted for it automatically |
 | Giver, turn-in | recordings > EG offers/takes > FQDB |
 | Positions (NPC, object, objective) | recordings > EG positions > FQDB |
-| Prerequisites | Hard gates only from recordings (a quest the client refused before X was done) or from an EG `before` set seen with at least 2 members whose list is the same in the two newest builds that have it. Otherwise EG's `before` is kept apart as "done before by everyone seen", which holds real prerequisites and quests the characters happened to share (DATASETS.md, quest_prerequisites): it orders steps, it never hides a quest |
+| Prerequisites | EG's `before` is "done before by every character seen", which holds real prerequisites and quests those characters happened to share (DATASETS.md, quest_prerequisites); the same few characters can make a short set stable across builds. So it is ordering evidence only, whatever its size or stability: it orders steps and never hides a quest. A hard gate needs a verified requirement: the client saying so, or a recording of the quest refused before and offered after one quest was done |
 | Exclusive, breadcrumb | Unknown: no source ships it; recordings (one quest vanished from the log when another was taken) may add it |
 | NPC services | EG interactions; recordings |
 | Names | Quest titles and objective text from the client at runtime (C_QuestLog), never shipped. NPC and object names are identifiers the current lookups need (QuestDB's Name and ObjectsNamed answers): shipped from EG (enUS) as names, never as quest prose |
@@ -390,7 +390,7 @@ route", "Guidelime", "wow classic quest route optimizer".
 |---|---|---|---|
 | ForeverQuestDB (Sempson) | CC0 | Facts by player vote | **Adopt** as a source; empty today, rerun the build when `data/` fills |
 | EG Link output (JIVESCORP) | CC BY 4.0 | Facts for every fact kind | **Adopt** as main source |
-| pfQuest (shagu) | MIT | Vanilla facts; `route.lua` (469 lines) sorts points by distance once a second and draws lines (route.lua:13-40, 175-200) | **Adopt** data per §4 rules (Q6). Route code: **reject** (nearest-point only; Guide.lua already does nearest-neighbour, Guide.lua:120-129) |
+| pfQuest (shagu) | MIT | Vanilla facts; `route.lua` (469 lines) sorts points by distance once a second and draws lines (route.lua:13-40, 175-200) | **Cross-check only** (D009): aggregate counts in the build report; no fact ships or decides anything. Route code: **reject** (nearest-point only; Guide.lua already does nearest-neighbour, Guide.lua:120-129) |
 | pfQuest-turtle (shagu) | MIT | Turtle WoW data | **Reject**: not Forever |
 | namigator (namreeb/namigator) | MIT (GitHub API) | Navmesh pathfinding built from client map files, Alpha to WotLK | **Reject** for now: needs client map files extracted offline; Forever's file format support [unverified]; the plan uses recorded walks (D003) |
 | Recast/Detour (recastnavigation) | Zlib | Navmesh library | **Reject**: same input problem; C++ |
