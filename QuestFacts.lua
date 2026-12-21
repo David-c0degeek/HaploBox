@@ -263,8 +263,9 @@ function F.ItemSale(itemID)
 	if not (rec and rec.vendors and #rec.vendors > 0) then return nil end
 	local class, sub = HB.ItemClass(itemID)
 	if not (class and sub) then
-		HB.ItemInfo(itemID)
-		class, sub = nil, nil
+		HB.ItemInfo(itemID)   -- asks the game to load it; the answer may come during the call
+		class, sub = HB.ItemClass(itemID)
 	end
+	if not (class and sub) then class, sub = nil, nil end
 	return { vendors = rec.vendors, class = class, subClass = sub }
 end

@@ -655,3 +655,20 @@ test("own facts: an item load answered after a switch of source changes nothing"
 	advance(1)
 	eq(#HB.TownServices.Places("repair"), 1, "QuestieDB's smith; nothing of the old source")
 end)
+
+test("own facts: an item answered while the walk over the items is still under way is sorted too", function()
+	setUp()
+	local items = { [123] = { vendors = { 1 } }, [124] = { vendors = { 1 } } }
+	for id = 1000, 3100 do items[id] = {} end   -- more than one frame's share
+	ownFacts({ quests = {}, npcs = { [1] = { name = "Trader", points = { { 1429, 0.51, 0.5 } } } }, objects = {}, items = items })
+	W.itemClass = {}
+	HB.SetOption("questFacts", "haplobox")
+	eq(HB.TownServices.Places("bags"), nil, "the walk starts")
+	frame()
+	assert(HB.ItemLoading(123) and HB.ItemLoading(124), "both asked for while the walk goes on")
+	W.itemClass = { [123] = { 1, 0 } }
+	fire("ITEM_DATA_LOAD_RESULT", 123, true)
+	fire("ITEM_DATA_LOAD_RESULT", 124, false)
+	advance(1)
+	eq(ids("bags"), "1", "the bag, sorted while the walk went on; the refused item left unknown")
+end)

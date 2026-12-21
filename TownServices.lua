@@ -348,12 +348,14 @@ end
 -- The game loaded an item (Core's ItemInfoLoaded), or refused to: when a kind waited on it,
 -- the item is sorted again, the kinds are worked out again and whoever asked is told.
 function S.ItemLoaded(item)
+	fresh()
 	if not pendingItems[item] then return end
 	pendingItems[item] = nil
-	local items = found.item
+	local w = walks.item   -- an answer can come while the walk is still under way
+	local items = found.item or (w and w.found)
 	if items and items.unsure[item] then
 		items.unsure[item] = nil
-		sortItem(item, { petFood = HB.QuestDB.PetFoodItems() or {} }, items)
+		sortItem(item, w or { petFood = HB.QuestDB.PetFoodItems() or {} }, items)
 		places = {}
 	end
 	local run = itemWaiting
