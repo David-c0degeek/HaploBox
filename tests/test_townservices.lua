@@ -575,9 +575,12 @@ end)
 
 test("a walk under way stops when the quest facts' source changes, and the new source is walked", function()
 	setUp()
+	ownFacts({ quests = {}, npcs = {}, objects = {}, items = {} })
 	eq(#HB.TownServices.Places("repair"), 1, "the smith, from QuestieDB")
 	HB.SetOption("questFacts", "haplobox")
-	eq(#HB.TownServices.Places("repair"), 0, "own facts state no services")
+	eq(HB.TownServices.Places("repair"), nil, "own facts walked")
+	advance(1)
+	eq(#HB.TownServices.Places("repair"), 0, "own facts record no repair")
 	HB.SetOption("questFacts", "questie")
 	eq(HB.TownServices.Places("repair"), nil, "QuestieDB walked again")
 	HB.SetOption("questFacts", "haplobox")
@@ -586,4 +589,30 @@ test("a walk under way stops when the quest facts' source changes, and the new s
 	HB.SetOption("questFacts", "questie")
 	advance(1)
 	eq(#HB.TownServices.Places("repair"), 1, "the smith again")
+end)
+
+test("own facts: town services from the recorded services, sellers from recorded sales, food by the game's level once loaded", function()
+	setUp()
+	ownFacts({
+		quests = {},
+		npcs = {
+			[1] = { name = "Innkeeper", services = { "Binder", "Gossip" }, points = { { 1429, 0.51, 0.5 } } },
+			[2] = { name = "Smith", services = { "Merchant" }, points = { { 1429, 0.52, 0.5 } } },
+			[3] = { name = "Baker", points = { { 1429, 0.53, 0.5 } } },   -- sales recorded, no interactions
+		},
+		objects = { [100] = { name = "Mailbox", points = { { 1429, 0.49, 0.5 } } } },
+		items = { [4540] = { vendors = { 3 } }, [9999] = { vendors = { 2 } } },
+	})
+	W.itemClass = { [4540] = { 0, 0 } }   -- food or drink
+	HB.SetOption("questFacts", "haplobox")
+	advance(1)
+	eq(ids("innkeeper"), "1", "the recorded innkeeper")
+	eq(ids("repair"), "", "repair is never recorded")
+	eq(ids("mailbox"), "100", "an object by its name")
+	W.itemSpell = { [4540] = "Food" }
+	eq(HB.TownServices.Places("food"), nil, "the bread's level is loading")
+	W.itemInfo = { [4540] = { "Tough Hunk of Bread", 1, 1, 8 } }
+	fire("ITEM_DATA_LOAD_RESULT", 4540, true)
+	advance(1)
+	eq(ids("food"), "3", "a seller without recorded interactions still sells it")
 end)

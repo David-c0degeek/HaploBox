@@ -940,7 +940,8 @@ end
 
 -- ---------------------------------------------------------------- item info
 -- The game's item info, shared by every part that names items. HB.ItemInfo(item) ->
--- name, quality, level, icon, price, classID, each nil when it cannot be read; item is
+-- name, quality, level, icon, price, classID, minLevel (the level it needs, 0 for none),
+-- each nil when it cannot be read; item is
 -- an id or a link (a link is passed as given, for its variant). While name, quality,
 -- price or class cannot be read the game is asked to load the item, once per id per
 -- session; HB.ItemLoading(id) is true until its answer comes, and the answer notifies
@@ -966,13 +967,13 @@ function HB.ItemInfo(item)
 	if not (get and item) then return nil end
 	local r = { pcall(get, item) }
 	local name = r[1] and type(r[2]) == "string" and not secret(r[2]) and r[2] or nil
-	local quality, level, icon, price, classID
+	local quality, level, icon, price, classID, minLevel
 	if r[1] then
-		quality, level, price, classID = itemNum(r[4]), itemNum(r[5]), itemNum(r[12]), itemNum(r[13])
+		quality, level, price, classID, minLevel = itemNum(r[4]), itemNum(r[5]), itemNum(r[12]), itemNum(r[13]), itemNum(r[6])
 		icon = not secret(r[11]) and r[11] or nil
 	end
 	if not (name and quality and price and classID) then askItem(baseItemId(item)) end
-	return name, quality, level, icon, price, classID
+	return name, quality, level, icon, price, classID, minLevel
 end
 
 function HB.ItemLoading(id) return itemLoading[id] == true end
@@ -2390,7 +2391,9 @@ SlashCmdList.HAPLOBOX = function(input)
 	elseif cmd == "questfacts" then
 		local want = rest:lower()
 		if want ~= "" and not HB.SetOption("questFacts", want) then print_("questfacts: questie or haplobox") end
-		print_("quest facts from " .. (HB.db.questFacts == "haplobox" and "HaploBox's own tables" or "QuestieDB"))
+		if HB.db.questFacts ~= "haplobox" then print_("quest facts from QuestieDB") return end
+		print_("quest facts from HaploBox's own tables: quests, givers and turn-ins, objectives, NPC and object places, town services as recorded")
+		print_("not known yet: class limits, quest gates, dungeons, repair, trainers by title, pet food")
 	elseif cmd == "debug" then
 		HB.SetOption("debug", not HB.db.debug)
 		print_("debug " .. (HB.db.debug and "on" or "off"))

@@ -433,6 +433,19 @@ test("a switch of the quest facts' source works the logged quests' steps out fro
 	eq(steps(), "do:1", "and stays")
 end)
 
+test("a switch of the quest facts' source in combat moves a hand-in step to the new source too", function()
+	start({ logRow(1) }, { log = { { title = "Quest 1", id = 1, complete = true }, { title = "Six Hundred", id = 600, complete = true } } })
+	eq(steps(), "turnin:1", "QuestieDB's hand-in")
+	ownFacts({ quests = { [600] = { level = 10, minLevel = 8, objectives = {}, ends = { npcs = { 9100 } } } },
+		npcs = { [9100] = { name = "Recorded Guard", points = { { 1429, 0.48, 0.5 } } } }, objects = {}, items = {} })
+	W.combat = true
+	HB.SetOption("questFacts", "haplobox")
+	eq(steps(), "turnin:600", "own facts' hand-in at once")
+	advance(1)
+	W.combat = false
+	eq(steps(), "turnin:600", "and after combat")
+end)
+
 -- the guide window's lines (the Guide window part on too)
 local function windowLines()
 	SlashCmdList.HAPLOBOX("guide window")

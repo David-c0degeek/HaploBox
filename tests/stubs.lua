@@ -409,10 +409,16 @@ function time() return 1700000000 + math.floor(W.now) end
 function GetNormalizedRealmName() return W.realm or "Forever" end
 -- items the client knows: W.itemInfo[id] = { name, quality, icon }; others are loading
 C_Item = {
+	-- W.itemInfo[id] = { name, quality, texture, minLevel (default 1) }
 	GetItemInfo = function(id)
 		local i = (W.itemInfo or {})[id]
 		if not i then return nil end
-		return i[1], "|Hitem:" .. id .. "|h[" .. i[1] .. "]|h", i[2], 1, 1, "", "", 1, "", i[3]
+		return i[1], "|Hitem:" .. id .. "|h[" .. i[1] .. "]|h", i[2], 1, i[4] or 1, "", "", 1, "", i[3]
+	end,
+	-- W.itemClass[id] = { classID, subclassID }; nothing for another item
+	GetItemInfoInstant = function(id)
+		local c = (W.itemClass or {})[id]
+		if c then return id, "", "", "", 0, c[1], c[2] end
 	end,
 	RequestLoadItemDataByID = function(id) W.itemRequests = W.itemRequests or {} W.itemRequests[#W.itemRequests + 1] = id end,
 	-- the spell an item casts: W.itemSpell[id] = its name; others are loading or cast none

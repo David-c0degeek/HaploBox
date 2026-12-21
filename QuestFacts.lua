@@ -4,6 +4,8 @@
 -- limits and quest gates are never stated, so no quest is known to be takeable (Eligible
 -- is never true) and automation leaves every quest to the player. Observations (the
 -- quests players had done before, the sides that saw a quest) are not used as rules.
+-- Not answered (nil): dungeons, quest details and prerequisites, the item a quest
+-- provides, NPC titles, repair and pet food.
 local HB = HaploBox
 
 local F = {}
@@ -178,4 +180,88 @@ function F.Objectives(questID)
 		out[#out + 1] = e
 	end
 	return out
+end
+
+-- The items the quest's objectives name, each once. The item a quest starts from is left
+-- out: it is not known to be needed or usable.
+function F.Items(questID)
+	local objectives = F.Objectives(questID)
+	if not objectives then return nil end
+	local out, seen = {}, {}
+	for _, o in ipairs(objectives) do
+		local id = o.kind == "item" and o.ids[1]
+		if id and not seen[id] then
+			seen[id] = true
+			out[#out + 1] = id
+		end
+	end
+	return out
+end
+
+-- ---------------------------------------------------------------- town services
+-- The services the recordings name, as flag bits of HaploBox's own (callers read them by
+-- name). A service not recorded is not known to be missing; repair is never recorded.
+local SERVICES = { QuestGiver = "QUEST_GIVER", Merchant = "VENDOR", TaxiNode = "FLIGHT_MASTER", Trainer = "TRAINER",
+	SpiritHealer = "SPIRIT_HEALER", Binder = "INNKEEPER", Banker = "BANKER", CharacterBanker = "BANKER",
+	BattleMaster = "BATTLEMASTER", Auctioneer = "AUCTIONEER", StableMaster = "STABLEMASTER" }
+local BITS = { QUEST_GIVER = 1, VENDOR = 2, FLIGHT_MASTER = 4, TRAINER = 8, SPIRIT_HEALER = 16, INNKEEPER = 32,
+	BANKER = 64, BATTLEMASTER = 128, AUCTIONEER = 256, STABLEMASTER = 512 }
+
+function F.NpcFlagBits() return data() and BITS or nil end
+
+-- the recorded services as those bits, and no title under the name (not recorded)
+function F.Services(npcID)
+	local d = data()
+	local rec = d and whole(npcID) and d.npcs[npcID]
+	if not (rec and rec.services) then return nil end
+	local flags, seen = 0, {}
+	for _, name in ipairs(rec.services) do
+		local key = SERVICES[name]
+		if key and not seen[key] then
+			seen[key] = true
+			flags = flags + BITS[key]
+		end
+	end
+	return flags, nil
+end
+
+local function sortedKeys(t)
+	local out = {}
+	for id in pairs(t) do out[#out + 1] = id end
+	table.sort(out)
+	return out
+end
+local npcIDs, itemIDs
+function F.NpcIDs()
+	local d = data()
+	if d and not npcIDs then npcIDs = sortedKeys(d.npcs) end
+	return npcIDs
+end
+function F.ItemIDs()
+	local d = data()
+	if d and not itemIDs then itemIDs = sortedKeys(d.items) end
+	return itemIDs
+end
+
+-- the objects of this exact name (the recorded names are English)
+function F.ObjectsNamed(name)
+	local d = data()
+	if not (d and type(name) == "string") then return nil end
+	local out = {}
+	for id, rec in pairs(d.objects) do if rec.name == name then out[#out + 1] = id end end
+	table.sort(out)
+	return out
+end
+
+-- An item's recorded sellers, with its class and subclass from the game's instant item
+-- info (the client's own item table: nothing for an item the client does not have, which
+-- a load would not change). level is nil: not recorded, the game's minimum level is read
+-- by the caller that needs it.
+function F.ItemSale(itemID)
+	local d = data()
+	local rec = d and whole(itemID) and d.items[itemID]
+	if not (rec and rec.vendors and #rec.vendors > 0) then return nil end
+	local class, sub = HB.ItemClass(itemID)
+	if not (class and sub) then return nil end
+	return { vendors = rec.vendors, class = class, subClass = sub }
 end

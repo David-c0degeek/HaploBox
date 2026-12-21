@@ -151,7 +151,7 @@ end)
 
 test("own facts: objectives as stated; places only on the objective the build matched to the game's row", function()
 	ownFacts({
-		quests = { [700] = { level = 10, minLevel = 8, ends = { npcs = { GIVER } },
+		quests = { [700] = { level = 10, minLevel = 8, ends = { npcs = { GIVER } }, startItem = 5000,
 			objectives = { { type = "item", objectId = 50, amount = 5, storageIndex = 2, index = 1 },
 				{ type = "monster", objectId = 60, amount = 8, storageIndex = 0 },
 				{ type = "criteriaTree", objectId = 70 } },
@@ -170,6 +170,7 @@ test("own facts: objectives as stated; places only on the objective the build ma
 	eq(o[2].spawns, nil, "no places")
 	eq(o[3].kind, "unknown", "a kind not read")
 	eq(#o[3].ids, 0, "no IDs")
+	eq(table.concat(HB.QuestDB.Items(700), ","), "50", "its items: the objective's, not the item it starts from")
 	local q = HB.QuestTargets.Quests()[1]
 	eq(q and q.questID, 700, "the logged quest")
 	eq(#q.turnIns, 1, "turned in at the recorded giver")

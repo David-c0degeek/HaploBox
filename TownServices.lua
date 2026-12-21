@@ -49,7 +49,7 @@ local walks = {}       -- walk name -> the walk under way
 local waiting = {}     -- walk name -> what to run once it is done
 local places = {}      -- kind (and, for the kinds by level, the level) -> its places
 local itemWaiting = {} -- what to run when an item the food and drink kinds wait on is loaded
-local pendingItems = {} -- item -> true while the food and drink kinds wait on its data
+local pendingItems = {} -- item -> true while the kinds by level wait on its data
 
 local function english()
 	local ok, l = pcall(GetLocale)
@@ -216,15 +216,17 @@ local function petFoodNames()
 	return {}
 end
 
--- the NPCs of a set or list that are vendors (QuestieDB's VENDOR flag), as a sorted list
+-- the NPCs of a set or list that are vendors (QuestieDB's VENDOR flag), as a sorted list;
+-- HaploBox's own facts take an item's sellers from recorded sales, which prove it
 local function vendors(set)
 	local Q = HB.QuestDB
-	local bits = Q.NpcFlagBits()
+	local own = Q.Native()
+	local bits = not own and Q.NpcFlagBits()
 	local bit = bits and bits.VENDOR
 	local out = {}
 	for id in pairs(set) do
 		local flags = bit and Q.Services(id)
-		if flags and Q.HasBit(flags, bit) then out[#out + 1] = id end
+		if own or (flags and Q.HasBit(flags, bit)) then out[#out + 1] = id end
 	end
 	table.sort(out)
 	return out
@@ -263,7 +265,10 @@ local function soldByLevel(kind, sold, level, whenReady)
 	end
 	local waitingOnItems = false
 	for _, s in ipairs(sold) do
-		local usable = s.level <= level and s.level >= level - WINDOW
+		-- a level the source does not state is the game's, once it has loaded the item
+		local need = s.level or select(7, HB.ItemInfo(s.item))
+		if need == nil and HB.ItemLoading(s.item) then pendingItems[s.item], waitingOnItems = true, true end
+		local usable = need ~= nil and need <= level and need >= level - WINDOW
 		local match
 		if not usable then match = false
 		elseif kind == "ammo" then match = s.ammo
