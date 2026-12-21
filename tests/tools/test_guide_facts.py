@@ -48,6 +48,7 @@ def newest_field_wins():
     assert (q.level, q.flags, q.minLevel) == (6, 8, 2), (q.level, q.flags, q.minLevel)
     assert len(q.objectives) == 0, "an empty list is a value"
     assert q.next is None, "a field no build states stays missing"
+    assert (g.source.eglink, g.source.fqdb, g.source.races) == ("e" * 40, "f" * 40, "1.0.0.1"), "the inputs it was built from"
     src = prov["fields"]["quests:1"]
     assert src["level"] == "1.60.1.71000" and src["flags"] == "1.60.1.70000", src
     conflicts = prov["counts"]["conflicts"]

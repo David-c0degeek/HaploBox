@@ -2390,7 +2390,8 @@ SlashCmdList.HAPLOBOX = function(input)
 		if HB.ToggleQuickSettings then HB.ToggleQuickSettings() end
 	elseif cmd == "questfacts" then
 		local want = rest:lower()
-		if want ~= "" and not HB.SetOption("questFacts", want) then print_("questfacts: questie or haplobox") end
+		if want == "parity" then HB.QuestParity.Start() return end
+		if want ~= "" and not HB.SetOption("questFacts", want) then print_("questfacts: questie, haplobox or parity") end
 		if HB.db.questFacts ~= "haplobox" then print_("quest facts from QuestieDB") return end
 		print_("quest facts from HaploBox's own tables: quests, givers and turn-ins, objectives, NPC and object places, town services as recorded")
 		print_("not known yet: class limits, quest gates, dungeons, repair, trainers by title, pet food")

@@ -406,6 +406,8 @@ function GetInventoryItemDurability(slot)
 end
 -- the game's clock in seconds (time()), moving with advance()
 function time() return 1700000000 + math.floor(W.now) end
+-- the client's version, build, date and interface number
+function GetBuildInfo() return W.build or "1.60.1", "71542", "Dec 1 2026", 11508 end
 function GetNormalizedRealmName() return W.realm or "Forever" end
 -- items the client knows: W.itemInfo[id] = { name, quality, icon }; others are loading
 C_Item = {

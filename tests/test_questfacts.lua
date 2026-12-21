@@ -119,7 +119,7 @@ test("own facts: the choice survives a reload; /hb questfacts takes only known s
 	W.printed = {}
 	SlashCmdList.HAPLOBOX("questfacts wrong")
 	local said = table.concat(W.printed, "\n")
-	assert(said:find("questie or haplobox", 1, true), "told the choices")
+	assert(said:find("questie, haplobox or parity", 1, true), "told the choices")
 	eq(HB.db.questFacts, "haplobox", "unchanged")
 	SlashCmdList.HAPLOBOX("questfacts questie")
 	eq(HB.db.questFacts, "questie", "switched")

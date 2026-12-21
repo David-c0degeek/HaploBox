@@ -329,8 +329,9 @@ def finish(facts):
     return known
 
 
-def render(facts, header):
+def render(facts, header, inputs):
     out = ["-- " + line for line in header] + ["function HaploBox.GuideFacts() return {"]
+    out.append("\tsource = %s," % lua_value({"eglink": inputs["eglink"], "fqdb": inputs["fqdb"], "races": inputs["races"]}))
     for kind in ("quests", "npcs", "objects", "items"):
         out.append("\t%s = {" % kind)
         for rid in sorted(facts.kinds[kind]):
@@ -378,7 +379,7 @@ def build(eglink_files, fqdb_files, race_table, inputs):
         "observations (what players did and where they stood), never rules.",
         "A function, so the tables are built only when it is called (its code alone is loaded until then).",
     ]
-    return render(facts, header), provenance(facts, known, inputs)
+    return render(facts, header, inputs), provenance(facts, known, inputs)
 
 
 def option(name):

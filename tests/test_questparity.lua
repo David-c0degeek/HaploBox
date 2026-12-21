@@ -1,0 +1,82 @@
+-- The quest facts' parity report: both sources read side by side, counts only.
+
+local function report()
+	SlashCmdList.HAPLOBOX("questfacts parity")
+	advance(1)
+	return HB.db.questFactsParity
+end
+
+local function own()
+	ownFacts({
+		quests = {
+			[1] = { level = 8, minLevel = 6, starts = { npcs = { 9001 } }, objectives = { { type = "monster", objectId = 299, amount = 3 } } },
+			[2] = { level = 9, minLevel = 7, starts = { npcs = { 9002, 9500 } }, flags = 2 },
+			[3] = { level = 5, minLevel = 1, objectives = { { type = "criteriaTree", objectId = 1 } } },
+			[4] = { level = 7, minLevel = 1, starts = { npcs = { 20401 } } },
+			[50] = { level = 10, minLevel = 8 },
+		},
+		npcs = { [9001] = { name = "Giver 1", services = { "QuestGiver", "Merchant" }, points = { { 1429, 0.5, 0.5 } } },
+			[9500] = { name = "Elsewhere" } },
+		objects = {}, items = { [70] = { vendors = { 9001 } } },
+		source = { eglink = "e", fqdb = "f", races = "r" },
+	})
+end
+
+test("parity: per call, same, differ, own fewer, one side only and neither; own lists marked observed", function()
+	login({}, standardTeam("Haplo"))
+	giverDB({ { id = 1, questLevel = 8, requiredLevel = 6, objectives = { { { 299 } } } },
+		{ id = 2, questLevel = 9, requiredLevel = 5, flags = 8 }, { id = 3, questLevel = 4, requiredLevel = 1 },
+		{ id = 4, questLevel = 7, requiredLevel = 1, givers = { {}, {} } } })
+	own()
+	local saved = report()
+	eq(saved.result, "done", "finished")
+	local rows = saved.rows
+	local lvl = rows["Basics.questLevel"]
+	eq(lvl.same, 3, "levels 8, 9 and 7 agree")
+	eq(lvl.differ, 1, "quest 3: 4 against 5")
+	eq(lvl.own, 1, "quest 50: own only")
+	eq(rows["Basics.requiredLevel"].differ, 1, "quest 2: 5 against 7")
+	local giv = rows["Givers.npcs"]
+	eq(giv.note, "own observed", "own lists are observations")
+	eq(giv.same, 1, "quest 1: the same giver")
+	eq(giv.differ, 1, "quest 2: own saw another one too")
+	eq(giv.questie, 1, "quest 3: own states no giver")
+	eq(giv.subset, 1, "quest 4: own saw one of its two givers")
+	eq(rows["StartsForGroup"].differ, 1, "quest 2: QuestieDB false, own true")
+	eq(rows["Objectives.unknownKind"].own, 1, "quest 3's criteria objective")
+	eq(rows["Gates.other"].note, "own: not stated", "gates own never states")
+	eq(saved.source.eglink, "e", "which facts were compared")
+	for k in pairs(saved) do assert(k ~= "ids" and k ~= "names", "counts only") end
+end)
+
+test("parity: without QuestieDB it counts own answers only and says so; a profile switch keeps the report", function()
+	login({}, standardTeam("Haplo"))
+	own()
+	W.printed = {}
+	local saved = report()
+	assert(table.concat(W.printed, "\n"):find("QuestieDB not loaded", 1, true), "said")
+	eq(saved.questie, "missing", "QuestieDB's state")
+	eq(saved.rows["Level"].own, 5, "own answers")
+	eq(saved.rows["Level"].differ, 0, "no differences without a baseline")
+	HB.Profiles.New("Other")
+	HB.Profiles.Pick("Other")
+	advance(1)
+	eq(HB.Profiles.Active(), "Other", "another profile")
+	eq(HB.db.questFactsParity, saved, "the same report in every profile")
+end)
+
+test("parity: a second start starts over, and a source change stops it", function()
+	login({}, standardTeam("Haplo"))
+	own()
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("questfacts parity")
+	SlashCmdList.HAPLOBOX("questfacts parity")
+	advance(1)
+	local done = 0
+	for _, l in ipairs(W.printed) do if l:find("parity: done", 1, true) then done = done + 1 end end
+	eq(done, 1, "one report")
+	SlashCmdList.HAPLOBOX("questfacts parity")
+	giverDB({ { id = 1 } })   -- QuestieDB loads meanwhile
+	advance(1)
+	eq(HB.db.questFactsParity.result, "stopped: a source, the character or the client changed", "stopped")
+end)

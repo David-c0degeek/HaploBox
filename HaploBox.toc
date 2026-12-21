@@ -74,6 +74,7 @@ Auras.lua
 ProfileShare.lua
 QuestDB.lua
 QuestFacts.lua
+QuestParity.lua
 Holidays.lua
 QuestTargets.lua
 TownServices.lua
