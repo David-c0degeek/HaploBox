@@ -208,11 +208,15 @@ local function clientMap(map)
 	return ok and type(info) == "table"
 end
 
--- The 5-player dungeons that have quests on WoW Forever, by their QuestieDB area: its
--- dungeon table also holds raids, battlegrounds and the Deeprun Tram, and its rows do not
--- say which is which. A dungeon's other areas, name and entrances come from that table.
+-- The 5-player dungeons of WoW Forever, by their QuestieDB area: its dungeon table also
+-- holds raids, battlegrounds and the Deeprun Tram, and its rows do not say which is which.
+-- A dungeon's other areas, name and entrances come from that table. The second line holds
+-- the dungeons Forever added (City of Dalaran, The Drowned City, Blackmaw Hold, Ruins of
+-- Lordaeron, Alcaz Prison, The Shaper's Terrace, Excavation Site: Wetlands, Krol'dok
+-- Stronghold, The Hall of Thanes).
 local DUNGEONS = { 209, 491, 717, 718, 719, 721, 722, 796, 1176, 1337, 1477, 1581, 1583, 1584, 2017, 2057, 2100,
-	2437, 2557 }
+	2437, 2557,
+	16544, 16550, 16554, 16611, 16620, 16667, 16732, 16842, 16919 }
 local dungeonList, dungeonsOf
 
 -- a dungeon row's entrances ({ areaID, x, y } in percent) as { map, x, y }; nil when malformed

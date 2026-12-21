@@ -984,6 +984,16 @@ test("dungeons: every dungeon is offered, also one with no quest for this toon; 
 	eq(string.format("%d:%.2f,%.2f", rfk.entrances[1].map, rfk.entrances[1].x, rfk.entrances[1].y), "1429:0.20,0.80", "in 0-1 on map 1429")
 end)
 
+test("dungeons: one Forever added is offered with its entrance", function()
+	start({ { id = 4, questLevel = 10, zoneOrSort = 12, givers = at(55, 50) } }, { zones = dungeonZones({
+		[16919] = { "The Hall of Thanes", nil, 1537, { { 12, 27.63, 47.83 } } },
+		[2717] = { "Molten Core", nil, 51, { { 12, 30, 30 } } },
+	}) })
+	eq(dungeonNames(), "The Hall of Thanes", "")
+	local d = HB.QuestDB.Dungeons()[1]
+	eq(string.format("%d:%.4f,%.4f", d.entrances[1].map, d.entrances[1].x, d.entrances[1].y), "1429:0.2763,0.4783", "")
+end)
+
 test("a dungeon pick takes its quests, also under its other area; raid, world, other faction, done and unknown left out", function()
 	W.questsDone = { [6] = true }
 	local rows = {
