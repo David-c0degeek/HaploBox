@@ -6,7 +6,7 @@
 | 02.7 | product-owner | In game, with the Guide recorder part on: type /hb recorder probe, then take and hand in a quest in the open world and in a dungeon, ride a boat, a zeppelin, a lift and the Deeprun Tram, use a hearthstone and a mage portal; report the chat lines starting with "probe:". | 02 | TODO | |
 | 04.6 | product-owner | In game: probes 3 and 4 (positions outside and inside an instance; undiscovered taxi nodes on two toons of one account). | 04 | TODO: after 04.1 | |
 | 02.5 | product-owner | Play a session with the recorder on (farming as usual); report the export's size and anything odd. | 02 | TODO | |
-| 04.5 | product-owner | In game: the arrow in a farmed zone, across a border and with a flight; sensible ways, not farming loops. | 04 | TODO | |
+| 04.5 | product-owner | In game: the arrow in a farmed zone, across a border and with a flight; sensible ways, not farming loops. Also the guide's route order there: no hitch when the quest log changes, and none after new ground is walked (the walk graph is built again then, in the rebuild: 69 ms in the test runner on 15,000 cells). | 04 | TODO | |
 | 05.1 | product-owner | Trial a zone band on each faction with the team; note each poor step. | 05 | TODO | |
 | 05.3 | product-owner | Replay the zones with the fixes; decide whether Zygor stays. | 05 | TODO | |
 | G.1 | product-owner | Gate: play the branch in game with every new part on; no regression, no blocked action. | gate | TODO | |
