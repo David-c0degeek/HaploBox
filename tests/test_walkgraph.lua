@@ -250,3 +250,46 @@ test("travel: a short straight line that the walked ground goes far around loses
 	t = HB.WalkGraph.Travel(0, 10, 10, 410, 10, nodes)
 	near(t.seconds, (125 * 20 * 2 + 20 * 20) / 7, "no flight: the walked detour, not the straight line")
 end)
+
+test("travel: a point to itself takes nothing, on walked ground or off it", function()
+	start({ run({ 0, 0 }, { 0, 3 }) })
+	flights({ A = { C = 3000 } })
+	local t = HB.WalkGraph.Travel(0, 3, 4, 3, 4, {})
+	eq(t.seconds, 0, "on a walked cell, off its centre")
+	eq(t.legs[1].way, nil, "no way")
+	eq(t.legs[1].why, nil, "and no reason for none")
+	eq(t.straight, nil, "nothing walked straight")
+	eq(HB.WalkGraph.Travel(0, 900, 900, 900, 900, {}).seconds, 0, "off walked ground")
+	local nodes = { { name = "A", x = 0, y = 10 }, { name = "C", x = 6050, y = 10 } }
+	t = HB.WalkGraph.Travel(0, 0, 10, 6050, 10, nodes)   -- standing at A, the goal at C
+	eq(kinds(t), "walk fly walk", "the flight")
+	near(t.seconds, 100 + 2 + 30, "the flight alone: no walk to or from the masters")
+end)
+
+test("travel: the quickest of every master pair, costed in full, is the one found", function()
+	-- one walked road 6,000 yards long, both ways; masters a few yards off it
+	local road = { run({ 0, 0 }, { 0, 300 }), run({ 0, 300 }, { 0, 0 }) }
+	start(road)
+	local legs = { A = { B = 600, C = 3000 }, B = { C = 900, D = 100 }, D = { C = 200 } }
+	-- the stops the game takes between each pair, by fewest leg seconds
+	local routes = { { "A", "B" }, { "A", "B", "D" }, { "A", "B", "D", "C" }, { "B", "D" }, { "B", "D", "C" }, { "D", "C" } }
+	local nodes = { { name = "A", x = 13, y = 1003 }, { name = "B", x = 4, y = 2507 }, { name = "C", x = 17, y = 5509 },
+		{ name = "D", x = 9, y = 3205 } }
+	local at = {}
+	for _, n in ipairs(nodes) do at[n.name] = n end
+	for _, measured in ipairs({ {}, { ["B > D > C"] = 1, ["A > B"] = 200 } }) do
+		for _, goal in ipairs({ 600, 2600, 3300, 4000, 5900 }) do
+			flights(legs, measured)
+			local best, bestStops = HB.WalkGraph.Travel(0, 10, 10, 10, goal, {}).seconds, nil
+			for _, stops in ipairs(routes) do
+				local A, B = at[stops[1]], at[stops[#stops]]
+				local s = HB.WalkGraph.Travel(0, 10, 10, A.x, A.y, {}).seconds + HB.Flights.RouteSeconds(stops) + 30
+					+ HB.WalkGraph.Travel(0, B.x, B.y, 10, goal, {}).seconds
+				if s < best then best, bestStops = s, table.concat(stops, " > ") end
+			end
+			local t = HB.WalkGraph.Travel(0, 10, 10, 10, goal, nodes)
+			near(t.seconds, best, "to " .. goal)
+			eq(t.legs[2] and table.concat(t.legs[2].stops, " > "), bestStops, "the same way to " .. goal)
+		end
+	end
+end)

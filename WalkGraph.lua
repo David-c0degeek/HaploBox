@@ -200,8 +200,10 @@ local function positive(ok, v)
 end
 
 -- the walk from x, y to tx, ty on continent c and its seconds: along the graph's way and its two
--- unwalked legs, else (why: the graph has no way) the straight line
+-- unwalked legs, else (why: the graph has no way) the straight line; from a point to itself no
+-- walk at all (neither way nor why)
 local function walkLeg(c, x, y, tx, ty)
+	if x == tx and y == ty then return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty } }, 0 end
 	local way, why = W.Way(c, x, y, tx, ty)
 	local yards = way and way.yards + way.entry.yards + way.exit.yards or yardsBetween(x, y, tx, ty)
 	return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty }, way = way, why = why }, yards / W.RUN
@@ -237,7 +239,8 @@ end
 
 -- The quickest way on continent c from world x, y to tx, ty, on foot or by a flight between
 -- two of nodes (the toon's known flight masters on c: { { name, x, y } }): { seconds, legs,
--- straight }. legs: { kind = "walk", from, to, way (W.Way's) or why (its reason for none) } and
+-- straight }. legs: { kind = "walk", from, to, way (W.Way's) or why (its reason for none);
+-- neither for a walk from a point to itself, which takes 0 s } and
 -- { kind = "fly", from, to (nodes), stops, seconds }. A walk with no graph way costs the straight
 -- line and sets straight. A flight between two nodes is the route the game is taken to fly (see
 -- flightStops), timed by HB.Flights.RouteSeconds and the toon's speed factor, plus TAKE: the
