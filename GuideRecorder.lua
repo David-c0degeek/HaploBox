@@ -23,34 +23,41 @@ local SERVICES = { MERCHANT_SHOW = "VENDOR", TAXIMAP_OPENED = "FLIGHT_MASTER", T
 	CONFIRM_BINDER = "INNKEEPER", BATTLEFIELDS_SHOW = "BATTLEMASTER" }
 
 HB.Profiles.AccountKey("guideRecords")   -- the account's observations, not a profile setting
+-- HaploBoxDB.guideRecords: { v, builds = { "1.60.1.71542", ... }, quests, npcs, objects }. Each
+-- observed fact carries a stamp { time, build index } (the newest), so the facts build can tell
+-- which build saw it. Saved data of another version is left as it is (nil here).
 local function records()
 	local r = HaploBoxDB.guideRecords
-	if type(r) ~= "table" or r.v ~= VERSION then
-		r = { v = VERSION }
-		HaploBoxDB.guideRecords = r
+	if r ~= nil and not (type(r) == "table" and r.v == VERSION) then
+		if type(r) == "table" and r.v ~= nil then return nil end
+		r = nil
 	end
-	for _, kind in ipairs({ "quests", "npcs", "objects" }) do
+	r = r or { v = VERSION }
+	HaploBoxDB.guideRecords = r
+	for _, kind in ipairs({ "builds", "quests", "npcs", "objects" }) do
 		if type(r[kind]) ~= "table" then r[kind] = {} end
 	end
 	return r
 end
 
-local function build()
-	local version, number = GetBuildInfo()
-	return tostring(version) .. "." .. tostring(number)
-end
-
-local function entry(kind, id)
-	local all = records()[kind]
-	local rec = type(all[id]) == "table" and all[id] or {}
-	all[id] = rec
-	rec.at, rec.build = time(), build()
-	return rec
-end
-
 local function field(t, key)
 	if type(t[key]) ~= "table" then t[key] = {} end
 	return t[key]
+end
+
+local function buildIndex(r)
+	local version, number = GetBuildInfo()
+	local b = tostring(version) .. "." .. tostring(number)
+	for i, known in ipairs(r.builds) do if known == b then return i end end
+	r.builds[#r.builds + 1] = b
+	return #r.builds
+end
+
+local function stamp(r) return { time(), buildIndex(r) } end
+
+local function id(v)
+	v = HB.Readable(v, "number")
+	return v and HB.QuestDB.IsID(v) and v or nil
 end
 
 -- the player's map and position on it (0-1); nil where the game gives none (instances)
@@ -59,19 +66,27 @@ local function where()
 	if map then return map, x, y end
 end
 
--- adds a place to a list of { map, x, y, n }: a near one is walked to (a running mean) and
--- counted; past POINTS the least seen goes
-local function place(list, map, x, y)
+-- adds a place to a list of { map, x, y, n, time, build }: a near one is walked to (a running
+-- mean), counted and stamped; a damaged one is dropped; past POINTS the least seen goes
+local function place(r, list, map, x, y)
+	for i = #list, 1, -1 do
+		local p = list[i]
+		if not (type(p) == "table" and id(p[1]) and HB.Finite(p[2]) and HB.Finite(p[3]) and HB.Finite(p[4])) then
+			table.remove(list, i)
+		end
+	end
+	local s = stamp(r)
 	for _, p in ipairs(list) do
-		if type(p) == "table" and p[1] == map and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then
-			p[4] = (tonumber(p[4]) or 1) + 1
+		if p[1] == map and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then
+			p[4] = p[4] + 1
 			p[2], p[3] = p[2] + (x - p[2]) / p[4], p[3] + (y - p[3]) / p[4]
+			p[5], p[6] = s[1], s[2]
 			return
 		end
 	end
-	list[#list + 1] = { map, x, y, 1 }
+	list[#list + 1] = { map, x, y, 1, s[1], s[2] }
 	if #list > POINTS then
-		table.sort(list, function(a, b) return (tonumber(a[4]) or 0) > (tonumber(b[4]) or 0) end)
+		table.sort(list, function(a, b) return a[4] > b[4] end)
 		list[#list] = nil
 	end
 end
@@ -80,79 +95,75 @@ end
 -- GUID of that kind only (a player, a secret or no GUID gives nil)
 local function who(unit)
 	local guid = HB.Read("string", UnitGUID, unit)
-	local id = guid and HB.NpcIDFromGUID(guid, IDS)
-	if id then return KINDS[(strsplit("-", guid))], id end
+	local n = guid and HB.NpcIDFromGUID(guid, IDS)
+	if n then return KINDS[(strsplit("-", guid))], n end
 end
 
 -- where the NPC or object was met, and a service its window showed
-local function met(kind, id, service)
-	local rec = entry(kind, id)
+local function met(r, kind, n, service)
+	local rec = field(r[kind], n)
 	local map, x, y = where()
-	if map then place(field(rec, "pts"), map, x, y) end
-	if service and kind == "npcs" then field(rec, "services")[service] = time() end
+	if map then place(r, field(rec, "pts"), map, x, y) end
+	if service and kind == "npcs" then field(rec, "services")[service] = stamp(r) end
 end
 
--- this character as an observation: race, class, faction and level, each only when readable
-local function context(what)
-	local c = { what = what, at = time(), build = build() }
+-- this character as an observation of a quest (offered, shared, accepted, turnedin): race ID,
+-- class ID, faction and level, each only when readable; the newest per kind, race and class
+local function observed(r, quest, what)
+	local s = stamp(r)
+	local c = { what = what, at = s[1], b = s[2] }
 	c.race = HB.Readable(select(3, UnitRace("player")), "number")
 	c.class = HB.Readable(select(3, UnitClass("player")), "number")
 	c.faction = HB.Read("string", UnitFactionGroup, "player")
 	c.level = HB.Read("number", UnitLevel, "player")
-	return c
-end
-
--- one context per kind of observation, race and class: the newest
-local function observed(quest, what)
-	local c = context(what)
-	field(entry("quests", quest), "seen")[what .. ":" .. tostring(c.race) .. ":" .. tostring(c.class)] = c
-end
-
-local function questID()
-	local id = HB.Read("number", GetQuestID)
-	if id and id > 0 then return id end
+	field(field(r.quests, quest), "seen")[what .. ":" .. tostring(c.race) .. ":" .. tostring(c.class)] = c
 end
 
 local pendingTurnIn   -- { quest, kind, id }: the window that takes a quest, kept until the game says it was taken
 
 local function onDetail()
-	local quest = questID()
+	pendingTurnIn = nil
+	local r, quest = records(), id(HB.Call(GetQuestID))
 	if not quest then return end
-	if HB.Read("boolean", UnitIsPlayer, "questnpc") == true then return observed(quest, "shared") end
-	local kind, id = who("questnpc")
+	if HB.Read("boolean", UnitIsPlayer, "questnpc") == true then return observed(r, quest, "shared") end
+	local kind, n = who("questnpc")
 	if not kind then return end
-	met(kind, id, kind == "npcs" and "QUEST_GIVER" or nil)
-	field(field(entry("quests", quest), "starts"), kind)[id] = time()
-	observed(quest, "offered")
+	met(r, kind, n, kind == "npcs" and "QUEST_GIVER" or nil)
+	field(field(field(r.quests, quest), "starts"), kind)[n] = stamp(r)
+	observed(r, quest, "offered")
 end
 
 local function onComplete()
-	local quest = questID()
-	local kind, id = who("questnpc")
-	pendingTurnIn = quest and kind and { quest = quest, kind = kind, id = id } or nil
-	if kind then met(kind, id) end
+	local r, quest = records(), id(HB.Call(GetQuestID))
+	local kind, n = who("questnpc")
+	pendingTurnIn = quest and kind and { quest = quest, kind = kind, id = n } or nil
+	if kind then met(r, kind, n) end
 end
 
 local function onTurnedIn(quest)
+	quest = id(quest)
 	local p = pendingTurnIn
 	pendingTurnIn = nil
-	if not (p and p.quest == quest) then return end
-	field(field(entry("quests", quest), "ends"), p.kind)[p.id] = time()
-	observed(quest, "turnedin")
+	if not quest then return end
+	local r = records()
+	if p and p.quest == quest then field(field(field(r.quests, quest), "ends"), p.kind)[p.id] = stamp(r) end
+	observed(r, quest, "turnedin")
 end
 
 -- Objective progress: per logged quest, each objective's type, amount needed and count as
--- last read. The first read of a quest (after login or accept) is only the baseline; a place
--- is kept when a count rises on the same objective (index, type and amount unchanged).
+-- last read. The first read of a quest (after login, accept or a read the client hid) is only
+-- the baseline; a place is kept when a count rises on the same objective, under that
+-- objective's own identity (index, type and amount), so a changed objective starts its own list.
 local progress = {}
 local function readLog()
+	local r = records()
 	local seen = {}
 	local n = HB.Call(C_QuestLog.GetNumQuestLogEntries)
 	for i = 1, type(n) == "number" and n or 0 do
 		local info = HB.Read("table", C_QuestLog.GetInfo, i)
 		local header = info and info.isHeader
-		local quest = info and not HB.secret(header) and not header and HB.ReadField(info, "questID", "number")
-		if quest and quest > 0 and not seen[quest] then
+		local quest = info and not HB.secret(header) and not header and id(HB.ReadField(info, "questID", "number"))
+		if quest and not seen[quest] then
 			seen[quest] = true
 			local rows = HB.Read("table", C_QuestLog.GetQuestObjectives, quest) or {}
 			local before, now = progress[quest], {}
@@ -165,9 +176,9 @@ local function readLog()
 					if was and was[1] == kind and was[2] == need and have > was[3] then
 						local map, x, y = where()
 						if map then
-							local goal = field(field(entry("quests", quest), "places"), k)
-							goal.type, goal.need = kind, need
-							place(field(goal, "pts"), map, x, y)
+							local goal = field(field(field(r.quests, quest), "goals"), k .. ":" .. kind .. ":" .. need)
+							goal.index, goal.type, goal.need = k, kind, need
+							place(r, field(goal, "pts"), map, x, y)
 						end
 					end
 				end
@@ -180,6 +191,20 @@ end
 
 local logChanged = HB.NextFrame(readLog)
 
+local function onAccepted(quest)
+	quest = id(quest)
+	if not quest then return end
+	progress[quest], pendingTurnIn = nil, nil
+	observed(records(), quest, "accepted")
+end
+
+local function onRemoved(quest)
+	quest = id(quest)
+	if not quest then return end
+	progress[quest] = nil
+	if pendingTurnIn and pendingTurnIn.quest == quest then pendingTurnIn = nil end
+end
+
 local function count(t)
 	local n = 0
 	for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end
@@ -188,28 +213,29 @@ end
 
 local function summary()
 	local r = records()
+	if not r then return HB.print("recorder: the saved records are of another version; nothing is recorded") end
 	HB.print(("recorder: %d quests, %d NPCs, %d objects seen on this account"):format(count(r.quests), count(r.npcs), count(r.objects)))
 end
 
 HB.Test.GuideRecords = records
 
 function M:OnEnable()
+	self:RegisterSlash("recorder", summary, "- what the guide recorder has seen on this account")
+	if not records() then return end
 	progress, pendingTurnIn = {}, nil
 	self:RegisterEvent("QUEST_DETAIL", onDetail)
 	self:RegisterEvent("QUEST_COMPLETE", onComplete)
 	self:RegisterEvent("QUEST_TURNED_IN", onTurnedIn)
+	self:RegisterEvent("QUEST_ACCEPTED", onAccepted)
+	self:RegisterEvent("QUEST_REMOVED", onRemoved)
 	self:RegisterEvent("QUEST_LOG_UPDATE", logChanged)
-	self:RegisterEvent("QUEST_REMOVED", function(quest) progress[quest] = nil end)
-	self:RegisterEvent("GOSSIP_SHOW", function()
-		local kind, id = who("npc")
-		if kind then met(kind, id) end
-	end)
-	for event, service in pairs(SERVICES) do
-		self:RegisterEvent(event, function()
-			local kind, id = who("npc")
-			if kind then met(kind, id, service) end
-		end)
+	local function window(service)
+		return function()
+			local kind, n = who("npc")
+			if kind then met(records(), kind, n, service) end
+		end
 	end
-	self:RegisterSlash("recorder", summary, "- what the guide recorder has seen on this account")
+	self:RegisterEvent("GOSSIP_SHOW", window(nil))
+	for event, service in pairs(SERVICES) do self:RegisterEvent(event, window(service)) end
 	logChanged()
 end

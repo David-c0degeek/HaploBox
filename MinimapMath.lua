@@ -35,10 +35,10 @@ end
 -- The player's map (or the given one) and position on it (0..1), as the world map
 -- counts it, or nil where the game gives none (most instances, a map the player is not on).
 local function playerMapPosition(onMap)
-	if IsInInstance and IsInInstance() then return end
+	if IsInInstance and HB.Readable(IsInInstance(), "boolean") ~= false then return end
 	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
-	local mapID = HB.Readable(onMap or C_Map.GetBestMapForUnit("player"), "number")
-	if not mapID then return end
+	local mapID = HB.Finite(HB.Readable(onMap or C_Map.GetBestMapForUnit("player"), "number"))
+	if not (mapID and mapID > 0) then return end
 	local pos = HB.Readable(C_Map.GetPlayerMapPosition(mapID, "player"), "table")
 	local x, y = HB.Finite(pos and HB.ReadField(pos, "x", "number")), HB.Finite(pos and HB.ReadField(pos, "y", "number"))
 	if not (x and y) or (x == 0 and y == 0) or x < 0 or x > 1 or y < 0 or y > 1 then return end

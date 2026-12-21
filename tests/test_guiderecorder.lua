@@ -75,59 +75,72 @@ test("recorder: a turn-in counts only when the game says the quest was taken the
 	assert(r.quests[42].seen["turnedin:1:" .. tostring(select(3, UnitClass("player")))], "who took it")
 	fire("QUEST_TURNED_IN", 42, 0, 0)
 	eq(count(r.quests[42].ends.npcs), 1, "once")
+	local function lost(between)
+		guids.questnpc, W.questID = OBJECT, 50
+		fire("QUEST_COMPLETE")
+		between()
+		fire("QUEST_TURNED_IN", 50, 0, 0)
+		return r.quests[50] and r.quests[50].ends
+	end
+	eq(lost(function() fire("QUEST_REMOVED", 50, false) fire("QUEST_ACCEPTED", 50) end), nil, "abandoned and taken again")
+	eq(lost(function() W.questID = 51 fire("QUEST_DETAIL") end), nil, "another quest offered")
+	assert(r.quests[50].seen["turnedin:1:" .. tostring(select(3, UnitClass("player")))], "still who took it")
+	fire("QUEST_TURNED_IN", 52, 0, 0)
+	eq(r.quests[52].ends, nil, "no window: no turn-in place")
+	assert(r.quests[52].seen, "who took it")
+	W.secrets = { [53] = true }
+	fire("QUEST_TURNED_IN", 53, 0, 0)
+	eq(r.quests[53], nil, "a secret quest ID: nothing")
 end)
 
-test("recorder: an objective's place only when its count rises on the same objective", function()
+test("recorder: an objective's place only when its count rises, kept under that objective's identity", function()
 	local r = setup({ { title = "Wolves", id = 7, objs = { { 1, 5 }, { 0, 2 } } } })
 	eq(r.quests[7], nil, "the first read is the baseline")
-	W.quests[1].objs[1][1] = 2
-	fire("QUEST_LOG_UPDATE")
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	local goal = r.quests[7].places[1]
-	eq(goal.type, "monster", "its type")
-	eq(goal.need, 5, "its amount")
+	local function read(objs, x)
+		W.quests[1].objs[1] = objs
+		if x then W.map.x = x end
+		fire("QUEST_LOG_UPDATE")
+		fire("QUEST_LOG_UPDATE")
+		advance(1)
+	end
+	read({ 2, 5 })
+	local goal = r.quests[7].goals["1:monster:5"]
+	eq(goal.index .. goal.type .. goal.need, "1monster5", "its identity")
 	eq(#goal.pts, 1, "one place")
-	eq(r.quests[7].places[2], nil, "the other did not rise")
-	W.quests[1].objs[1] = { 3, 6 }   -- another amount: another objective, a new baseline
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 1, "not counted")
-	W.quests[1].objs[1] = { 1, 6 }   -- fewer: no place
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 1, "not counted")
+	near(goal.pts[1][2], 0.4, "where")
+	eq(goal.pts[1][6], 1, "the build it was seen in")
+	eq(HB.Test.GuideRecords().builds[1], "1.60.1.71542", "named once")
+	eq(r.quests[7].goals["2:monster:2"], nil, "the other did not rise")
+	read({ 3, 7 }, 0.8)   -- another amount: another objective, a new baseline
+	read({ 4, 7 })
+	eq(#goal.pts, 1, "the first objective keeps only its own place")
+	near(goal.pts[1][2], 0.4, "unchanged")
+	local other = r.quests[7].goals["1:monster:7"]
+	near(other.pts[1][2], 0.8, "the changed objective's own place")
+	read({ 1, 7 })
+	eq(other.pts[1][4], 1, "fewer: no place")
 	local quest = table.remove(W.quests, 1)   -- abandoned, then taken again further on
-	fire("QUEST_REMOVED", 7)
+	fire("QUEST_REMOVED", 7, false)
 	fire("QUEST_LOG_UPDATE")
 	advance(1)
-	quest.objs[1] = { 4, 6 }
+	quest.objs[1] = { 4, 7 }
 	W.quests[1] = quest
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 1, "taken again: a baseline")
+	fire("QUEST_ACCEPTED", 7)
+	read({ 4, 7 })
+	eq(other.pts[1][4], 1, "taken again: a baseline")
 	W.secrets = { [5] = true }
-	quest.objs[1] = { 5, 6 }
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 1, "a secret count: skipped")
+	read({ 5, 7 })
+	eq(other.pts[1][4], 1, "a secret count: skipped")
 	W.secrets = nil
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 1, "read again after a secret: a baseline")
-	quest.objs[1] = { 5, 7 }
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	quest.objs[1] = { 6, 7 }
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(r.quests[7].places[1].pts[1][4], 2, "a rise counts")
+	read({ 5, 7 })
+	eq(other.pts[1][4], 1, "read again after a secret: a baseline")
+	read({ 6, 7 })
+	eq(other.pts[1][4], 2, "a rise counts")
+	assert(r.quests[7].seen["accepted:1:" .. tostring(select(3, UnitClass("player")))], "who took it")
 	W.map = nil   -- no position (an instance)
-	quest.objs[1] = { 7, 7 }
-	fire("QUEST_LOG_UPDATE")
-	advance(1)
-	eq(goal.pts[1][4], 2, "no place without a position")
-	eq(goal.need, 7, "the newest amount")
+	read({ 3, 9 })
+	read({ 4, 9 })
+	eq(r.quests[7].goals["1:monster:9"], nil, "no place without a position")
 end)
 
 test("recorder: an NPC's window says its service", function()
@@ -144,6 +157,19 @@ test("recorder: an NPC's window says its service", function()
 	guids.npc = "Player-0-1"
 	fire("MERCHANT_SHOW")
 	eq(count(r.npcs), 1, "a player is no NPC")
+end)
+
+test("recorder: saved records of another version are left as they are", function()
+	W.map = { id = 1429, x = 0.4, y = 0.6, w = 3000, h = 2000 }
+	login({ modules = { guiderecorder = true } }, standardTeam("Haplo"))
+	HaploBoxDB.guideRecords = { v = 99, keep = true }
+	reloadUI()
+	W.questFromNpc, W.questID = true, 42
+	fire("QUEST_DETAIL")
+	eq(HaploBoxDB.guideRecords.keep, true, "kept")
+	eq(HaploBoxDB.guideRecords.quests, nil, "nothing added")
+	SlashCmdList.HAPLOBOX("recorder")
+	assert(table.concat(W.printed, "\n"):find("another version", 1, true), "said")
 end)
 
 test("recorder: off by default, nothing kept", function()
