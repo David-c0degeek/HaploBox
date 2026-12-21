@@ -55,7 +55,7 @@ local function nextMove()
 	return move and ("Next: " .. move)
 end
 
--- a quest's objective text: the game's for a quest in the log, else QuestieDB's; {} for none
+-- a quest's objective text: the game's for a quest in the log, else the quest facts'; {} for none
 -- blizzard: guide-window
 local function questText(id)
 	local index = HB.QuestTargets.LogIndex(id)
@@ -139,7 +139,7 @@ local function teamLine(t, s)
 end
 
 -- the step's quest items this toon can use now, at most ITEMS, each once: the game's quest
--- item, then the ones QuestieDB names
+-- item, then the ones the quest facts name
 -- blizzard: guide-window
 local function stepItems(s)
 	local out, seen = {}, {}

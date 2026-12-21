@@ -23,7 +23,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("guides", {
 	title = "Guides",
-	help = "Works out the next quest steps from the QuestieDB addon and points the game's arrow at the current one. Never accepts or turns in anything.",
+	help = "Works out the next quest steps from the picked quest facts and points the game's arrow at the current one. Never accepts or turns in anything.",
 	default = false,
 	defaults = {
 		guideTeam = true,   -- the leader's step waits for every team toon in the group
@@ -312,8 +312,8 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 -- ---------------------------------------------------------------- the pick
 -- The player's choice of zone or dungeon and level range, per character: { map, min, max,
--- any (true: every quest the toon can take, no min or max), dungeon (a QuestieDB dungeon
--- area; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
+-- any (true: every quest the toon can take, no min or max), dungeon (a dungeon area the
+-- quest facts list; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -323,7 +323,7 @@ local function clientMap(map)
 	return ok and type(info) == "table" and map or nil
 end
 
--- a dungeon QuestieDB still lists ({ area, name, areas, entrances }), else nil
+-- a dungeon the quest facts still list ({ area, name, areas, entrances }), else nil
 local function knownDungeon(area)
 	if not whole(area) then return nil end
 	for _, d in ipairs(HB.QuestDB.Dungeons() or {}) do
@@ -383,7 +383,7 @@ local function areaOf(questID)
 	return g and g.zoneOrSort
 end
 
--- whether a quest is one of a dungeon's (by its area; QuestieDB's raid quests are not)
+-- whether a quest is one of a dungeon's (by its area; the facts' raid quests are not)
 local function ofDungeon(d, questID, area)
 	return area ~= nil and d.areas[area] == true and HB.QuestDB.IsRaid(questID) ~= true
 end
