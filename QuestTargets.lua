@@ -17,6 +17,10 @@ local GAME_TYPE = { creature = "monster", killcredit = "monster", object = "obje
 local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, read from the source cacheKey names
 local cacheKey       -- HB.QuestDB.SourceKey() the cache was read from
 local cacheRevision  -- and its HB.QuestDB.Revision()
+local queued = false   -- an update waits for the next frame
+local updates = 0      -- updates run
+local changes = 0      -- rises when what the targets give may have changed (T.Changes)
+local logKey           -- the log's quests as last read: IDs, complete flags, places
 local quests = {}    -- the log now: { questID, complete, records, turnIns }
 local inLog = {}     -- every quest ID in the log now, QuestieDB's or not
 local givers = {}        -- low-level choice key -> { questID, title, level, places } of quests this toon can take
@@ -158,7 +162,7 @@ local function sameSource()
 	local key, revision = HB.QuestDB.SourceKey(), HB.QuestDB.Revision()
 	if key == cacheKey and revision == cacheRevision then return end
 	cache, spawns, cacheKey, cacheRevision = {}, {}, key, revision
-	giversStale = true
+	giversStale, changes = true, changes + 1
 end
 
 local function update()
@@ -184,6 +188,19 @@ local function update()
 	end
 	for id in pairs(cache) do if not seen[id] then cache[id] = nil end end
 	quests, inLog = now, logged
+	updates = updates + 1
+	local parts = {}
+	for _, quest in ipairs(now) do
+		parts[#parts + 1] = quest.questID .. (quest.complete and "+" or "")
+		for _, rec in ipairs(quest.records) do
+			parts[#parts + 1] = "r"
+			for _, p in ipairs(rec.places) do parts[#parts + 1] = p.map .. ":" .. p.x .. ":" .. p.y end
+		end
+		parts[#parts + 1] = "t"
+		for _, p in ipairs(quest.turnIns) do parts[#parts + 1] = p.map .. ":" .. p.x .. ":" .. p.y end
+	end
+	local key = table.concat(parts, "|")
+	if key ~= logKey then logKey, changes = key, changes + 1 end
 	for _, fn in ipairs(users) do
 		local ok, err = pcall(fn)
 		if not ok then HB.ReportError("quest targets", err) end
@@ -321,7 +338,18 @@ local function workOutGivers(style)
 	return out
 end
 
-local changed = HB.NextFrame(update)
+local updateSoon = HB.NextFrame(function()
+	queued = false
+	update()
+end)
+local function changed()
+	queued = true
+	updateSoon()
+end
+
+-- whether an update of the targets waits for the next frame (what they hold is older than
+-- an event already seen), and how many updates have run
+function T.Pending() return queued, updates end
 
 -- A part that uses the targets: fn runs after every change. The first user starts it.
 function T.Use(fn)
@@ -335,7 +363,7 @@ function T.Use(fn)
 	frame:SetScript("OnEvent", function(_, event, questID)
 		if event == "QUEST_TURNED_IN" and HB.QuestDB.IsID(questID) then turnedIn[questID] = true end
 		-- what can be taken changes only with these; a log update alone (progress) keeps it
-		if event ~= "QUEST_LOG_UPDATE" then giversStale = true end
+		if event ~= "QUEST_LOG_UPDATE" then giversStale, changes = true, changes + 1 end
 		changed()
 	end)
 	changed()
@@ -348,10 +376,16 @@ function T.SourceChanged()
 	if frame then update() end
 end
 
+-- A number that rises whenever what the targets give may have changed: the log's quests
+-- (IDs, complete flags, objective and turn-in places) or the quests to take (a quest taken,
+-- dropped or turned in, a level up, another source or revision, a seasonal event); a log
+-- update that changes none of it leaves it.
+function T.Changes() return changes end
+
 -- The quests to take are worked out again and every user runs (a seasonal event began
 -- or ended); nothing runs before the first user.
 function T.Refresh()
-	giversStale = true
+	giversStale, changes = true, changes + 1
 	if frame then changed() end
 end
 

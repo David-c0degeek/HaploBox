@@ -58,9 +58,10 @@ local function off() return HaploBoxCharDB.guideOff == true end
 -- straight, or straight to the master nearest a, the quickest flight and straight on from the
 -- master nearest b). All searches of one working out share BUDGET cells;
 -- once they are spent the rest of its ways are straight-line estimates, so a big walk graph
--- gives an estimated order rather than a slow one.
+-- gives an estimated order rather than a slow one. pause is called at each cost asked and
+-- between parts of the searches (HB.WalkGraph.Travel).
 local BUDGET = 2000
-local function costs()
+local function costs(pause)
 	local world, flights, memo, budget = {}, {}, {}, { left = BUDGET }
 	local function at(p)
 		if world[p] == nil then
@@ -70,6 +71,7 @@ local function costs()
 		return world[p]
 	end
 	local function yards(a, b)
+		pause()
 		local u, v = at(a), at(b)
 		if not (u and v and u[1] == v[1]) then return nil end
 		return math.sqrt((u[2] - v[2]) ^ 2 + (u[3] - v[3]) ^ 2)
@@ -78,7 +80,7 @@ local function costs()
 	local function flightsOn(c, map)
 		if not flights[c] then
 			local nodes = HB.Flights.Known(map)
-			local list, least = HB.WalkGraph.Flights(nodes), math.huge
+			local list, least = HB.WalkGraph.Flights(nodes, pause), math.huge
 			for _, f in ipairs(list) do least = math.min(least, f.fly) end
 			flights[c] = { nodes = nodes, list = list, least = least }
 		end
@@ -95,17 +97,18 @@ local function costs()
 		return master[p]
 	end
 	local function seconds(a, b)
+		pause()
 		local u, v = at(a), at(b)
 		if not (u and v and u[1] == v[1]) then return nil end
 		memo[a] = memo[a] or {}
 		if memo[a][b] == nil then
 			local f = flightsOn(u[1], a.map)
-			memo[a][b] = HB.WalkGraph.Travel(u[1], u[2], u[3], v[2], v[3], f.nodes, { flights = f.list, budget = budget }).seconds
+			memo[a][b] = HB.WalkGraph.Travel(u[1], u[2], u[3], v[2], v[3], f.nodes, { flights = f.list, budget = budget, pause = pause }).seconds
 		end
 		return memo[a][b]
 	end
 	local function least(a, b)
-		local d = yards(a, b)
+		local d = yards(a, b)   -- pauses
 		if not d then return nil end
 		local u = at(a)
 		local f = flightsOn(u[1], a.map)
@@ -430,7 +433,7 @@ local function chainHeld(accepts, logged)
 	return out
 end
 
-local function workOut(team)
+local function workOut(team, pause)
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
@@ -438,7 +441,7 @@ local function workOut(team)
 	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
 	local from = map == here and x and { map = here, x = x, y = y } or nil   -- where the toon stands, when on map
-	local cost = costs()
+	local cost = costs(pause)
 	local dungeon = pick.dungeon and knownDungeon(pick.dungeon)   -- else the zone guide
 	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
 	-- a dungeon's quests are done inside: the place is its entrance nearest the player
@@ -446,6 +449,7 @@ local function workOut(team)
 	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.area }
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers(band(pick, level))) do
+		pause()
 		if takeable(q, level) and wanted(q.questID, q.zone) then
 			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, from, cost.yards))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
@@ -453,6 +457,7 @@ local function workOut(team)
 		end
 	end
 	for _, q in ipairs(T.Quests()) do
+		pause()
 		local id = q.questID
 		local kind = q.complete and "turnin" or "do"
 		local mine = not skipped(kind, id) and wanted(id, dungeon and areaOf(id))
@@ -640,7 +645,7 @@ end
 local queue = {}     -- the leader's team queue of steps; its head is the current step
 local waiting        -- the names the head waits for, or nil while the team is being asked
 local waitingGroup   -- the group (HB.LeadingKey) those names were for
-local rebuild, askTeam
+local rebuild, askTeam, job
 
 local function teamMode()
 	return HB.db.guideTeam and not off() and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
@@ -657,7 +662,7 @@ local asker = HB.TeamAsk("V", {
 	read = function(_, reply) return ANSWERS[reply] and reply or nil end,
 	done = function(c)
 		local head = queue[1]
-		if not (head and head.id == c.data and teamMode()) then return end
+		if job or not (head and head.id == c.data and teamMode()) then return end   -- answers about the old steps
 		if c.stale then askTeam() return end   -- something changed while it was asked: ask again
 		local names = { states = {} }
 		if not cleared(stepState(head.kind, head.quests)) then names[#names + 1] = HB.ShortName(HB.UnitIdent("player")) end
@@ -814,6 +819,7 @@ local function sendStep(force)
 end
 
 local function resendStep()
+	if job then job.resend = true return end
 	if teamMode() and GetTime() - lastAnswer >= STEP_ANSWER_GAP then
 		lastAnswer = GetTime()
 		sendStep(true)
@@ -823,7 +829,7 @@ end
 -- the leader's 30 s resend runs only while the team mode does
 local function keepSending()
 	if teamMode() then
-		stepTicker = stepTicker or C_Timer.NewTicker(STEP_RESEND, function() if teamMode() then sendStep(true) end end)
+		stepTicker = stepTicker or C_Timer.NewTicker(STEP_RESEND, function() if teamMode() and not job then sendStep(true) end end)
 	elseif stepTicker then
 		stepTicker:Cancel()
 		stepTicker = nil
@@ -905,7 +911,8 @@ end
 local OFF = {}   -- lastStep while switched off: switching on points again
 local source     -- HB.QuestDB.SourceKey() the queue was worked out from
 
-local function build()
+-- the steps worked out (list, from workOut; nil while switched off) become the current ones
+local function publish(list)
 	leaderStep()   -- drops a held step that no longer holds, also while this toon leads
 	if HB.QuestDB.SourceKey() ~= source then   -- the other source's steps: the team's queue starts again
 		source = HB.QuestDB.SourceKey()
@@ -920,11 +927,11 @@ local function build()
 		return
 	end
 	if teamMode() then
-		enqueue(workOut(true))
+		enqueue(list)
 		steps = queue
 	else
 		queue, waiting, restored = {}, nil, nil
-		steps = withLeader(workOut())
+		steps = withLeader(list)
 	end
 	sendStep()
 	keepSending()
@@ -937,10 +944,64 @@ local function build()
 	for _, q in ipairs(head and head.quests or {}) do lastQuests[q] = true end
 end
 
-function rebuild()
-	build()
+-- A rebuild works the steps out in a job that runs at most SLICE ms a beat; the steps stay
+-- as they were until it ends, then all of it applies at once. A newer rebuild drops a job
+-- under way, so only steps worked out from the latest state apply; a quest log update that
+-- changes nothing the targets give (HB.QuestTargets.Changes) leaves it running, so the log's
+-- frequent updates cannot keep a long job from ending. While a job runs the old step is not
+-- sent, asked about or moved on; a request to send it waits for the new steps.
+local SLICE = 3
+-- job (declared above): { co, deadline, changes (HB.QuestTargets.Changes at its start), resend,
+-- list (once worked out), updates (the quest targets' updates when it began to wait for one) }
+
+local function apply(list, resend)
+	local seq = stepSeq
+	publish(list)
 	askTeam()
+	if resend and stepSeq == seq then resendStep() end   -- the new step not sent already
 	HB.Notify("GuideChanged")
+end
+
+-- a finished job applies once the quest targets' update waiting when it finished has run
+-- (it may drop the job): every event seen until then is in what the job is checked against
+local function land(j)
+	if job ~= j then return end
+	local pending, updates = HB.QuestTargets.Pending()
+	if pending and updates == (j.updates or updates) then
+		j.updates = updates
+		C_Timer.After(0, function() land(j) end)
+		return
+	end
+	job = nil
+	apply(j.list, j.resend)
+end
+
+local function run(j)
+	if job ~= j then return end   -- dropped for a newer one
+	j.deadline = debugprofilestop() + SLICE
+	local ok, list = coroutine.resume(j.co)
+	if not ok then job = nil error(list, 0) end
+	if coroutine.status(j.co) ~= "dead" then C_Timer.After(0, function() run(j) end) return end
+	j.list = list
+	land(j)
+end
+
+function rebuild()
+	if off() then
+		job = nil
+		apply(nil)
+		return
+	end
+	local j = { resend = job and job.resend, changes = HB.QuestTargets.Changes() }
+	local function pause() if debugprofilestop() > j.deadline then coroutine.yield() end end
+	j.co = coroutine.create(function() return workOut(teamMode(), pause) end)
+	job = j
+	run(j)
+end
+
+local function questsChanged()
+	if job and HB.QuestTargets.Changes() == job.changes then return end
+	rebuild()
 end
 
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
@@ -1043,7 +1104,7 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", groupChanged)   -- the group is known by then: a follower asks for the step
 	self:RegisterCallback("TeamChanged", groupChanged)   -- a HaploBox handover comes without a game event
 	self:RegisterComm("O", onStep)
-	self:RegisterCallback("TeamQuestsChanged", askTeam)
+	self:RegisterCallback("TeamQuestsChanged", function() if not job then askTeam() end end)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
 		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again
@@ -1067,5 +1128,5 @@ function M:OnEnable()
 		rebuild()
 		HB.print("guide: every skipped step is back")
 	end, "window | off | on | unskip - open the guide window; switch the guide off or on for this character; bring back the guide steps you skipped")
-	HB.QuestTargets.Use(rebuild)
+	HB.QuestTargets.Use(questsChanged)
 end

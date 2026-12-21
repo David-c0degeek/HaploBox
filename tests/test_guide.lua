@@ -16,6 +16,7 @@ local function start(rows, opts)
 		zones = opts.zones or { base = "return { [12] = 1429, [13] = 1431 }", over = "return {}" },
 	})
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
+	W.clock = function() return 0 end   -- a rebuild ends in its first beat unless a test moves this clock
 	if opts.team then party("Elya", "Nyra") end
 	if opts.before then opts.before() end
 	local db = opts.db or {}
@@ -1600,4 +1601,311 @@ test("route: a quick known flight makes a far giver the quickest next, as a scan
 	eq(steps(), "accept:1;accept:2", "the flight to giver 1 first")
 	eq(best.id, "accept:1", "the quickest of every way")
 	HB.Flights.Known = known
+end)
+
+-- ---------------------------------------------------------------- the rebuild in beats
+
+-- 806 walked cells far from every place: building their graph pauses the working out
+local FAR_BLOCK = {}
+for ax = -200, -175 do FAR_BLOCK[#FAR_BLOCK + 1] = cellRun({ ax, -95 }, { ax, -65 }) end
+local function slowGround(extra)
+	local walks = {}
+	for _, w in ipairs(FAR_BLOCK) do walks[#walks + 1] = w end
+	for _, w in ipairs(extra or {}) do walks[#walks + 1] = w end
+	walkedGround(walks)
+end
+
+-- the beats held (C_Timer.After(0) kept, not run: the rebuild's and the quest events') and a
+-- clock one ms on at each read; beat() runs the next one (false when none is left); each
+-- GuideChanged's steps kept in order; done() puts it all back
+local function inBeats()
+	local held, after, notify, clock, t = {}, C_Timer.After, HB.Notify, W.clock, 0
+	local seen = {}
+	W.clock = function() t = t + 1 return t end
+	C_Timer.After = function(d, fn) if d == 0 then held[#held + 1] = fn else after(d, fn) end end
+	HB.Notify = function(name, ...)
+		if name == "GuideChanged" then seen[#seen + 1] = steps() end
+		return notify(name, ...)
+	end
+	function seen.beat()
+		local fn = table.remove(held, 1)
+		if fn then fn() end
+		return fn ~= nil
+	end
+	function seen.all()
+		local n = 0
+		while seen.beat() do n = n + 1 end
+		return n
+	end
+	function seen.done() C_Timer.After, HB.Notify, W.clock = after, notify, clock end
+	return seen
+end
+
+test("rebuild: a long working out runs in beats; the steps change once, when it ends, as worked out at once", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	eq(steps(), "accept:1;accept:2", "no walked ground: the straight-nearest first")
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	fire("QUEST_LOG_UPDATE")
+	seen.beat()   -- the quest event's rebuild starts
+	eq(steps(), "accept:1;accept:2", "the old steps while it runs")
+	eq(#seen, 0, "no change told yet")
+	local n = seen.all()
+	assert(n >= 2, "more beats: " .. n)
+	eq(table.concat(seen, " / "), "accept:2;accept:1", "told once, the travel order")
+	seen.done()
+	changed()
+	eq(steps(), "accept:2;accept:1", "the same as worked out at once")
+end)
+
+test("rebuild: a new pick during a working out drops it; only the new pick's steps land", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	fire("QUEST_LOG_UPDATE")
+	seen.beat()
+	assert(seen.beat() and #seen == 0, "under way")
+	HB.Guide.SetPick({ map = 1429, min = 1, max = 2 })   -- no quest in that band
+	seen.all()
+	assert(#seen > 0, "told")
+	for _, s in ipairs(seen) do eq(s, "", "only the new pick's steps") end
+	seen.done()
+end)
+
+test("rebuild: quest log updates that change nothing during a working out leave it running", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	fire("QUEST_LOG_UPDATE")
+	local beats = 0
+	while #seen == 0 and beats < 100 do
+		fire("QUEST_LOG_UPDATE")   -- an event every beat
+		seen.beat()
+		beats = beats + 1
+	end
+	assert(#seen > 0 and beats < 100, "ended in " .. beats .. " beats")
+	seen.all()
+	for _, s in ipairs(seen) do eq(s, "accept:2;accept:1", "the travel order") end
+	seen.done()
+end)
+
+test("rebuild: switched off during a working out: off at once; the job's steps never land", function()
+	start({ { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } })
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	fire("QUEST_LOG_UPDATE")
+	seen.beat()
+	assert(seen.beat() and #seen == 0, "under way")
+	HB.Guide.SetOff(true)
+	eq(steps(), "", "off at once")
+	seen.all()
+	eq(steps(), "", "still off")
+	for _, s in ipairs(seen) do eq(s, "", "the job's steps never told") end
+	seen.done()
+end)
+
+test("rebuild: a skip, a quest taken or a level up during a working out: its old result is never told", function()
+	local rows = { { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } }
+	local function underWay()
+		W.levels = nil
+		start(rows)
+		slowGround(CORRIDOR)
+		local seen = inBeats()
+		fire("QUEST_LOG_UPDATE")
+		seen.beat()
+		assert(seen.beat() and #seen == 0, "under way")
+		return seen
+	end
+	local seen = underWay()
+	HB.Guide.Skip(HB.Guide.Steps()[1])   -- accept:1, as the old steps show it
+	seen.all()
+	eq(table.concat(seen, " / "), "accept:2", "the skip holds in every change told")
+	seen.done()
+
+	seen = underWay()
+	W.quests[#W.quests + 1] = { title = "Quest 1", id = 1 }
+	fire("QUEST_ACCEPTED", 1)
+	seen.all()
+	assert(#seen > 0, "told")
+	for _, s in ipairs(seen) do assert(not s:find("accept:1", 1, true), "never the taken quest's giver: " .. s) end
+	seen.done()
+
+	seen = underWay()
+	W.levels = { player = 1 }
+	fire("PLAYER_LEVEL_UP", 1)
+	seen.all()
+	assert(#seen > 0, "told")
+	for _, s in ipairs(seen) do eq(s, "", "level 1: no quest in the band") end
+	seen.done()
+end)
+
+test("rebuild: an objective's places read during a working out: only the steps with them are told", function()
+	local failing = true
+	start({ logRow(5), { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } },
+		{ log = { { title = "Five", id = 5 } }, before = function()
+		local get = LibQuestieDB.Quest.Get
+		LibQuestieDB.Quest.Get = function(id, key)
+			if failing and id == 5 and key == "objectives" then return nil end
+			return get(id, key)
+		end
+	end })
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	local fives = {}   -- the place of the step of quest 5 at each change told
+	local notify = HB.Notify
+	HB.Notify = function(name, ...)
+		if name == "GuideChanged" then
+			for _, s in ipairs(HB.Guide.Steps()) do if s.id == "do:5" then fives[#fives + 1] = s.place or false end end
+		end
+		return notify(name, ...)
+	end
+	fire("QUEST_LOG_UPDATE")
+	seen.beat()
+	fire("QUEST_LOG_UPDATE")   -- the same log: the job goes on
+	assert(seen.beat() and #seen == 0, "under way")
+	failing = false
+	fire("QUEST_LOG_UPDATE")
+	seen.all()
+	HB.Notify = notify
+	assert(#fives > 0, "told")
+	for _, p in ipairs(fives) do assert(p and near(p.x, 0.55, "at the wolves") == nil, "never without its place") end
+	seen.done()
+end)
+
+test("rebuild: a turn-in's place read during a working out: only the steps with it are told", function()
+	local failing = true
+	start({ logRow(5), { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } },
+		{ log = { { title = "Five", id = 5, complete = true } }, before = function()
+			local get = LibQuestieDB.Quest.Get
+			LibQuestieDB.Quest.Get = function(id, key)
+				if failing and id == 5 and key == "finishedBy" then return nil end
+				return get(id, key)
+			end
+		end })
+	slowGround(CORRIDOR)
+	local seen = inBeats()
+	local turnIns = {}   -- the place of the hand-in of quest 5 at each change told
+	local notify = HB.Notify
+	HB.Notify = function(name, ...)
+		if name == "GuideChanged" then
+			for _, s in ipairs(HB.Guide.Steps()) do if s.id == "turnin:5" then turnIns[#turnIns + 1] = s.place or false end end
+		end
+		return notify(name, ...)
+	end
+	fire("QUEST_LOG_UPDATE")
+	seen.beat()
+	assert(seen.beat() and #seen == 0, "under way")
+	failing = false
+	fire("QUEST_LOG_UPDATE")
+	seen.all()
+	HB.Notify = notify
+	assert(#turnIns > 0, "told")
+	for _, p in ipairs(turnIns) do assert(p and math.abs(p.x - 0.47) < 0.001, "never without its place") end
+	seen.done()
+end)
+
+test("rebuild: an event just before a working out's last beat: it waits for the targets' update, which drops it", function()
+	local rows = { { id = 1, questLevel = 10, givers = at(50, 45) }, { id = 2, questLevel = 10, givers = at(56.66, 50) } }
+	-- beats from the start of the job to its end; at beat levelAt the level drops to 1 first
+	local function follow(levelAt)
+		W.levels = nil
+		start(rows)
+		slowGround(CORRIDOR)
+		local seen = inBeats()
+		fire("QUEST_LOG_UPDATE")
+		seen.beat()   -- the update starts the job
+		local n = 0
+		while #seen == 0 do
+			n = n + 1
+			if n == levelAt then
+				W.levels = { player = 1 }
+				fire("PLAYER_LEVEL_UP", 1)
+			end
+			if not seen.beat() then break end
+		end
+		seen.all()
+		seen.done()
+		return n, seen
+	end
+	local last = follow(nil)
+	assert(last >= 2, "a job of more beats: " .. last)
+	local _, seen = follow(last)
+	assert(#seen > 0, "told")
+	for _, s in ipairs(seen) do eq(s, "", "level 1: the job's old result never told") end
+end)
+
+test("rebuild: a switch of the quest facts with an ask out: its answers do not count; the new source's steps are told", function()
+	start(teamRows(2), { team = true })
+	settle()
+	ownFacts({ quests = { [600] = { level = 10, minLevel = 8, starts = { npcs = { 9100 } } } },
+		npcs = { [9100] = { name = "Recorded Giver", points = { { 1429, 0.52, 0.5 } } } }, objects = {}, items = {} })
+	slowGround()
+	local seen = inBeats()
+	HB.SetOption("questFacts", "haplobox")
+	reply("Elya", "done")
+	reply("Nyra", "done")
+	advance(3)
+	eq(#seen, 0, "the old step's answers tell nothing")
+	seen.all()
+	assert(#seen > 0, "told")
+	for _, s in ipairs(seen) do eq(s, "accept:600", "only the new source's steps") end
+	seen.done()
+end)
+
+test("rebuild: a step request after a skip, before the working out ends, is answered with the new head", function()
+	start(teamRows(3), { team = true })
+	settle()
+	slowGround()
+	advance(10)   -- past the gap between answers
+	local function sent() return sentMatching("^O|%d+|%d+|") end
+	local n0, old = #sent(), HB.Guide.Steps()[1]
+	local seen = inBeats()
+	HB.Guide.Skip(old)
+	addon("Elya", "O|?", "PARTY")
+	eq(#sent(), n0, "not the skipped step")
+	seen.all()
+	local head = HB.Guide.Steps()[1]
+	assert(head.id ~= old.id, "skipped")
+	eq(#sent(), n0 + 1, "answered once the new steps apply")
+	eq(sent()[#sent()].msg:match("^O|%d+|%d+|(%a+|[%d,]+)|"), head.kind .. "|" .. table.concat(head.quests, ","), "the new head")
+	seen.done()
+end)
+
+test("rebuild: while a new group's working out runs, the old step is not sent, asked about or moved on", function()
+	start(teamRows(2), { team = true })
+	settle()
+	slowGround()
+	advance(10)   -- past the gap between answers
+	local function sent() return sentMatching("^O|%d+|%d+|") end
+	local n0, a0 = #sent(), #asks()
+	local seen = inBeats()
+	party("Elya")
+	fire("GROUP_ROSTER_UPDATE")
+	addon("Elya", "O|?", "PARTY")
+	HB.Notify("TeamQuestsChanged", "Elya")
+	for _, t in ipairs(W.tickers) do if t.every == 30 and not t.cancelled then t.fn() end end
+	eq(#sent(), n0, "no step sent for the old group")
+	eq(#asks(), a0, "no ask for the old group")
+	reply("Elya", "done")
+	advance(3)
+	eq(#seen, 0, "an answer to the old group's ask is not counted (the ask went with the group)")
+	seen.all()
+	eq(#sent(), n0 + 1, "sent once the new steps apply")
+	seen.done()
+end)
+
+test("rebuild: the team's step after a group change is sent once the working out ends, with the new head", function()
+	start(teamRows(2), { team = true })
+	settle()
+	slowGround()
+	local seen = inBeats()
+	local function sent() return sentMatching("^O|%d+|%d+|") end
+	local n0 = #sent()
+	advance(10)   -- past the gap between answers
+	fire("GROUP_ROSTER_UPDATE")
+	eq(#sent(), n0, "not before the steps are worked out")
+	seen.all()
+	eq(#sent(), n0 + 1, "sent once it ends")
+	assert(sent()[#sent()].msg:find("^O|%d+|%d+|" .. HB.Guide.Steps()[1].kind .. "|"), "the head: " .. sent()[#sent()].msg)
+	seen.done()
 end)

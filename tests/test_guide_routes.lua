@@ -180,15 +180,22 @@ test("routes: The Barrens for an Orc, levels 10 to 25", function()
 end)
 
 -- the guide worked out again (HB.Guide.SetPick) with the toon at 20 places over the zone, on a
--- fresh quest log: the mean and the longest, in seconds; the toon is put back where it stood
+-- fresh quest log, its beats run one by one: the mean time a working out takes and the longest
+-- beat, in seconds; the toon is put back where it stood
 local function rebuilds(zone, min, max)
-	local most, sum, x, y = 0, 0, W.map.x, W.map.y
-	for i = 1, 20 do
-		W.map.x, W.map.y = 0.1 + (i % 5) * 0.2, 0.1 + math.floor((i - 1) / 5) * 0.25
+	local most, sum, x, y, after, held = 0, 0, W.map.x, W.map.y, C_Timer.After, {}
+	C_Timer.After = function(d, fn) if d == 0 then held[#held + 1] = fn else after(d, fn) end end
+	local function timed(fn)
 		local t = os.clock()
-		HB.Guide.SetPick({ map = zone, min = min, max = max })
+		fn()
 		most, sum = math.max(most, os.clock() - t), sum + os.clock() - t
 	end
+	for i = 1, 20 do
+		W.map.x, W.map.y = 0.1 + (i % 5) * 0.2, 0.1 + math.floor((i - 1) / 5) * 0.25
+		timed(function() HB.Guide.SetPick({ map = zone, min = min, max = max }) end)
+		while #held > 0 do timed(table.remove(held, 1)) end
+	end
+	C_Timer.After = after
 	W.map.x, W.map.y = x, y
 	return sum / 20, most
 end
@@ -234,6 +241,6 @@ test("routes: Elwynn Forest on a walk graph over the whole zone with 40 flight m
 	check("Elwynn Forest, walk graph", run)
 	eq(run.steps .. " " .. run.accepts .. " " .. run.turnins, plain.steps .. " " .. plain.accepts .. " " .. plain.turnins,
 		"the same steps, in an order by travel time")
-	print(("routes: Elwynn Forest worked out in %.0f ms on average, %.0f at most, travel costs %.0f of it; straight costs %.0f, %.0f (test runner, not the game)")
+	print(("routes: Elwynn Forest worked out in %.0f ms on average, the longest beat %.0f ms, travel costs %.0f of it; straight costs %.0f, %.0f (test runner, not the game)")
 		:format(mean * 1000, most * 1000, perRebuild * 1000, plainMean * 1000, plainMost * 1000))
 end)
