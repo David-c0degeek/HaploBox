@@ -1,7 +1,7 @@
 -- Quest, NPC, object and item facts for the guide, by ID. Do not edit; run tools/guide_facts.py.
 -- Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0. EG Link output, commit b0d2b4e293834cf6113b69d29aa71dfd959bb6da.
 -- ForeverQuestDB (CC0), commit de856ea939519d6f28d5233e89a190e5f8598d44; ChrRaces from the WoW Forever client, build 1.60.1.71542.
--- A missing field is not known. before, seen, unseen, doneBy, xp, places and completedAt are
+-- A missing field is not known. before, seen, unseen, doneBy, xp, places, completedAt, seenBy and seenGoals are
 -- observations (what players did and where they stood), never rules.
 -- A function, so the tables are built only when it is called (its code alone is loaded until then).
 function HaploBox.GuideFacts() return {

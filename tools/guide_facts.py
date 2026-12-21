@@ -13,8 +13,9 @@ files in a clone never reach the output:
 - Optionally the guide recorder's records of each account (--records, the account's
   WTF/Account/<account>/SavedVariables/HaploBox.lua after a logout or /reload), read as data:
   they come first, so where they state an objective's identity they win, and their givers,
-  turn-ins, services, places and the race and class each quest was open to ("takenBy") add to
-  the evidence. Their walked cells go to tools/guide_walks.json for the walk graph.
+  turn-ins, services, places, objectives seen ("seenGoals") and who saw each quest ("seenBy")
+  add to the evidence. Their walked cells go to tools/guide_walks.json (empty without records)
+  for the walk graph.
 
 Only facts are kept: IDs, numbers, flags, positions and the names of NPCs and objects. Quest
 titles and texts are never shipped. A field is written only when a source states it, so a
@@ -30,6 +31,7 @@ the values an older build stated differently (conflicts) and what was dropped.
 """
 import hashlib
 import json
+import math
 import pathlib
 import re
 import subprocess
@@ -40,7 +42,7 @@ from flight_data import rows
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "GuideFacts.lua"
 PROVENANCE = ROOT / "tools" / "guide_facts_provenance.json"
-WALKS = ROOT / "tools" / "guide_walks.json"   # the accounts' walked cells, for the walk graph
+WALKS = ROOT / "tools" / "guide_walks.json"   # the records' walked cells and their revision, for the walk graph
 EGLINK_PIN = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da"
 FQDB_PIN = "de856ea939519d6f28d5233e89a190e5f8598d44"
 RACES_BUILD = "1.60.1.71542"
@@ -257,49 +259,58 @@ def read_eglink(facts, builds, bits):
 # ---------------------------------------------------------------- recordings (GuideRecorder.lua)
 
 RECORDS_VERSION = 1
+MAX_ID = 2 ** 31   # client IDs and times stay below this
 # the recorder's service names as EG Link names the same windows
 SERVICE_NAMES = {"QUEST_GIVER": "QuestGiver", "VENDOR": "Merchant", "FLIGHT_MASTER": "TaxiNode", "TRAINER": "Trainer",
                  "BANKER": "Banker", "INNKEEPER": "Binder", "STABLEMASTER": "StableMaster", "AUCTIONEER": "Auctioneer",
                  "BATTLEMASTER": "BattleMaster"}
-TAKEN = ("offered", "accepted", "turnedin")   # observations that show the quest was open to that race and class
+SEEN_KINDS = ("offered", "shared", "accepted", "turnedin")
 SAVED_TOKEN = re.compile(r'\s+|--[^\n]*|"(?:\\.|[^"\\\n])*"|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[A-Za-z_]\w*|[{}\[\]=,;]')
 SAVED_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "'": "'", "\n": "\n"}
+NAME = re.compile(r"[A-Za-z_]\w*")
 
 
 def saved_variables(text):
     """The global tables of a SavedVariables file, read as data, never run: {name: value}. Only
-    what the game writes there is understood (tables, strings, numbers, true, false, nil); anything
-    else raises ValueError."""
+    what the game writes there is understood (tables with whole-number or text keys, each key
+    once, strings, finite numbers, true, false, nil); anything else raises ValueError, which
+    names where in the file, never a value from it."""
     tokens, pos = [], 0
     while pos < len(text):
         m = SAVED_TOKEN.match(text, pos)
         if not m:
             raise ValueError("unexpected text at character %d" % pos)
-        t = m.group()
-        if not (t[0].isspace() or t.startswith("--")):
-            tokens.append(t)
+        if not (m.group()[0].isspace() or m.group().startswith("--")):
+            tokens.append((m.group(), pos))
         pos = m.end()
     at = [0]
 
     def peek(ahead=0):
         if at[0] + ahead >= len(tokens):
             raise ValueError("the file ends early")
-        return tokens[at[0] + ahead]
+        return tokens[at[0] + ahead][0]
+
+    def fail(what):
+        raise ValueError("%s at character %d" % (what, tokens[min(at[0], len(tokens) - 1)][1]))
 
     def take(want=None):
         t = peek()
         if want is not None and t != want:
-            raise ValueError("expected %s, found %s" % (want, t[:20]))
+            fail("expected %s" % want)
         at[0] += 1
         return t
 
-    def string(t):
-        return re.sub(r"\\(\d{1,3}|.|\n)", lambda e: chr(int(e.group(1))) if e.group(1).isdigit()
-                      else SAVED_ESCAPES[e.group(1)], t[1:-1])
+    def escape(e):
+        c = e.group(1)
+        if c.isdigit() and int(c) < 256:
+            return chr(int(c))
+        if c in SAVED_ESCAPES:
+            return SAVED_ESCAPES[c]
+        fail("an unknown escape")
 
     def value(depth):
         if depth > 64:
-            raise ValueError("tables nested too deep")
+            fail("tables nested too deep")
         t = take()
         if t == "{":
             out, n = {}, 0
@@ -307,42 +318,56 @@ def saved_variables(text):
                 if peek() == "[":
                     take()
                     k = value(depth + 1)
+                    if not (isinstance(k, str) or (isinstance(k, int) and not isinstance(k, bool))):
+                        fail("a key that is no whole number or text")
                     take("]")
                     take("=")
-                    out[k] = value(depth + 1)
-                elif re.fullmatch(r"[A-Za-z_]\w*", peek()) and peek(1) == "=":
+                elif NAME.fullmatch(peek()) and peek(1) == "=":
                     k = take()
                     take("=")
-                    out[k] = value(depth + 1)
                 else:
                     n += 1
-                    out[n] = value(depth + 1)
+                    k = n
+                if k in out:
+                    fail("a key given twice")
+                out[k] = value(depth + 1)
                 if peek() in (",", ";"):
                     take()
+                elif peek() != "}":
+                    fail("expected , or }")
             take("}")
             return out
         if t.startswith('"'):
-            return string(t)
+            return re.sub(r"\\(\d{1,3}|.|\n)", escape, t[1:-1])
         if t in ("true", "false", "nil"):
             return {"true": True, "false": False, "nil": None}[t]
         if re.fullmatch(r"-?\d+", t):
             return int(t)
-        if re.fullmatch(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", t):
+        if re.fullmatch(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", t) and math.isfinite(float(t)):
             return float(t)
-        raise ValueError("unexpected %s" % t[:20])
+        at[0] -= 1
+        fail("an unexpected word")
 
     out = {}
     while at[0] < len(tokens):
+        if not NAME.fullmatch(peek()):
+            fail("expected a name")
         name = take()
-        if not re.fullmatch(r"[A-Za-z_]\w*", name):
-            raise ValueError("expected a name, found %s" % name[:20])
         take("=")
         out[name] = value(0)
     return out
 
 
 def whole(v):
-    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+    return isinstance(v, int) and not isinstance(v, bool) and 0 < v < MAX_ID
+
+
+def fraction(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 1
+
+
+def table(v):
+    return v if isinstance(v, dict) else {}
 
 
 def canonical(v):
@@ -359,92 +384,102 @@ def unique(accounts):
 
 
 def guide_records(text):
-    """HaploBoxDB.guideRecords of one account's saved file, checked; ValueError when it is not
-    version 1 of the recorder's records."""
-    r = saved_variables(text).get("HaploBoxDB", {})
-    r = r.get("guideRecords") if isinstance(r, dict) else None
+    """HaploBoxDB.guideRecords of one account's saved file; ValueError when the file cannot be
+    read or holds no version 1 records with a sound build list. Damaged entries inside are
+    dropped and counted by read_records."""
+    r = table(saved_variables(text).get("HaploBoxDB")).get("guideRecords")
     if not (isinstance(r, dict) and r.get("v") == RECORDS_VERSION and isinstance(r.get("builds"), dict)):
         raise ValueError("no guide records of version %d" % RECORDS_VERSION)
     builds = r["builds"]
-    if sorted(builds) != list(range(1, len(builds) + 1)) or not all(
+    if sorted(builds, key=repr) != list(range(1, len(builds) + 1)) or not all(
             isinstance(b, str) and re.fullmatch(r"\d+(\.\d+)+", b) for b in builds.values()):
-        raise ValueError("damaged build list")
-    for kind in ("quests", "npcs", "objects", "cells"):
-        if not isinstance(r.get(kind, {}), dict):
-            raise ValueError("damaged %s" % kind)
+        raise ValueError("a damaged build list")
     return r
 
 
-def stamped(r, s):
-    """The build a stamp { time, build index } names, else None."""
-    if isinstance(s, dict) and whole(s.get(1)) and whole(s.get(2)) and s[2] in r["builds"]:
-        return r["builds"][s[2]]
-    return None
+def stamped(r, t, b):
+    """The build a stamp (time t, build index b) names, else None."""
+    return r["builds"][b] if whole(t) and whole(b) and b in r["builds"] else None
 
 
 def point(r, p):
     """A recorded place { map, x, y, n, time, build index } as ((uiMap, x, y), build), else None."""
-    if not (isinstance(p, dict) and whole(p.get(1)) and whole(p.get(4))):
+    p = table(p)
+    b = stamped(r, p.get(5), p.get(6))
+    if whole(p.get(1)) and fraction(p.get(2)) and fraction(p.get(3)) and whole(p.get(4)) and b:
+        return (p[1], p[2], p[3]), b
+    return None
+
+
+def seen_label(c):
+    """An observation of who saw a quest, as "kind:race:class:faction:level" (a part not known
+    left empty), else None."""
+    c = table(c)
+    if c.get("what") not in SEEN_KINDS:
         return None
-    x, y = p.get(2), p.get(3)
-    b = stamped(r, {1: p.get(5), 2: p.get(6)})
-    if not (isinstance(x, (int, float)) and isinstance(y, (int, float)) and 0 <= x <= 1 and 0 <= y <= 1 and b):
-        return None
-    return (p[1], x, y), b
+    parts = [c["what"]] + [str(c[k]) if whole(c.get(k)) else "" for k in ("race", "class")]
+    parts.append(c["faction"] if c.get("faction") in ("Alliance", "Horde") else "")
+    parts.append(str(c["level"]) if whole(c.get("level")) else "")
+    return ":".join(parts)
 
 
 def read_records(facts, accounts):
-    """Every account's records into the facts, before any other source, so where they state
-    the same thing they win: givers, turn-ins, services and places add to the evidence; an
-    objective's identity (type and amount at its index) is the newest any account saw. A
-    damaged entry is dropped and counted. Duplicates collapse, so the order of the accounts and
-    giving one twice change nothing."""
+    """Every account's records into the facts, before any other source. Givers, turn-ins,
+    services, places and who saw each quest ("seenBy": offered, shared, accepted or turned in,
+    with race, class, faction and level as seen) add to the evidence; every objective seen
+    keeps its places under its identity ("seenGoals", "index:type:amount"), and the newest one
+    seen at an index is the objective whose places the quest's stated objective takes. Provenance
+    names the builds ("recorded <build>"); times are never shipped. A damaged entry is dropped
+    and counted. Duplicates collapse, so the order of the accounts and giving one twice change
+    nothing."""
     accounts = unique(accounts)
-    seen_points = set()
     goals = {}   # (quest, index) -> (time, build numbers, build, type, need) of the newest sighting
 
-    def places(kind, rid, field, pts, r):
-        for p in (pts or {}).values() if isinstance(pts, dict) else ():
+    def dropped(what):
+        facts.count("dropped", "recorded " + what)
+
+    def places(r, kind, rid, field, pts):
+        name = field if isinstance(field, str) else "%s.%s" % field
+        for p in table(pts).values():
             got = point(r, p)
             if got is None:
-                facts.count("dropped", "recorded places")
+                dropped("places")
                 continue
             at, b = got
-            label = "recorded " + b
-            if (kind, rid, field, at) in seen_points:
-                continue
-            seen_points.add((kind, rid, field, at))
-            facts.points.setdefault((kind, rid, field), []).append(at)
-            name = field if isinstance(field, str) else "%s.%s" % field
             used = facts.source.setdefault((kind, rid), {}).setdefault(name, [])
-            if label not in used:
-                used.append(label)
+            if "recorded " + b not in used:
+                used.append("recorded " + b)
+            if at not in facts.points.setdefault((kind, rid, field), []):
+                facts.points[(kind, rid, field)].append(at)
 
     for r in accounts:
-        for qid, q in r.get("quests", {}).items():
+        for qid, q in table(r.get("quests")).items():
             if not (whole(qid) and isinstance(q, dict)):
-                facts.count("dropped", "recorded quests")
+                dropped("quests")
                 continue
             for side in ("starts", "ends"):
                 for kind in ("npcs", "objects"):
-                    for rid, s in ((q.get(side) or {}).get(kind) or {}).items():
-                        b = stamped(r, s)
+                    for rid, s in table(table(q.get(side)).get(kind)).items():
+                        b = stamped(r, table(s).get(1), table(s).get(2))
                         if whole(rid) and b:
                             facts.add("quests", qid, side + "_" + kind, rid, "recorded " + b)
                         else:
-                            facts.count("dropped", "recorded " + side)
-            for c in (q.get("seen") or {}).values():
-                b = isinstance(c, dict) and stamped(r, {1: c.get("at"), 2: c.get("b")})
-                if b and c.get("what") in TAKEN and whole(c.get("race")) and whole(c.get("class")):
-                    facts.add("quests", qid, "takenBy", "%d:%d" % (c["race"], c["class"]), "recorded " + b)
-            for key, g in (q.get("goals") or {}).items():
-                if not (isinstance(g, dict) and whole(g.get("index")) and isinstance(g.get("type"), str)
-                        and whole(g.get("need")) and key == "%d:%s:%d" % (g["index"], g["type"], g["need"])
-                        and isinstance(g.get("pts"), dict)):
-                    facts.count("dropped", "recorded goals")
+                            dropped(side)
+            for c in table(q.get("seen")).values():
+                b, label = stamped(r, table(c).get("at"), table(c).get("b")), seen_label(c)
+                if b and label:
+                    facts.add("quests", qid, "seenBy", label, "recorded " + b)
+                else:
+                    dropped("seen")
+            for key, g in table(q.get("goals")).items():
+                g = table(g)
+                if not (whole(g.get("index")) and isinstance(g.get("type"), str) and NAME.fullmatch(g["type"])
+                        and whole(g.get("need")) and key == "%d:%s:%d" % (g["index"], g["type"], g["need"])):
+                    dropped("goals")
                     continue
+                places(r, "quests", qid, ("seenGoals", key), g.get("pts"))
                 got = []
-                for p in g["pts"].values():
+                for p in table(g.get("pts")).values():
                     found = point(r, p)
                     if found:
                         got.append((p[5], version(found[1]), found[1]))
@@ -453,38 +488,39 @@ def read_records(facts, accounts):
                     if seen > goals.get((qid, g["index"]), ()):
                         goals[(qid, g["index"])] = seen
         for kind in ("npcs", "objects"):
-            for rid, rec in r.get(kind, {}).items():
+            for rid, rec in table(r.get(kind)).items():
                 if not (whole(rid) and isinstance(rec, dict)):
-                    facts.count("dropped", "recorded " + kind)
+                    dropped(kind)
                     continue
-                places(kind, rid, "points", rec.get("pts"), r)
-                for name, s in (rec.get("services") or {}).items() if kind == "npcs" else ():
-                    b = stamped(r, s)
+                places(r, kind, rid, "points", rec.get("pts"))
+                for name, s in table(rec.get("services")).items() if kind == "npcs" else ():
+                    b = stamped(r, table(s).get(1), table(s).get(2))
                     if b and name in SERVICE_NAMES:
                         facts.add("npcs", rid, "services", SERVICE_NAMES[name], "recorded " + b)
+                    else:
+                        dropped("services")
     for (qid, index), (_, _, b, kind, need) in sorted(goals.items()):
         facts.goals[(qid, index)] = (kind, need, "recorded " + b)
-    for r in accounts:
-        for qid, q in r.get("quests", {}).items():
-            for g in (q.get("goals") or {}).values() if whole(qid) and isinstance(q, dict) else ():
-                if isinstance(g, dict) and facts.goals.get((qid, g.get("index")), ())[:2] == (g.get("type"), g.get("need")):
-                    places("quests", qid, ("places", g["index"]), g.get("pts"), r)
+        seen = facts.points.get(("quests", qid, ("seenGoals", "%d:%s:%d" % (index, kind, need))), [])
+        facts.points.setdefault(("quests", qid, ("places", index)), []).extend(seen)
+        facts.source.setdefault(("quests", qid), {})["places.%d" % index] = ["recorded " + b]
     facts.count("inputs", "recorded accounts", len(accounts))
 
 
 def merge_walks(accounts):
     """Every account's walked cells, for the walk graph: {continent: {"x:y": [directions, build]}},
-    the directions joined, the build of the newest visit (by day, then build); sorted."""
+    the directions joined over every visit and account, the build that of the newest visit (by
+    day, then build), not of each direction; a damaged cell is left out; sorted."""
     out = {}
     for r in unique(accounts):
-        for c, cells in (r.get("cells") or {}).items():
-            if not (isinstance(c, int) and isinstance(cells, dict)):
+        for c, cells in table(r.get("cells")).items():
+            if not (isinstance(c, int) and not isinstance(c, bool) and 0 <= c < MAX_ID):
                 continue
-            for key, v in cells.items():
-                if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int) and v >= 0):
+            for key, v in table(cells).items():
+                if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int)
+                        and not isinstance(v, bool) and 0 <= v < 2 ** 53):
                     continue
-                mask, b, day = v % 256, v // 256 % 256, v // 65536
-                build = r["builds"].get(b)
+                mask, day, build = v % 256, v // 65536, r["builds"].get(v // 256 % 256)
                 if not build:
                     continue
                 visit = (day, version(build), build)
@@ -631,7 +667,7 @@ def build(eglink_files, fqdb_files, race_table, inputs, accounts=()):
         "%s EG Link output, commit %s." % (credit(builds), inputs["eglink"]),
         "ForeverQuestDB (CC0), commit %s; ChrRaces from the WoW Forever client, build %s." % (
             inputs["fqdb"], inputs["races"]),
-        "A missing field is not known. before, seen, unseen, doneBy, xp, places and completedAt are",
+        "A missing field is not known. before, seen, unseen, doneBy, xp, places, completedAt, seenBy and seenGoals are",
         "observations (what players did and where they stood), never rules.",
         "A function, so the tables are built only when it is called (its code alone is loaded until then).",
     ]
@@ -649,8 +685,15 @@ def option(name):
 
 
 def options(name):
+    """Every value given after name; a name with no value after it stops with the usage."""
     args = sys.argv[1:]
-    return [args[i + 1] for i, a in enumerate(args) if a == name and i + 1 < len(args)]
+    out = []
+    for i, a in enumerate(args):
+        if a == name:
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                sys.exit(USAGE)
+            out.append(args[i + 1])
+    return out
 
 
 def records_revision(accounts):
@@ -673,12 +716,12 @@ def main():
     if accounts:
         inputs["records"] = records_revision(accounts)
     lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs, accounts)
-    OUT.write_text(lua, encoding="utf-8", newline="\n")
+    walks = json.dumps({"records": inputs.get("records"), "cells": merge_walks(accounts)}, sort_keys=True,
+                       separators=(",", ":")) + "\n"
+    OUT.write_text(lua, encoding="utf-8", newline="\n")   # every output worked out before any is written
     PROVENANCE.write_text(prov, encoding="utf-8", newline="\n")
-    if accounts:
-        WALKS.write_text(json.dumps(merge_walks(accounts), sort_keys=True, separators=(",", ":")) + "\n",
-                         encoding="utf-8", newline="\n")
-        print("wrote %s (%d accounts)" % (WALKS.name, len(accounts)))
+    WALKS.write_text(walks, encoding="utf-8", newline="\n")
+    print("wrote %s from %d accounts' records" % (WALKS.name, len(unique(accounts))))
     known = json.loads(prov)["known"]
     print("wrote %s (%d bytes) and %s" % (OUT.name, len(lua.encode("utf-8")), PROVENANCE.name))
     for kind, fields in known.items():

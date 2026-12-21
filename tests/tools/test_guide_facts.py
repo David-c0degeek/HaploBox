@@ -235,12 +235,24 @@ def saved_file_as_data():
     assert r["npcs"][9001]["pts"][1] == {1: 1429, 2: 0.4, 3: 0.6, 4: 2, 5: T1, 6: 1}, r["npcs"]
     for bad in ('HaploBoxDB = { os.execute("x") }', "HaploBoxDB = function() end", 'HaploBoxDB = { ["a"] = 1',
                 "HaploBoxDB = { [1] = 0x10 }", account({**recorded(), "v": 2}), account({**recorded(), "builds": ["x"]}),
-                "HaploBoxDB = {}"):
+                "HaploBoxDB = {}", 'HaploBoxDB = { [{}] = 1 }', 'HaploBoxDB = { [1.5] = 1 }', 'HaploBoxDB = { [true] = 1 }',
+                'HaploBoxDB = { "a\\q" }', 'HaploBoxDB = { a = 1, a = 2 }', "HaploBoxDB = { 1 2 }", "HaploBoxDB = { 1e999 }",
+                'HaploBoxDB = { guideRecords = { v = 1, builds = { ["a"] = "1.60.1.1", [1] = "1.60.1.1" } } }'):
         try:
             guide_facts.guide_records(bad)
-        except ValueError:
+        except ValueError as e:
+            assert "1.60" not in str(e) and "execute" not in str(e), "no saved value in the message: %s" % e
             continue
         raise AssertionError("read: " + bad[:40])
+    damaged = recorded()
+    damaged["quests"] = {42: {"starts": 42, "seen": {"x": 5}, "goals": {"1:monster:5": {"index": True}}},
+                         43: {"starts": {"npcs": {9001: [T1, 7]}}}, "q": {}}
+    damaged["npcs"] = {9001: {"pts": [[1429, True, 0.5, 1, T1, 1], [1429, 0.5, 0.5, 1, T1, 1]], "services": {"VENDOR": 3}}}
+    lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [guide_facts.guide_records(account(damaged))])
+    dropped = json.loads(prov)["counts"]["dropped"]
+    assert dropped == {"recorded quests": 1, "recorded seen": 1, "recorded goals": 1, "recorded starts": 1,
+                       "recorded places": 1, "recorded services": 1}, dropped
+    assert "[9001] = {points = {{1429, 0.5, 0.5}}}" in lua, "the sound place stays"
 
 
 def records_win_and_merge():
@@ -248,7 +260,8 @@ def records_win_and_merge():
           "objectives.json": {"quests": {"42": {"1": {"type": "monster", "required": 6, "positions": [at(0.9, 0.9)]}}}},
           "npcs.json": {"npcs": {"9001": {"interactions": ["Trainer"], "positions": [at(0.4001, 0.6)], "offers": {"42": {}}}}}}
     a = recorded(starts={9001: [T1, 1]}, services={"VENDOR": [T1, 1]},
-                 seen={"accepted:1:2": {"what": "accepted", "at": T1, "b": 1, "race": 1, "class": 2},
+                 seen={"accepted:1:2": {"what": "accepted", "at": T1, "b": 1, "race": 1, "class": 2, "faction": "Alliance",
+                                        "level": 9},
                        "shared:3:4": {"what": "shared", "at": T1, "b": 1, "race": 3, "class": 4}},
                  goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [[1429, 0.1, 0.1, 1, T1, 1]]}})
     b = recorded(starts={9002: [T2, 1]},
@@ -267,15 +280,47 @@ def records_win_and_merge():
     g = rt.globals().HaploBox.GuideFacts()
     q = g.quests[42]
     assert sorted(q.starts.npcs.values()) == [9001, 9002], "givers from both accounts and EG Link"
-    assert list(q.takenBy.values()) == ["1:2"], "accepted counts, a share does not"
+    assert sorted(q.seenBy.values()) == ["accepted:1:2:Alliance:9", "shared:3:4::"], "each kind as seen, unknown parts empty"
     assert sorted(g.npcs[9001].services.values()) == ["Merchant", "Trainer"], "services joined"
     assert q.objectives[1].index == 1 and len(q.places[1]) == 2, "the newest sighting's objective (amount 6) matches"
-    assert sorted(p[2] for p in q.places[1].values()) == [0.2, 0.9], "its places from both sources; amount 5's dropped"
+    assert sorted(p[2] for p in q.places[1].values()) == [0.2, 0.9], "its places from both sources"
+    assert q.seenGoals["1:monster:5"][1][2] == 0.1 and q.seenGoals["1:monster:6"][1][2] == 0.2, "every objective seen kept"
+    assert "T1" not in lua and str(T1) not in lua and str(T1) not in prov, "no times shipped"
     p = json.loads(prov)
     src = p["fields"]["quests:42"]
     assert src["starts.npcs"] == ["1.60.1.1", "recorded " + BUILD], src
     assert src["objectives.1.index"] == "recorded " + BUILD, src
     assert p["counts"]["dropped"]["recorded goals"] == 1, "the amount that is no number"
+
+
+def recorded_evidence_kept():
+    eg = {"quests.enUS.json": {"quests": {"42": {"objectives": [{"type": "monster", "objectId": 7, "amount": 6}]}}}}
+    a = recorded(goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [[1429, 0.1, 0.1, 1, T1, 1]]}},
+                 starts={9001: [T1, 1]})
+    b = recorded(builds=("1.61.0.1",), pts=[[1429, 0.4, 0.6, 3, T2, 1]])
+    lua, prov = guide_facts.build(files({"1.60.1.1": eg}), {}, RACES, INPUTS,
+                                  [guide_facts.guide_records(account(x)) for x in (a, b)])
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    rt.execute("HaploBox = {}")
+    rt.execute(lua)
+    q = rt.globals().HaploBox.GuideFacts().quests[42]
+    assert q.objectives[1].index is None and q.places is None, "another amount: not the stated objective's places"
+    assert q.seenGoals["1:monster:5"][1][2] == 0.1, "but kept as seen"
+    lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [guide_facts.guide_records(account(a))])
+    assert "seenGoals" in lua and "starts = {npcs = {9001}}" in lua, "a quest only the recorder saw"
+    _, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS,
+                                [guide_facts.guide_records(account(x)) for x in (a, b)])
+    assert json.loads(prov)["fields"]["npcs:9001"]["points"] == ["recorded " + BUILD, "recorded 1.61.0.1"], \
+        "one place, seen in two builds"
+    sys.argv = ["guide_facts.py", "--records"]
+    try:
+        guide_facts.options("--records")
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("--records without a file")
+    finally:
+        sys.argv = sys.argv[:1]
 
 
 def walks_merge():
@@ -292,7 +337,7 @@ def walks_merge():
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
          turn_ins_and_objective_places, objective_places_by_matching_goal, items_and_objects,
          repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only, saved_file_as_data,
-         records_win_and_merge, walks_merge]
+         records_win_and_merge, recorded_evidence_kept, walks_merge]
 
 
 def main():
