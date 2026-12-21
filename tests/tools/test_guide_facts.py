@@ -41,15 +41,32 @@ def at(x, y, m=1429):
 
 
 def newest_field_wins():
-    old = quests({"1": {"level": 5, "flags": 8, "objectives": [{"type": "monster", "objectId": 7, "amount": 3}]}})
-    new = quests({"1": {"level": 6, "objectives": []}})
+    old = quests({"1": {"level": 5, "flags": 8, "minLevel": 2, "objectives": [{"type": "monster", "objectId": 7, "amount": 3}]}})
+    new = quests({"1": {"level": 6, "minLevel": 2, "objectives": []}})
     g, prov, _ = facts({"1.60.1.70000": old, "1.60.1.71000": new})
     q = g.quests[1]
-    assert (q.level, q.flags) == (6, 8), (q.level, q.flags)
+    assert (q.level, q.flags, q.minLevel) == (6, 8, 2), (q.level, q.flags, q.minLevel)
     assert len(q.objectives) == 0, "an empty list is a value"
-    assert q.minLevel is None, "a field no build states stays missing"
+    assert q.next is None, "a field no build states stays missing"
     src = prov["fields"]["quests:1"]
     assert src["level"] == "1.60.1.71000" and src["flags"] == "1.60.1.70000", src
+    conflicts = prov["counts"]["conflicts"]
+    assert conflicts == {"quests.level": 1, "quests.objectives": 1}, conflicts
+    assert prov["unknown"]["quests"]["flags"] == 0 and "next" not in prov["known"]["quests"], prov["unknown"]
+    assert prov["counts"]["inputs"]["1.60.1.70000 quests.enUS.json quests"] == 1, prov["counts"]["inputs"]
+
+
+def objectives_as_stated():
+    g, _, _ = facts({"1.60.1.1": quests({
+        "1": {"objectives": [{"typeId": 14, "objectId": 900, "storageIndex": 0, "id": 5}]},
+        "2": {"objectives": [{"type": "monster", "typeId": 0, "objectId": 6, "amount": 10},
+                             {"type": "criteriaTree", "typeId": 14, "objectId": 901}]},
+        "3": {"objectives": []}})})
+    only = g.quests[1].objectives[1]
+    assert (only.type, only.typeId, only.objectId, only.storageIndex, only.id, only.amount) == (None, 14, 900, 0, 5, None)
+    mixed = g.quests[2].objectives
+    assert (mixed[1].type, mixed[1].amount, mixed[2].type, mixed[2].amount) == ("monster", 10, "criteriaTree", None)
+    assert len(g.quests[3].objectives) == 0
 
 
 def race_masks():
@@ -63,9 +80,27 @@ def observations_stay_observations():
     scan = {"quest_scan.json": {"described": {"9": {"factions": {"Horde": 2}, "noDataFactions": {"Alliance": 3}}}}}
     g, _, lua = facts({"1.60.1.1": {**pre, **scan}, "1.60.1.2": pre})
     q = g.quests[9]
-    assert list(q.before.quests.values()) == [7, 8] and q.before.members == 2
+    assert list(q.before.before.values()) == [7, 8] and (q.before.members, q.before.characters) == (2, 3)
     assert q.seen.Horde == 2 and q.unseen.Alliance == 3
     assert set(q.keys()) == {"before", "seen", "unseen"}, list(q.keys())
+    g, _, _ = facts({"1.60.1.1": {"quest_scan.json": {"described": {"9": {"factions": {"Horde": 1}}}},
+                                  "quest_prerequisites.json": {"quests": {"9": {"members": 2}}}}})
+    assert g.quests[9].unseen is None and g.quests[9].before.before is None, "missing parts stay missing"
+
+
+def turn_ins_and_objective_places():
+    d = {"turn_ins.json": {"quests": {"6": [{"faction": "Alliance", "race": "Human", "level": 5, "xp": 550},
+                                            {"faction": "Horde", "level": 7}]}},
+         "objectives.json": {"quests": {"6": {"1": {"positions": [at(0.4, 0.3), at(0, 0, 0)]}}},
+                             "completed": {"7": {"positions": [at(0.1, 0.2)]}}},
+         "creature_details.enUS.json": {"creatures": {"8": {"name": "Bob", "title": "Cook"}}}}
+    g, prov, _ = facts({"1.60.1.1": d})
+    q = g.quests[6]
+    assert sorted(q.doneBy.values()) == ["Alliance", "Horde", "Human"] and q.xp[5] == 550 and q.xp[7] is None
+    assert q.places[1][1][2] == 0.4 and len(q.places[1]) == 1
+    assert g.quests[7].completedAt[1][3] == 0.2
+    assert g.npcs[8].name == "Bob" and g.npcs[8].title is None
+    assert prov["fields"]["quests:6"]["places.1"] == ["1.60.1.1"], prov["fields"]["quests:6"]
 
 
 def positions():
@@ -77,7 +112,7 @@ def positions():
     n = g.npcs[5]
     assert n.name == "Ann" and n.side == "Alliance" and n.services[1] == "Merchant"
     assert len(n.points) == 1 and n.points[1][1] == 1429, "near visits are one place, bad positions dropped"
-    assert prov["counts"]["dropped positions"] == 3, prov["counts"]
+    assert prov["counts"]["dropped"]["positions"] == 3, prov["counts"]
     assert g.quests[3].starts.npcs[1] == 5 and g.quests[4].ends.npcs[1] == 5
 
 
@@ -127,7 +162,8 @@ def pinned_bytes_only():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-TESTS = [newest_field_wins, race_masks, observations_stay_observations, positions, items_and_objects,
+TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
+         turn_ins_and_objective_places, items_and_objects,
          repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only]
 
 
