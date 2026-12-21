@@ -889,8 +889,11 @@ test("professions: the profession window and a linked recipe, customer orders on
 	category.CollapseButton, category.normal = frame("Button"), tex(category)
 	category.GetNormalTexture = function(self) return self.normal end
 	recipeRow.SelectedOverlay = tex(recipeRow)
-	recipeRow.Label, recipeRow.Count = frame("FontString"), frame("FontString")
-	plain(recipeRow)
+	recipeRow.Label, recipeRow.Count = plain(frame("FontString")), plain(frame("FontString"))
+	recipeRow.SetCraftableCount = function(self, shown)
+		self.Count:SetText(" [1234] ")
+		if shown then self.Count:Show() else self.Count:Hide() end
+	end
 	list.ScrollBox.ForEachFrame = function(_, fn) fn(category) fn(recipeRow) end
 	list.ScrollBox.Update = function() end
 	page.SchematicForm = frame()
@@ -960,9 +963,13 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(made[category] ~= nil, true, "a category header on our background")
 	eq(made[recipeRow] == nil and recipeRow.SelectedOverlay.alpha == nil, true, "a recipe row kept")
 	local countAt, nameEnd = recipeRow.Count.points.RIGHT, recipeRow.Label.points.RIGHT
-	eq(countAt and countAt[2] == recipeRow and nameEnd and nameEnd[2] == recipeRow, true,
-		"its craftable count in a column at the row's end, the name ending before it")
-	eq(countAt[4] > nameEnd[4], true, "the name ends left of the count")
+	eq(countAt and countAt[2] == recipeRow and countAt[4] <= -17, true,
+		"its craftable count at the row's end, clear of a disabled recipe's lock icon")
+	eq(nameEnd and nameEnd[2] == recipeRow.Count and nameEnd[3] == "LEFT", true, "the name ends where the count begins, however wide")
+	recipeRow:SetCraftableCount(true)
+	eq(recipeRow.Count.text, " [1234] ", "a shown count keeps its text")
+	recipeRow:SetCraftableCount(false)
+	eq(recipeRow.Count.text, "", "a hidden count takes no room from the name")
 	eq(made[form.OutputIcon] ~= nil and form.OutputIcon.Icon.texCoord ~= nil, true, "the output slot")
 	eq(track.normal.alpha, 0, "Track Recipe's box art")
 	eq(track.checked.alpha, nil, "its tick kept")

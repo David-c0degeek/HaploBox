@@ -17,17 +17,22 @@ local function rankBar(bar)
 	bd:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, -4)
 end
 
--- a recipe row: its craftable count in a column at the row's right end, the name cut short before
--- it. The game puts the count right after the name, so it shifts with each name's length.
+-- a recipe row: its craftable count at the row's right end, the name cut short before it. The
+-- game puts the count right after the name, so the counts shift with each name's length; this
+-- is the one place the skin moves a game text.
 -- blizzard: skins-professions
 local function recipeRow(row)
 	local label, count = K.Find(row, "Label"), K.Find(row, "Count")
-	if not (label and count and K.AnchorSafe(row)) then return end
+	if not (K.AnchorSafe(label) and K.AnchorSafe(count) and row.SetCraftableCount) then return end
 	count:ClearAllPoints()
-	count:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-	count:SetJustifyH("RIGHT")
-	-- room for " [99] "; with both ends anchored the game's label width no longer applies
-	label:SetPoint("RIGHT", row, "RIGHT", -36, 0)
+	-- clear of the lock icon at the right end of a disabled recipe, which may have a count too
+	count:SetPoint("RIGHT", row, "RIGHT", -20, 0)
+	-- with both ends anchored the label width the game sets no longer applies
+	label:SetPoint("RIGHT", count, "LEFT")
+	-- a hidden count keeps its last text and so its width, which would cut the name short
+	hooksecurefunc(row, "SetCraftableCount", function()
+		if not count:IsShown() then count:SetText("") end
+	end)
 end
 
 -- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in

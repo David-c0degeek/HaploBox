@@ -4600,6 +4600,12 @@
    ],
    "hash": "cbb546429192"
   },
+  "ProfessionsRecipeListRecipeMixin:SetCraftableCount": {
+   "files": [
+    "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua"
+   ],
+   "hash": "f71c604db746"
+  },
   "ProfessionsRecipeListRecipeTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml"

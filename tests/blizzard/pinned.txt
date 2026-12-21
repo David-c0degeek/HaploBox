@@ -27536,6 +27536,25 @@ function ProfessionsRecipeListRecipeMixin:Init(node, hideCraftableCount)
 	self.Label:SetWidth(self:GetWidth());
 	self.Label:SetWidth(math.min(width, self.Label:GetStringWidth()));
 end
+=== ProfessionsRecipeListRecipeMixin:SetCraftableCount ===
+-- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua
+function ProfessionsRecipeListRecipeMixin:SetCraftableCount(hideCraftableCount)
+	if not self.GetElementData then
+		return;
+	end
+
+	local elementData = self:GetElementData();
+	local recipeID = elementData.data.recipeInfo.recipeID;
+
+	local count = C_TradeSkillUI.GetCraftableCount(recipeID);
+	local hasCount = count > 0;
+	if hasCount and not hideCraftableCount then
+		self.Count:SetFormattedText(" [%d] ", count);
+		self.Count:Show();
+	else
+		self.Count:Hide();
+	end
+end
 === ProfessionsRecipeListRecipeTemplate ===
 -- Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ProfessionsRecipeListRecipeTemplate" mixin="ProfessionsRecipeListRecipeMixin" registerForClicks="RightButtonUp, LeftButtonUp" virtual="true">
