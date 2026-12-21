@@ -1400,6 +1400,8 @@ test("a book or letter read from an item: its art faded, the page text light aft
 	eq(art.alpha, 0, "the page and frame art")
 	page:SetTextColor("P", unpack(DARK))
 	for _, fn in ipairs(f.hooks.OnEvent) do fn(f, "ITEM_TEXT_READY") end
+	eq(page.colours.P, c(DARK), "a page laid out keeps what the game gave it")
+	for _, fn in ipairs(f.hooks.OnEvent) do fn(f, "ITEM_TEXT_BEGIN") end
 	eq(page.colours.P .. "|" .. page.colours.H1, c(STONE_TEXT) .. "|" .. c(STONE_TITLE), "the page text and headings light")
 	ItemTextFrame, ItemTextPageText = nil, nil
 	noQuestInfo()

@@ -66,9 +66,9 @@ K.Add("login", function()
 	K.ScrollBar(K.Find(ItemTextScrollFrame, "ScrollBar"))
 	local page = ItemTextPageText
 	if not page then return end
-	-- after the frame's own handler colours the page
+	-- after the frame's own handler colours the page, which it does as a text begins
 	f:HookScript("OnEvent", function(_, event)
-		if event ~= "ITEM_TEXT_READY" then return end
+		if event ~= "ITEM_TEXT_BEGIN" then return end
 		local text, title = GetMaterialTextColors("Stone")
 		pcall(page.SetTextColor, page, "P", text[1], text[2], text[3])
 		for _, h in ipairs({ "H1", "H2", "H3" }) do pcall(page.SetTextColor, page, h, title[1], title[2], title[3]) end
