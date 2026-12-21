@@ -20,9 +20,10 @@ local KINDS = { Creature = "npcs", GameObject = "objects" }
 -- Walked ground: CELL-yard cells of world yards per continent, cell floor(x / CELL):floor(y /
 -- CELL) (world x runs north, world y west). A cell walked into or out of keeps one number:
 -- the directions the player was seen to step out of it on foot into a neighbour, as bits (0:
--- none yet), + 256 x the index in builds of the build it was last walked in + 65536 x the day
--- of that (time() / 86400). A way is never taken as walkable both ways, nor between cells
--- that were only both visited.
+-- none yet; the union over every visit), + 256 x the index in builds of the build it was last
+-- walked in + 65536 x the day of that (time() / 86400): the last visit, not the build each
+-- direction was seen in. A way is never taken as walkable both ways, nor between cells that
+-- were only both visited.
 local CELL = 20
 local DAY = 86400
 local DIRS = { ["1:0"] = 4, ["1:-1"] = 2, ["0:-1"] = 1, ["-1:-1"] = 128, ["-1:0"] = 64, ["-1:1"] = 32, ["0:1"] = 16, ["1:1"] = 8 }
@@ -337,6 +338,7 @@ function M:OnEnable()
 	end
 	self:RegisterEvent("LOADING_SCREEN_DISABLED", loaded)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", loaded)
+	self:RegisterEvent("PLAYER_DEAD", loaded)
 	local function window(service)
 		return function()
 			local kind, n = who("npc")

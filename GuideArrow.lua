@@ -201,13 +201,14 @@ end
 
 -- A sample on foot. Only a move the player's own speed allows (not a ride on a moving
 -- transport, a teleport, a pause or a move while the speed is not known) is walked: it adds to
--- the walk and, moving at all, may cross a zone border; anything else ends the walk there.
+-- the walk, which only a move starts, and, moving at all, may cross a zone border; anything
+-- else ends the walk there.
 local function sample()
 	local c, x, y, zone = here()
 	if not (c and HB.MinimapMath.OnFoot()) then foot, trail = nil, nil return end
 	local now = GetTime()
 	local fits, speedNow = HB.MinimapMath.Walked(foot, c, x, y, now)
-	if fits then
+	if fits and (trail or speedNow > 0) then   -- a walk starts only with a move
 		if not trail and foot.zone == zone then record(zone, foot.x, foot.y, foot.at) end   -- the walk starts where the move did
 		record(zone, x, y, now)
 		if speedNow > 0 and foot.zone ~= zone and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH then
@@ -620,6 +621,7 @@ function M:OnEnable()
 	local function loaded() foot, trail = nil, nil end   -- a hearthstone, portal or instance jump
 	self:RegisterEvent("LOADING_SCREEN_DISABLED", loaded)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", loaded)
+	self:RegisterEvent("PLAYER_DEAD", loaded)
 	self:RegisterCallback("GuideChanged", refresh)
 	self:RegisterCallback("ProfileChanged", function()
 		if arrow and arrow:IsShown() then HB.Unlock.PlaceWindow(arrow) end

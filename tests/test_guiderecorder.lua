@@ -230,6 +230,7 @@ test("recorder: rides, jumps, skipped cells, another continent and unknown state
 	none("entering the world between", function() fire("PLAYER_ENTERING_WORLD") end)
 	none("a missed sample: 4 seconds between", function() advance(3) end)
 	none("in a vehicle", function() W.vehicle = true end)
+	none("dying between", function() fire("PLAYER_DEAD") end)
 	W.vehicle = nil
 	none("a negative speed", function() W.speed = -7 end)
 	none("two cells in one sample", function() W.speed = 40 end, 0.54, 0.5)

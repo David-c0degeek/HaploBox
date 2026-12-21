@@ -647,6 +647,28 @@ test("ways: points on foot only, 10 yards apart, a break starts a new walk", fun
 	eq(lastWalk() ~= afterJump, true, "after a pause: a new walk")
 end)
 
+test("ways: standing still drifting no walk; a stop inside a walk keeps it", function()
+	pathsSetup()
+	W.speed = 0
+	for i = 0, 8 do walk(1429, 0.4 + i * 0.002, 0.5) end   -- 2 yards a second with own speed 0: a ride
+	eq(#zonePoints(), 0, "no walk from drift")
+	W.speed = nil
+	walkThrough({ { 0.5, 0.5 }, { 0.51, 0.5 } })
+	local before = #zonePoints()
+	W.speed = 0
+	walk(1429, 0.51, 0.5)   -- a stop on the spot
+	walk(1429, 0.51, 0.5)
+	W.speed = nil
+	walk(1429, 0.52, 0.5)
+	local pts = zonePoints()
+	eq(#pts, before + 3, "on along the same walk")
+	eq(pts[#pts], pts[3], "one walk")
+	fire("PLAYER_DEAD")
+	walk(1429, 0.53, 0.5)
+	walk(1429, 0.54, 0.5)
+	eq(zonePoints()[#zonePoints()] ~= pts[3], true, "a death between: a new walk")
+end)
+
 test("ways: at most 800 points a zone, the oldest go", function()
 	pathsSetup()
 	for i = 0, 809 do walk(1429, (i % 90) / 100, 0.1 + math.floor(i / 90) / 50) end

@@ -64,6 +64,7 @@ local function onFoot()
 end
 
 local GAP = 3   -- seconds: samples further apart are no one move
+local STILL = 0.5   -- yards a standing player's position may wobble between samples
 
 -- Whether the player's move from the sample before (prev: { c, x, y, at, speed }, world yards
 -- on continent c) to continent c, x, y at time now fits its own speed: false when it moved
@@ -80,8 +81,9 @@ local function walked(prev, c, x, y, now)
 	if not (prev and speed and prev.speed) then return nil, speed end
 	local dt = now - prev.at
 	if prev.c ~= c or dt <= 0 or dt > GAP then return false, speed end
-	local yards = math.sqrt((x - prev.x) ^ 2 + (y - prev.y) ^ 2)
-	return yards <= math.max(prev.speed, speed) * dt * 1.25 + 3, speed
+	local yards, fastest = math.sqrt((x - prev.x) ^ 2 + (y - prev.y) ^ 2), math.max(prev.speed, speed)
+	if fastest == 0 then return yards <= STILL, speed end   -- standing: any drift is a ride
+	return yards <= fastest * dt * 1.25 + 3, speed
 end
 
 -- the player's facing in radians counter-clockwise from north; nil while it is not known
