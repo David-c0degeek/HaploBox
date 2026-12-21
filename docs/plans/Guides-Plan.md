@@ -103,6 +103,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | Lint/format | run inside the Test command (luacheck) | 0 warnings |
 | Blizzard touch points | `python tests/blizzard/check.py --ui D:/repos/HaploBox-refs/clones/wow-ui-source-forever` | Every tagged game touch point against its contract (docs/code-rules.md) |
 | In game | owner checks in manual-actions.md | Behaviour the harness cannot show |
+| Facts build | TBD in 00.3 (the build script's invocation, its tests and a repeat-build hash check) | Generated tables match a rerun from the pinned sources |
 
 ---
 
@@ -112,8 +113,8 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 |---|---|---|---|
 | 00 | `docs/plans/guides/00-tooling-research-and-readiness.md` | Tooling research and readiness | — |
 | 01 | `docs/plans/guides/01-facts-database.md` | Facts database and its build | 00 |
-| 02 | `docs/plans/guides/02-recorder.md` | Recorder and team merge | 00 |
-| 03 | `docs/plans/guides/03-route-generator.md` | Route generator | 01 |
+| 02 | `docs/plans/guides/02-recorder.md` | Recorder and team merge; recorded facts over the shipped ones | 00 (02.6: 01) |
+| 03 | `docs/plans/guides/03-route-generator.md` | Route generator | 01 (03.5: 04) |
 | 04 | `docs/plans/guides/04-native-paths.md` | Walk graph, flights and crossings for the arrow | 02 |
 | 05 | `docs/plans/guides/05-trial-and-fixes.md` | Owner trials per faction and fixes | 03, 04 |
 
@@ -137,9 +138,9 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | Done | # | File | Status | Owner summary | Human actions mirrored? |
 |---|---|---|---|---|---|
 | [ ] | 00 | `docs/plans/guides/00-tooling-research-and-readiness.md` | TODO | agent: 8, product-owner: 1 | yes (00.9) |
-| [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 5 | n/a |
-| [ ] | 02 | `docs/plans/guides/02-recorder.md` | TODO | agent: 4, product-owner: 1 | yes (02.5) |
-| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | TODO | agent: 4 | n/a |
+| [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 4 | n/a |
+| [ ] | 02 | `docs/plans/guides/02-recorder.md` | TODO | agent: 5, product-owner: 1 | yes (02.5) |
+| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | TODO | agent: 5 | n/a |
 | [ ] | 04 | `docs/plans/guides/04-native-paths.md` | TODO | agent: 4, product-owner: 1 | yes (04.5) |
 | [ ] | 05 | `docs/plans/guides/05-trial-and-fixes.md` | TODO | agent: 1, product-owner: 2 | yes (05.1, 05.3) |
 
@@ -175,7 +176,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 17. **Reuse and integrate before adding.** No implementation box starts until that subject's `## Integration analysis` records where the change belongs, what already exists, what is reused or extended, the chosen integration point and why, and whether it supports or conflicts with the project vision/ADRs. Prefer expanding, connecting, or refactoring existing code over new parallel code; new code is justified only when no existing surface fits. (Lesson: agents accrete duplicate code when they skip the prior-art check — see the 00.2 prior-art map and 00.1 vision review.) **Wire or delete:** new public surface (a function, endpoint, flag, command, or export) ships wired to a real non-test caller, or is explicitly disclosed as library-only/unwired — in the docs or a §4 decision — never as undisclosed dead surface a later cleanup-audit has to discover.
 18. **Fully modular.** Every module, and every feature inside one, can be switched off by the user. A switched-off module never runs its enable step, so it registers no events, hooks, frames, timers, comm kinds or slash words. No module hard-requires another; shared needs (events, comms, saved settings, options, slash) live once in core.
 19. **No behaviour change to what the owner plays with.** The game is meant to load D:/repos/HaploBox (main) through a junction; on 2026-12-04 the junction (World of Warcraft/_forever_/Interface/AddOns/HaploBox) pointed at D:/repos/HaploBox-dev, so a /reload ran the working tree. Before an in-game check the owner confirms which tree the junction points at. All HaploBox work happens on branch `all-in-one` in the worktree D:/repos/HaploBox-dev; main and the junction are never touched by the agent. No compatibility code until the first stable release (roadmap P017): saved data, settings keys and team messages may change freely, since every toon runs the latest build. Behaviour the owner uses stays unless a subject says otherwise.
-20. **Own data, MIT, facts only.** HaploBox stays MIT (D001). Facts (IDs, coordinates, counts, quest chains and prerequisites, levels, XP, faction and race limits) may come only from ForeverQuestDB (CC0), pfQuest (MIT, with its notice), EG Link output (CC BY 4.0, credited in README Credits), the WoW Forever client's own tables and APIs, and HaploBox's own recordings (D001). Never quest text, never a route or step order taken from another guide. Out: Polestar, OpenXP, Ding, RushForever, forever-quests and every GPL or unlicensed guide; the Zygor-derived folders in D:/repos (open-guides, ZygorGuidesViewerForever, zygorupdate) are never opened. No author is contacted (D004). Syndicator and LegacyTracker source is never opened.
+20. **Own data, MIT, facts only.** HaploBox stays MIT (D001). Facts (IDs, coordinates, counts, quest chains and prerequisites, levels, XP, faction and race limits) may come only from ForeverQuestDB (CC0), pfQuest (MIT, with its notice), EG Link output (CC BY 4.0, credited in README Credits), the WoW Forever client's own tables and APIs, and HaploBox's own recordings (D001). Never quest text, never a route or step order taken from another guide. Shipped: structural facts (IDs, types, counts, coordinates, flags, levels, chains); titles and objective text come from the client at runtime when it gives them, else the step says what it knows (an ID or "unknown"). Each source's actual data export is checked for its licence at the pinned revision, not only its code; CC BY 4.0 data keeps its own attribution and is never said to be MIT. Out: Polestar, OpenXP, Ding, RushForever, forever-quests and every GPL or unlicensed guide; the Zygor-derived folders in D:/repos (open-guides, ZygorGuidesViewerForever, zygorupdate) are never opened. No author is contacted (D004). Syndicator and LegacyTracker source is never opened.
 21. **WoW Forever only (P020).** Interface 16001, 12.1 engine with vanilla content. No combat log for addons; secret values in combat (P015); call game APIs through the C_ namespaces Forever has. Verify every API on the forever UI source (D:/repos/HaploBox-refs/clones/wow-ui-source-forever) or an in-game check box.
 22. **Pair-programmed.** Work runs in a pair session with Codex (review snapshot on); a box closes only after the navigator's AGREE on the real diff.
 23. Pre-Mortem obligations live in docs/plans/guides/pre-mortem.md once a subject's pre-mortem box creates it; every PM-* risk must have Plan refs and a non-Pending resolution before sign-off.

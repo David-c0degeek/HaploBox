@@ -8,9 +8,10 @@ TBD in 00.2/00.8: GuideArrow already learns zone crossings and walked ways (Hapl
 
 ## Boxes
 - [ ] **02.1** (agent) Recorder part (off by default, on on the owner's PC): facts seen while playing, per character, with time and build.
-- [ ] **02.2** (agent) Walked ground as grid cells per zone (not raw trails), capped in size; crossings and walked ways folded in from GuideArrow's tables.
-- [ ] **02.3** (agent) Merge between toons and accounts; duplicates collapse; a /hb command exports the merged set for the build script.
+- [ ] **02.2** (agent) Walked ground as grid cells per zone with the observed on-foot moves between cells (directed; never adjacency guessed from visited cells, since a wall, a ledge or a one-way drop can sit between neighbours); flights, swimming, falling, death, teleports and instance jumps are not moves (GuideArrow's current rules); capped in size. The crossings and walked ways in GuideArrow's tables are kept as evidence.
+- [ ] **02.3** (agent) Merge between toons and accounts by the route 00.5 picks: bounded, idempotent (merging twice changes nothing), duplicates collapse; a /hb command exports the merged set for the build script.
 - [ ] **02.4** (agent) Size and load-time check after a long session's worth of fixture data.
+- [ ] **02.6** (agent) Recorded facts outrank the shipped ones at runtime: an overlay over the facts database (01), caches cleared when it changes, tested.
 - [ ] **02.5** (product-owner) Play a session with the recorder on (farming as usual); report the export's size and anything odd.
 
 ## Hindsight checkpoint

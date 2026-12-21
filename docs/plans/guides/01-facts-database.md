@@ -8,10 +8,9 @@ TBD in 00.2/00.8: QuestDB.lua is the single reader today (QuestieDB at runtime);
 
 ## Boxes
 - [ ] **01.0** (agent) Pre-mortem: replacing QuestDB's source under every Questing feature (register in pre-mortem.md).
-- [ ] **01.1** (agent) Build script: reads each pinned source, applies the precedence rule (00.5), writes the tables and a build report (counts per source, conflicts, facts dropped).
+- [ ] **01.1** (agent) Build script: reads each pinned source, applies the precedence rule (00.5) field by field, writes the tables with provenance per field where a record mixes sources, and a build report (counts per source, conflicts, unknowns, facts dropped); a rerun gives the same bytes (hash test); conflict and unknown cases tested.
 - [ ] **01.2** (agent) Data tables in the addon, loaded once, sizes measured; README Credits and Licenses/ notices.
-- [ ] **01.3** (agent) QuestDB.lua reads HaploBox's tables behind its existing calls; QuestieDB becomes unused and its optional dependency is retired (or kept by a decision row with the reason).
-- [ ] **01.4** (agent) Recorded facts (subject 02) outrank imported ones at runtime: a fix table merged over the shipped tables.
+- [ ] **01.3** (agent) QuestDB.lua reads HaploBox's tables behind its existing calls, with the same step APIs and IDs and the dungeon picker; the direct LibQuestieDB cache keys (QuestTargets, TownServices) use the database's identity and revision instead; tests run the mixed Questing features with no QuestieDB loaded. QuestieDB's optional dependency is retired only once every field 00.2 lists is covered or out of scope by a decision row.
 
 ## Hindsight checkpoint
 - [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
