@@ -30,9 +30,11 @@ local function recipeRow(row)
 	-- with both ends anchored the label width the game sets no longer applies
 	label:SetPoint("RIGHT", count, "LEFT")
 	-- a hidden count keeps its last text and so its width, which would cut the name short
-	hooksecurefunc(row, "SetCraftableCount", function()
+	local function dropHidden()
 		if not count:IsShown() then count:SetText("") end
-	end)
+	end
+	dropHidden()
+	hooksecurefunc(row, "SetCraftableCount", dropHidden)
 end
 
 -- The crafting page: the recipe list and the recipe on our backgrounds, the rank bar's fill in

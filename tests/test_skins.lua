@@ -890,6 +890,8 @@ test("professions: the profession window and a linked recipe, customer orders on
 	category.GetNormalTexture = function(self) return self.normal end
 	recipeRow.SelectedOverlay = tex(recipeRow)
 	recipeRow.Label, recipeRow.Count = plain(frame("FontString")), plain(frame("FontString"))
+	recipeRow.Count:SetText(" [7] ")
+	recipeRow.Count:Hide()
 	recipeRow.SetCraftableCount = function(self, shown)
 		self.Count:SetText(" [1234] ")
 		if shown then self.Count:Show() else self.Count:Hide() end
@@ -962,6 +964,7 @@ test("professions: the profession window and a linked recipe, customer orders on
 	eq(category.normal.alpha, 0, "a category header's art")
 	eq(made[category] ~= nil, true, "a category header on our background")
 	eq(made[recipeRow] == nil and recipeRow.SelectedOverlay.alpha == nil, true, "a recipe row kept")
+	eq(recipeRow.Count.text, "", "a count already hidden takes no room")
 	local countAt, nameEnd = recipeRow.Count.points.RIGHT, recipeRow.Label.points.RIGHT
 	eq(countAt and countAt[2] == recipeRow and countAt[4] <= -17, true,
 		"its craftable count at the row's end, clear of a disabled recipe's lock icon")
