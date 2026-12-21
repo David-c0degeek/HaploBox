@@ -391,7 +391,12 @@ def kept_walks():
     hw = guide_facts.merge_walks([], [holes], cont, counts)
     assert hw == {0: {"0:0": 0, "2:0": 4, "3:0": 0, "4:0": 0, "5:0": 0, "6:0": 0}}, \
         "a hole, a huge and a nan value each end the run, later points still count: %s" % hw
-    assert counts == {"points": 6, "points dropped": 2}, counts
+    assert counts == {"points": 6, "points dropped": 3}, "the hole's y and chain left count as a dropped point: %s" % counts
+    edge = {1429: {"pts": {1: -guide_facts.FAR_YARDS + 1, 2: 0, 3: 1, 5: 10, 6: 1, 7: 50, 8: 10, 9: 1}}}
+    counts = {}
+    ew = guide_facts.merge_walks([], [edge], cont, counts)
+    assert ew == {0: {"2:0": 0}}, "a cell at the range's edge and a triple with no x are dropped: %s" % ew
+    assert counts == {"points": 1, "points dropped": 2}, counts
     assert guide_facts.merge_walks([], [paths, paths], cont) == w, "the same walks twice count once"
     assert guide_facts.records_revision([], [paths]) != guide_facts.records_revision([], [{}]), "the walks name the input"
     text = 'HaploBoxDB = { ["guidePaths"] = { [1429] = { ["pts"] = { 5, 5, 1, 15, 5, 1 } } } }'

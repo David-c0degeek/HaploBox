@@ -51,7 +51,7 @@ RACES_BUILD = "1.60.1.71542"
 CELL = 0.01   # positions closer than this on one map (0-1 across it) are one place
 FAR_CELL = 2 ** 19   # a walked cell this many cells from the origin or farther is damaged (as WalkGraph.lua reads it)
 WALK_CELL = 20   # yards a walked cell's side (WalkGraph.lua's CELL)
-FAR_YARDS = FAR_CELL * WALK_CELL   # a kept walk's coordinate this far out is damaged (comparisons also reject nan and inf)
+FAR_YARDS = FAR_CELL * WALK_CELL   # a kept walk's coordinate this far out is damaged, checked before any division (comparisons also reject nan and inf)
 DIRS = {(1, 0): 4, (1, -1): 2, (0, -1): 1, (-1, -1): 128, (-1, 0): 64, (-1, 1): 32, (0, 1): 16, (1, 1): 8}   # a step in cells (world x north, y west) -> its bit, as WalkGraph.lua's DIRS
 QUEST_FIELDS = (("level", "level"), ("minLevel", "minLevel"), ("flags", "flags"), ("nextQuestId", "next"),
                 ("startItemId", "startItem"))
@@ -535,7 +535,7 @@ def walked_paths(all_paths, continents, out, counts):
                 counts["zones left out"] = counts.get("zones left out", 0) + 1
                 continue
             cells, last, prev = out.setdefault(c, {}), None, None
-            starts = sorted(k for k in pts if isinstance(k, int) and not isinstance(k, bool) and k > 0 and k % 3 == 1)
+            starts = sorted({(k - 1) // 3 * 3 + 1 for k in pts if isinstance(k, int) and not isinstance(k, bool) and k > 0})
             for i in starts:
                 x, y, chain = pts.get(i), pts.get(i + 1), pts.get(i + 2)
                 if prev != i - 3:   # a triple missing before this one: the run ends
@@ -545,6 +545,8 @@ def walked_paths(all_paths, continents, out, counts):
                 if all(isinstance(v, (int, float)) and not isinstance(v, bool) and -FAR_YARDS < v < FAR_YARDS for v in (x, y)) \
                         and isinstance(chain, int) and not isinstance(chain, bool):
                     cell = (math.floor(x / WALK_CELL), math.floor(y / WALK_CELL))
+                    if max(abs(cell[0]), abs(cell[1])) >= FAR_CELL:
+                        cell = None
                 if cell is None:
                     counts["points dropped"] = counts.get("points dropped", 0) + 1
                     last = None
