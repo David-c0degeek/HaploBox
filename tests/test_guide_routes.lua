@@ -56,18 +56,23 @@ local function follow(zone, faction, race, level, min, max, x, y)
 	HB.Guide.SetPick({ map = zone, min = min, max = max })
 	advance(1)
 	local run = { accepted = {}, turnedIn = {}, steps = 0, accepts = 0, turnins = 0, dos = 0, noPlace = 0, offPlace = {},
-		denied = {}, left = 0 }
+		denied = {}, heldBack = {} }
+	local function onZone(t) return not t.place or t.place.map == zone end
 	local n = 0
 	while true do
 		local list = HB.Guide.Steps()
 		local s = list[1]
-		if s and #W.quests >= LOG_MOST and s.kind == "accept" then
+		if s and #W.quests >= LOG_MOST and s.kind == "accept" then   -- a full log: the first other step on the zone
 			s = nil
 			for _, t in ipairs(list) do
-				if t.kind ~= "accept" then s = t break end
+				if t.kind ~= "accept" and onZone(t) then s = t break end
 			end
 			if not s then
-				for _, t in ipairs(list) do if t.kind == "accept" and t.place and t.place.map == zone then run.left = run.left + 1 end end
+				for _, t in ipairs(list) do
+					if t.kind == "accept" and onZone(t) then
+						for _, id in ipairs(t.quests) do run.heldBack[id] = true end
+					end
+				end
 				break
 			end
 		end
@@ -87,18 +92,24 @@ local function follow(zone, faction, race, level, min, max, x, y)
 				for _, r in ipairs(races) do ok = ok or r == race[3] end
 				if not ok then run.denied[#run.denied + 1] = id end
 			end
-			if s.kind == "accept" and #W.quests < LOG_MOST then
-				W.quests[#W.quests + 1] = { title = "Quest " .. id, id = id }
-				run.accepted[id] = n
-				run.accepts = run.accepts + 1
-				fire("QUEST_ACCEPTED", id)
+			local at = inLog(id)
+			if s.kind == "accept" then
+				assert(not at and not W.questsDone[id], zone .. ": " .. id .. " offered while taken or handed in")
+				if #W.quests < LOG_MOST then
+					W.quests[#W.quests + 1] = { title = "Quest " .. id, id = id }
+					run.accepted[id] = n
+					run.accepts = run.accepts + 1
+					fire("QUEST_ACCEPTED", id)
+				else
+					run.heldBack[id] = true
+				end
 			elseif s.kind == "do" then
-				local at = inLog(id)
-				if at then W.quests[at].complete = true end
+				assert(at and not W.quests[at].complete, zone .. ": do " .. id .. " not an open quest of the log")
+				W.quests[at].complete = true
 				run.dos = run.dos + 1
-			elseif s.kind == "turnin" then
-				local at = inLog(id)
-				if at then table.remove(W.quests, at) end
+			else
+				assert(at and W.quests[at].complete, zone .. ": hand-in of " .. id .. " not a complete quest of the log")
+				table.remove(W.quests, at)
 				W.questsDone[id] = true
 				run.turnedIn[id] = n
 				run.turnins = run.turnins + 1
@@ -109,6 +120,7 @@ local function follow(zone, faction, race, level, min, max, x, y)
 		fire("QUEST_LOG_UPDATE")
 		advance(1)
 	end
+	for id in pairs(run.heldBack) do if run.accepted[id] then run.heldBack[id] = nil end end   -- taken once there was room
 	return run
 end
 
@@ -124,9 +136,15 @@ for id, q in pairs(facts.quests) do
 end
 
 -- the checks every zone run passes; the numbers printed
+local function count(set)
+	local n = 0
+	for _ in pairs(set) do n = n + 1 end
+	return n
+end
+
 local function check(name, run)
-	print(("routes %s: %d steps, %d accepts, %d done, %d turn-ins, %d without a known place, %d accepts left for a full log")
-		:format(name, run.steps, run.accepts, run.dos, run.turnins, run.noPlace, run.left))
+	print(("routes %s: %d steps, %d accepts, %d done, %d turn-ins, %d without a known place, %d quests held back by a full log")
+		:format(name, run.steps, run.accepts, run.dos, run.turnins, run.noPlace, count(run.heldBack)))
 	eq(#run.offPlace, 0, name .. ": steps at places the facts do not give: " .. table.concat(run.offPlace, "; "))
 	eq(#run.denied, 0, name .. ": quests the facts deny the race: " .. table.concat(run.denied, ","))
 	assert(run.accepts > 0 and run.turnins > 0, name .. ": quests taken and handed in")
