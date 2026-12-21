@@ -15,8 +15,8 @@ Guide steps ordered per zone and level band for each faction from the facts data
 ## Route rules (03.1)
 1. The step model stays: accept runs (givers within RUN of the run's first giver), do steps, turn-in runs (one NPC); ids, skips, the team queue and the picker are unchanged.
 2. Visits: steps within RUN = 60 yards of a visit's anchor on one map are one visit; anchors are taken in map, level and step order. Inside a visit: turn-ins, then accepts, then do steps (a turn-in can open the chain's next quest at the same NPC).
-3. Travel cost: straight-line yards between two places on one continent (MinimapMath.WorldPos, read once per place per working out); unknown on another continent or a map with no world position. Subject 04's walk graph replaces this one function (03.5).
-4. Order: the toon's map (or the picked zone) first, nearest visit (by its anchor) next from where the toon stands, then from the last step of the visit before (a picked zone elsewhere: from its lowest-level visit); then each other map, entered at its visit nearest the last stop, the map with the nearest such visit next; maps with no known cost by lowest level, then map ID; last the steps without a place, by level. Dungeon picks keep their order (accepts, inside, hand-ins).
+3. Travel cost (03.5): two measures per working out, both unknown on another continent or a map with no world position (MinimapMath.WorldPos, read once per place). Grouping (visits, accept runs) and a quest's place nearest the toon use straight-line yards: one spot is one spot whatever way leads there. Ordering uses seconds: HB.WalkGraph.Travel on walked ground or by one of the toon's known flights (D014), memoised per pair; the flights are prepared once and all searches share one budget of 2000 cells, after which ways are straight-line estimates (D016).
+4. Order: the toon's map (or the picked zone) first, the quickest visit to reach (by its anchor) next from where the toon stands, then from the last step of the visit before (a picked zone elsewhere: from its lowest-level visit); then each other map, entered at its visit quickest to reach from the last stop, the map with the quickest such visit next (candidates costed least bound first, the bound never above the seconds, ties in level order); maps with no known cost by lowest level, then map ID; last the steps without a place, by level. Dungeon picks keep their order (accepts, inside, hand-ins).
 5. Team (03.3): with the team mode on, in an accept run the quests the leader's automatic share takes come first, then the ones each toon takes at the giver itself (HB.Quests.NotShared: a known group start, or an item start with unknown flags), and the run points at its first quest's giver; a group start marks its step "(escort)"; with the team mode on the leader's queue waits until every team toon has done the step or can never do it (unchanged).
 6. Chains: an accept step waits while a predecessor (a quest whose nextQuestInChain, as the source states it, names it) is among the guide's own quests, offered or taken; a predecessor the toon cannot take holds nothing; links that loop hold nothing. Eligibility, uncertainty marks and automation are untouched.
 
@@ -31,9 +31,19 @@ tests/test_guide_routes.lua follows the guide on the shipped facts through one b
 - [x] **03.5** (agent) After subject 04: the generator uses the walk graph's travel costs; the guides are generated again and an integration test compares order and total travel before and after.
 
 ## Hindsight checkpoint
-- [ ] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
-- [ ] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
-- [ ] Verdict is `CLOSE`
+- [x] Sweep of what this subject added or changed for dead code and duplicate logic (`cleanup-audit`, touched-files scope; caller searches repo-wide), each finding fixed or triaged
+- [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
+- [x] Verdict is `CLOSE`
+
+### Sweep (2026-12-21)
+Touched: Guide.lua, WalkGraph.lua (Flights, Travel opts), tests/helpers.lua, test_guide, test_guide_routes, test_walkgraph, test_guidearrow, docs. Lint 0 warnings; no unused locals. Callers: costs() is only used inside Guide.lua; the old one-function cost has no caller left; HB.WalkGraph.Flights has two callers (Travel, Guide). Duplicates: test_guide's and test_guidearrow's walked-records helpers merged into helpers.lua walkedGround. Triaged, not changed: the one-line straight distance stands in Guide, GuideArrow, WalkGraph, GuideRecorder and GuideWindow (each on its own coordinates; nothing ties them to change together).
+
+### Captain Hindsight (2026-12-21)
+- **Keep:** route rules on the existing step model; grouping by place in yards, order by seconds; best-first with a bound that never exceeds the seconds (tested against a scan of every way); one search budget per working out, an estimated order rather than a slow one; the shipped-facts runs and the synthetic corridor and flight cases.
+- **Fix before closing:** rules 3 and 4 still described straight-line order: rewritten above.
+- **Record:** D016 (search budget per working out, rebuild stays synchronous); lessons: time a rebuild at its entry point, not a simulated step; with many flight pairs a sort per call was the cost, a scan for the few picks is enough.
+- **Risk:** client timings are not measured; the first rebuild after the walked cells change builds the graph inside it (69 ms in the runner on 15,000 cells), mirrored into 04.5; the shipped facts carry no walks yet, so the walk-graph order is proven only on synthetic ground until the team's walks ship.
+- **Verdict:** CLOSE.
 
 ## Progress log
 - 2026-12-21, 1, 03.1 + 03.2: route rules above in Guide.lua (costs, visits, tour, order, chainHeld); RUN in yards (60, the old 0.03 map units on a 3000 x 2000 yard zone). Tests (guide 78): turn-in before accept at one place for an Alliance and a Horde toon; other maps entered from the near side, a map without world positions last; chain holds for a taken and an offered predecessor, none for a loop or an out-of-reach predecessor, released after the turn-in. Each rule's test fails with its line removed. The test stub now maps race 2 (Orc).
