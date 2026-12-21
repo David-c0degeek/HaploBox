@@ -102,7 +102,7 @@ class Facts:
         self.kinds = {"quests": {}, "npcs": {}, "objects": {}, "items": {}}
         self.source = {}     # (kind, id) -> {field: build or [builds]}
         self.points = {}     # (kind, id, field) -> [(uiMap, x, y)]
-        self.goals = {}      # (quest, index) -> (type, required) of the newest build that observed it
+        self.goals = {}      # (quest, index) -> (type, required, build): the newest build that observed it
         self.counts = {"conflicts": {}, "dropped": {}, "inputs": {}}
 
     def count(self, group, key, n=1):
@@ -190,7 +190,7 @@ def read_eglink(facts, builds, bits):
         for qid, goals in obj.get("quests", {}).items():
             for index, g in goals.items():
                 seen = (g.get("type"), g.get("required"))
-                if facts.goals.setdefault((int(qid), int(index)), seen) != seen:
+                if facts.goals.setdefault((int(qid), int(index)), seen + (build,))[:2] != seen:
                     facts.count("conflicts", "quests.goal")   # an older build saw another objective there
                     continue
                 facts.seen_at("quests", qid, g.get("positions"), build, ("places", int(index)))
@@ -287,15 +287,17 @@ def match_goals(facts, qid, rec):
     players saw at that place has the stated objective's type and amount (storageIndex is not
     that place). Places are kept only for such an objective; the rest are dropped and counted."""
     places, kept = rec.get("places"), {}
+    src = facts.source.setdefault(("quests", qid), {})
     for i, o in enumerate(rec.get("objectives") or [], 1):
         goal = facts.goals.get((qid, i))
-        if goal and GOAL_TYPES.get(goal[0]) == o.get("type") and goal[1] == o.get("amount"):
+        if (goal and goal[0] in GOAL_TYPES and GOAL_TYPES[goal[0]] == o.get("type")
+                and isinstance(goal[1], int) and goal[1] == o.get("amount")):
             o["index"] = i
+            src["objectives.%d.index" % i] = goal[2]
             if places and i in places:
                 kept[i] = places[i]
     if not places:
         return
-    src = facts.source.get(("quests", qid), {})
     for i in places:
         if i not in kept:
             facts.count("dropped", "places")

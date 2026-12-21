@@ -416,6 +416,23 @@ test("a switch of the quest facts' source starts the team's queue again with the
 	eq(payload(), "accept|1", "asked about it")
 end)
 
+test("a switch of the quest facts' source works the logged quests' steps out from the new source at once", function()
+	start({ logRow(1) }, { team = true, log = { { title = "Quest 1", id = 1 }, { title = "Six Hundred", id = 600 } } })
+	settle()
+	eq(steps(), "do:1", "QuestieDB knows quest 1 only")
+	ownFacts({ quests = { [600] = { level = 10, minLevel = 8, objectives = { { type = "monster", objectId = 9100, amount = 2 } },
+		ends = { npcs = { 9100 } } } },
+		npcs = { [9100] = { name = "Recorded Wolf", points = { { 1429, 0.52, 0.5 } } } }, objects = {}, items = {} })
+	HB.SetOption("questFacts", "haplobox")
+	eq(steps(), "do:600", "own facts know quest 600 only: no step of quest 1 left")
+	advance(1)
+	eq(steps(), "do:600", "the next frame keeps it")
+	HB.SetOption("questFacts", "questie")
+	eq(steps(), "do:1", "back")
+	advance(1)
+	eq(steps(), "do:1", "and stays")
+end)
+
 -- the guide window's lines (the Guide window part on too)
 local function windowLines()
 	SlashCmdList.HAPLOBOX("guide window")

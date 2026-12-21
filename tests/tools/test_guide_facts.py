@@ -110,18 +110,22 @@ def objective_places_by_matching_goal():
         {"type": "item", "objectId": 50, "amount": 5, "storageIndex": 2},
         {"type": "monster", "objectId": 60, "amount": 8, "storageIndex": 0},
         {"type": "criteriaTree", "objectId": 70, "storageIndex": 1},
-        {"type": "gameObject", "objectId": 80, "amount": 1}]}})
+        {"type": "gameObject", "objectId": 80, "amount": 1},
+        {"objectId": 90}]}})
     new = {**stated, "objectives.json": {"quests": {"1": {
         "1": {"type": "item", "required": 5, "positions": [at(0.1, 0.1)]},
         "2": {"type": "monster", "required": 6, "positions": [at(0.2, 0.2)]},
         "3": {"type": "reputation", "required": 1, "positions": [at(0.3, 0.3)]},
-        "4": {"type": "object", "required": 1, "positions": [at(0.4, 0.4)]}}}}}
+        "4": {"type": "object", "required": 1, "positions": [at(0.4, 0.4)]},
+        "5": {}}}}}
     old = {"objectives.json": {"quests": {"1": {
         "1": {"type": "item", "required": 5, "positions": [at(0.6, 0.6)]},
         "4": {"type": "monster", "required": 1, "positions": [at(0.7, 0.7)]}}}}}
     g, prov, _ = facts({"1.60.1.2": new, "1.60.1.1": old})
     o = g.quests[1].objectives
-    assert (o[1].index, o[2].index, o[3].index, o[4].index) == (1, None, None, 4), "only goals that match by type and amount"
+    assert (o[1].index, o[2].index, o[3].index, o[4].index, o[5].index) == (1, None, None, 4, None), \
+        "only goals that match by type and amount; none without them"
+    assert prov["fields"]["quests:1"]["objectives.1.index"] == "1.60.1.2", "the build that saw the goal"
     p = g.quests[1].places
     assert len(p[1]) == 2 and p[4][1][2] == 0.4 and p[2] is None and p[3] is None, "places only for a matched objective"
     assert prov["counts"]["conflicts"]["quests.goal"] == 1, "an older build's other objective at index 4 is not added"

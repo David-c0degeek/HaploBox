@@ -2204,7 +2204,7 @@ function HB.OptionEffects(key, value, switching)
 		notify("StyleChanged")
 	end
 	if key == "autoPartyRole" and value then HB.ApplyRoles() end
-	if key == "questFacts" then HB.QuestTargets.Refresh() end   -- every user of the quest facts works out its lists again
+	if key == "questFacts" then HB.QuestTargets.SourceChanged() end
 	notify("SettingChanged", key, value, switching)
 end
 

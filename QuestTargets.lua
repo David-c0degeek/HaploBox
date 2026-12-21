@@ -336,6 +336,13 @@ function T.Use(fn)
 	changed()
 end
 
+-- The quest facts' source changed (setting questFacts): the log's quests, turn-ins and
+-- givers are read from the new one at once and every user runs, so none works from a mix
+-- of the two; nothing runs before the first user.
+function T.SourceChanged()
+	if frame then update() end
+end
+
 -- The quests to take are worked out again and every user runs (a seasonal event began
 -- or ended); nothing runs before the first user.
 function T.Refresh()

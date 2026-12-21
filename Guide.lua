@@ -715,9 +715,14 @@ local function pointKey(s)
 end
 
 local OFF = {}   -- lastStep while switched off: switching on points again
+local source     -- HB.QuestDB.SourceKey() the queue was worked out from
 
 local function build()
 	leaderStep()   -- drops a held step that no longer holds, also while this toon leads
+	if HB.QuestDB.SourceKey() ~= source then   -- the other source's steps: the team's queue starts again
+		source = HB.QuestDB.SourceKey()
+		queue, waiting, lastStep = {}, nil, REPOINT
+	end
 	if off() then
 		queue, waiting, restored, steps = {}, nil, nil, {}
 		sendStep()
@@ -853,10 +858,6 @@ function M:OnEnable()
 	self:RegisterCallback("TeamQuestsChanged", askTeam)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
-		if key == "questFacts" then   -- steps of the other source: the team's queue starts again
-			queue, waiting, lastStep = {}, nil, REPOINT
-			rebuild()
-		end
 		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again
 			lastStep = REPOINT
 			rebuild()
