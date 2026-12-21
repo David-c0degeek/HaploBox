@@ -200,9 +200,10 @@ local function at(x, y) return ("1429 %.3f %.3f 1 %d"):format(x, y, math.floor(t
 test("own facts: this account's givers, turn-ins, places and services come first, also with the recorder off", function()
 	native()
 	records({
-		quests = { [QUEST] = { starts = { npcs = { [NEW_GIVER] = true, [GIVER] = true } }, ends = { objects = { [77] = true } } },
+		quests = { [QUEST] = { starts = { npcs = { [NEW_GIVER] = true, [GIVER] = true, [12345] = false, [12346] = 9 } },
+			ends = { objects = { [77] = true, [78] = "bad" } } },
 			[800] = { starts = { npcs = { [NEW_GIVER] = true } } } },
-		npcs = { [GIVER] = { pts = { at(0.2, 0.3), "1429 7 0.3 1 1", at(0.9, 0.9) .. " x" }, services = { VENDOR = true, NOPE = true } },
+		npcs = { [GIVER] = { pts = { at(0.2, 0.3), "1429 7 0.3 1 1", at(0.9, 0.9) .. " x" }, services = { VENDOR = true, NOPE = true, INNKEEPER = "bad", BANKER = 9 } },
 			[NEW_GIVER] = { pts = { at(0.1, 0.1) } } },
 	})
 	eq(HB.IsModuleOn("guiderecorder"), false, "the recorder is off")
@@ -220,6 +221,8 @@ test("own facts: this account's givers, turn-ins, places and services come first
 	eq(HB.QuestDB.Spawns("object", 77), nil, "no place known")
 	local bits = HB.QuestDB.NpcFlagBits()
 	eq(HB.QuestDB.HasBit(HB.QuestDB.Services(GIVER), bits.VENDOR), true, "a recorded service")
+	eq(HB.QuestDB.HasBit(HB.QuestDB.Services(GIVER), bits.INNKEEPER), false, "one without a sound stamp is not read")
+	eq(HB.QuestDB.HasBit(HB.QuestDB.Services(GIVER), bits.BANKER), false, "nor one of a build not listed")
 	eq(HB.QuestDB.Services(NEW_GIVER), nil, "none recorded, none stated")
 	local quests = table.concat(HB.QuestDB.QuestIDs(), ",")
 	eq(quests, QUEST .. "," .. BARRED .. "," .. ESCORT .. ",800", "the recorded quest listed")
@@ -237,12 +240,13 @@ test("own facts: a recorded objective's places only where its place in the list,
 		{ type = "monster", objectId = 7, amount = 8 },
 	}, places = { [3] = { { 1429, 0.5, 0.5 } } } } })
 	records({ quests = { [700] = { goals = {
-		["1:monster:5"] = { at(0.1, 0.1) }, ["3:item:3"] = { at(0.3, 0.3) }, ["4:monster:9"] = { at(0.4, 0.4) },
+		["1:monster:5"] = { at(0.1, 0.1) }, ["2:monster:5"] = { "junk", "1429 0.2 0.2 1 9" }, ["3:item:3"] = { at(0.3, 0.3) },
+		["4:monster:9"] = { at(0.4, 0.4) },
 	} } } })
 	local o = HB.QuestDB.Objectives(700)
 	eq(o[1].index, 1, "the first: its row from the recording")
 	near(o[1].spawns[1].x, 0.1, "and its place")
-	eq(o[2].index, nil, "the same type and amount in another row: not claimed")
+	eq(o[2].index, nil, "its row recorded with damaged places only: not claimed")
 	eq(o[2].spawns, nil, "no places")
 	eq(#o[3].spawns, 2, "a stated row: the recorded place and the tables' own")
 	near(o[3].spawns[1].x, 0.3, "recorded first")
@@ -270,6 +274,18 @@ test("own facts: a new recorded fact refreshes the targets once a frame; a place
 	fire("MERCHANT_SHOW")
 	advance(0.1)
 	eq(HB.QuestDB.Revision(), revision + 1, "the same place and service again: no rise")
+	local places = HaploBoxDB.guideRecords.npcs[PLACE_NPC].pts
+	local s = math.floor(time() / 86400) * 256 + 1
+	for i = 1, 3 do places[i] = ("1429 0.%d00 0.100 5 %d"):format(i, s) end
+	W.map.x, W.map.y = 0.9, 0.9
+	fire("MERCHANT_SHOW")
+	advance(0.1)
+	eq(HB.QuestDB.Revision(), revision + 1, "a fourth place, seen less than the three kept, is not kept: no rise")
+	eq(#HB.QuestDB.QuestIDs(), 3, "the quests listed")
+	fire("QUEST_ACCEPTED", 900)
+	advance(0.1)
+	eq(HB.QuestDB.Revision(), revision + 2, "a quest record made")
+	eq(HB.QuestDB.QuestIDs()[4], 900, "and listed")
 	HB.SetOption("questFacts", "questie")
 	eq(HB.QuestDB.Revision(), 0, "QuestieDB has none")
 end)

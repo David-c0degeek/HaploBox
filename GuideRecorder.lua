@@ -134,6 +134,7 @@ local function entry(r, kind, id)
 			counts[kind] = counts[kind] - drop
 		end
 		r[kind][id] = {}
+		HB.QuestFacts.Changed()   -- the facts' lists of IDs change, and a pruned record's facts go
 	end
 	r[kind][id].last = today()
 	return r[kind][id]
@@ -165,22 +166,24 @@ end
 
 local function fraction(v) v = HB.Finite(v) return v and v >= 0 and v <= 1 end
 
+-- whether s is a stamp of a build in r.builds
+local function stamped(r, s) return id(s) and id(s % 256) and s % 256 <= #r.builds end
+
 -- a saved place as { map, x, y, n, stamp } when this file wrote it so, else nil
 local function readPlace(r, p)
 	local map, x, y, n, s = tostring(p):match("^(%d+) ([%d.]+) ([%d.]+) (%d+) (%d+)$")
 	map, x, y, n, s = tonumber(map), tonumber(x), tonumber(y), tonumber(n), tonumber(s)
-	if id(map) and fraction(x) and fraction(y) and id(n) and id(s) and id(s % 256) and s % 256 <= #r.builds then
-		return { map, x, y, n, s }
-	end
+	if id(map) and fraction(x) and fraction(y) and id(n) and stamped(r, s) then return { map, x, y, n, s } end
 end
 
 -- For the facts (QuestFacts.lua), also while the recorder is off: this account's records,
--- read only (nil when none or of another version), and Place above.
+-- read only (nil when none or of another version), and Stamped and Place above.
 HB.GuideRecords = {
 	Saved = function()
 		local r = HaploBoxDB.guideRecords
 		return type(r) == "table" and r.v == VERSION and type(r.builds) == "table" and r or nil
 	end,
+	Stamped = stamped,
 	Place = readPlace,
 }
 
@@ -190,7 +193,7 @@ HB.GuideRecords = {
 local function place(r, list, map, x, y)
 	local s, kept = stamp(r), {}
 	for _, p in ipairs(list) do kept[#kept + 1] = readPlace(r, p) end
-	local near
+	local near, added
 	for _, p in ipairs(kept) do
 		if p[1] == map and p[5] % 256 == s % 256 and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then near = p break end
 	end
@@ -198,14 +201,15 @@ local function place(r, list, map, x, y)
 		near[4] = math.min(near[4] + 1, 999)   -- keeps its text short; the mean barely moves past it
 		near[2], near[3], near[5] = near[2] + (x - near[2]) / near[4], near[3] + (y - near[3]) / near[4], s
 	else
-		kept[#kept + 1] = { map, x, y, 1, s }
-		HB.QuestFacts.Changed()
+		added = { map, x, y, 1, s }
+		kept[#kept + 1] = added
 	end
 	table.sort(kept, function(a, b) return a[4] > b[4] end)
 	for i = #list, 1, -1 do list[i] = nil end
 	for i = 1, math.min(#kept, CAPS.places) do
 		local p = kept[i]
 		list[i] = ("%d %.3f %.3f %d %d"):format(p[1], p[2], p[3], p[4], p[5])
+		if p == added then HB.QuestFacts.Changed() end   -- a new place kept
 	end
 end
 

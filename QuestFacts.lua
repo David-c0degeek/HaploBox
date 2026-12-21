@@ -47,11 +47,11 @@ end
 
 local function field(rec, key) return rec and type(rec[key]) == "table" and rec[key] or nil end
 
--- recorded IDs (sorted) and then the tables' own, each once
+-- recorded IDs with a sound stamp (sorted) and then the tables' own, each once
 local function ids(own, stated)
 	local out, seen = {}, {}
-	local mine = {}
-	for id in pairs(own or {}) do if whole(id) then mine[#mine + 1] = id end end
+	local mine, r = {}, HB.GuideRecords.Saved()
+	for id, s in pairs(r and own or {}) do if whole(id) and HB.GuideRecords.Stamped(r, s) then mine[#mine + 1] = id end end
 	table.sort(mine)
 	for _, list in ipairs({ mine, stated or {} }) do
 		for _, id in ipairs(list) do
@@ -158,9 +158,9 @@ local function people(questID, key)
 	local q = quest(questID)
 	local by = q and q[key]
 	local own = data() and field(recorded("quests", questID), key)
-	if not (by or own) then return nil end
-	by = by or {}
-	return { npcs = ids(field(own, "npcs"), by.npcs), objects = ids(field(own, "objects"), by.objects), items = {} }
+	local npcs, objects = ids(field(own, "npcs"), by and by.npcs), ids(field(own, "objects"), by and by.objects)
+	if not (by or #npcs + #objects > 0) then return nil end
+	return { npcs = npcs, objects = objects, items = {} }
 end
 function F.Givers(questID) return people(questID, "starts") end
 function F.TurnIns(questID)
@@ -181,17 +181,25 @@ local function clientMap(map)
 	return ok and type(info) == "table"
 end
 
--- the places on maps the client has: this account's recorded ones (texts), then the
--- tables' points { map, x, y }; nil when neither has any
-local function placesOf(own, points)
-	if not (own or points) then return nil end
+-- this account's recorded places (texts) that are sound, as { map, x, y }
+local function recordedPlaces(own)
 	local out, r = {}, HB.GuideRecords.Saved()
 	for _, text in ipairs(r and own or {}) do
 		local p = HB.GuideRecords.Place(r, text)
-		if p and clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
+		if p then out[#out + 1] = p end
 	end
-	for _, p in ipairs(points or {}) do
-		if clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
+	return out
+end
+
+-- the places on maps the client has: recorded ones ({ map, x, y } lists), then the tables'
+-- points; nil when neither has any
+local function placesOf(own, points)
+	if not (#own > 0 or points) then return nil end
+	local out = {}
+	for _, list in ipairs({ own, points or {} }) do
+		for _, p in ipairs(list) do
+			if clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
+		end
 	end
 	return out
 end
@@ -200,7 +208,7 @@ function F.Spawns(kind, id)
 	local d = data()
 	if not (d and (kind == "npc" or kind == "object")) then return nil end
 	local rec = whole(id) and d[kind .. "s"][id]
-	return placesOf(field(recorded(kind .. "s", id), "pts"), rec and rec.points)
+	return placesOf(recordedPlaces(field(recorded(kind .. "s", id), "pts")), rec and rec.points)
 end
 
 function F.Name(kind, id)
@@ -233,9 +241,10 @@ function F.Objectives(questID)
 	local out = {}
 	for i, o in ipairs(q.objectives) do
 		local kind = OBJECTIVE_KINDS[o.type] or "unknown"
-		-- the objective this account's toons saw at this place of the list with this type and amount
-		local mine = goals and OBSERVED[o.type] and whole(o.amount) and field(goals, i .. ":" .. OBSERVED[o.type] .. ":" .. o.amount)
-		local index = whole(o.index) and o.index or mine and i or nil
+		-- where this account's toons saw the objective at this place of the list with this type and amount
+		local mine = recordedPlaces(goals and OBSERVED[o.type] and whole(o.amount)
+			and field(goals, i .. ":" .. OBSERVED[o.type] .. ":" .. o.amount))
+		local index = whole(o.index) and o.index or #mine > 0 and i or nil
 		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index }
 		e.spawns = placesOf(mine, index and q.places and q.places[index] or nil)
 		out[#out + 1] = e
@@ -274,8 +283,12 @@ function F.NpcFlagBits() return data() and BITS or nil end
 function F.Services(npcID)
 	local d = data()
 	local rec = d and whole(npcID) and d.npcs[npcID]
-	local own = d and field(recorded("npcs", npcID), "services")
-	if not ((rec and rec.services) or own) then return nil end
+	local own = {}
+	local r = d and HB.GuideRecords.Saved()
+	for key, s in pairs(r and field(recorded("npcs", npcID), "services") or {}) do
+		if BITS[key] and HB.GuideRecords.Stamped(r, s) then own[#own + 1] = key end
+	end
+	if not ((rec and rec.services) or #own > 0) then return nil end
 	local flags, seen = 0, {}
 	local function add(key)
 		if BITS[key] and not seen[key] then
@@ -283,7 +296,7 @@ function F.Services(npcID)
 			flags = flags + BITS[key]
 		end
 	end
-	for key in pairs(own or {}) do add(key) end
+	for _, key in ipairs(own) do add(key) end
 	for _, name in ipairs(rec and rec.services or {}) do add(SERVICES[name]) end
 	return flags, nil
 end
