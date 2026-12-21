@@ -371,7 +371,7 @@ local function chainHeld(accepts, logged)
 	return out
 end
 
-local function workOut()
+local function workOut(team)
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
@@ -417,6 +417,7 @@ local function workOut()
 		local d = cost(a, b)
 		return d ~= nil and d <= RUN
 	end)
+	for _, s in ipairs(team and accepts or {}) do sharedFirst(s) end   -- before the route, at its real first giver
 	turnIns = runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)
 	if dungeon then   -- take them all, then each one inside, then hand them in
 		table.sort(dos, byLevel)
@@ -662,10 +663,11 @@ end
 -- step s without the quests already queued for its kind (a run taken a quest at a time
 -- leaves the rest of it in the new order as another step); nil when none is left
 local function unqueued(s, queued)
-	local quests, titles = {}, {}
+	local quests, titles, places = {}, {}, {}
 	for i, id in ipairs(s.quests) do
 		if not queued[s.kind .. ":" .. id] then
-			quests[#quests + 1], titles[#titles + 1] = id, s.titles[i]
+			local n = #quests + 1
+			quests[n], titles[n], places[n] = id, s.titles[i], s.places and s.places[i]
 		end
 	end
 	if #quests == 0 then return nil end
@@ -673,6 +675,7 @@ local function unqueued(s, queued)
 	local out = {}
 	for k, v in pairs(s) do out[k] = v end
 	out.quests, out.titles, out.questID, out.title = quests, titles, quests[1], titles[1]
+	if s.places then out.places, out.place = places, places[1] end
 	out.id = stepId(s.kind, quests)
 	return out
 end
@@ -858,9 +861,7 @@ local function build()
 		return
 	end
 	if teamMode() then
-		local mine = workOut()
-		for _, s in ipairs(mine) do if s.kind == "accept" then sharedFirst(s) end end
-		enqueue(mine)
+		enqueue(workOut(true))
 		steps = queue
 	else
 		queue, waiting, restored = {}, nil, nil

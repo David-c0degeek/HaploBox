@@ -1471,3 +1471,27 @@ test("solo: a run keeps its order", function()
 	eq(table.concat(s.quests, ","), "1,2,3,4", "no team: nothing to share first")
 	eq(s.place.id, 20101, "the first giver")
 end)
+
+test("team: a quest that joins a queued run after a level up is pointed at at its own giver", function()
+	start({
+		{ id = 1, questLevel = 10, givers = at(52, 50) },
+		{ id = 2, questLevel = 11, requiredLevel = 11, givers = at(52.5, 50) },
+	}, { team = true })
+	eq(steps(), "accept:1", "2 not yet")
+	W.levels = { player = 11 }
+	fire("PLAYER_LEVEL_UP", 11)
+	advance(1)
+	local s = HB.Guide.Steps()[2]
+	eq(s and s.id, "accept:2", "the new quest queued on its own")
+	eq(s.place.id, 20201, "at its own giver")
+	eq(#s.places, 1, "one place for one quest")
+end)
+
+test("team: the route goes to a run's first shared giver, so a nearer place can come first", function()
+	start({
+		{ id = 1, questLevel = 10, flags = 2, givers = at(52, 50) },      -- each toon's own, 60 yards east
+		{ id = 3, questLevel = 10, givers = at(53.9, 50) },               -- shared, 117 yards east, same run
+		{ id = 6, questLevel = 10, givers = at(46.5, 50) },               -- 105 yards west
+	}, { team = true })
+	eq(steps(), "accept:6;accept:1,3", "the run is where its shared quest is: farther than 6")
+end)
