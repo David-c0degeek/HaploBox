@@ -66,7 +66,8 @@ local arrow, ticker, sampler
 local foot    -- the last on-foot sample: { zone, c (continent), x, y, at, speed }
 local trail   -- the walk being recorded: { zone, chain, x, y, at, lx, ly } (last sample, last point)
 local recorded = 0   -- counts the points recorded, so a route with no way looks again after one
-local route   -- the way to the current place: { key, x, y, r, pruned (the records it was worked out from),
+local route   -- the way to the current place: { key, x, y, r, walked, pruned (the records it was worked out
+              -- from), why (the walk graph's reason for no way),
               -- points = { { x, y, into } } (crossings), none, fly = { from, to }, gx, gy (this leg's goal),
               -- walk = { { x, y } } (the way to it), graph (walk is the walk graph's), offStart, offEnd
               -- (unwalked legs before and after it), entered (a point of it passed), straight }
@@ -349,7 +350,7 @@ end
 -- worked out in a job that runs at most SLICE ms a beat and waits between parts of its work;
 -- the arrow keeps the way it has until the job ends.
 local SLICE = 3
-local job   -- { key, x, y, r, pruned, deadline, co }
+local job   -- { key, x, y, r, walked, pruned (the records it starts from), deadline, co }
 
 local function startJob(key, c, x, y, tx, ty, map, walking)
 	local j = { key = key, x = x, y = y }
@@ -364,8 +365,8 @@ end
 local function settle(j, travel, c, zone, to, walking)
 	local old = route and route.key == j.key and route
 	local first, fly = travel.legs[1], travel.legs[2]
-	route = { key = j.key, x = j.x, y = j.y, r = j.r, pruned = j.pruned, fly = fly and { from = fly.from, to = fly.to },
-		gx = first.to.x, gy = first.to.y }
+	route = { key = j.key, x = j.x, y = j.y, r = j.r, walked = j.walked, pruned = j.pruned, why = first.why,
+		fly = fly and { from = fly.from, to = fly.to }, gx = first.to.x, gy = first.to.y }
 	if first.way then
 		route.graph, route.walk = true, {}
 		for i, p in ipairs(first.way.points) do route.walk[i] = { x = p.x, y = p.y } end
@@ -390,7 +391,8 @@ end
 -- no toon walked between the player or the goal and the walked way.
 -- A route holds only while the player stays in the zone it was worked out from and on the
 -- ground: a flight's landing, even in the same zone, works the way out afresh. A way from
--- records since replaced or pruned is dropped; new cells count from the next working out.
+-- records since replaced or pruned is dropped; after new cells the way is worked out again,
+-- the old one kept until then.
 local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
 	hop = nil
@@ -411,12 +413,12 @@ local function aim(place, c, x, y, zone)
 	local to = zoneOf(place.map)
 	local walking = HB.db.guideArrowPaths == true
 	local key = zone .. "|" .. place.map .. ":" .. place.x .. ":" .. place.y .. "|" .. tostring(walking)
-	local r, _, pruned = HB.GuideRecords.Saved(), HB.GuideRecords.Walked()
+	local r, walked, pruned = HB.GuideRecords.Saved(), HB.GuideRecords.Walked()
 	if route and (route.key ~= key or route.r ~= r or route.pruned ~= pruned) then route = nil end
 	if job and (job.key ~= key or job.r ~= r or job.pruned ~= pruned) then job = nil end
-	if not job and not (route and yardsBetween(route.x, route.y, x, y) < REPLAN) then
+	if not job and not (route and route.walked == walked and yardsBetween(route.x, route.y, x, y) < REPLAN) then
 		job = startJob(key, c, x, y, tx, ty, place.map, walking)
-		job.r, job.pruned = r, pruned
+		job.r, job.walked, job.pruned = r, walked, pruned
 	end
 	if job then
 		job.deadline = debugprofilestop() + SLICE
@@ -434,7 +436,9 @@ local function aim(place, c, x, y, zone)
 		local known
 		route.recorded = recorded
 		route.walk, known = pathIn(zone, x, y, route.gx, route.gy)
-		route.straight = not route.walk and known and yardsBetween(x, y, route.gx, route.gy) > REACH
+		-- straight, and said so, where walks are known in the zone or the graph has no way, unless
+		-- crossings lead on
+		route.straight = not route.walk and (known or route.why and not route.points) and yardsBetween(x, y, route.gx, route.gy) > REACH
 	end
 	-- on along the way in order: the next point, or the one after it, reached
 	local walk = route.walk

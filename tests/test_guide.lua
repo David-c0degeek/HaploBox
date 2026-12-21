@@ -1136,7 +1136,7 @@ test("a step inside with the guide arrow on: no game waypoint; the arrow to the 
 		modules = { guides = true, guidearrow = true } })
 	eq(W.waypoint, nil, "the game's waypoint only with its switch")
 	local a = HB.Test.GuideArrow()
-	eq(a.where.text, "The Stockade", "outside: to the dungeon")
+	eq(a.where.text, "The Stockade (no known way)", "outside: to the dungeon, over ground no toon walked")
 	eq(a.icon:IsShown(), true, "")
 	W.instance = true
 	select(2, HB.Test.GuideArrow()).fn()

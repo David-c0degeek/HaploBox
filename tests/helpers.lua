@@ -272,4 +272,3 @@ function cellRun(a, b)
 	for i = 0, n do out[#out + 1] = { a[1] + (n > 0 and math.floor(dx / n * i) or 0), a[2] + (n > 0 and math.floor(dy / n * i) or 0) } end
 	return out
 end
-

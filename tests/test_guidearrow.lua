@@ -256,10 +256,10 @@ end)
 
 test("the place line: the NPC or object when its name is known, else the zone", function()
 	local a = setup({ place = { map = 1429, x = 0.5, y = 0.4, kind = "npc", id = 7 } })
-	eq(a.where.text, "Map 1429", "no name known: the zone")
+	eq(a.where.text, "Map 1429 (no known way)", "no name known: the zone")
 	HB.QuestDB.Name = function(kind, id) return kind == "npc" and id == 7 and "Marshal Dughan" or nil end
 	tick()
-	eq(a.where.text, "Marshal Dughan", "the NPC")
+	eq(a.where.text, "Marshal Dughan (no known way)", "the NPC")
 end)
 
 test("a position or facing the client gives as not a number: unknown, never a broken figure", function()
@@ -713,11 +713,11 @@ test("ways: walks are never joined: beside a wall or crossing on another level",
 	eq(a.where.text, "Map 1429 (no known way)", "not over the bridge either")
 end)
 
-test("ways: no arrival at a point of the way; a zone never walked is not marked; the switch", function()
+test("ways: no arrival at a point of the way; nothing walked yet is said; the switch", function()
 	local a = pathsSetup({ map = 1429, x = 0.5, y = 0.3 })
 	stand(1429, 0.5, 0.1)
 	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429", "nothing walked yet: plain")
+	eq(a.where.text, "Map 1429 (no known way)", "nothing walked yet: straight, and it says so")
 	walkThrough(line(0.5, 0.1, 0.5, 0.3, 0.01))
 	stand(1429, 0.5, 0.1)
 	HB.Notify("GuideChanged")
@@ -790,7 +790,7 @@ test("ways: a way walked just now is followed at once, also within the distance 
 	stand(1429, 0.5, 0.1)
 	W.facing = 3 * math.pi / 2   -- east
 	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429", "nothing walked: straight south")
+	eq(a.where.text, "Map 1429 (no known way)", "nothing walked: straight south")
 	-- a U from the start: 40 east, 100 south, 40 west to the place, all within 200 yards
 	walkThrough(line(0.5, 0.1, 0.54, 0.1, 0.01))
 	walkThrough(line(0.54, 0.11, 0.54, 0.2, 0.01))
@@ -961,4 +961,63 @@ test("graph: a beat's slice of a long search, timed", function()
 		beats = beats + 1
 	until beats > 500 or not near(select(1, HB.Test.GuideArrow()).icon.rotation, math.atan2(2800, 400))
 	print(("guide arrow: the 20,000-cell way in %d beats, at most %.1f ms a beat (test runner, not the game)"):format(beats, most))
+end)
+
+test("graph: a way walked while standing still is taken up at once", function()
+	local a = graphSetup({})
+	eq(HB.GuideArrow.NextMove(), "straight (no known way)", "no walked ground: straight, and it says so")
+	local walked = HB.GuideRecords.Walked
+	HB.GuideRecords.Walked = function() return 1, 0 end
+	for key, v in pairs(walkedCells(L_WAY)) do HaploBoxDB.guideRecords.cells[0][key] = v + 256 + 65536 * DAY end
+	tick()
+	assert(near(a.icon.rotation, CORNER), "the new way: " .. a.icon.rotation)
+	HB.GuideRecords.Walked = walked
+end)
+
+test("graph: cells walked during a long search are taken up by the next one", function()
+	-- the place 3,200 yards west and 400 north: past the grid's west edge, so no way at first
+	local a = setup({ place = { map = 1429, x = 0.5 - 3200 / 3000, y = 0.5 - 400 / 2000 } })
+	local t = 0
+	W.clock = function() t = t + 1 return t end
+	walkedRecords(bigGrid())
+	local walked, n = HB.GuideRecords.Walked, 1
+	HB.GuideRecords.Walked = function() return n, 0 end
+	tick()
+	tick()
+	for key, v in pairs(walkedCells({ cellRun({ -30, 65 }, { -30, 85 }) })) do   -- on west to the place
+		local cells = HaploBoxDB.guideRecords.cells[0]
+		cells[key] = (cells[key] or (256 + 65536 * DAY)) - (cells[key] or 0) % 256 + v
+	end
+	n = 2
+	local beats = 0
+	repeat
+		tick()
+		beats = beats + 1
+	until HB.GuideArrow.NextMove() == "straight (no known way)" or beats > 2000
+	eq(HB.GuideArrow.NextMove(), "straight (no known way)", "the search begun before them ends without them")
+	repeat
+		tick()
+		beats = beats + 1
+	until HB.GuideArrow.NextMove() ~= "straight (no known way)" or beats > 4000
+	assert(beats <= 4000, "the next search")
+	assert(not near(a.icon.rotation, HB.MinimapMath.TurnTo(-1000, -1500, -600, 1700, 0)), "along the new cells, not straight")
+	HB.GuideRecords.Walked, W.clock = walked, nil
+end)
+
+test("graph: a search past its cap says there is no known way; standing at the place, nothing to say", function()
+	local grid = {}
+	for ax = -120, 30 do grid[#grid + 1] = cellRun({ ax, -75 }, { ax, 75 }) end   -- 151 x 151: past 20,000 cells
+	grid[#grid + 1] = cellRun({ -120, -75 }, { 30, -75 })
+	grid[#grid + 1] = { { 100, 100 } }   -- an island where the place is
+	setup({ place = { map = 1429, x = 0.5 - 3510 / 3000, y = 0.5 - 3010 / 2000 } })
+	walkedRecords(grid)
+	local beats = 0
+	repeat
+		tick()
+		beats = beats + 1
+	until HB.GuideArrow.NextMove() ~= nil or beats > 500
+	eq(HB.GuideArrow.NextMove(), "straight (no known way)", "limit")
+	local a = setup({ place = { map = 1429, x = 0.5, y = 0.5 } })
+	eq(HB.GuideArrow.NextMove(), nil, "there")
+	eq(a.icon.atlas, "common-icon-checkmark", "the check")
 end)
