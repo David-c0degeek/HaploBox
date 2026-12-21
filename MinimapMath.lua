@@ -37,11 +37,12 @@ end
 local function playerMapPosition(onMap)
 	if IsInInstance and IsInInstance() then return end
 	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
-	local mapID = onMap or C_Map.GetBestMapForUnit("player")
+	local mapID = HB.Readable(onMap or C_Map.GetBestMapForUnit("player"), "number")
 	if not mapID then return end
-	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-	if not pos or not pos.x or not pos.y or (pos.x == 0 and pos.y == 0) then return end
-	return mapID, pos.x, pos.y
+	local pos = HB.Readable(C_Map.GetPlayerMapPosition(mapID, "player"), "table")
+	local x, y = HB.Finite(pos and HB.ReadField(pos, "x", "number")), HB.Finite(pos and HB.ReadField(pos, "y", "number"))
+	if not (x and y) or (x == 0 and y == 0) or x < 0 or x > 1 or y < 0 or y > 1 then return end
+	return mapID, x, y
 end
 
 -- The player's map, position (0..1) and the map's size in yards, or nil.

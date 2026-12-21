@@ -134,6 +134,8 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | D007 | 2026-12-21 | Bands | No pre-generated bands: the generator works at runtime for each toon's level and zone, as Guide.lua does now; the trials use the team's current band (Q4) | Agent default; the existing guide already generates per toon | 03 |
 | D008 | 2026-12-21 | Recordings between accounts | Record on each account (HaploBoxDB is account-wide); team messages for follower facts only if the trials show gaps; no Desk work (Q5) | Agent default, research recommendation | 02.3 |
 | D009 | 2026-12-21 | pfQuest | pfQuest's data was extracted from GPL databases (VMaNGOS, CMaNGOS), so under D001's no-GPL rule it is a cross-check in the build report only; nothing from it ships (Q6 option B). Class limits for Forever quests come from recordings and the client | Agent default, the conservative reading of D001; the owner may widen it to option A | 01.1, §6.20 |
+| D010 | 2026-12-21 | Walked cells per continent | Walked ground is kept as 20-yard cells in world yards per continent, each with the directions moved out of it on foot, not per zone: world positions are continent-wide, so a zone border needs no crossing step and subject 04 gets one graph per continent | Agent and reviewer; simpler than per-zone cells plus crossings | 02.2, 04 |
+| D011 | 2026-12-21 | Recorder export | The game writes no files but SavedVariables, so `/hb recorder export` names the account's saved file to give the build (after a logout or /reload) and the build reads it as data, never as code | Agent and reviewer | 02.3 |
 | D004 | 2026-12-20 | No author contact | No permission requests; GPL, unlicensed and Zygor-derived sources stay out | Owner | §6.20 |
 
 ---

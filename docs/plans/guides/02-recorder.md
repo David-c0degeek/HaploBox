@@ -13,7 +13,8 @@ Each toon records what it sees while it plays: quest givers and turn-ins with th
 - **Risks:** saved-data size (caps in 02.4); UnitGUID can be secret (S-1); transports and teleports must not become moves.
 
 ## Boxes
-- [ ] **02.1** (agent) Recorder part (off by default, on on the owner's PC): facts seen while playing, per character, with time and build.
+- [x] **02.0** (agent) Pre-mortem of the recorder (PM-5 to PM-8 in pre-mortem.md).
+- [x] **02.1** (agent) Recorder part (off by default, on on the owner's PC): facts seen while playing, per character, with time and build.
 - [ ] **02.2** (agent) Walked ground as grid cells per zone with the observed on-foot moves between cells (directed; never adjacency guessed from visited cells, since a wall, a ledge or a one-way drop can sit between neighbours); flights, swimming, falling, death, teleports and instance jumps are not moves (GuideArrow's current rules); capped in size. The crossings and walked ways in GuideArrow's tables are kept as evidence.
 - [ ] **02.3** (agent) Each account keeps its own records (D008); `/hb recorder export` writes them for the build script, which merges every account's export it is given (bounded, idempotent: merging twice changes nothing, duplicates collapse, newest record wins per field). No account reads another's saved data.
 - [ ] **02.4** (agent) Size and load-time measured on a long session's worth of fixture data; caps set (starting points in research §4: under 1 MB per account) and enforced.
@@ -27,3 +28,5 @@ Each toon records what it sees while it plays: quest givers and turn-ins with th
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-21, 1, 02.0: pre-mortem PM-5..PM-8 written; design agreed with the reviewer: cells per continent (decision D010), no in-game export file (D011).
+- 2026-12-21, 2, 02.1: GuideRecorder.lua (part "guiderecorder", off by default) keeps HaploBoxDB.guideRecords (v 1): quest givers from QUEST_DETAIL and turn-ins from QUEST_COMPLETE confirmed by QUEST_TURNED_IN for the same quest, NPC or object only from a readable Creature or GameObject GUID of the window's own token; shares kept as such; per observation the race ID, class ID, faction and level; objective places only on a rise against a baseline of the same index, type and amount; NPC and object places and window services; places merged within 0.01 of the map, 8 kept. MinimapMath.PlayerMapPosition now returns nil for a hidden or out-of-range value. Verified by tests/test_guiderecorder.lua (6) and the full run.

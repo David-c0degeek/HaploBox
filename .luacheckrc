@@ -145,6 +145,7 @@ files["EnemyPlayers.lua"] = { globals = { "HaploBoxDB.enemyIgnore", "HaploBoxDB.
 files["Errors.lua"] = { globals = { "HaploBoxDB.errors" } }
 files["Flights.lua"] = { globals = { "HaploBoxDB.flightBase" } }
 files["GuideArrow.lua"] = { globals = { "HaploBoxDB.guideCrossings", "HaploBoxDB.guidePaths" } }
+files["GuideRecorder.lua"] = { globals = { "HaploBoxDB.guideRecords" } }
 files["Items.lua"] = { globals = { "HaploBoxItems" } }
 files["Lead.lua"] = { globals = { "HaploBoxTeam.leaderEpoch", "HaploBoxTeam.leaderEpochName" } }
 files["InteractGlow.lua"] = { globals = { "HaploBoxDB.glowContainers" } }

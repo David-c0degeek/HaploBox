@@ -61,5 +61,48 @@ PROCEED WITH GUARDRAILS.
 | PM-3 | Medium | Pins at wrong places | Mixed position formats | DATASETS.md positions; QuestDB.lua places() | Before merge (tests) | Map positions only, clustered, format tests | 01.1 | Pending |
 | PM-4 | Medium | Stale caches after a switch | Caches key on LibQuestieDB | QuestDB.lua:66-82; QuestTargets.lua:152-156; TownServices.lua:137-141 | Before merge (switch test) | Source identity key; switch test | 01.3 | Pending |
 
+## Pre-mortem of subject 02 (recorder, 2026-12-21)
+
+**Failed future.** After a farming week with the recorder on, the walk graph sends the arrow across the sea along the boat's wake and through a cliff the owner fell down, a quest's giver is recorded as a party member who shared it, an objective pin sits where the log loaded after a reload, the saved file has grown past several megabytes, and the build gives a different GuideFacts.lua depending on the order the account files were given.
+
+### PM-5 — High — rides and jumps read as walks
+
+**Failure** — Boat, zeppelin, lift and tram rides, teleports and portals become walked edges; a fall becomes a two-way edge.
+**Cause** — The on-foot test reads only state booleans, none of which flags a transport (research §2 GuideArrow); a position jump between samples is taken as a step.
+**Basis** — [evidence: GuideArrow.lua:77-83 onFoot; research §3 probes 2 and 6] [inference: a moving deck gives position change with own speed 0].
+**Detection** — Silent until a route uses the edge.
+**Mitigation** — Own speed above 0 and a displacement bounded by speed and elapsed time for every step; chain reset on loading screens, death and invalid samples; edges directed and only to a neighbour cell; probes 2 and 6 (02.7) confirm.
+
+### PM-6 — High — the wrong identity recorded
+
+**Failure** — A shared quest's sender, a stale or secret GUID, or the player's target is stored as a giver or turn-in; an objective point is stored on a reload scan or on another objective.
+**Cause** — Event tokens and objective rows read without checking kind and identity.
+**Basis** — [evidence: research §3 probe 1 (UnitGUID secret in instances); Core.lua HB.NpcIDFromGUID kinds] [inference: the first QUEST_LOG_UPDATE after login reports every count].
+**Detection** — Silent: a wrong giver looks like a real one.
+**Mitigation** — Only a readable Creature or GameObject GUID from the event's own token; a share recorded as such, never as a giver; a turn-in kept only when QUEST_TURNED_IN follows for the same quest; objective points only on a rise against a baseline of the same quest, index, type and amount.
+
+### PM-7 — Medium — merge depends on input order or inflates
+
+**Failure** — Two builds from the same exports differ, or merging an export twice doubles counts.
+**Cause** — Newest-wins without a tie rule, counters summed across imports.
+**Basis** — [inference: research §4 "bounded, idempotent, newest wins"].
+**Detection** — Before merge with order and repeat tests.
+**Mitigation** — Positive evidence unioned, masks OR-ed, scalars newest with ties by value; tests reorder and repeat inputs and compare bytes.
+
+### PM-8 — Medium — saved size and refresh churn
+
+**Failure** — The account's saved file grows without bound; each recorded fact rebuilds every quest cache.
+**Cause** — Uncapped tables; revision bumped on every sample.
+**Basis** — [evidence: research §4 limits, 1 MB target] [inference].
+**Detection** — Before merge with a long-session fixture.
+**Mitigation** — Account-wide caps, oldest out; the facts revision bumps only on a new quest, NPC or object fact, refreshes coalesced.
+
+| ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
+|---|---|---|---|---|---|---|---|---|
+| PM-5 | High | Rides and jumps as walks | No transport flag; jumps as steps | GuideArrow.lua:77-83; research §3 | Silent | Speed and displacement rule; resets; directed neighbour edges; probes | 02.2, 02.7 | Pending |
+| PM-6 | High | Wrong giver or objective place | Tokens and rows read unchecked | research §3 probe 1; HB.NpcIDFromGUID | Silent | Kind-checked GUIDs; turn-in confirmed; progress baseline | 02.1 | Pending |
+| PM-7 | Medium | Order-dependent or inflated merge | No tie rule; summed counters | research §4 | Before merge (tests) | Union, OR, newest with ties; order and repeat tests | 02.3 | Pending |
+| PM-8 | Medium | Size growth; cache churn | No caps; bump per sample | research §4 | Before merge (fixture) | Caps; revision only on facts; coalesced | 02.4, 02.6 | Pending |
+
 ## Captain Hindsight calibration
 TBD
