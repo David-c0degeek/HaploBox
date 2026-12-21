@@ -60,7 +60,7 @@ test("parity: without QuestieDB it counts own answers only and says so; a profil
 	own()
 	W.printed = {}
 	local saved = report()
-	assert(table.concat(W.printed, "\n"):find("QuestieDB not usable", 1, true), "said")
+	assert(table.concat(W.printed, "\n"):find("a source is not usable", 1, true), "said")
 	eq(saved.questie, "missing", "QuestieDB's state")
 	eq(saved.rows["Level"].own, 5, "own answers")
 	eq(saved.rows["Level"].differ, 0, "no differences without a baseline")
@@ -100,7 +100,8 @@ test("parity: objects met anywhere, objective places as the map finds them, kind
 	})
 	local rows = report().rows
 	eq(rows["Name.object"].own, 1, "the poster, met as a giver")
-	eq(rows["feature: guide: a giver with places"].own, 1, "quest 1 can be picked up at the poster")
+	eq(rows["feature: guide: a giver with places, of this faction"].own, 1, "quest 1 can be picked up at the poster")
+	eq(rows["ForMyFaction.object"].own, 1, "own keeps the poster")
 	eq(rows["feature: map pins: an objective with a place"].own, 2, "quests 1 and 3: the wolf's places")
 	eq(rows["Objectives.entries"].own, 2, "quests 1 and 3 read")
 	eq(rows["Objectives.entries"].neither, 1, "quest 2: only a kind not read, so not known")
@@ -147,6 +148,6 @@ test("parity: places of a spell's item and of a quest's starting item count; no 
 	local rows = report().rows
 	Q.Objectives, Q.Givers, Q.ItemSources, Q.Spawns = objectives, givers, sources, spawns
 	eq(rows["feature: map pins: an objective with a place"].questie, 1, "the spell's item drops at a placed NPC")
-	eq(rows["feature: guide: a giver with places"].questie, 1, "the starting item drops at a placed NPC")
+	eq(rows["feature: guide: a giver with places, of this faction"].questie, 1, "the starting item drops at a placed NPC")
 	eq(rows["Items"].emptyOwn, 0, "quest 5: no objective read, so its items are not known")
 end)

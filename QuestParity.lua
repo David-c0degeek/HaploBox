@@ -116,10 +116,12 @@ local function entries(objectives, unknown)
 	return out
 end
 
--- whether one of the NPCs or objects has places, among those the source keeps for this
--- character's faction
-local function placedAny(source, kind, ids)
-	for _, id in ipairs(source.ForMyFaction(kind, ids or {}) or {}) do
+-- whether one of the NPCs or objects has places; givers only among those the source keeps
+-- for this character's faction, as QuestTargets lists them (a quest's targets and turn-ins
+-- are shown whatever their faction)
+local function placedAny(source, kind, ids, giver)
+	if giver then ids = source.ForMyFaction(kind, ids or {}) end
+	for _, id in ipairs(ids or {}) do
 		if present(source.Spawns(kind, id)) then return true end
 	end
 	return false
@@ -143,9 +145,9 @@ end
 
 -- whether a quest's givers (or turn-ins) have a place: an NPC, an object, or where the
 -- item that starts it drops
-local function givenAt(source, by)
+local function givenAt(source, by, giver)
 	if not by then return nil end
-	if placedAny(source, "npc", by.npcs) or placedAny(source, "object", by.objects) then return true end
+	if placedAny(source, "npc", by.npcs, giver) or placedAny(source, "object", by.objects, giver) then return true end
 	for _, item in ipairs(by.items or {}) do if dropsAt(source, item) then return true end end
 	return false
 end
@@ -207,7 +209,7 @@ local function quest(j, id)
 	end
 	-- features: how many quests each source lets the feature serve (same: both)
 	local function feature(name, a, b) scalar(r("feature: " .. name, "capability, not observed play"), a or nil, b or nil) end
-	feature("guide: a giver with places", givenAt(q, givQ), givenAt(o, givO))
+	feature("guide: a giver with places, of this faction", givenAt(q, givQ, true), givenAt(o, givO, true))
 	feature("turn-in with places", givenAt(q, turnQ), givenAt(o, turnO))
 	local function placedSome(source, objectives, all)
 		if not objectives or #objectives == 0 then return nil end
@@ -266,6 +268,8 @@ end
 
 local function object(j, id)
 	scalar(j.row("Name.object"), j.q.Name("object", id), j.o.Name("object", id))
+	local keptQ, keptO = j.q.ForMyFaction("object", { id }), j.o.ForMyFaction("object", { id })
+	scalar(j.row("ForMyFaction.object", "kept for this character; own keeps every object"), keptQ and #keptQ == 1, keptO and #keptO == 1)
 	scalar(j.row("Spawns.object", "has places"), present(j.q.Spawns("object", id)), present(j.o.Spawns("object", id)))
 end
 
@@ -283,7 +287,7 @@ local function finish(j, why)
 	HB.db.questFactsParity = { at = time(), build = meta.build, questie = meta.questie, own = meta.own, source = meta.source,
 		character = meta.character, compared = meta.compare, result = why or "done", partial = why ~= nil,
 		notCompared = NOT_COMPARED, rows = j.rows }
-	HB.print("quest facts parity: " .. (why or "done") .. (meta.compare and "" or " (QuestieDB not usable: own answers only, no comparison)"))
+	HB.print("quest facts parity: " .. (why or "done") .. (meta.compare and "" or " (a source is not usable: no comparison)"))
 	HB.print(NOT_COMPARED)
 	for i, name in ipairs(j.order) do
 		if i > CHAT_LINES - 3 then
@@ -324,7 +328,7 @@ function R.Start()
 	local now = context()
 	local j = { rows = {}, order = {}, step = 1, i = 1, objects = {}, q = q, o = o, facts = facts, context = now,
 		cq = character(q), co = character(o), bitsQ = q.NpcFlagBits(), bitsO = o.NpcFlagBits() }
-	j.meta = { build = now.build, questie = statusQ, own = statusO, source = facts and facts.source, compare = statusQ == "ok",
+	j.meta = { build = now.build, questie = statusQ, own = statusO, source = facts and facts.source, compare = statusQ == "ok" and statusO == "ok",
 		character = { level = now.level, race = now.race, class = now.class } }
 	function j.row(name, note)
 		if not j.rows[name] then
