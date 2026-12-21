@@ -1358,3 +1358,88 @@ test("route: a chain's next quest waits while its predecessor is offered or take
 	advance(1)
 	eq(offered(6), true, "5 turned in: 6 offered")
 end)
+
+-- HaploBox's own facts: G1-G3 givers at 51, 52 and 47.3 (x, map 1429); 601 is for Orcs only;
+-- 603 is in the log, done, handed in at G3; 700 is in the log and leads to 701, 702 is
+-- offered and leads to 703
+local G1, G2, G3 = 9101, 9102, 9103
+local function ownStart(f, log)
+	W.faction, W.race = f[1], f[2]
+	W.quests = log
+	ownFacts({
+		quests = {
+			[600] = { level = 10, minLevel = 8, starts = { npcs = { G1 } } },
+			[601] = { level = 10, minLevel = 8, races = { 2 }, starts = { npcs = { G2 } } },
+			[602] = { level = 8, minLevel = 6, starts = { npcs = { G3 } } },
+			[603] = { level = 9, minLevel = 6, ends = { npcs = { G3 } }, objectives = { { type = "monster", objectId = WOLF, amount = 1 } } },
+			[700] = { level = 10, minLevel = 8, next = 701, ends = { npcs = { G3 } }, objectives = { { type = "monster", objectId = WOLF, amount = 1 } } },
+			[701] = { level = 10, minLevel = 8, starts = { npcs = { G1 } } },
+			[702] = { level = 10, minLevel = 8, next = 703, starts = { npcs = { G2 } } },
+			[703] = { level = 10, minLevel = 8, starts = { npcs = { G1 } } },
+		},
+		npcs = { [G1] = { points = { { 1429, 0.51, 0.5 } } }, [G2] = { points = { { 1429, 0.6, 0.5 } } },
+			[G3] = { points = { { 1429, 0.473, 0.5 } } } },
+		objects = {}, items = {},
+	})
+	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
+	login({ questFacts = "haplobox", modules = { guides = true } }, standardTeam("Haplo"))
+	advance(1)
+end
+local function offered(id)
+	for _, s in ipairs(HB.Guide.Steps()) do
+		for _, q in ipairs(s.kind == "accept" and s.quests or {}) do if q == id then return true end end
+	end
+	return false
+end
+
+-- the route under own facts for one faction (one login a test: a second one reads the
+-- shipped tables again)
+local function ownRoute(f)
+	ownStart(f, { { title = "Six Hundred Three", id = 603, complete = true } })
+	local want = f[1] == "Horde" and "accept:600,701;turnin:603;accept:602;accept:601,702"
+		or "accept:600,701;turnin:603;accept:602;accept:702"
+	eq(steps(), want, "the near givers, the hand-in at G3 then its offer, the far giver")
+	eq(offered(601), f[1] == "Horde", "the Orcs' quest only for an Orc")
+	local uncertain = true
+	for _, g in ipairs(HB.QuestTargets.Givers("all")) do uncertain = uncertain and g.uncertain == true end
+	eq(uncertain, true, "class limits not known: every quest marked not sure")
+end
+
+test("route under own facts, Alliance: hand in before taking at one place; the uncertain quests listed", function()
+	ownRoute(FACTIONS[1])
+end)
+
+test("route under own facts, Horde: the same, with the Orcs' quest", function()
+	ownRoute(FACTIONS[2])
+end)
+
+test("route under own facts: a chain's next quest waits for a taken or offered quest before it", function()
+	ownStart(FACTIONS[1], { { title = "Seven Hundred", id = 700 } })
+	eq(offered(701), false, "701 waits for 700, taken")
+	eq(offered(702), true, "702 offered")
+	eq(offered(703), false, "703 waits for 702, offered")
+	W.quests = {}
+	fire("QUEST_TURNED_IN", 700, 0, 0)
+	advance(1)
+	eq(offered(701), true, "700 handed in: 701 offered")
+end)
+
+test("route: the next visit is the nearest to the last step of the one before, not to its first", function()
+	W.quests = { { title = "Eight Hundred", id = 800 } }
+	ownFacts({
+		quests = {
+			[600] = { level = 8, minLevel = 6, starts = { npcs = { G1 } } },     -- at the toon
+			[601] = { level = 10, minLevel = 8, starts = { npcs = { G2 } } },    -- 66 yards west of it
+			[602] = { level = 10, minLevel = 8, starts = { npcs = { G3 } } },    -- 90 yards east of it
+			[800] = { level = 10, minLevel = 8, objectives = { { type = "monster", objectId = WOLF, amount = 1, index = 1 } },
+				places = { [1] = { { 1429, 0.519, 0.5 } } } },                   -- 57 yards east: the visit's last step
+		},
+		npcs = { [G1] = { points = { { 1429, 0.5, 0.5 } } }, [G2] = { points = { { 1429, 0.478, 0.5 } } },
+			[G3] = { points = { { 1429, 0.53, 0.5 } } } },
+		objects = {}, items = {},
+	})
+	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
+	login({ questFacts = "haplobox", modules = { guides = true } }, standardTeam("Haplo"))
+	advance(1)
+	eq(steps(), "accept:600;do:800;accept:602;accept:601", "from the wolves, 602 is nearer")
+end)

@@ -157,8 +157,9 @@ local function visits(list, cost)
 	return out
 end
 
--- the visits' steps into out, nearest next from from (a place; nil: the lowest-level visit
--- first); a visit with no known cost from the last stop comes in level order
+-- the visits' steps into out, nearest next (by its anchor) from from, then from each visit's
+-- last step (a place; nil: the lowest-level visit first); a visit with no known cost from
+-- there comes in level order
 local function tour(list, from, cost, out)
 	table.sort(list, byLevel)
 	while #list > 0 do
@@ -169,7 +170,7 @@ local function tour(list, from, cost, out)
 		end
 		local v = table.remove(list, bestI or 1)
 		for _, s in ipairs(v) do out[#out + 1] = s end
-		from = v.place
+		from = v[#v].place   -- the visit's last stop
 	end
 end
 
