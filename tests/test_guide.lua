@@ -1512,3 +1512,21 @@ test("a quest in the log whose objectives the source does not state is handed in
 	eq(steps(), "accept:6", "then the next quest")
 	W.questsDone = nil
 end)
+
+test("a quest whose objectives the source could not read shows them once it can", function()
+	local failing = true
+	start({ logRow(5) }, { log = { { title = "Five", id = 5 } }, before = function()
+		local get = LibQuestieDB.Quest.Get
+		LibQuestieDB.Quest.Get = function(id, key)
+			if failing and id == 5 and key == "objectives" then return nil end
+			return get(id, key)
+		end
+	end })
+	local s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. tostring(s.place), "do:5 nil", "objectives not read: the step without a place")
+	failing = false
+	changed()
+	s = HB.Guide.Steps()[1]
+	eq(s.id, "do:5", "the same step")
+	near(s.place.x, 0.55, "read again at the next update: at the wolves")
+end)

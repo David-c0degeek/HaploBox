@@ -127,13 +127,14 @@ local function completeTurnIns(quest)
 end
 
 -- One quest's objectives, or nil when the source cannot answer for it now or does not know
--- the quest. A known quest whose objectives the source does not state (a talk-to quest)
--- comes with none: it is in the log all the same, to be handed in and to hold its chain's
--- next quest.
+-- the quest. A known quest whose objectives the source does not state (a talk-to quest, or
+-- a read that failed) comes with none and unstated = true: it is in the log all the same, to
+-- be handed in and to hold its chain's next quest.
 local function read(questID)
 	local Q = HB.QuestDB
 	if Q.Status() ~= "ok" then return nil end
-	local entries = Q.Objectives(questID) or (Q.Basics(questID) and {})
+	local stated = Q.Objectives(questID)
+	local entries = stated or (Q.Basics(questID) and {})
 	if not entries then return nil end
 	local records = {}
 	for _, e in ipairs(entries) do
@@ -149,7 +150,7 @@ local function read(questID)
 		rec.name = e.text or (nameKind and Q.Name(nameKind, item or e.ids[1]))
 		records[#records + 1] = rec
 	end
-	return { questID = questID, records = records, turnIns = {} }
+	return { questID = questID, records = records, turnIns = {}, unstated = stated == nil }
 end
 
 -- forgets what another source, or the same one before new records, gave
@@ -173,7 +174,7 @@ local function update()
 		if id and id > 0 and done ~= nil and not seen[id] then
 			seen[id] = true
 			local quest = cache[id] or read(id)
-			cache[id] = quest
+			cache[id] = quest and not quest.unstated and quest or nil   -- unstated: read again, it may answer later
 			if quest then
 				for _, rec in ipairs(quest.records) do if not rec.ready then complete(rec) end end
 				if not quest.ready then completeTurnIns(quest) end
