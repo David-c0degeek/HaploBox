@@ -2339,6 +2339,10 @@ SlashCmdList.HAPLOBOX = function(input)
 		local a, b = rest:lower():match("^(%S*)%s*(.-)$")
 		local alias = { on = "show", off = "hide", all = "show", leader = "auto" }
 		a = alias[a] or a
+		-- one row part each, switched on and off
+		local PART_SWITCHES = { xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
+			buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",
+			power = "teamShowPower", crown = "teamShowPartyLead" }
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamFrameView", a)
@@ -2354,10 +2358,8 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "colors" or a == "colours" then
 			HB.SetOption("teamClassColors", not HB.db.teamClassColors)
 			print_("team frame class colours: " .. (HB.db.teamClassColors and "on" or "off") .. later)
-		elseif ({ xp = 1, gold = 1, bags = 1, ammo = 1, buffs = 1, follow = 1, focus = 1, health = 1, power = 1, crown = 1 })[a] then
-			local key = ({ xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
-				buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",
-				power = "teamShowPower", crown = "teamShowPartyLead" })[a]
+		elseif PART_SWITCHES[a] then
+			local key = PART_SWITCHES[a]
 			HB.SetOption(key, not HB.db[key])
 			print_("team frame " .. a .. ": " .. (HB.db[key] and "shown" or "hidden") .. later)
 		elseif a == "reset" then

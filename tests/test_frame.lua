@@ -66,6 +66,25 @@ test("each part of a row has its own switch; without the follow box rows and fra
 	eq(r.box.shown, true, "follow box back")
 end)
 
+test("the counts keep their line under the bars when bags, gold and buffs are off", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local r = row(2)
+	HB.SetOption("teamShowGold", false)
+	HB.SetOption("teamShowBuffs", false)
+	local withLine = r.height   -- the line with the bag slots alone
+	HB.SetOption("teamShowBags", false)
+	eq(r.bagText.shown, true, "ammo still on: the count text shows")
+	eq(r.height, withLine, "and keeps its line")
+	HB.SetOption("teamShowAmmo", false)
+	HB.SetOption("teamShowSupplies", true)
+	eq(r.bagText.shown and r.height == withLine, HB.GetModule("supplies").enabled and true or false,
+		"supplies alone keep the line while that part runs")
+	HB.SetOption("teamShowSupplies", false)
+	eq(r.bagText.shown, false, "all off: no count text")
+	eq(r.height < withLine, true, "and no line")
+end)
+
 test("UNIT_NAME_UPDATE relays out only for group units", function()
 	party("Elya")
 	login({}, standardTeam("Haplo"))

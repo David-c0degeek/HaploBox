@@ -66,6 +66,35 @@ test("a row outside the team shows no team data, and the TEAM line leaves it out
 	eq(elya.moneyText.text ~= "", true, "a team row keeps its gold")
 end)
 
+test("a team member who joins in combat is counted once in the TEAM line", function()
+	setup({}, { "Elya" })
+	for _, n in ipairs({ "Haplo", "Elya", "Nyra" }) do HB.stats[HB.Norm(n)] = { copper = 10000, free = 1, slots = 10 } end
+	HB.Test.RefreshPartyFrame()
+	W.combat = true
+	W.units = { party1 = "Elya", party2 = "Nyra" }
+	fire("GROUP_ROSTER_UPDATE")
+	eq(kidNamed("Nyra") ~= nil and HaploBoxAwayRow1.shown ~= false, true, "Nyra's secure row and AWAY row both show")
+	HB.Test.RefreshPartyFrame()
+	eq(HaploBoxPartyFrame.footer.bagText.text:find("/ 30 free", 1, true) ~= nil, true,
+		"three members' slots: " .. HaploBoxPartyFrame.footer.bagText.text)
+end)
+
+test("someone outside the team who joins in combat gets a row after combat; a stale pet report shows no pet", function()
+	setup({}, { "Elya" })
+	HB.stats[HB.Norm("Mallory")] = { pet = 1 }
+	W.combat = true
+	W.units = { party1 = "Elya", party2 = "Mallory" }
+	fire("GROUP_ROSTER_UPDATE")
+	eq(kidNamed("Mallory"), nil, "not in the list during combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	advance(0)
+	local m = kidNamed("Mallory")
+	assert(m, "a row after combat")
+	HB.Test.RefreshPartyFrame()
+	eq(m.petIcon == nil or m.petIcon.shown ~= true, true, "no pet mark from an old report")
+end)
+
 test("a unit token passing between someone outside the team and a team member shows each one's own data", function()
 	setup({}, { "Elya", "Mallory" })
 	HB.stats[HB.Norm("Nyra")] = { copper = 10000, free = 4, slots = 10 }

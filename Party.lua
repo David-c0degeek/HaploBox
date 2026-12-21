@@ -170,8 +170,8 @@ function HB.TeamOrder()
 	for n in pairs(team.roles or {}) do extra[#extra + 1] = n end
 	table.sort(extra)
 	for _, n in ipairs(extra) do add(n) end
-	-- group members who are not in the team list (a swapped-in toon) come last: the plain
-	-- rows show them, the secure header lists the team only
+	-- group members who are not in the team list (a swapped-in toon) come last, with rows
+	-- that show what the game gives and no team data
 	if IsInGroup() and not IsInRaid() then
 		add(HB.UnitIdent("player"))
 		for _, u in ipairs(HB.PartyUnits()) do add(HB.UnitIdent(u)) end
@@ -273,7 +273,12 @@ end
 local function boxW() return (mini() or not HB.db.teamShowFollow) and 0 or BOX_W + GAP end
 -- the info strip below the bars: XP bar, then a line with free bag slots and gold
 local function showTotals() return not mini() and (HB.db.teamShowGold or HB.db.teamShowBags) end
-local function showLine() return showTotals() or HB.db.teamShowBuffs end
+-- the counts on the left of the line: bag slots, ammo, and supplies while that part runs
+local function showCounts()
+	local supplies = HB.GetModule("supplies")
+	return HB.db.teamShowBags or HB.db.teamShowAmmo or (HB.db.teamShowSupplies and supplies and supplies.enabled) and true or false
+end
+local function showLine() return showTotals() or (not mini() and showCounts()) or HB.db.teamShowBuffs end
 local function lineH() return HB.db.teamShowBuffs and (BUFF_SIZE + 3) or 15 end
 local function stripH()
 	if mini() then return 0 end
@@ -385,7 +390,7 @@ local function sizeRow(r)
 	r.buffMax = math.max(1, math.floor((W - 120) / BUFF_STEP))
 	r.moneyText:SetShown(not small and HB.db.teamShowGold and true or false)
 	r.bagIcon:SetShown(not small and HB.db.teamShowBags and true or false)
-	r.bagText:SetShown(not small and (HB.db.teamShowBags or HB.db.teamShowAmmo or HB.db.teamShowSupplies) and true or false)
+	r.bagText:SetShown(not small and showCounts())
 	r.box:ClearAllPoints()
 	r.box:SetPoint("TOPLEFT", r, "TOPLEFT", W + GAP, 0)
 	r.box:SetSize(BOX_W, FH)
@@ -836,8 +841,11 @@ local function updateFooter()
 	local ft = container and container.footer
 	if not ft or not ft:IsShown() then return end
 	local copper, free, slots, known, total = 0, 0, 0, 0, 0
+	local seen = {}   -- a member who joins in combat has its secure row and its AWAY row until combat ends
 	for _, r in ipairs(rows) do
-		if r:IsShown() and HB.IsTeamName(r.name) then
+		local key = r:IsShown() and HB.IsTeamName(r.name) and HB.Norm(r.name)
+		if key and not seen[key] then
+			seen[key] = true
 			total = total + 1
 			local s = HB.stats and HB.stats[HB.Norm(r.name)]
 			if s and (s.copper or s.free) then
