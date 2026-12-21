@@ -1,0 +1,147 @@
+"""Self-test of tools/guide_facts.py on small made-up sources (tests/run.py runs it)."""
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
+import guide_facts  # noqa: E402
+from lupa import lua51  # noqa: E402
+
+RACES = [{"ID": "1", "PlayableRaceBit": "0"}, {"ID": "3", "PlayableRaceBit": "2"}, {"ID": "95", "PlayableRaceBit": "32"},
+         {"ID": "12", "PlayableRaceBit": "-1"}]
+INPUTS = {"eglink": "e" * 40, "fqdb": "f" * 40, "races": "1.0.0.1"}
+
+
+CREDIT = "Data from someone, licensed under CC BY 4.0."
+
+
+def files(builds):
+    """EG Link files at data/wowf/<build>/<name> from {build: {name: data}}, each with the credit line."""
+    return {"data/wowf/%s/%s" % (b, n): json.dumps({**d, "meta": {"attribution": CREDIT}}).encode("utf-8")
+            for b, ds in builds.items() for n, d in ds.items()}
+
+
+def facts(builds, fqdb=None):
+    lua, prov = guide_facts.build(files(builds), fqdb or {"data/quests.json": b"{}"}, RACES, INPUTS)
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    rt.execute("HaploBox = {}")
+    rt.execute(lua)
+    return rt.globals().HaploBox.GuideFacts, json.loads(prov), lua
+
+
+def quests(qs):
+    return {"quests.enUS.json": {"quests": qs}}
+
+
+def at(x, y, m=1429):
+    return {"instance": 0, "uiMap": m, "mapX": x, "mapY": y, "worldX": 1.0, "worldY": 2.0}
+
+
+def newest_field_wins():
+    old = quests({"1": {"level": 5, "flags": 8, "objectives": [{"type": "monster", "objectId": 7, "amount": 3}]}})
+    new = quests({"1": {"level": 6, "objectives": []}})
+    g, prov, _ = facts({"1.60.1.70000": old, "1.60.1.71000": new})
+    q = g.quests[1]
+    assert (q.level, q.flags) == (6, 8), (q.level, q.flags)
+    assert len(q.objectives) == 0, "an empty list is a value"
+    assert q.minLevel is None, "a field no build states stays missing"
+    src = prov["fields"]["quests:1"]
+    assert src["level"] == "1.60.1.71000" and src["flags"] == "1.60.1.70000", src
+
+
+def race_masks():
+    g, _, _ = facts({"1.60.1.1": quests({"1": {"raceMask": "0000000100000005"}, "2": {"raceMask": "ffffffffffffffff"}})})
+    assert list(g.quests[1].races.values()) == [1, 3, 95], list(g.quests[1].races.values())
+    assert g.quests[2].races is True
+
+
+def observations_stay_observations():
+    pre = {"quest_prerequisites.json": {"quests": {"9": {"before": [7, 8], "characters": 3, "members": 2}}}}
+    scan = {"quest_scan.json": {"described": {"9": {"factions": {"Horde": 2}, "noDataFactions": {"Alliance": 3}}}}}
+    g, _, lua = facts({"1.60.1.1": {**pre, **scan}, "1.60.1.2": pre})
+    q = g.quests[9]
+    assert list(q.before.quests.values()) == [7, 8] and q.before.members == 2
+    assert q.seen.Horde == 2 and q.unseen.Alliance == 3
+    assert set(q.keys()) == {"before", "seen", "unseen"}, list(q.keys())
+
+
+def positions():
+    npcs = {"npcs.json": {"npcs": {"5": {"name": "Ann", "side": "Alliance", "interactions": ["Merchant"],
+                                         "positions": [at(0.5, 0.5), at(0.5004, 0.5002), at(0.2, 0.2, 0), at(1.5, 0.1),
+                                                       {"map": 0, "uiMap": 1429, "x": -9000, "y": 80}],
+                                         "offers": {"3": {}}, "takes": {"4": {}}}}}}
+    g, prov, _ = facts({"1.60.1.1": npcs})
+    n = g.npcs[5]
+    assert n.name == "Ann" and n.side == "Alliance" and n.services[1] == "Merchant"
+    assert len(n.points) == 1 and n.points[1][1] == 1429, "near visits are one place, bad positions dropped"
+    assert prov["counts"]["dropped positions"] == 3, prov["counts"]
+    assert g.quests[3].starts.npcs[1] == 5 and g.quests[4].ends.npcs[1] == 5
+
+
+def items_and_objects():
+    d = {"vendors.json": {"vendors": {"66": {"entries": {"item:2320": {"itemId": 2320}}}}},
+         "loot.json": {"sources": {"npc:103|quest": {"items": {"750": {"drops": 1}, "751": {"drops": 0}}},
+                                   "object:1731|spell:2575": {"items": {"2770": {"drops": 2}}}}},
+         "object_details.enUS.json": {"objects": {"1731": {"name": "Copper Vein", "data": [0]}}}}
+    g, _, _ = facts({"1.60.1.1": d})
+    items = g["items"]   # lupa tables have an items() method
+    assert items[2320].vendors[1] == 66 and items[750].npcs[1] == 103 and items[751] is None
+    assert items[2770].objects[1] == 1731 and g.objects[1731].name == "Copper Vein"
+
+
+def repeat_build_same_bytes():
+    b = {"1.60.1.1": quests({"1": {"level": 2}}), "1.60.1.2": {"npcs.json": {"npcs": {"5": {"name": 'A "q"\\b'}}}}}
+    assert guide_facts.build(files(b), {}, RACES, INPUTS) == guide_facts.build(files(b), {}, RACES, INPUTS)
+    g, _, lua = facts(b)
+    assert g.npcs[5].name == 'A "q"\\b'
+    assert CREDIT in lua.splitlines()[1], lua.splitlines()[1]
+
+
+def fqdb_data_stops_the_build():
+    try:
+        facts({"1.60.1.1": quests({})}, {"data/quests.json": b'{"1": {}}'})
+    except SystemExit as e:
+        assert "add its reader" in str(e), e
+    else:
+        raise AssertionError("agreed ForeverQuestDB data was ignored")
+
+
+def pinned_bytes_only():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    try:
+        def git(*args):
+            return subprocess.run(["git", "-C", str(tmp), *args], check=True, capture_output=True).stdout.decode().strip()
+        git("init", "-q")
+        (tmp / "data").mkdir()
+        (tmp / "data" / "a.json").write_text("1")
+        git("add", ".")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "a")
+        pin = git("rev-parse", "HEAD")
+        (tmp / "data" / "a.json").write_text("2")
+        (tmp / "data" / "b.json").write_text("3")
+        assert guide_facts.pinned(tmp, pin, "data") == {"data/a.json": b"1"}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+TESTS = [newest_field_wins, race_masks, observations_stay_observations, positions, items_and_objects,
+         repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only]
+
+
+def main():
+    failed = 0
+    for t in TESTS:
+        try:
+            t()
+            print("ok   guide facts: " + t.__name__)
+        except Exception as e:  # each failure printed with its test
+            failed += 1
+            print("FAIL guide facts: %s\n     %r" % (t.__name__, e))
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main() else 0)

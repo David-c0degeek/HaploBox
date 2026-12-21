@@ -23,6 +23,10 @@ Note: the localmind recall tools were not available in this session; nothing was
 | Forever client (runtime) | APIs: D:/repos/HaploBox-refs/clones/wow-ui-source-forever @ 733304ddcbc8d5253be566457fd2e95f59985d76 ("1.60.1 (71346)", 2026-12-09) | n/a (game) | n/a | What the client answers at runtime | Allowed (D001) |
 | Forever client tables via wago.tools | Precedent: `tools/flight_data.py:1-17`, `FlightData.lua:1-7` ("game data, used as facts") | wago.tools terms [unverified] | n/a | TaxiNodes, TaxiPath, TaxiPathNode already used | Allowed by precedent; same rule for any new client table |
 
+### Client table ChrRaces (for 01.1)
+- Source: wago.tools, `https://wago.tools/db2/ChrRaces/csv?build=1.60.1.71542` (product wowf), the same source and route tools/flight_data.py uses for TaxiNodes, TaxiPath and TaxiPathNode. It serves the WoW Forever client's own DB2 tables; used as game facts, as FlightData.lua already is. No licence is asserted on the table; only the race ID to PlayableRaceBit pairs are used, read at build time and not shipped as a table.
+- Checked 2026-12-21: the bits EG Link's race masks use (DATASETS.md quests.<locale>, raceMask: "Each bit is a race's ChrRaces.PlayableRaceBit") match this table: Human 0, Orc 1, Dwarf 2, Night Elf 3, Undead 4, Tauren 5, Gnome 6, Troll 7, Goblin 8, Blood Elf 9, Draenei 10, and High Order Skyborne 32, Windshaper Skyborne 33 (above 32 bits, so masks are decoded in the build, never as a Lua number).
+
 ### ForeverQuestDB details
 - Format: player exports, one line per fact, `~`-separated, header `FQSDATA4~1.60.1~<build>~<locale>`
   (`pending/a377190ce9fc2c02-8.txt:1`). Kinds: `Q` quest (id, title, giver kind and id, ender kind and id,

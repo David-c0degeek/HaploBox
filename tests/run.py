@@ -2,7 +2,7 @@
 
 Usage: python tests/run.py
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
-dialect WoW clients run. Five stages; behaviour runs only when the first four pass:
+dialect WoW clients run. Six stages; behaviour runs only when the first five pass:
   0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
      every Lua file under tests/; any warning fails. luacheck is found through the LUACHECK variable, then PATH,
      then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. ruff (its default rules, on PATH) over the
@@ -16,6 +16,7 @@ dialect WoW clients run. Five stages; behaviour runs only when the first four pa
      whose own self-test runs first); the patch check against a new UI source is run by
      hand (docs/code-rules.md, "Blizzard touch points").
   3. Wire: the message formats of other addons HaploBox speaks are pinned (tests/wire/).
+  3b. Tools: the self-tests of the build scripts under tools/ (tests/tools/).
   4. Behaviour: each test in tests/test_*.lua runs in a fresh Lua state with the
      WoW API stubs from tests/stubs.lua and the addon loaded as the game loads it; an
      error that reaches the game's error handler fails the test too. What the stubs do
@@ -298,8 +299,14 @@ def blizzard():
     return test_check.main() + check.main([])
 
 
+def tools():
+    sys.path.insert(0, str(TESTS / "tools"))
+    import test_guide_facts
+    return test_guide_facts.main()
+
+
 if __name__ == "__main__":
-    bad = lint() + python_lint() + syntax() + blizzard() + wire()
+    bad = lint() + python_lint() + syntax() + blizzard() + wire() + tools()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)

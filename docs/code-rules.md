@@ -224,7 +224,7 @@ Patch day, for a new client build:
 ## Before every review request
 
 1. `python tests/run.py` passes: lint (luacheck, settings in `.luacheckrc`; ruff over the Python tooling), syntax,
-   bindings, test hooks, Blizzard touch points and behaviour tests. The lint checks globals: a game name read for
+   bindings, test hooks, Blizzard touch points, the build scripts' self-tests (tests/tools/) and behaviour tests. The lint checks globals: a game name read for
    the first time goes in `read_globals`; a global write is allowed only in the file that
    owns it (`files[...]`): a SavedVariable, a binding or slash name, or a contract another
    addon or a template reads. The tests are linted too, with every check but the global
