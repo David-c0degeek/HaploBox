@@ -180,3 +180,73 @@ test("walk graph: search time on 20,000 walked cells", function()
 	print(("walk graph: %d yards found in %.1f ms (test runner, not the game)"):format(w.yards, (os.clock() - t) * 1000))
 	near(w.yards, 140 * 20 + 140 * 20, "down the column and along the row")
 end)
+
+-- ---------------------------------------------------------------- travel with flights
+
+-- flight masters A, B, C on continent 0 (Alliance legs in yards; measured whole routes in times)
+local function flights(legs, times)
+	HB.FlightData = { legs = { Alliance = legs }, times = { Alliance = {} } }
+	HaploBoxDB.flightBase = times or {}
+end
+local NODES = { { name = "A", x = 10, y = 10 }, { name = "B", x = 3000, y = 10 }, { name = "C", x = 6000, y = 10 } }
+local function kinds(t) local out = {} for _, leg in ipairs(t.legs) do out[#out + 1] = leg.kind end return table.concat(out, " ") end
+
+test("travel: on foot when walking beats the flight", function()
+	start({ run({ 0, 0 }, { 0, 20 }) })
+	flights({ A = { C = 6000 } })
+	local searched, search = 0, HB.WalkGraph.Way
+	HB.WalkGraph.Way = function(...) searched = searched + 1 return search(...) end
+	local t = HB.WalkGraph.Travel(0, 10, 10, 10, 410, NODES)
+	eq(kinds(t), "walk", "400 yards on foot")
+	eq(searched, 1, "the flight, at least 232 s, is never searched on the ground")
+	near(t.seconds, 400 / 7, "at a run")
+	eq(t.straight, nil, "along walked ground")
+	assert(t.legs[1].way, "the graph's way")
+end)
+
+test("travel: a long way flies, by the stops the game takes, and says where it walks straight", function()
+	start({})
+	flights({ A = { B = 3000 }, B = { C = 3000 } })   -- no leg from A to C: through B
+	local t = HB.WalkGraph.Travel(0, 0, 10, 6050, 10, NODES)
+	eq(kinds(t), "walk fly walk", "walk, fly, walk")
+	eq(table.concat(t.legs[2].stops, " > "), "A > B > C", "through B")
+	near(t.legs[2].seconds, 2 * (100 + 2) + 30, "the legs, and taking the flight")
+	near(t.seconds, 10 / 7 + t.legs[2].seconds + 50 / 7, "and the walks to and from the masters")
+	eq(t.straight, true, "no walked ground: straight")
+	eq(t.legs[1].why, "unknown", "the reason on the leg")
+end)
+
+test("travel: a flight's time is that of the route the game flies, a faster measured route aside", function()
+	start({})
+	flights({ A = { B = 900, C = 1800 }, B = { C = 1050 } }, { ["A > B > C"] = 10 })
+	local t = HB.WalkGraph.Travel(0, 0, 10, 6050, 10, NODES)
+	eq(table.concat(t.legs[2].stops, " > "), "A > C", "the game flies straight to C")
+	near(t.legs[2].seconds, 60 + 2 + 30, "by its legs: the faster A > B > C is not this flight")
+	HaploBoxDB.flightBase["A > C"] = 40
+	near(HB.WalkGraph.Travel(0, 0, 10, 6050, 10, NODES).legs[2].seconds, 40 + 30, "its own measured time")
+end)
+
+test("travel: a flight with no usable time is no way; an unreadable speed factor is none", function()
+	start({})
+	flights({ A = { C = 3000 } }, { ["A > C"] = 0 })
+	HB.Flights.Factor = function() error("no traits") end
+	local t = HB.WalkGraph.Travel(0, 0, 10, 6050, 10, NODES)
+	near(t.legs[2].seconds, 100 + 2 + 30, "a time of 0 is not used: the legs; factor 1")
+	HB.Flights.RouteSeconds = function() return 0 end
+	eq(kinds(HB.WalkGraph.Travel(0, 0, 10, 6050, 10, NODES)), "walk", "no flight time at all: on foot")
+end)
+
+test("travel: a short straight line that the walked ground goes far around loses to a flight", function()
+	-- start and goal 400 yards apart; the ground between them walked only by a 5,000-yard detour
+	local detour = { run({ 0, 0 }, { 0, 125 }), run({ 0, 125 }, { 20, 125 }), run({ 20, 125 }, { 20, 0 }) }
+	start(detour)
+	flights({ A = { B = 1500 } })   -- 82 s with taking it: more than the straight walk's 57 s, costed first
+	local nodes = { { name = "A", x = 10, y = 10 }, { name = "B", x = 410, y = 10 } }
+	local t = HB.WalkGraph.Travel(0, 10, 10, 410, 10, nodes)
+	eq(kinds(t), "walk fly walk", "the flight, though walking straight would be quicker")
+	near(t.seconds, 50 + 2 + 30, "the flight alone: both masters where the walks start and end")
+	start(detour)
+	flights({})
+	t = HB.WalkGraph.Travel(0, 10, 10, 410, 10, nodes)
+	near(t.seconds, (125 * 20 * 2 + 20 * 20) / 7, "no flight: the walked detour, not the straight line")
+end)

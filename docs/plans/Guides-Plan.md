@@ -138,6 +138,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | D011 | 2026-12-21 | Recorder export | The game writes no files but SavedVariables, so `/hb recorder export` names the account's saved file to give the build (after a logout or /reload) and the build reads it as data, never as code | Agent and reviewer | 02.3 |
 | D012 | 2026-12-21 | Route rules | Visits of 60 yards with turn-ins first; straight-line yards within a continent until the walk graph; toon's map first, then maps by nearest entry; a chain's next quest waits only for a predecessor the guide itself offers or has taken; no tour optimisation beyond nearest next until measured | Agent and reviewer (PLAN #156-#158) | 03 |
 | D013 | 2026-12-21 | Walk graph | The walk graph is the raw 20-yard cells with the observed directed steps (no step back by inference, none between cells only both walked in); a way keeps only its turning cells, nothing is cut by line of sight; the legs between a place and its nearest walked cell (40 yards at most) are reported as unverified; the team's merged cells ship inside GuideFacts.lua (walks), not in a file of their own | Agent and reviewer (PLAN #170, #171) | 04 |
+| D014 | 2026-12-21 | Travel costs | A way's cost is seconds: walked yards (graph way plus its unverified legs, else the straight line, flagged) at 7 yards a second, or one flight between two known masters; the flight between two masters is the route the game is taken to fly (fewest leg seconds), timed by the measured, InFlight or leg time of that route, plus 30 s for taking it; quickest among those routes only. Ships and teleports stay with the arrow | Agent and reviewer (PLAN #175, #176) | 04 |
 | D004 | 2026-12-20 | No author contact | No permission requests; GPL, unlicensed and Zygor-derived sources stay out | Owner | §6.20 |
 
 ---
@@ -150,7 +151,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 5, product-owner: 1 | yes (01.5) |
 | [ ] | 02 | `docs/plans/guides/02-recorder.md` | IN PROGRESS (02.0-02.4, 02.6 done; waits on 02.5, 02.7, then hindsight) | agent: 5, product-owner: 2 | yes (02.5, 02.7) |
 | [ ] | 03 | `docs/plans/guides/03-route-generator.md` | IN PROGRESS (03.1-03.4; 03.5 after 04) | agent: 5 | n/a |
-| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | IN PROGRESS (04.1) | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
+| [ ] | 04 | `docs/plans/guides/04-native-paths.md` | IN PROGRESS (04.1-04.2) | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
 | [ ] | 05 | `docs/plans/guides/05-trial-and-fixes.md` | TODO | agent: 1, product-owner: 2 | yes (05.1, 05.3) |
 
 ---

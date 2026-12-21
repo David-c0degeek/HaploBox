@@ -9,6 +9,8 @@ local W = {}
 HB.WalkGraph = W
 
 W.CELL = 20   -- yards a side
+W.RUN = 7     -- yards a second on foot
+local TAKE = 30   -- seconds a flight costs beyond its own time: reaching the master, the map, the take-off
 -- a cell's step into its neighbour as "dx:dy" in cells (world x north, world y west) -> its bit
 W.DIRS = { ["1:0"] = 4, ["1:-1"] = 2, ["0:-1"] = 1, ["-1:-1"] = 128, ["-1:0"] = 64, ["-1:1"] = 32, ["0:1"] = 16, ["1:1"] = 8 }
 
@@ -187,4 +189,100 @@ function W.Way(c, x, y, tx, ty)
 	local sx, sy = centre(s)
 	local gx, gy = centre(t)
 	return { points = points, yards = cost[t], entry = { x = sx, y = sy, yards = sd }, exit = { x = gx, y = gy, yards = td } }
+end
+
+local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
+
+-- a call's result when it gave a finite number above 0, else nil
+local function positive(ok, v)
+	v = ok and HB.Finite(v)
+	return v and v > 0 and v or nil
+end
+
+-- the walk from x, y to tx, ty on continent c and its seconds: along the graph's way and its two
+-- unwalked legs, else (why: the graph has no way) the straight line
+local function walkLeg(c, x, y, tx, ty)
+	local way, why = W.Way(c, x, y, tx, ty)
+	local yards = way and way.yards + way.entry.yards + way.exit.yards or yardsBetween(x, y, tx, ty)
+	return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty }, way = way, why = why }, yards / W.RUN
+end
+
+-- from nodes[a], the stops the game is taken to fly to each other node by: the fewest leg
+-- seconds; { [b] = { names in order } }
+local function flightStops(nodes, a)
+	local cost, prev, done = { [a] = 0 }, {}, {}
+	while true do
+		local i
+		for j in pairs(cost) do
+			if not done[j] and (not i or cost[j] < cost[i]) then i = j end
+		end
+		if not i then break end
+		done[i] = true
+		for j, n in ipairs(nodes) do
+			local sec = not done[j] and HB.Flights.LegSeconds(nodes[i].name, n.name)
+			if sec and (not cost[j] or cost[i] + sec < cost[j]) then cost[j], prev[j] = cost[i] + sec, i end
+		end
+	end
+	local out = {}
+	for b in pairs(prev) do
+		local stops, at = {}, b
+		while at do
+			table.insert(stops, 1, nodes[at].name)
+			at = prev[at]
+		end
+		out[b] = stops
+	end
+	return out
+end
+
+-- The quickest way on continent c from world x, y to tx, ty, on foot or by a flight between
+-- two of nodes (the toon's known flight masters on c: { { name, x, y } }): { seconds, legs,
+-- straight }. legs: { kind = "walk", from, to, way (W.Way's) or why (its reason for none) } and
+-- { kind = "fly", from, to (nodes), stops, seconds }. A walk with no graph way costs the straight
+-- line and sets straight. A flight between two nodes is the route the game is taken to fly (see
+-- flightStops), timed by HB.Flights.RouteSeconds and the toon's speed factor, plus TAKE: the
+-- quickest is among those routes, not among every sequence of stops.
+function W.Travel(c, x, y, tx, ty, nodes)
+	local okF, factor = pcall(HB.Flights.Factor)
+	factor = positive(okF, factor) or 1
+	-- each way's least seconds (straight lines on foot), so ways are costed in that order and
+	-- the search stops once none left can beat the best
+	local options = { { bound = yardsBetween(x, y, tx, ty) / W.RUN, n = 0 } }
+	for a, A in ipairs(nodes) do
+		for b, stops in pairs(flightStops(nodes, a)) do
+			local B = nodes[b]
+			local okR, seconds = pcall(HB.Flights.RouteSeconds, stops)
+			seconds = positive(okR, seconds)
+			if seconds then
+				local fly = seconds * factor + TAKE
+				options[#options + 1] = { a = a, b = b, stops = stops, fly = fly, n = #options,
+					bound = (yardsBetween(x, y, A.x, A.y) + yardsBetween(B.x, B.y, tx, ty)) / W.RUN + fly }
+			end
+		end
+	end
+	table.sort(options, function(p, q) return p.bound < q.bound or (p.bound == q.bound and p.n < q.n) end)
+	local walks = {}
+	local function walk(key, ax, ay, bx, by)
+		if not walks[key] then walks[key] = { walkLeg(c, ax, ay, bx, by) } end
+		return walks[key][1], walks[key][2]
+	end
+	local best
+	for _, o in ipairs(options) do
+		if best and o.bound >= best.seconds then break end
+		local legs, seconds
+		if o.a then
+			local A, B = nodes[o.a], nodes[o.b]
+			local toA, s1 = walk("to" .. o.a, x, y, A.x, A.y)
+			local fromB, s2 = walk("from" .. o.b, B.x, B.y, tx, ty)
+			legs, seconds = { toA, { kind = "fly", from = A, to = B, stops = o.stops, seconds = o.fly }, fromB }, s1 + o.fly + s2
+		else
+			local leg, s = walk("", x, y, tx, ty)
+			legs, seconds = { leg }, s
+		end
+		if not best or seconds < best.seconds then best = { seconds = seconds, legs = legs } end
+	end
+	for _, leg in ipairs(best.legs) do
+		if leg.why then best.straight = true end
+	end
+	return best
 end

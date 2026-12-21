@@ -37,7 +37,7 @@ local SAMPLE, CROSS_REACH, MERGE, PER_PAIR = 1, 60, 40, 4
 -- only when walking there, flying and walking on is FLY_MARGIN seconds quicker than
 -- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
 -- since a flight master can come within reach while walking in one zone.
-local RUN, FLY_REACH, FLY_MARGIN, REPLAN = 7, 1500, 30, 200
+local RUN, FLY_REACH, FLY_MARGIN, REPLAN = HB.WalkGraph.RUN, 1500, 30, 200
 -- Ways by ship or teleport, to another continent or across this one: a boat or zeppelin between two docks (name, UiMapID, x, y), for
 -- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; a ship to an
 -- island (the island's zone) is taken whenever the player or the place is on it and the other
