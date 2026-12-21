@@ -14,8 +14,8 @@ files in a clone never reach the output:
   WTF/Account/<account>/SavedVariables/HaploBox.lua after a logout or /reload), read as data:
   they come first, so where they state an objective's identity they win, and their givers,
   turn-ins, services, places, objectives seen ("seenGoals") and who saw each quest ("seenBy")
-  add to the evidence. Their walked cells go to tools/guide_walks.json (empty without records)
-  for the walk graph.
+  add to the evidence. Their walked cells, the directions joined over every visit and
+  account, go into GuideFacts.lua as walks for the walk graph.
 
 Only facts are kept: IDs, numbers, flags, positions and the names of NPCs and objects. Quest
 titles and texts are never shipped. A field is written only when a source states it, so a
@@ -42,7 +42,6 @@ from flight_data import rows
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "GuideFacts.lua"
 PROVENANCE = ROOT / "tools" / "guide_facts_provenance.json"
-WALKS = ROOT / "tools" / "guide_walks.json"   # the records' walked cells and their revision, for the walk graph
 EGLINK_PIN = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da"
 FQDB_PIN = "de856ea939519d6f28d5233e89a190e5f8598d44"
 RACES_BUILD = "1.60.1.71542"
@@ -501,9 +500,9 @@ def read_records(facts, accounts):
 
 
 def merge_walks(accounts):
-    """Every account's walked cells, for the walk graph: {continent: {"x:y": [directions, build]}},
-    the directions joined over every visit and account, the build that of the newest visit (by
-    day, then build), not of each direction; a damaged cell is left out; sorted."""
+    """Every account's walked cells, for the walk graph: {continent: {"x:y": directions}}, the
+    directions joined over every visit and account; a damaged cell, or one whose build the
+    account does not list, is left out."""
     out = {}
     for r in unique(accounts):
         for c, cells in table(r.get("cells")).items():
@@ -513,15 +512,11 @@ def merge_walks(accounts):
                 if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int)
                         and not isinstance(v, bool) and 0 <= v < 2 ** 53):
                     continue
-                mask, day, build = v % 256, v // 65536, r["builds"].get(v // 256 % 256)
-                if not build:
+                if not r["builds"].get(v // 256 % 256):
                     continue
-                visit = (day, version(build), build)
-                had = out.setdefault(c, {}).get(key)
-                if had:
-                    mask, visit = mask | had[0], max(visit, had[1])
-                out[c][key] = (mask, visit)
-    return {str(c): {k: [m, visit[2]] for k, (m, visit) in sorted(cells.items())} for c, cells in sorted(out.items())}
+                cells_c = out.setdefault(c, {})
+                cells_c[key] = cells_c.get(key, 0) | v % 256
+    return out
 
 
 def credit(builds):
@@ -612,7 +607,7 @@ def finish(facts):
     return known
 
 
-def render(facts, header, inputs):
+def render(facts, header, inputs, walks):
     out = ["-- " + line for line in header] + ["function HaploBox.GuideFacts() return {"]
     out.append("\tsource = %s," % lua_value({k: inputs[k] for k in ("eglink", "fqdb", "races", "records") if k in inputs}))
     for kind in ("quests", "npcs", "objects", "items"):
@@ -620,6 +615,10 @@ def render(facts, header, inputs):
         for rid in sorted(facts.kinds[kind]):
             out.append("\t\t[%d] = %s," % (rid, lua_value(facts.kinds[kind][rid])))
         out.append("\t},")
+    out.append("\twalks = {")
+    for c in sorted(walks):
+        out.append("\t\t[%d] = %s," % (c, lua_value(walks[c])))
+    out.append("\t},")
     out.append("} end")
     return "\n".join(out) + "\n"
 
@@ -664,7 +663,7 @@ def build(eglink_files, fqdb_files, race_table, inputs, accounts=()):
         "observations (what players did and where they stood), never rules.",
         "A function, so the tables are built only when it is called (its code alone is loaded until then).",
     ]
-    return render(facts, header, inputs), provenance(facts, known, inputs)
+    return render(facts, header, inputs, merge_walks(accounts)), provenance(facts, known, inputs)
 
 
 USAGE = "usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone> [--records <SavedVariables/HaploBox.lua> ...]"
@@ -709,12 +708,8 @@ def main():
     if accounts:
         inputs["records"] = records_revision(accounts)
     lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs, accounts)
-    walks = json.dumps({"records": inputs.get("records"), "cells": merge_walks(accounts)}, sort_keys=True,
-                       separators=(",", ":")) + "\n"
     OUT.write_text(lua, encoding="utf-8", newline="\n")   # every output worked out before any is written
     PROVENANCE.write_text(prov, encoding="utf-8", newline="\n")
-    WALKS.write_text(walks, encoding="utf-8", newline="\n")
-    print("wrote %s from %d accounts' records" % (WALKS.name, len(unique(accounts))))
     known = json.loads(prov)["known"]
     print("wrote %s (%d bytes) and %s" % (OUT.name, len(lua.encode("utf-8")), PROVENANCE.name))
     for kind, fields in known.items():

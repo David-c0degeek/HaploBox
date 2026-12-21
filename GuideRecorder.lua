@@ -28,9 +28,8 @@ local KINDS = { Creature = "npcs", GameObject = "objects" }
 -- walked in + 65536 x the day of that (time() / 86400): the last visit, not the build each
 -- direction was seen in. A way is never taken as walkable both ways, nor between cells that
 -- were only both visited.
-local CELL = 20
+local CELL, DIRS = HB.WalkGraph.CELL, HB.WalkGraph.DIRS
 local DAY = 86400
-local DIRS = { ["1:0"] = 4, ["1:-1"] = 2, ["0:-1"] = 1, ["-1:-1"] = 128, ["-1:0"] = 64, ["-1:1"] = 32, ["0:1"] = 16, ["1:1"] = 8 }
 local IDS = { Creature = true, GameObject = true }
 -- the window an NPC's interaction opens, as the service names QuestFacts gives bits to
 local SERVICES = { MERCHANT_SHOW = "VENDOR", TAXIMAP_OPENED = "FLIGHT_MASTER", TRAINER_SHOW = "TRAINER",
@@ -178,6 +177,7 @@ end
 
 -- For the facts (QuestFacts.lua), also while the recorder is off: this account's records,
 -- read only (nil when none or of another version), and Stamped and Place above.
+local walked = 0   -- rises whenever a walked cell is added, gains a direction or goes
 HB.GuideRecords = {
 	Saved = function()
 		local r = HaploBoxDB.guideRecords
@@ -185,6 +185,7 @@ HB.GuideRecords = {
 	end,
 	Stamped = stamped,
 	Place = readPlace,
+	Walked = function() return walked end,
 }
 
 -- adds a place to a list of places (texts): a near one seen in the same build is walked to (a
@@ -395,8 +396,10 @@ local function sample()
 			local function walkedIn(key, add)
 				local v = cells[key]
 				if v == nil then newCell(r) end
-				local mask = HB.QuestDB.IsID(v) and v % 256 or 0
+				local old = HB.QuestDB.IsID(v) and v % 256 or 0
+				local mask = old
 				if add and not HB.QuestDB.HasBit(mask, add) then mask = mask + add end
+				if v == nil or mask ~= old then walked = walked + 1 end   -- a new cell (and any cap pruning) or direction
 				cells[key] = mask + 256 * b + 65536 * day
 			end
 			walkedIn(ax .. ":" .. ay, bit)

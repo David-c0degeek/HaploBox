@@ -30862,4 +30862,6 @@ function HaploBox.GuideFacts() return {
 		[291005] = {objects = {612090}},
 		[293714] = {vendors = {227853}},
 	},
+	walks = {
+	},
 } end

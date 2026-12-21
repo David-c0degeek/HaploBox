@@ -13,7 +13,7 @@ The arrow follows walkable ground: a walk graph per zone from all recorded cells
 - **Risks:** search cost (cap in 04.3); disconnected ground; elevation (bridges, caves).
 
 ## Boxes
-- [ ] **04.1** (agent) Walk graph from the merged cells and their observed moves (directed, simplified), per zone and continent; unseen or disconnected ground is marked, never assumed walkable.
+- [x] **04.1** (agent) Walk graph from the merged cells and their observed moves (directed, simplified), per zone and continent; unseen or disconnected ground is marked, never assumed walkable.
 - [ ] **04.2** (agent) Shortest way with walking, crossings and known flights; travel costs feed the route generator (03.5).
 - [ ] **04.3** (agent) GuideArrow follows the computed way; with no graph for a place it points straight and says so. Search within caps measured here (starting point: under 5 ms per replan, research §4).
 - [ ] **04.4** (agent) Retire guidePaths' one-walk follower and anything else the graph replaces (orphan check), after their saved evidence is merged into the graph. The shipped crossings of Questing 12.6 become graph data.
@@ -26,3 +26,4 @@ The arrow follows walkable ground: a walk graph per zone from all recorded cells
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-21, 1, 04.1: WalkGraph.lua (HB.WalkGraph.Way): the account's recorded cells (HaploBoxDB.guideRecords) joined with the team's merged cells, now shipped in GuideFacts.lua as walks (tools/guide_walks.json retired); directed steps only, a step into a pruned cell ignored; A* with the octile guess, ties first in first out; a way keeps its turning cells; entry and exit legs (to the nearest walked cell's centre, 40 yards at most) reported apart and not in yards; nil with "unknown", "apart" or "limit" (20,000 cells). The recorder takes CELL and DIRS from the graph and raises HB.GuideRecords.Walked() on a new cell, a new direction or a prune, which drops the graph. Tests: tests/test_walkgraph.lua (9). Worst case measured: a solid 141 x 141 grid, corner to corner, 106 ms in the test runner; 04.3 has to bring a replan under its budget.

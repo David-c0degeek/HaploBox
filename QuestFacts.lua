@@ -74,6 +74,8 @@ local bump = HB.NextFrame(function()
 	if HB.QuestDB.Native() then HB.QuestTargets.SourceChanged() end
 end)
 function F.Changed() bump() end
+-- the team's walked cells the facts build merged: { [continent] = { ["x:y"] = direction bits } }; nil when none
+function F.Walks() local d = data() return d and d.walks or nil end
 function F.Revision() return revision end
 
 function F.Key() return data() end

@@ -92,6 +92,7 @@ Guide.lua
 GuideTips.lua
 GuideWindow.lua
 GuideArrow.lua
+WalkGraph.lua
 GuideRecorder.lua
 Lead.lua
 Cast.lua
