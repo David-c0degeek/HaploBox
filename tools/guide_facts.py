@@ -51,6 +51,7 @@ RACES_BUILD = "1.60.1.71542"
 CELL = 0.01   # positions closer than this on one map (0-1 across it) are one place
 FAR_CELL = 2 ** 19   # a walked cell this many cells from the origin or farther is damaged (as WalkGraph.lua reads it)
 WALK_CELL = 20   # yards a walked cell's side (WalkGraph.lua's CELL)
+FAR_YARDS = FAR_CELL * WALK_CELL   # a kept walk's coordinate this far out is damaged (comparisons also reject nan and inf)
 DIRS = {(1, 0): 4, (1, -1): 2, (0, -1): 1, (-1, -1): 128, (-1, 0): 64, (-1, 1): 32, (0, 1): 16, (1, 1): 8}   # a step in cells (world x north, y west) -> its bit, as WalkGraph.lua's DIRS
 QUEST_FIELDS = (("level", "level"), ("minLevel", "minLevel"), ("flags", "flags"), ("nextQuestId", "next"),
                 ("startItemId", "startItem"))
@@ -523,9 +524,9 @@ def guide_paths(text):
 def walked_paths(all_paths, continents, out, counts):
     """The kept walks into out ({continent: {"x:y": directions}}): each point's cell is walked; two
     points of one chain one after the other in neighbouring cells give the first cell the step's
-    direction. A damaged point or a chain's change ends a run there, a jump of more than one cell
-    gives no step; a zone with no single continent is left out. counts gets the points used and
-    the zones left out."""
+    direction. A damaged or missing point or a chain's change ends a run there, and the next good
+    point starts another; a jump of more than one cell gives no step; a zone with no single
+    continent is left out. counts gets the points used and dropped and the zones left out."""
     for paths in unique(all_paths):
         for zone, z in paths.items():
             c = continents.get(zone) if isinstance(zone, int) and not isinstance(zone, bool) else None
@@ -533,17 +534,19 @@ def walked_paths(all_paths, continents, out, counts):
             if c is None:
                 counts["zones left out"] = counts.get("zones left out", 0) + 1
                 continue
-            cells, last, i = out.setdefault(c, {}), None, 1
-            while i in pts:
+            cells, last, prev = out.setdefault(c, {}), None, None
+            starts = sorted(k for k in pts if isinstance(k, int) and not isinstance(k, bool) and k > 0 and k % 3 == 1)
+            for i in starts:
                 x, y, chain = pts.get(i), pts.get(i + 1), pts.get(i + 2)
-                i += 3
+                if prev != i - 3:   # a triple missing before this one: the run ends
+                    last = None
+                prev = i
                 cell = None
-                if all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in (x, y)) \
+                if all(isinstance(v, (int, float)) and not isinstance(v, bool) and -FAR_YARDS < v < FAR_YARDS for v in (x, y)) \
                         and isinstance(chain, int) and not isinstance(chain, bool):
                     cell = (math.floor(x / WALK_CELL), math.floor(y / WALK_CELL))
-                    if max(abs(cell[0]), abs(cell[1])) >= FAR_CELL:
-                        cell = None
                 if cell is None:
+                    counts["points dropped"] = counts.get("points dropped", 0) + 1
                     last = None
                     continue
                 counts["points"] = counts.get("points", 0) + 1

@@ -383,7 +383,15 @@ def kept_walks():
     w = guide_facts.merge_walks([], [paths], cont, counts)
     assert w == {0: {"0:0": 4, "1:0": 16, "1:1": 0, "1:3": 0, "10:10": 4, "11:10": 0, "12:10": 4, "13:10": 0, "14:10": 0},
                  1: {"-1:-1": 64, "-2:-1": 0}}, w
-    assert counts == {"points": 12, "zones left out": 2}, counts
+    assert counts == {"points": 12, "points dropped": 1, "zones left out": 2}, counts
+    holes = {1429: {"pts": {1: 10, 2: 10, 3: 1, 5: 10, 6: 1, 7: 50, 8: 10, 9: 1, 10: 70, 11: 10, 12: 1,
+                            13: 10 ** 400, 14: 10, 15: 1, 16: float("nan"), 17: 1, 18: 1, 19: 90, 20: 10, 21: 1,
+                            301: 110, 302: 10, 303: 1, 10 ** 12: 130, 10 ** 12 + 1: 10, 10 ** 12 + 2: 1}}}
+    counts = {}
+    hw = guide_facts.merge_walks([], [holes], cont, counts)
+    assert hw == {0: {"0:0": 0, "2:0": 4, "3:0": 0, "4:0": 0, "5:0": 0, "6:0": 0}}, \
+        "a hole, a huge and a nan value each end the run, later points still count: %s" % hw
+    assert counts == {"points": 6, "points dropped": 2}, counts
     assert guide_facts.merge_walks([], [paths, paths], cont) == w, "the same walks twice count once"
     assert guide_facts.records_revision([], [paths]) != guide_facts.records_revision([], [{}]), "the walks name the input"
     text = 'HaploBoxDB = { ["guidePaths"] = { [1429] = { ["pts"] = { 5, 5, 1, 15, 5, 1 } } } }'
@@ -391,7 +399,7 @@ def kept_walks():
     assert guide_facts.guide_paths("HaploBoxDB = {}") == {}
     lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [], [paths], MAPS)
     assert '\t\t[1] = {["-1:-1"] = 64, ["-2:-1"] = 0},' in lua, lua[-300:]
-    assert json.loads(prov)["counts"]["walks"] == {"points": 12, "zones left out": 2}
+    assert json.loads(prov)["counts"]["walks"] == {"points": 12, "points dropped": 1, "zones left out": 2}
 
 
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
