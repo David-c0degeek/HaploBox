@@ -14,9 +14,11 @@ local M = HB.NewModule("guiderecorder", {
 })
 
 local VERSION = 1
-local CAPS = { quests = 600, npcs = 800, objects = 400, cells = 12000 }
+-- account-wide counts (quests, NPCs, objects, walked cells); per quest: observations, givers or
+-- turn-ins per side and kind, objective identities; places per NPC, object or objective (the
+-- most seen first). Every one full is under 1 MB saved.
+local CAPS = { quests = 400, npcs = 600, objects = 300, cells = 5000, seen = 3, givers = 2, goals = 4, places = 3 }
 local MAX_BUILDS = 255
-local POINTS = 4          -- places kept per NPC, object or objective, the most seen first
 local NEAR = 0.01         -- map positions (0-1) closer than this are one place, as the facts build merges them
 local KINDS = { Creature = "npcs", GameObject = "objects" }
 -- Walked ground: CELL-yard cells of world yards per continent, cell floor(x / CELL):floor(y /
@@ -39,8 +41,8 @@ HB.Profiles.AccountKey("guideRecords")   -- the account's observations, not a pr
 -- HaploBoxDB.guideRecords: { v, builds = { "1.60.1.71542", ... }, quests, npcs, objects, cells }. Each
 -- observed fact carries a stamp, the day (days since 1970) x 256 + the index in builds of the
 -- build that saw it (the newest), so the facts build can tell which build saw it; a place is
--- one text "map x y n stamp" (x, y 0-1 to 3 places, n the times seen); a record's last is the
--- day it was last seen. Saved data of another version is left as it is (nil here).
+-- one text "map x y n stamp" (x, y 0-1 to 3 places, n the times seen); an objective's places
+-- are quests[id].goals["index:type:amount"]; a record's last is the day it was last seen. Saved data of another version is left as it is (nil here).
 local function records()
 	local r = HaploBoxDB.guideRecords
 	if r ~= nil and not (type(r) == "table" and r.v == VERSION) then
@@ -83,6 +85,21 @@ local function prune(list, n, age)
 end
 
 local function lastSeen(rec) return type(rec) == "table" and tonumber(rec.last) or 0 end
+local function stampAge(s) return tonumber(s) or 0 end
+local function goalAge(g)
+	local newest = 0
+	for _, p in ipairs(type(g) == "table" and g or {}) do
+		newest = math.max(newest, tonumber(tostring(p):match("(%d+)$")) or 0)
+	end
+	return newest
+end
+
+-- list, made room in for key when key is new: past n entries the oldest by age go
+local function room(list, key, n, age)
+	local have = count(list)
+	if list[key] == nil and have >= n then prune(list, have - n + 1, age) end
+	return list
+end
 
 local function cellDay(v) return tonumber(v) and math.floor(v / 65536) or 0 end
 
@@ -159,7 +176,7 @@ end
 
 -- adds a place to a list of places (texts): a near one seen in the same build is walked to (a
 -- running mean), counted and stamped, so each place comes from one build; a damaged one is
--- dropped; past POINTS the least seen goes
+-- dropped; past CAPS.places the least seen goes
 local function place(r, list, map, x, y)
 	local s, kept = stamp(r), {}
 	for _, p in ipairs(list) do kept[#kept + 1] = readPlace(r, p) end
@@ -175,7 +192,7 @@ local function place(r, list, map, x, y)
 	end
 	table.sort(kept, function(a, b) return a[4] > b[4] end)
 	for i = #list, 1, -1 do list[i] = nil end
-	for i = 1, math.min(#kept, POINTS) do
+	for i = 1, math.min(#kept, CAPS.places) do
 		local p = kept[i]
 		list[i] = ("%d %.3f %.3f %d %d"):format(p[1], p[2], p[3], p[4], p[5])
 	end
@@ -204,7 +221,7 @@ local function observed(r, quest, what)
 	local label = table.concat({ what, HB.Readable(select(3, UnitRace("player")), "number") or "",
 		HB.Readable(select(3, UnitClass("player")), "number") or "",
 		(faction == "Alliance" or faction == "Horde") and faction or "", HB.Read("number", UnitLevel, "player") or "" }, ":")
-	field(entry(r, "quests", quest), "seen")[label] = stamp(r)
+	room(field(entry(r, "quests", quest), "seen"), label, CAPS.seen, stampAge)[label] = stamp(r)
 end
 
 -- /hb recorder probe: chat lines for checking in the game what the recorder relies on: the
@@ -237,7 +254,7 @@ local function onDetail()
 	local kind, n = who("questnpc")
 	if not kind then return end
 	met(r, kind, n, kind == "npcs" and "QUEST_GIVER" or nil)
-	field(field(entry(r, "quests", quest), "starts"), kind)[n] = stamp(r)
+	room(field(field(entry(r, "quests", quest), "starts"), kind), n, CAPS.givers, stampAge)[n] = stamp(r)
 	observed(r, quest, "offered")
 end
 
@@ -258,7 +275,9 @@ local function onTurnedIn(quest)
 	pendingTurnIn = nil
 	if not quest then return end
 	local r = records()
-	if p and p.quest == quest then field(field(entry(r, "quests", quest), "ends"), p.kind)[p.id] = stamp(r) end
+	if p and p.quest == quest then
+		room(field(field(entry(r, "quests", quest), "ends"), p.kind), p.id, CAPS.givers, stampAge)[p.id] = stamp(r)
+	end
 	observed(r, quest, "turnedin")
 end
 
@@ -288,9 +307,8 @@ local function readLog()
 					if was and was[1] == kind and was[2] == need and have > was[3] then
 						local map, x, y = where()
 						if map then
-							local goal = field(field(entry(r, "quests", quest), "goals"), k .. ":" .. kind .. ":" .. need)
-							goal.index, goal.type, goal.need = k, kind, need
-							place(r, field(goal, "pts"), map, x, y)
+							local key = k .. ":" .. kind .. ":" .. need
+							place(r, field(room(field(entry(r, "quests", quest), "goals"), key, CAPS.goals, goalAge), key), map, x, y)
 						end
 					end
 				end

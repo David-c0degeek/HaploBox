@@ -128,20 +128,19 @@ test("recorder: an objective's place only when its count rises, kept under that 
 	end
 	read({ 2, 5 })
 	local goal = r.quests[7].goals["1:monster:5"]
-	eq(goal.index .. goal.type .. goal.need, "1monster5", "its identity")
-	eq(#goal.pts, 1, "one place")
-	near(P(goal.pts[1])[2], 0.4, "where")
-	eq((P(goal.pts[1])[5] % 256), 1, "the build it was seen in")
+	eq(#goal, 1, "one place")
+	near(P(goal[1])[2], 0.4, "where")
+	eq((P(goal[1])[5] % 256), 1, "the build it was seen in")
 	eq(HB.Test.GuideRecords().builds[1], "1.60.1.71542", "named once")
 	eq(r.quests[7].goals["2:monster:2"], nil, "the other did not rise")
 	read({ 3, 7 }, 0.8)   -- another amount: another objective, a new baseline
 	read({ 4, 7 })
-	eq(#goal.pts, 1, "the first objective keeps only its own place")
-	near(P(goal.pts[1])[2], 0.4, "unchanged")
+	eq(#goal, 1, "the first objective keeps only its own place")
+	near(P(goal[1])[2], 0.4, "unchanged")
 	local other = r.quests[7].goals["1:monster:7"]
-	near(P(other.pts[1])[2], 0.8, "the changed objective's own place")
+	near(P(other[1])[2], 0.8, "the changed objective's own place")
 	read({ 1, 7 })
-	eq(P(other.pts[1])[4], 1, "fewer: no place")
+	eq(P(other[1])[4], 1, "fewer: no place")
 	local quest = table.remove(W.quests, 1)   -- abandoned, then taken again further on
 	fire("QUEST_REMOVED", 7, false)
 	fire("QUEST_LOG_UPDATE")
@@ -150,15 +149,15 @@ test("recorder: an objective's place only when its count rises, kept under that 
 	W.quests[1] = quest
 	fire("QUEST_ACCEPTED", 7)
 	read({ 4, 7 })
-	eq(P(other.pts[1])[4], 1, "taken again: a baseline")
+	eq(P(other[1])[4], 1, "taken again: a baseline")
 	W.secrets = { [5] = true }
 	read({ 5, 7 })
-	eq(P(other.pts[1])[4], 1, "a secret count: skipped")
+	eq(P(other[1])[4], 1, "a secret count: skipped")
 	W.secrets = nil
 	read({ 5, 7 })
-	eq(P(other.pts[1])[4], 1, "read again after a secret: a baseline")
+	eq(P(other[1])[4], 1, "read again after a secret: a baseline")
 	read({ 6, 7 })
-	eq(P(other.pts[1])[4], 2, "a rise counts")
+	eq(P(other[1])[4], 2, "a rise counts")
 	assert(r.quests[7].seen[seenAs("accepted")], "who took it")
 	W.map = nil   -- no position (an instance)
 	read({ 3, 9 })
@@ -335,21 +334,27 @@ test("recorder: off by default, nothing kept", function()
 	eq(HaploBoxDB.guideRecords, nil, "nothing")
 end)
 
--- a long session's worth, every cap full: per quest a giver, a turn-in, two sightings and an
--- objective with 8 places; per NPC and object 8 places (NPCs with two services)
+-- every cap full, each value as long as the recorder writes it
 local function full(caps, now)
-	local s = math.floor(now / 86400) * 256 + 1
-	local function pts(n) local out = {} for i = 1, n do out[i] = ("1429 %.3f 0.679 3 %d"):format(0.412 + i / 100, s) end return out end
+	local day = math.floor(now / 86400)
+	local s = day * 256 + 255
+	local function pts() local out = {} for i = 1, caps.places do out[i] = ("1429 %.3f 0.987 999 %d"):format(i / 100 + 0.001, s) end return out end
+	local function ids(base) local out = {} for i = 1, caps.givers do out[base + i] = s end return out end
 	local r = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = {} }
 	for q = 1, caps.quests do
-		r.quests[q] = { last = math.floor(now / 86400), starts = { npcs = { [100000 + q] = s } }, ends = { npcs = { [100000 + q] = s } },
-			seen = { ["offered:1:1:Alliance:30"] = s, ["turnedin:1:1:Alliance:31"] = s },
-			goals = { ["1:monster:10"] = { index = 1, type = "monster", need = 10, pts = pts(4) } } }
+		local seen, goals = {}, {}
+		for i = 1, caps.seen do seen[("turnedin:10:11:Alliance:%d"):format(50 + i)] = s end
+		for i = 1, caps.goals do goals[i .. ":reputation:42000"] = pts() end
+		r.quests[10000 + q] = { last = day, seen = seen, goals = goals,
+			starts = { npcs = ids(100000), objects = ids(200000) }, ends = { npcs = ids(300000), objects = ids(400000) } }
 	end
-	for n = 1, caps.npcs do r.npcs[n] = { last = math.floor(now / 86400), pts = pts(4), services = { VENDOR = s, QUEST_GIVER = s } } end
-	for o = 1, caps.objects do r.objects[o] = { last = math.floor(now / 86400), pts = pts(4) } end
-	r.cells[0] = {}
-	for c = 1, caps.cells do r.cells[0][(c % 300) .. ":" .. math.floor(c / 300)] = 255 + 256 + 65536 * 20000 end
+	local services = {}
+	for _, name in ipairs({ "QUEST_GIVER", "VENDOR", "FLIGHT_MASTER", "TRAINER", "BANKER", "INNKEEPER", "STABLEMASTER", "AUCTIONEER", "BATTLEMASTER" }) do
+		services[name] = s
+	end
+	for n = 1, caps.npcs do r.npcs[100000 + n] = { last = day, pts = pts(), services = services } end
+	for o = 1, caps.objects do r.objects[100000 + o] = { last = day, pts = pts() } end
+	for c = 1, caps.cells do r.cells[c % 4] = r.cells[c % 4] or {} r.cells[c % 4][("-%d:-%d"):format(100 + c % 300, 100 + c)] = 255 + 256 * 255 + 65536 * day end
 	return r
 end
 
@@ -377,6 +382,27 @@ test("recorder: past a cap the least recently seen tenth goes", function()
 	eq(r.npcs[9001].last, math.floor(time() / 86400), "the day it was seen")
 	fire("MERCHANT_SHOW")
 	eq(count(r.npcs), 9, "seen again: nothing more made")
+end)
+
+test("recorder: per quest, past a cap the oldest observation, giver and objective go", function()
+	local r = setup({ { title = "Wolves", id = 42, objs = { { 1, 5 } } } })
+	r.quests[42] = { seen = { a = 1, b = 2, c = 3 }, starts = { npcs = { [1] = 1, [2] = 2 } },
+		goals = { ["2:monster:1"] = { "1429 0.1 0.1 1 1" }, ["3:monster:1"] = { "1429 0.1 0.1 1 2" },
+			["4:monster:1"] = { "1429 0.1 0.1 1 3" }, ["5:monster:1"] = { "1429 0.1 0.1 1 4" } } }
+	guids.questnpc, W.questFromNpc, W.questID = NPC, true, 42
+	fire("QUEST_DETAIL")
+	eq(count(r.quests[42].seen), 3, "three observations")
+	eq(r.quests[42].seen.a, nil, "the oldest went")
+	assert(r.quests[42].seen[seenAs("offered")], "the new one stays")
+	eq(count(r.quests[42].starts.npcs), 2, "two givers")
+	eq(r.quests[42].starts.npcs[1], nil, "the oldest went")
+	assert(r.quests[42].starts.npcs[9001], "the new one stays")
+	W.quests[1].objs[1] = { 2, 5 }
+	fire("QUEST_LOG_UPDATE")
+	advance(1)
+	eq(count(r.quests[42].goals), 4, "four objectives")
+	eq(r.quests[42].goals["2:monster:1"], nil, "the one seen longest ago went")
+	assert(r.quests[42].goals["1:monster:5"], "the new one stays")
 end)
 
 test("recorder: past the cell cap the cells walked longest ago go, on every continent", function()

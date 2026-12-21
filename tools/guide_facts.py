@@ -402,7 +402,8 @@ def stamped(r, s):
     return r["builds"].get(s % 256) if whole(s) else None
 
 
-PLACE = re.compile(r"(\d+) ([\d.]+) ([\d.]+) (\d+) (\d+)")
+PLACE = re.compile(r"(\d{1,9}) ([01](?:\.\d{1,9})?) ([01](?:\.\d{1,9})?) (\d{1,9}) (\d{1,12})")
+GOAL = re.compile(r"(\d{1,9}):([A-Za-z_]\w*):(\d{1,9})")
 SEEN = re.compile(r"(%s):(\d*):(\d*):(Alliance|Horde|):(\d*)" % "|".join(SEEN_KINDS))
 
 
@@ -466,18 +467,18 @@ def read_records(facts, accounts):
                     facts.add("quests", qid, "seenBy", label, "recorded " + b)
                 else:
                     dropped("seen")
-            for key, g in table(q.get("goals")).items():
-                g = table(g)
-                if not (whole(g.get("index")) and isinstance(g.get("type"), str) and NAME.fullmatch(g["type"])
-                        and whole(g.get("need")) and key == "%d:%s:%d" % (g["index"], g["type"], g["need"])):
+            for key, pts in table(q.get("goals")).items():
+                m = GOAL.fullmatch(key) if isinstance(key, str) else None
+                index, kind, need = (int(m[1]), m[2], int(m[3])) if m else (0, "", 0)
+                if not (whole(index) and whole(need) and isinstance(pts, dict)):
                     dropped("goals")
                     continue
-                places(r, "quests", qid, ("seenGoals", key), g.get("pts"))
-                got = [(day, version(b), b) for _, b, day in filter(None, (point(r, p) for p in table(g.get("pts")).values()))]
+                places(r, "quests", qid, ("seenGoals", key), pts)
+                got = [(day, version(b), b) for _, b, day in filter(None, (point(r, p) for p in pts.values()))]
                 if got:
-                    seen = max(got) + (g["type"], g["need"])   # the newest sighting; ties by type and amount
-                    if seen > goals.get((qid, g["index"]), ()):
-                        goals[(qid, g["index"])] = seen
+                    seen = max(got) + (kind, need)   # the newest sighting; ties by type and amount
+                    if seen > goals.get((qid, index), ()):
+                        goals[(qid, index)] = seen
         for kind in ("npcs", "objects"):
             for rid, rec in table(r.get(kind)).items():
                 if not (whole(rid) and isinstance(rec, dict)):

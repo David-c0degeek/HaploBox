@@ -253,15 +253,15 @@ def saved_file_as_data():
             continue
         raise AssertionError("read: " + bad[:40])
     damaged = recorded()
-    damaged["quests"] = {42: {"starts": 42, "seen": {"x": 5}, "goals": {"1:monster:5": {"index": True}}},
+    damaged["quests"] = {42: {"starts": 42, "seen": {"x": 5}, "goals": {"1:monster": [pt(0.5, 0.5)]}},
                          43: {"starts": {"npcs": {9001: S(D1, 7)}}}, "q": {}}
     damaged["npcs"] = {9001: {"pts": [[1429, 0.5, 0.5, 1, S(D1)], "1429 1.500 0.500 1 %d" % S(D1), "1429 %d 0.500 1 %d" % (10 ** 400, S(D1)),
-                              pt(0.5, 0.5, day=D1, b=9), pt(0.5, 0.5)],
+                              "1429 . 0.500 1 %d" % S(D1), "1429 0.1.2 0.500 1 %d" % S(D1), pt(0.5, 0.5, day=D1, b=9), pt(0.5, 0.5)],
                               "services": {"VENDOR": 3}}}
     lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [guide_facts.guide_records(account(damaged))])
     dropped = json.loads(prov)["counts"]["dropped"]
     assert dropped == {"recorded quests": 1, "recorded seen": 1, "recorded goals": 1, "recorded starts": 1,
-                       "recorded places": 4, "recorded services": 1}, dropped
+                       "recorded places": 6, "recorded services": 1}, dropped
     many = ["1.60.1.%d" % i for i in range(1, 12)]
     assert len(guide_facts.guide_records(account(recorded(builds=many)))["builds"]) == 11, "ten builds and more"
     assert "[9001] = {points = {{1429, 0.5, 0.5}}}" in lua, "the sound place stays"
@@ -273,10 +273,10 @@ def records_win_and_merge():
           "npcs.json": {"npcs": {"9001": {"interactions": ["Trainer"], "positions": [at(0.4001, 0.6)], "offers": {"42": {}}}}}}
     a = recorded(starts={9001: S(D1)}, services={"VENDOR": S(D1)},
                  seen={"accepted:1:2:Alliance:9": S(D1), "shared:3:4::": S(D1)},
-                 goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [pt(0.1, 0.1, 1)]}})
+                 goals={"1:monster:5": [pt(0.1, 0.1, 1)]})
     b = recorded(starts={9002: S(D2)},
-                 goals={"1:monster:6": {"index": 1, "type": "monster", "need": 6, "pts": [pt(0.2, 0.2, 1, D2)]},
-                        "2:monster:9": {"index": 2, "type": "monster", "need": "9", "pts": []}})
+                 goals={"1:monster:6": [pt(0.2, 0.2, 1, D2)],
+                        "2:monster:x": [pt(0.3, 0.3)]})
     ra, rb = (guide_facts.guide_records(account(x)) for x in (a, b))
 
     def run(*accounts):
@@ -301,11 +301,12 @@ def records_win_and_merge():
     assert src["starts.npcs"] == ["1.60.1.1", "recorded " + BUILD], src
     assert src["objectives.1.index"] == "recorded " + BUILD, src
     assert p["counts"]["dropped"]["recorded goals"] == 1, "the amount that is no number"
+    assert "2:monster:x" not in lua, "nor its places"
 
 
 def recorded_evidence_kept():
     eg = {"quests.enUS.json": {"quests": {"42": {"objectives": [{"type": "monster", "objectId": 7, "amount": 6}]}}}}
-    a = recorded(goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [pt(0.1, 0.1, 1)]}},
+    a = recorded(goals={"1:monster:5": [pt(0.1, 0.1, 1)]},
                  starts={9001: S(D1)})
     b = recorded(builds=("1.61.0.1",), pts=[pt(0.4, 0.6, 3, D2)])
     lua, prov = guide_facts.build(files({"1.60.1.1": eg}), {}, RACES, INPUTS,
@@ -323,7 +324,7 @@ def recorded_evidence_kept():
     assert json.loads(prov)["fields"]["npcs:9001"]["points"] == ["recorded " + BUILD, "recorded 1.61.0.1"], \
         "one place, seen in two builds"
     c = recorded(builds=("1.61.0.1",),
-                 goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [pt(0.3, 0.3, 1, D2)]}})
+                 goals={"1:monster:5": [pt(0.3, 0.3, 1, D2)]})
     five = quests({"42": {"objectives": [{"type": "monster", "objectId": 7, "amount": 5}]}})
     _, prov = guide_facts.build(files({"1.60.1.1": five}), {}, RACES, INPUTS,
                                 [guide_facts.guide_records(account(x)) for x in (a, c)])
