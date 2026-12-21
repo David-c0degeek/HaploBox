@@ -1,10 +1,15 @@
 -- Guide steps for one toon: what to do next, worked out from QuestieDB through the quest
 -- targets. Quests to take in a band around the toon's level become accept steps at their
--- givers, quests in the log a do step (objectives not finished) or a turn-in step. Steps
--- on the toon's map come first, nearest first from where it stands; other maps follow,
--- map by map, lowest quest level first. The player may pick another zone (its steps come
--- first, in level order while the toon is elsewhere) and another level band, per character. Givers close together make one accept run, and
--- quests turned in at the same NPC one turn-in run. Worked out again when the quest
+-- givers, quests in the log a do step (objectives not finished) or a turn-in step. The
+-- route: steps within RUN yards of each other on one map are one visit (turn-ins first,
+-- then accepts, then do steps); the toon's map comes first, nearest visit next from where
+-- it stands, by straight-line yards; then each other map of the continent, entered at the
+-- visit nearest the last stop; then maps with no world position (another continent) by
+-- lowest level; then steps without a place. A chain's next quest waits while the quest
+-- before it is offered or taken. The player may pick another zone (its steps come first,
+-- from its lowest-level visit while the toon is elsewhere) and another level band, per
+-- character. Givers close together make one accept run, and quests turned in at the same
+-- NPC one turn-in run. Worked out again when the quest
 -- targets change (a quest taken, done, turned in or dropped, a level up), on a new zone,
 -- a group or leader change, a team report, a Skip, /hb guide unskip and the guideTeam
 -- switch. The current step is the first one; with the team mode on (setting guideTeam,
@@ -34,7 +39,7 @@ local G = {}
 HB.Guide = G
 
 local BELOW, ABOVE = 2, 3   -- the level band of quests to take
-local RUN = 0.03             -- givers this close (0-1 map units, across counted 1.5 times) make one run
+local RUN = 60               -- yards: givers this close make one run, steps this close one visit
 local RUN_MOST = 8           -- quests in one run at most, so a team ask about it fits one message
 local ZYGOR = "ZygorGuidesViewerForever"
 
@@ -44,18 +49,34 @@ local steps = {}
 -- answering the leader's asks about its quests
 local function off() return HaploBoxCharDB.guideOff == true end
 
-local function distance(a, x, y) return math.sqrt(((a.x - x) * 1.5) ^ 2 + (a.y - y) ^ 2) end
+-- Travel costs for one working out: straight-line yards between two places on one
+-- continent, each place's world position read once; nil when either is not known (another
+-- continent, a map without world positions).
+local function costs()
+	local world = {}
+	local function at(p)
+		if world[p] == nil then
+			local c, wx, wy = HB.MinimapMath.WorldPos(p.map, p.x, p.y)
+			world[p] = c and { c, wx, wy } or false
+		end
+		return world[p]
+	end
+	return function(a, b)
+		local u, v = at(a), at(b)
+		if not (u and v and u[1] == v[1]) then return nil end
+		return math.sqrt((u[2] - v[2]) ^ 2 + (u[3] - v[3]) ^ 2)
+	end
+end
 
--- the place nearest to x, y on map, else the first one; nil for none
--- the place nearest to x, y on map; with no position the first one on map; else the first one;
--- nil for none
-local function nearest(places, map, x, y)
+-- the place on map nearest to from (a place, nil when the toon is elsewhere), else the first
+-- one on map, else the first one; nil for none
+local function nearest(places, map, from, cost)
 	local best, bestD
 	for _, p in ipairs(places) do
 		if p.map == map then
-			if not x then return p end
-			local d = distance(p, x, y)
-			if not bestD or d < bestD then best, bestD = p, d end
+			local d = from and cost(from, p)
+			if d and (not bestD or d < bestD) then best, bestD = p, d end
+			best = best or p
 		end
 	end
 	return best or places[1]
@@ -100,52 +121,102 @@ local function byLevel(a, b)
 	return a.id < b.id
 end
 
--- map first: nearest first from x, y and then from each step, or in level order with no
--- position (a picked map the toon is not on); then the other maps, each in level order, and
--- last the steps without a place
-local function order(list, map, x, y)
-	local here, onMap, there, nowhere = {}, {}, {}, {}
+local KIND_RANK = { turnin = 1, accept = 2, ["do"] = 3 }   -- inside a visit: a turn-in may open the next quest there
+
+-- Visits: a step joins the first visit on its map whose anchor is within RUN yards (anchors
+-- taken in map, level and step order, so the grouping never depends on the input order);
+-- inside a visit turn-ins come first, then accepts, then do steps.
+local function visits(list, cost)
+	table.sort(list, function(a, b)
+		if a.place.map ~= b.place.map then return a.place.map < b.place.map end
+		return byLevel(a, b)
+	end)
+	local out = {}
 	for _, s in ipairs(list) do
-		if not s.place then
-			nowhere[#nowhere + 1] = s
-		elseif s.place.map == map and x then
-			here[#here + 1] = s
-		elseif s.place.map == map then
-			onMap[#onMap + 1] = s
+		local into
+		for _, v in ipairs(out) do
+			local d = v.place.map == s.place.map and cost(v.place, s.place)
+			if d and d <= RUN then
+				into = v
+				break
+			end
+		end
+		if into then
+			into[#into + 1] = s
+			into.level = math.min(into.level, s.level)
 		else
-			there[#there + 1] = s
+			out[#out + 1] = { s, place = s.place, level = s.level, id = s.id }
+		end
+	end
+	for _, v in ipairs(out) do
+		table.sort(v, function(a, b)
+			if a.kind ~= b.kind then return KIND_RANK[a.kind] < KIND_RANK[b.kind] end
+			return byLevel(a, b)
+		end)
+	end
+	return out
+end
+
+-- the visits' steps into out, nearest next from from (a place; nil: the lowest-level visit
+-- first); a visit with no known cost from the last stop comes in level order
+local function tour(list, from, cost, out)
+	table.sort(list, byLevel)
+	while #list > 0 do
+		local bestI, bestD
+		for i, v in ipairs(from and list or {}) do
+			local d = cost(from, v.place)
+			if d and (not bestD or d < bestD) then bestI, bestD = i, d end
+		end
+		local v = table.remove(list, bestI or 1)
+		for _, s in ipairs(v) do out[#out + 1] = s end
+		from = v.place
+	end
+end
+
+-- The route: map's visits first, nearest next from from (where the toon stands; nil when it
+-- is elsewhere); then each other map, entered at the visit nearest the last stop, the map
+-- with the nearest such visit next; maps with no known cost (another continent) by their
+-- lowest level, then map ID; last the steps without a place, in level order.
+local function order(list, map, from, cost)
+	local byMap, nowhere = {}, {}
+	for _, s in ipairs(list) do
+		if s.place then
+			byMap[s.place.map] = byMap[s.place.map] or {}
+			table.insert(byMap[s.place.map], s)
+		else
+			nowhere[#nowhere + 1] = s
 		end
 	end
 	local out = {}
-	while #here > 0 do
-		local bestI, bestD
-		for i, s in ipairs(here) do
-			local d = distance(s.place, x, y)
-			if not bestD or d < bestD then bestI, bestD = i, d end
-		end
-		local s = table.remove(here, bestI)
-		out[#out + 1] = s
-		x, y = s.place.x, s.place.y
+	if map then
+		tour(visits(byMap[map] or {}, cost), from, cost, out)
+		byMap[map] = nil
 	end
-	table.sort(onMap, byLevel)
-	for _, s in ipairs(onMap) do out[#out + 1] = s end
-	local mapLevel = {}
-	for _, s in ipairs(there) do
-		local m = s.place.map
-		mapLevel[m] = math.min(mapLevel[m] or s.level, s.level)
+	local maps = {}
+	for m, list2 in pairs(byMap) do
+		local v = visits(list2, cost)
+		local level = v[1].level
+		for _, one in ipairs(v) do level = math.min(level, one.level) end
+		maps[#maps + 1] = { map = m, visits = v, level = level }
 	end
-	table.sort(there, function(a, b)
-		local ma, mb = a.place.map, b.place.map
-		if ma ~= mb then
-			if mapLevel[ma] ~= mapLevel[mb] then return mapLevel[ma] < mapLevel[mb] end
-			return ma < mb
-		end
-		return byLevel(a, b)
+	table.sort(maps, function(a, b)
+		if a.level ~= b.level then return a.level < b.level end
+		return a.map < b.map
 	end)
-	table.sort(nowhere, byLevel)
-	for _, list2 in ipairs({ there, nowhere }) do
-		for _, s in ipairs(list2) do out[#out + 1] = s end
+	local last = out[#out] and out[#out].place or from
+	while #maps > 0 do
+		local bestI, bestD
+		for i, m in ipairs(last and maps or {}) do
+			for _, v in ipairs(m.visits) do
+				local d = cost(last, v.place)
+				if d and (not bestD or d < bestD) then bestI, bestD = i, d end
+			end
+		end
+		tour(table.remove(maps, bestI or 1).visits, last, cost, out)
+		last = out[#out].place
 	end
+	table.sort(nowhere, byLevel)
+	for _, s in ipairs(nowhere) do out[#out + 1] = s end
 	return out
 end
 
@@ -251,6 +322,36 @@ local function band(pick, level)
 	return { kind = "range", min = pick.min or level - BELOW, max = pick.max or level + ABOVE }
 end
 
+-- The quests a chain's earlier quest holds back: one whose predecessor (a quest whose
+-- nextQuestInChain names it, as the source states it) is among the guide's own quests,
+-- offered or taken, waits until that one is turned in. A predecessor the toon cannot take
+-- holds nothing (breadcrumbs, other races' starts); links that come back round (damaged
+-- data) hold nothing either.
+local function chainHeld(accepts, logged)
+	local present, after = {}, {}
+	for _, s in ipairs(accepts) do present[s.questID] = true end
+	for _, q in ipairs(logged) do present[q.questID] = true end
+	for id in pairs(present) do
+		local g = HB.QuestDB.Gates(id)
+		local n = g and g.nextQuestInChain
+		if whole(n) and n ~= id and present[n] then after[id] = n end
+	end
+	local function reaches(id, target)
+		local seen = {}
+		while id and not seen[id] do
+			if id == target then return true end
+			seen[id] = true
+			id = after[id]
+		end
+		return false
+	end
+	local out = {}
+	for id, n in pairs(after) do
+		if not reaches(n, id) then out[n] = true end
+	end
+	return out
+end
+
 local function workOut()
 	local T = HB.QuestTargets
 	local level = HB.Read("number", UnitLevel, "player")
@@ -258,16 +359,17 @@ local function workOut()
 	local pick = G.Pick() or {}
 	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
-	if map ~= here then x, y = nil, nil end
+	local from = map == here and x and { map = here, x = x, y = y } or nil   -- where the toon stands, when on map
+	local cost = costs()
 	local dungeon = pick.dungeon and knownDungeon(pick.dungeon)   -- else the zone guide
 	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
 	-- a dungeon's quests are done inside: the place is its entrance nearest the player
-	local door = dungeon and nearest(dungeon.entrances, map, x, y)
+	local door = dungeon and nearest(dungeon.entrances, map, from, cost)
 	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.area }
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers(band(pick, level))) do
 		if takeable(q, level) and wanted(q.questID, q.zone) then
-			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, x, y))
+			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, from, cost))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
 			accepts[#accepts + 1] = s
 		end
@@ -277,33 +379,38 @@ local function workOut()
 		local kind = q.complete and "turnin" or "do"
 		local mine = not skipped(kind, id) and wanted(id, dungeon and areaOf(id))
 		if mine and kind == "turnin" then
-			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, x, y))
+			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, from, cost))
 		elseif mine then
 			local places = {}
 			for _, rec in ipairs(q.records) do
 				for _, p in ipairs(rec.places) do places[#places + 1] = p end
 			end
 			local place = inside   -- in the dungeon: its entrance, or no place when none is known
-			if not dungeon then place = nearest(places, map, x, y) end
+			if not dungeon then place = nearest(places, map, from, cost) end
 			local s = step("do", id, T.Title(id), questLevel(id, level), place)
 			s.id, s.dungeon = stepId("do", { id }), dungeon and dungeon.area
 			dos[#dos + 1] = s
 		end
 	end
-	accepts = runs(accepts, function(a, b) return distance(a, b.x, b.y) <= RUN end)
+	local wait = chainHeld(accepts, T.Quests())
+	for i = #accepts, 1, -1 do if wait[accepts[i].questID] then table.remove(accepts, i) end end
+	accepts = runs(accepts, function(a, b)
+		local d = cost(a, b)
+		return d ~= nil and d <= RUN
+	end)
 	turnIns = runs(turnIns, function(a, b) return a.kind == b.kind and a.id == b.id end)
 	if dungeon then   -- take them all, then each one inside, then hand them in
 		table.sort(dos, byLevel)
-		local all = order(accepts, map, x, y)
+		local all = order(accepts, map, from, cost)
 		for _, s in ipairs(dos) do all[#all + 1] = s end
-		for _, s in ipairs(order(turnIns, map, x, y)) do all[#all + 1] = s end
+		for _, s in ipairs(order(turnIns, map, from, cost)) do all[#all + 1] = s end
 		return all
 	end
 	local all = {}
 	for _, list in ipairs({ accepts, dos, turnIns }) do
 		for _, s in ipairs(list) do all[#all + 1] = s end
 	end
-	return order(all, map, x, y)
+	return order(all, map, from, cost)
 end
 
 -- ---------------------------------------------------------------- the arrow

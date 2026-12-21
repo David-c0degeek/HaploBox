@@ -1299,3 +1299,62 @@ test("any level: every quest the toon can take, also above the bands and below t
 	HB.Guide.SetPick({ any = true, min = 5, max = 9 })
 	eq(HB.Guide.Pick().min, nil, "any level takes no band")
 end)
+
+-- ---------------------------------------------------------------- the route
+
+-- an Alliance Human or a Horde Orc: the route rules are the same for both
+local FACTIONS = { { "Alliance", { "Human", "Human", 1 } }, { "Horde", { "Orc", "Orc", 2 } } }
+local function asFaction(f) return function() W.faction, W.race = f[1], f[2] end end
+
+test("route: at one place the turn-ins come before the accepts there; nearest next from the toon, per faction", function()
+	for _, f in ipairs(FACTIONS) do
+		local row5 = logRow(5)
+		start({ { id = 1, questLevel = 10, givers = at(51, 50) }, { id = 6, questLevel = 8, givers = at(47.3, 50) }, row5 },
+			{ log = { { title = "Five", id = 5, complete = true } }, before = asFaction(f) })
+		eq(steps(), "accept:1;turnin:5;accept:6", f[1] .. ": the near giver, then the guard: hand in, then take")
+	end
+end)
+
+test("route: other maps after the toon's, entered at the step nearest the last stop; another continent last", function()
+	start({
+		{ id = 1, questLevel = 10, givers = at(60, 50) },
+		{ id = 2, questLevel = 10, givers = at(5, 50, 13) },    -- just across the border
+		{ id = 3, questLevel = 9, givers = at(90, 50, 13) },    -- far side, lower level
+		{ id = 4, questLevel = 8, givers = at(50, 50, 14) },    -- a map with no world position
+	}, {
+		zones = { base = "return { [12] = 1429, [13] = 1431, [14] = 1432 }", over = "return {}" },
+		before = function() W.worldOf = { [1431] = { 0, 0, -3000, 0, -3000, -2000, 0 } } end,
+	})
+	eq(steps(), "accept:1;accept:2;accept:3;accept:4", "this map; the next one from its near side; the unknown one last")
+	W.worldOf = nil
+end)
+
+test("route: a chain's next quest waits while its predecessor is offered or taken", function()
+	local five = logRow(5)
+	five.nextQuestInChain = 6
+	start({
+		{ id = 6, questLevel = 10, givers = at(51, 50) },                              -- after 5, nearer
+		{ id = 7, questLevel = 10, givers = at(60, 50), nextQuestInChain = 8 },
+		{ id = 8, questLevel = 10, givers = at(52, 50) },                              -- after 7, nearer
+		{ id = 9, questLevel = 10, givers = at(53, 50), nextQuestInChain = 10 },       -- 9 and 10 name each other
+		{ id = 10, questLevel = 10, givers = at(54, 50), nextQuestInChain = 9 },
+		{ id = 11, questLevel = 20, requiredLevel = 18, givers = at(55, 50), nextQuestInChain = 12 },
+		{ id = 12, questLevel = 10, givers = at(56, 50) },                             -- after 11, out of reach
+		five,
+	}, { log = { { title = "Five", id = 5 } } })
+	local function offered(id)
+		for _, s in ipairs(HB.Guide.Steps()) do
+			for _, q in ipairs(s.kind == "accept" and s.quests or {}) do if q == id then return true end end
+		end
+		return false
+	end
+	eq(offered(6), false, "6 waits for 5, taken")
+	eq(offered(8), false, "8 waits for 7, offered")
+	eq(offered(7), true, "7 offered")
+	eq(offered(9) and offered(10), true, "a loop holds nothing")
+	eq(offered(12), true, "11 is out of reach: 12 offered")
+	W.quests = {}
+	fire("QUEST_TURNED_IN", 5, 0, 0)
+	advance(1)
+	eq(offered(6), true, "5 turned in: 6 offered")
+end)

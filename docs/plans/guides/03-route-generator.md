@@ -12,9 +12,16 @@ Guide steps ordered per zone and level band for each faction from the facts data
 - **Fit:** D007 (runtime, per toon); §6.29.
 - **Risks:** a route that looks worse than nearest-first; travel costs before subject 04 are straight lines.
 
+## Route rules (03.1)
+1. The step model stays: accept runs (givers within RUN of the run's first giver), do steps, turn-in runs (one NPC); ids, skips, the team queue and the picker are unchanged.
+2. Visits: steps within RUN = 60 yards of a visit's anchor on one map are one visit; anchors are taken in map, level and step order. Inside a visit: turn-ins, then accepts, then do steps (a turn-in can open the chain's next quest at the same NPC).
+3. Travel cost: straight-line yards between two places on one continent (MinimapMath.WorldPos, read once per place per working out); unknown on another continent or a map with no world position. Subject 04's walk graph replaces this one function (03.5).
+4. Order: the toon's map (or the picked zone) first, nearest visit next from where the toon stands (a picked zone elsewhere: from its lowest-level visit); then each other map, entered at its visit nearest the last stop, the map with the nearest such visit next; maps with no known cost by lowest level, then map ID; last the steps without a place, by level. Dungeon picks keep their order (accepts, inside, hand-ins).
+5. Chains: an accept step waits while a predecessor (a quest whose nextQuestInChain, as the source states it, names it) is among the guide's own quests, offered or taken; a predecessor the toon cannot take holds nothing; links that loop hold nothing. Eligibility, uncertainty marks and automation are untouched.
+
 ## Boxes
-- [ ] **03.1** (agent) Route rules written down (order of runs; travel cost straight-line until subject 04's graph exists), with tests per faction.
-- [ ] **03.2** (agent) Generator in Guide.lua's step model; zone and level-band picks keep working.
+- [x] **03.1** (agent) Route rules written down (order of runs; travel cost straight-line until subject 04's graph exists), with tests per faction.
+- [x] **03.2** (agent) Generator in Guide.lua's step model; zone and level-band picks keep working.
 - [ ] **03.3** (agent) Multibox mode: shared pickups first, party-accept and escort steps flagged, the team waits at the same step.
 - [ ] **03.4** (agent) A guide per zone band for both factions generated and checked against the facts: every chain in order, every step at a known place or marked unknown, never a step the facts cannot support.
 - [ ] **03.5** (agent) After subject 04: the generator uses the walk graph's travel costs; the guides are generated again and an integration test compares order and total travel before and after.
@@ -25,3 +32,4 @@ Guide steps ordered per zone and level band for each faction from the facts data
 - [ ] Verdict is `CLOSE`
 
 ## Progress log
+- 2026-12-21, 1, 03.1 + 03.2: route rules above in Guide.lua (costs, visits, tour, order, chainHeld); RUN in yards (60, the old 0.03 map units on a 3000 x 2000 yard zone). Tests (guide 78): turn-in before accept at one place for an Alliance and a Horde toon; other maps entered from the near side, a map without world positions last; chain holds for a taken and an offered predecessor, none for a loop or an out-of-reach predecessor, released after the turn-in. Each rule's test fails with its line removed. The test stub now maps race 2 (Orc).

@@ -160,7 +160,7 @@ function giverDB(rows, opts)
 		end
 		for id, def in pairs(opts.npcs or {}) do npcs[id] = def end
 		questieDB(flags, nil, fields, {
-			keys = QUEST_KEYS, races = { [1] = 1, [4] = 8 }, contract = opts.contract, Npc = npcs, Item = items,
+			keys = QUEST_KEYS, races = { [1] = 1, [2] = 2, [4] = 8 }, contract = opts.contract, Npc = npcs, Item = items,
 			zones = opts.zones or { base = "return { [12] = 1429 }", over = "return {}" },
 		})
 end

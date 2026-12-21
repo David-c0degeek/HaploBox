@@ -136,6 +136,7 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 | D009 | 2026-12-21 | pfQuest | pfQuest's data was extracted from GPL databases (VMaNGOS, CMaNGOS), so under D001's no-GPL rule it is a cross-check in the build report only; nothing from it ships (Q6 option B). Class limits for Forever quests come from recordings and the client | Agent default, the conservative reading of D001; the owner may widen it to option A | 01.1, §6.20 |
 | D010 | 2026-12-21 | Walked cells per continent | Walked ground is kept as 20-yard cells in world yards per continent, each with the directions moved out of it on foot, not per zone: world positions are continent-wide, so a zone border needs no crossing step and subject 04 gets one graph per continent | Agent and reviewer; simpler than per-zone cells plus crossings | 02.2, 04 |
 | D011 | 2026-12-21 | Recorder export | The game writes no files but SavedVariables, so `/hb recorder export` names the account's saved file to give the build (after a logout or /reload) and the build reads it as data, never as code | Agent and reviewer | 02.3 |
+| D012 | 2026-12-21 | Route rules | Visits of 60 yards with turn-ins first; straight-line yards within a continent until the walk graph; toon's map first, then maps by nearest entry; a chain's next quest waits only for a predecessor the guide itself offers or has taken; no tour optimisation beyond nearest next until measured | Agent and reviewer (PLAN #156-#158) | 03 |
 | D004 | 2026-12-20 | No author contact | No permission requests; GPL, unlicensed and Zygor-derived sources stay out | Owner | §6.20 |
 
 ---
@@ -146,8 +147,8 @@ HaploBox's own levelling guides for both factions, built from its own facts data
 |---|---|---|---|---|---|
 | [x] | 00 | `docs/plans/guides/00-tooling-research-and-readiness.md` | DONE 2026-12-21 (agent defaults D005-D009; hindsight CLOSE) | agent: 8, product-owner: 1 | yes (00.9) |
 | [ ] | 01 | `docs/plans/guides/01-facts-database.md` | TODO | agent: 5, product-owner: 1 | yes (01.5) |
-| [ ] | 02 | `docs/plans/guides/02-recorder.md` | TODO | agent: 5, product-owner: 2 | yes (02.5, 02.7) |
-| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | TODO | agent: 5 | n/a |
+| [ ] | 02 | `docs/plans/guides/02-recorder.md` | IN PROGRESS (02.0-02.4, 02.6 done; waits on 02.5, 02.7, then hindsight) | agent: 5, product-owner: 2 | yes (02.5, 02.7) |
+| [ ] | 03 | `docs/plans/guides/03-route-generator.md` | IN PROGRESS (03.1, 03.2) | agent: 5 | n/a |
 | [ ] | 04 | `docs/plans/guides/04-native-paths.md` | TODO | agent: 4, product-owner: 2 | yes (04.5, 04.6) |
 | [ ] | 05 | `docs/plans/guides/05-trial-and-fixes.md` | TODO | agent: 1, product-owner: 2 | yes (05.1, 05.3) |
 
