@@ -1512,6 +1512,9 @@ end }
 function GetPlayerFacing() return W.facing or 0 end
 function IsIndoors() return false end
 function IsInInstance() return W.instance or false end
+function UnitInVehicle() return W.vehicle == true end
+-- the player's current and running speed in yards a second: W.speed (0 when standing), W.runSpeed
+function GetUnitSpeed(u) if u == "player" then return W.speed or 0, W.runSpeed end end
 function IsFlying() return W.flying == true end
 -- W.taxiMap[mapID]: the flight masters C_TaxiMap.GetTaxiNodesForMap gives for that map
 C_TaxiMap = { GetTaxiNodesForMap = function(id) return W.taxiMap and W.taxiMap[id] or {} end }

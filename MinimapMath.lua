@@ -54,27 +54,32 @@ local function playerPos()
 	return mapID, x, y, w, h
 end
 
--- walking: not flying, swimming, falling, on a taxi, dead or in an instance; a state the
--- client does not give counts as not walking
+-- walking: not flying, swimming, falling, on a taxi or in a vehicle, dead or in an instance; a
+-- state the client does not give counts as not walking
 -- blizzard: guide-arrow-frame
 local function no(fn, ...) return HB.Read("boolean", fn, ...) == false end
 local function onFoot()
 	return no(IsFlying) and no(IsSwimming) and no(IsFalling) and no(IsInInstance)
-		and no(UnitOnTaxi, "player") and no(UnitIsDeadOrGhost, "player")
+		and no(UnitOnTaxi, "player") and no(UnitInVehicle, "player") and no(UnitIsDeadOrGhost, "player")
 end
+
+local GAP = 3   -- seconds: samples further apart are no one move
 
 -- Whether the player's move from the sample before (prev: { c, x, y, at, speed }, world yards
 -- on continent c) to continent c, x, y at time now fits its own speed: false when it moved
 -- farther than the larger of the two speeds allows in the time between (a ride on a boat,
--- zeppelin, lift or tram moves the player while its own speed stays 0; a teleport jumps), nil
--- when either speed is not known; also the speed now (yards a second), nil when not known.
+-- zeppelin, lift or tram moves the player while its own speed stays 0; a teleport jumps), or
+-- when the samples are more than GAP seconds apart or on two continents; nil when either speed
+-- is not known (the client hides it in some places); also the speed now (yards a second), nil
+-- when not known.
 -- blizzard: guide-arrow
 local function walked(prev, c, x, y, now)
 	local ok, speed = HB.PCall(GetUnitSpeed, "player")
 	speed = ok and HB.Finite(HB.Readable(speed, "number")) or nil
+	if speed and speed < 0 then speed = nil end
 	if not (prev and speed and prev.speed) then return nil, speed end
 	local dt = now - prev.at
-	if prev.c ~= c or dt <= 0 then return false, speed end
+	if prev.c ~= c or dt <= 0 or dt > GAP then return false, speed end
 	local yards = math.sqrt((x - prev.x) ^ 2 + (y - prev.y) ^ 2)
 	return yards <= math.max(prev.speed, speed) * dt * 1.25 + 3, speed
 end

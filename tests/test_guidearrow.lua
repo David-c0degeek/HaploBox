@@ -281,8 +281,11 @@ local WORLDS = { [1429] = { 0, 0, 0, 0, -1000, -1000, 0 }, [1431] = { 0, 0, -100
 local function stand(map, x, y) W.map = { id = map, x = x, y = y, w = 1000, h = 1000 } end
 local function walk(map, x, y)
 	stand(map, x, y)
+	local speed = W.speed
+	W.speed = speed or 20   -- yards a second while sampled: the test steps are up to 20 yards
 	advance(1)
 	select(3, HB.Test.GuideArrow()).fn()
+	W.speed = speed
 end
 -- over the border from one zone into the next, at height y
 local function cross(y, a, b)
@@ -335,13 +338,21 @@ test("no crossing while flying, swimming, falling, on a taxi, dead, after a jump
 	eq(#known(), 0, "4 s between the steps")
 end)
 
-test("a crossing only where the player's own speed allows the step: no ride on a moving deck", function()
+test("a crossing only where the player's own speed allows the step: no ride, drift or hidden speed", function()
 	crossingsSetup()
 	local speed = 0
 	GetUnitSpeed = function(u) if u == "player" then return speed, 7 end end
 	cross(0.5)
 	eq(#known(), 0, "own speed 0 while moving 20 yards")
+	advance(4)
+	walk(1429, 0.999, 0.5)
+	walk(1431, 0.001, 0.5)
+	eq(#known(), 0, "standing with own speed 0, 2 yards of drift over the border")
 	speed = 14
+	W.secrets = { [14] = true }
+	cross(0.5)
+	eq(#known(), 0, "a hidden speed")
+	W.secrets = nil
 	cross(0.5)
 	eq(#known(), 1, "at 14 yards a second 20 yards is a step")
 	advance(4)
@@ -420,8 +431,10 @@ end)
 test("uneven steps over the border: the arrow aims inside the next zone, and back the other way", function()
 	local a = crossingsSetup()
 	advance(4)
+	W.speed = 40   -- a 50-yard step in a second
 	walk(1429, 0.96, 0.5)   -- 40 yards before the border
 	walk(1431, 0.01, 0.5)   -- 10 yards after
+	W.speed = nil
 	stand(1429, 0.99, 0.5)   -- 10 yards before the border, facing east
 	W.facing = 3 * math.pi / 2
 	select(2, HB.Test.GuideArrow()).fn()
@@ -620,13 +633,17 @@ test("ways: points on foot only, 10 yards apart, a break starts a new walk", fun
 	local function lastWalk() local pts = zonePoints() return pts[#pts] end
 	local first = lastWalk()
 	walk(1429, 0.14, 0.1)
+	eq(lastWalk(), first, "the first sample after the swim: no walk yet")
+	walk(1429, 0.15, 0.1)
 	local afterSwim = lastWalk()
 	eq(afterSwim ~= first, true, "after the swim: a new walk")
-	walk(1429, 0.2, 0.1)   -- 60 yards in a second: a new walk again
+	walk(1429, 0.21, 0.1)   -- 60 yards in a second: a new walk again, from the next step
+	walk(1429, 0.22, 0.1)
 	local afterJump = lastWalk()
 	eq(afterJump ~= afterSwim, true, "a jump: a new walk")
 	advance(5)
-	walk(1429, 0.21, 0.1)
+	walk(1429, 0.23, 0.1)
+	walk(1429, 0.24, 0.1)
 	eq(lastWalk() ~= afterJump, true, "after a pause: a new walk")
 end)
 

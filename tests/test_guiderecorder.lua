@@ -191,14 +191,16 @@ local function at(x, y)
 	HB.Test.GuideRecorderSample()
 end
 local function mask(r, key) local v = (r.cells[0] or {})[key] return v and v % 256 end
+local function east(r) return HB.QuestDB.HasBit(mask(r, "-25:-25") or 0, 1) end
 
 test("recorder: a step on foot into the next cell keeps that direction, one way only", function()
 	local r = walker()
 	at(0.5, 0.5)
 	at(0.51, 0.5)   -- 10 yards east: from -25:-25 into -25:-26
 	eq(mask(r, "-25:-25"), 1, "east")
-	eq(math.floor(r.cells[0]["-25:-25"] / 256), math.floor(time() / 86400), "the day")
-	eq(mask(r, "-25:-26"), nil, "nothing back yet")
+	eq(math.floor(r.cells[0]["-25:-25"] / 65536), math.floor(time() / 86400), "the day")
+	eq(HB.Test.GuideRecords().builds[math.floor(r.cells[0]["-25:-25"] / 256) % 256], "1.60.1.71542", "the build")
+	eq(mask(r, "-25:-26"), 0, "walked into, nothing back yet")
 	at(0.5, 0.5)
 	eq(mask(r, "-25:-26"), 16, "west, its own way")
 	eq(mask(r, "-25:-25"), 1, "unchanged")
@@ -208,7 +210,7 @@ test("recorder: a step on foot into the next cell keeps that direction, one way 
 	at(0.51, 0.525)   -- south-east: from -26:-25 into -27:-26
 	eq(mask(r, "-26:-25"), 128, "south-east")
 	at(0.511, 0.525)   -- inside one cell: nothing
-	eq(mask(r, "-27:-26"), nil, "no step out")
+	eq(mask(r, "-27:-26"), 0, "walked into, no step out")
 end)
 
 test("recorder: rides, jumps, skipped cells, another continent and unknown states are no steps", function()
@@ -217,7 +219,7 @@ test("recorder: rides, jumps, skipped cells, another continent and unknown state
 		at(0.5, 0.5)
 		setupStep()
 		at(x or 0.51, y or 0.5)
-		eq(mask(r, "-25:-25"), nil, what)
+		eq(east(r), false, what)
 		W.speed, W.flying, W.worldOf = 7, nil, nil
 		GetUnitSpeed = function(u) if u == "player" then return W.speed, 7 end end
 	end
@@ -225,6 +227,11 @@ test("recorder: rides, jumps, skipped cells, another continent and unknown state
 	none("standing still with own speed 0 at a border", function() W.speed = 0 end, 0.502, 0.5)
 	none("farther than the speed allows (a moving deck)", function() end, 0.53, 0.5)
 	none("a loading screen between", function() fire("LOADING_SCREEN_DISABLED") end)
+	none("entering the world between", function() fire("PLAYER_ENTERING_WORLD") end)
+	none("a missed sample: 4 seconds between", function() advance(3) end)
+	none("in a vehicle", function() W.vehicle = true end)
+	W.vehicle = nil
+	none("a negative speed", function() W.speed = -7 end)
 	none("two cells in one sample", function() W.speed = 40 end, 0.54, 0.5)
 	none("flying", function() W.flying = true end)
 	none("the speed not known", function() GetUnitSpeed = nil end)
@@ -234,7 +241,7 @@ test("recorder: rides, jumps, skipped cells, another continent and unknown state
 	W.secrets = nil
 	at(0.5, 0.5)
 	at(0.51, 0.5)
-	eq(mask(r, "-25:-25"), 1, "then a plain step counts")
+	eq(east(r), true, "then a plain step counts")
 end)
 
 test("recorder: the probe prints the quest events with the unit's kind, rides and loading screens", function()
@@ -258,10 +265,20 @@ test("recorder: the probe prints the quest events with the unit's kind, rides an
 		assert(said:find(want, 1, true), want .. " in " .. said)
 	end
 	assert(not said:find("9001", 1, true), "no GUID")
+	W.printed = {}
+	W.secrets = { [NPC] = true, [43] = true }
+	W.questID = 43
+	fire("QUEST_DETAIL")
+	fire("QUEST_TURNED_IN", 43, 0, 0)
+	W.secrets = nil
+	said = table.concat(W.printed, "\n")
+	assert(said:find("QUEST_DETAIL quest hidden or none, questnpc secret", 1, true), said)
+	assert(said:find("QUEST_TURNED_IN quest hidden or none", 1, true), said)
+	assert(not said:find("43", 1, true), "no hidden value")
 	SlashCmdList.HAPLOBOX("recorder probe")
 	W.printed = {}
 	fire("QUEST_DETAIL")
-	eq(#W.printed, 0, "off")
+	assert(not table.concat(W.printed, "|"):find("probe:", 1, true), "off")
 end)
 
 test("recorder: saved records of another version are left as they are", function()

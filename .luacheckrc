@@ -126,7 +126,7 @@ read_globals = {
 	"UnitGroupRolesAssigned", "UnitGUID", "UnitHealth", "UnitHealthMax", "UnitHealthMissing",
 	"UnitHealthPercent", "UnitInParty", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead",
 	"UnitIsDeadOrGhost", "UnitIsGameObject", "UnitIsGhost", "UnitIsGroupLeader", "UnitIsOtherPlayersPet", "UnitIsPlayer",
-	"UnitIsUnit", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPopup_OpenMenu", "UnitPower",
+	"UnitIsUnit", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitInVehicle", "UnitPopup_OpenMenu", "UnitPower",
 	"UnitPowerMax", "UnitPowerPercent", "UnitPowerType", "UnitRace",
 	"UnitReaction", "UnitSetRole", "UnitThreatSituation", "UnitXP", "UnitXPMax", "UNKNOWNOBJECT",
 	"UnregisterStateDriver", "UnregisterUnitWatch", "UpdateUIPanelPositions", "VehicleExit",

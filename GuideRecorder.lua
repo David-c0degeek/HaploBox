@@ -18,10 +18,11 @@ local POINTS = 8          -- places kept per NPC, object or objective, the most 
 local NEAR = 0.01         -- map positions (0-1) closer than this are one place, as the facts build merges them
 local KINDS = { Creature = "npcs", GameObject = "objects" }
 -- Walked ground: CELL-yard cells of world yards per continent, cell floor(x / CELL):floor(y /
--- CELL) (world x runs north, world y west). A cell keeps the directions the player was seen
--- to step out of it on foot into a neighbour, as bits, plus 256 times the day it was last
--- stepped out of (time() / 86400); a way is never taken as walkable both ways, nor between
--- cells that were only both visited.
+-- CELL) (world x runs north, world y west). A cell walked into or out of keeps one number:
+-- the directions the player was seen to step out of it on foot into a neighbour, as bits (0:
+-- none yet), + 256 x the index in builds of the build it was last walked in + 65536 x the day
+-- of that (time() / 86400). A way is never taken as walkable both ways, nor between cells
+-- that were only both visited.
 local CELL = 20
 local DAY = 86400
 local DIRS = { ["1:0"] = 4, ["1:-1"] = 2, ["0:-1"] = 1, ["-1:-1"] = 128, ["-1:0"] = 64, ["-1:1"] = 32, ["0:1"] = 16, ["1:1"] = 8 }
@@ -138,19 +139,25 @@ end
 -- quest events in their order with the kind of the window's unit (never its GUID), a move with
 -- the player's own speed 0 or one its speed does not allow, and the jump after a loading screen
 local probing = false
+local SHOWN = { Creature = true, GameObject = true, Player = true, Vehicle = true, Pet = true }
 local function guidKind(unit)
-	local raw = HB.Call(UnitGUID, unit)
+	local ok, raw = HB.PCall(UnitGUID, unit)
+	if not ok then return "error" end
 	if raw == nil then return "none" end
 	if HB.secret(raw) then return "secret" end
-	return tostring((strsplit("-", raw)))
+	if type(raw) ~= "string" then return "invalid" end
+	local kind = strsplit("-", raw)
+	return SHOWN[kind] and kind or "other"
 end
+local function questLabel(v) return tostring(id(v) or "hidden or none") end
+local function flag(v) if v == nil then return "unknown" end return tostring(v) end
 -- line: a function giving the text, called only while probing
 local function probe(line) if probing then HB.print("probe: " .. line()) end end
 
 local pendingTurnIn   -- { quest, kind, id }: the window that takes a quest, kept until the game says it was taken
 
 local function onDetail()
-	probe(function() return "QUEST_DETAIL quest " .. tostring(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
+	probe(function() return "QUEST_DETAIL quest " .. questLabel(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
 	pendingTurnIn = nil
 	local r, quest = records(), id(HB.Call(GetQuestID))
 	if not quest then return end
@@ -163,7 +170,7 @@ local function onDetail()
 end
 
 local function onComplete()
-	probe(function() return "QUEST_COMPLETE quest " .. tostring(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
+	probe(function() return "QUEST_COMPLETE quest " .. questLabel(HB.Call(GetQuestID)) .. ", questnpc " .. guidKind("questnpc") end)
 	local r, quest = records(), id(HB.Call(GetQuestID))
 	local kind, n = who("questnpc")
 	pendingTurnIn = quest and kind and { quest = quest, kind = kind, id = n } or nil
@@ -172,7 +179,7 @@ end
 
 local function onTurnedIn(quest)
 	probe(function()
-		return "QUEST_TURNED_IN quest " .. tostring(quest) .. (pendingTurnIn and (", window of quest " .. pendingTurnIn.quest) or ", no window")
+		return "QUEST_TURNED_IN quest " .. questLabel(quest) .. (pendingTurnIn and (", window of quest " .. pendingTurnIn.quest) or ", no window")
 	end)
 	quest = id(quest)
 	local p = pendingTurnIn
@@ -225,7 +232,7 @@ end
 local logChanged = HB.NextFrame(readLog)
 
 local function onAccepted(quest)
-	probe(function() return "QUEST_ACCEPTED quest " .. tostring(quest) end)
+	probe(function() return "QUEST_ACCEPTED quest " .. questLabel(quest) end)
 	quest = id(quest)
 	if not quest then return end
 	progress[quest], pendingTurnIn = nil, nil
@@ -234,7 +241,7 @@ end
 
 -- the pending turn-in stays: a hand-in may remove the quest before the game says it was taken
 local function onRemoved(quest)
-	probe(function() return "QUEST_REMOVED quest " .. tostring(quest) end)
+	probe(function() return "QUEST_REMOVED quest " .. questLabel(quest) end)
 	quest = id(quest)
 	if quest then progress[quest] = nil end
 end
@@ -261,20 +268,25 @@ local function sample()
 	if yards and yards > 1 and (fits ~= true or speed == 0) then
 		local dt = now - last.at
 		probe(function()
-			return ("moved %.1f yd in %.1f s, own speed %s, flying %s, swimming %s, taxi %s"):format(yards, dt, tostring(speed),
-				tostring(HB.Read("boolean", IsFlying)), tostring(HB.Read("boolean", IsSwimming)), tostring(HB.Read("boolean", UnitOnTaxi, "player")))
+			return ("moved %.1f yd in %.1f s, own speed %s, flying %s, swimming %s, taxi %s, vehicle %s"):format(yards, dt, flag(speed),
+				flag(HB.Read("boolean", IsFlying)), flag(HB.Read("boolean", IsSwimming)), flag(HB.Read("boolean", UnitOnTaxi, "player")),
+				flag(HB.Read("boolean", UnitInVehicle, "player")))
 		end)
 	end
 	if fits == true and speed > 0 then
-		local ax, ay = math.floor(last.x / CELL), math.floor(last.y / CELL)
-		local bit = DIRS[(math.floor(x / CELL) - ax) .. ":" .. (math.floor(y / CELL) - ay)]
+		local ax, ay, bx, by = math.floor(last.x / CELL), math.floor(last.y / CELL), math.floor(x / CELL), math.floor(y / CELL)
+		local bit = DIRS[(bx - ax) .. ":" .. (by - ay)]
 		if bit then
-			local cells = field(records().cells, c)
-			local key = ax .. ":" .. ay
-			local v = HB.QuestDB.IsID(cells[key]) and cells[key] or 0
-			local mask = v % 256
-			if not HB.QuestDB.HasBit(mask, bit) then mask = mask + bit end
-			cells[key] = mask + 256 * math.floor(time() / DAY)
+			local r = records()
+			local cells, b, day = field(r.cells, c), buildIndex(r), math.floor(time() / DAY)
+			local function walkedIn(key, add)
+				local v = cells[key]
+				local mask = HB.QuestDB.IsID(v) and v % 256 or 0
+				if add and not HB.QuestDB.HasBit(mask, add) then mask = mask + add end
+				cells[key] = mask + 256 * b + 65536 * day
+			end
+			walkedIn(ax .. ":" .. ay, bit)
+			walkedIn(bx .. ":" .. by)
 		end
 	end
 	last = last or {}   -- one table, filled again each sample
@@ -319,10 +331,12 @@ function M:OnEnable()
 	self:RegisterEvent("QUEST_ACCEPTED", onAccepted)
 	self:RegisterEvent("QUEST_REMOVED", onRemoved)
 	self:RegisterEvent("QUEST_LOG_UPDATE", logChanged)
-	self:RegisterEvent("LOADING_SCREEN_DISABLED", function()
-		jumped, last = last and { c = last.c, x = last.x, y = last.y } or nil, nil
+	local function loaded()
+		jumped, last = last and { c = last.c, x = last.x, y = last.y } or jumped, nil
 		probe(function() return "loading screen" end)
-	end)
+	end
+	self:RegisterEvent("LOADING_SCREEN_DISABLED", loaded)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", loaded)
 	local function window(service)
 		return function()
 			local kind, n = who("npc")

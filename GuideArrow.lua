@@ -29,10 +29,10 @@ local M = HB.NewModule("guidearrow", {
 	},
 })
 
--- Crossings: a sample each SAMPLE seconds on foot; two samples in different zones at most
--- CROSS_GAP seconds and CROSS_REACH yards apart give a crossing at their midpoint. Points of
+-- Crossings: a sample each SAMPLE seconds on foot; a walked move (HB.MinimapMath.Walked)
+-- between two zones of at most CROSS_REACH yards gives a crossing at its midpoint. Points of
 -- one zone pair within MERGE yards are one crossing; PER_PAIR at most per pair.
-local SAMPLE, CROSS_GAP, CROSS_REACH, MERGE, PER_PAIR = 1, 3, 60, 40, 4
+local SAMPLE, CROSS_REACH, MERGE, PER_PAIR = 1, 60, 40, 4
 -- Flights: a known flight master within FLY_REACH yards may start one; a flight is taken
 -- only when walking there, flying and walking on is FLY_MARGIN seconds quicker than
 -- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
@@ -199,18 +199,23 @@ local function pathIn(zone, px, py, gx, gy)
 	return way, true
 end
 
--- A sample on foot. A move farther than the player's own speed allows (a ride on a moving
--- transport, a teleport) breaks the walk and any crossing, as a pause does.
+-- A sample on foot. Only a move the player's own speed allows (not a ride on a moving
+-- transport, a teleport, a pause or a move while the speed is not known) is walked: it adds to
+-- the walk and, moving at all, may cross a zone border; anything else ends the walk there.
 local function sample()
 	local c, x, y, zone = here()
 	if not (c and HB.MinimapMath.OnFoot()) then foot, trail = nil, nil return end
 	local now = GetTime()
 	local fits, speedNow = HB.MinimapMath.Walked(foot, c, x, y, now)
-	if fits == false then foot, trail = nil, nil end
-	record(zone, x, y, now)
-	local crossed = foot and foot.zone ~= zone and foot.c == c and now - foot.at <= CROSS_GAP
-		and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH
-	if crossed then learn(c, foot.zone, foot.x, foot.y, zone, x, y) end
+	if fits then
+		if not trail and foot.zone == zone then record(zone, foot.x, foot.y, foot.at) end   -- the walk starts where the move did
+		record(zone, x, y, now)
+		if speedNow > 0 and foot.zone ~= zone and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH then
+			learn(c, foot.zone, foot.x, foot.y, zone, x, y)
+		end
+	else
+		trail = nil
+	end
 	foot = foot or {}   -- one table, filled again each sample
 	foot.zone, foot.c, foot.x, foot.y, foot.at, foot.speed = zone, c, x, y, now, speedNow
 end
@@ -612,7 +617,9 @@ function M:OnEnable()
 		route, trail, foot = nil, nil, nil
 		HB.print("guide arrow: the zone crossings and walked ways are forgotten")
 	end, "hide or show the arrow; forget - forget the zone crossings and ways your toons have walked")
-	self:RegisterEvent("LOADING_SCREEN_DISABLED", function() foot, trail = nil, nil end)   -- a hearthstone, portal or instance jump
+	local function loaded() foot, trail = nil, nil end   -- a hearthstone, portal or instance jump
+	self:RegisterEvent("LOADING_SCREEN_DISABLED", loaded)
+	self:RegisterEvent("PLAYER_ENTERING_WORLD", loaded)
 	self:RegisterCallback("GuideChanged", refresh)
 	self:RegisterCallback("ProfileChanged", function()
 		if arrow and arrow:IsShown() then HB.Unlock.PlaceWindow(arrow) end
