@@ -41,7 +41,11 @@ Each row is one character:
 - **Focus** (crosshair, top right): the target that character has on focus. A dash means no focus.
 - **Status box** (right side): who that character is following.
 
-The **TEAM** line at the bottom adds it all up: free bag slots and the gold of the whole team. When a character has not reported yet (not logged in, or not in the team list), its row shows a dash and the total says `3 of 5`.
+Each part of a row has its own switch under **Team frame > Main view** (level and XP, gold, bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar and the game's party leader crown; `/hb frame xp|gold|bags|ammo|buffs|follow|focus|health|power|crown` flips one). Without the follow box the rows are narrower.
+
+A group member who is not in the team gets a row too, below the team: name and level, class colour, health, power, range, casts and buffs, all from the game. It has no team data: no XP, bag slots, ammo, supplies, gold, pet, focus or follow box, and the **TEAM** line leaves it out. Someone outside the team who joins during a fight gets the row when the fight ends.
+
+The **TEAM** line at the bottom adds it all up: free bag slots and the gold of the whole team. When a team member has not reported yet (not logged in), its row shows a dash and the total says `3 of 5`.
 
 On the leader, two team buttons appear below Blizzard's death, resurrection and corpse-recovery popup. They work even when the HaploBox team frame is hidden:
 

@@ -8,7 +8,7 @@ local HB = HaploBox
 
 local M = HB.NewModule("teamframe", {
 	title = "Team frame",
-	help = "One row per team member: health, power, follow status, level, bags and gold.",
+	help = "One row per team member: health, power, follow status, level, bags and gold; a group member outside the team gets a row with what the game shows of it.",
 	defaults = {
 		teamFrame           = "auto", -- team frame on this toon: "auto" (only if it is the leader), "show" or "hide"
 		partyFrameSolo      = false,  -- also show it when not in a group
@@ -19,6 +19,11 @@ local M = HB.NewModule("teamframe", {
 		teamShowBags        = true,   -- team frame: free bag slots per toon and the team total
 		teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
 		teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
+		teamShowFollow      = true,   -- team frame: the follow box beside each row (leader, who it follows)
+		teamShowFocus       = true,   -- team frame: each toon's focus above its health bar
+		teamShowHealthText  = true,   -- team frame: health percent in the health bar (main rows)
+		teamShowPower       = true,   -- team frame: power bar
+		teamShowPartyLead   = true,   -- team frame: the game's party leader crown
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamHeader          = true,   -- party rows from the game's secure group header
@@ -68,6 +73,11 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
 				help = "Shown after the bag slots. Amber at the low mark, red when out." },
 			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
+			{ "teamShowFollow", "toggle", "Follow box: the leader, and whom each one follows" },
+			{ "teamShowFocus", "toggle", "Focus target above the health bar" },
+			{ "teamShowHealthText", "toggle", "Health percent in the health bar" },
+			{ "teamShowPower", "toggle", "Power bar" },
+			{ "teamShowPartyLead", "toggle", "The game's party leader crown" },
 			{ heading = "Health bars", "teamHealPrediction", "toggle", "Incoming heals on the health bars",
 				help = "The game's own numbers: heals on their way from anyone, also in combat." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
@@ -259,7 +269,8 @@ local function rowH()
 	if mini() then return dim(HB.layout.teamMiniH, MIN_H, TILE_MAX_H, 46) end
 	return dim(HB.layout.teamRowH, MIN_H, MAX_H, 38)
 end
-local function boxW() return mini() and 0 or BOX_W end
+-- the follow box and the gap before it
+local function boxW() return (mini() or not HB.db.teamShowFollow) and 0 or BOX_W + GAP end
 -- the info strip below the bars: XP bar, then a line with free bag slots and gold
 local function showTotals() return not mini() and (HB.db.teamShowGold or HB.db.teamShowBags) end
 local function showLine() return showTotals() or HB.db.teamShowBuffs end
@@ -334,7 +345,7 @@ end
 local function sizeRow(r)
 	local W, H, FH = rowW(), rowH(), fullH()
 	local small = mini()
-	r:SetSize(W + (small and 0 or GAP) + boxW(), FH)
+	r:SetSize(W + boxW(), FH)
 	r.bg:SetSize(W, FH)
 	r.focusMaxW = math.floor(W * 0.45)
 	r.health.stripe:SetShown(small)
@@ -357,10 +368,10 @@ local function sizeRow(r)
 	r.nameText:SetDrawLayer("OVERLAY")
 	tileText(r, small and H or 0)
 	r.nameText:SetShown(not small or simple() or raidActive or HB.db.teamMiniNames and true or false)
-	r.power:SetShown(not small)
-	r.focusText:SetShown(not small)
-	r.focusIcon:SetShown(not small)
-	r.box:SetShown(not small)
+	r.power:SetShown(not small and HB.db.teamShowPower and true or false)
+	r.focusText:SetShown(not small and HB.db.teamShowFocus and true or false)
+	r.focusIcon:SetShown(not small and HB.db.teamShowFocus and true or false)
+	r.box:SetShown(boxW() > 0)
 	local barH = math.max(6, H - 25)
 	if not small then r.health:SetSize(W - 12, barH) end
 	r.power:SetSize(W - 12, math.max(3, math.floor(barH / 3)))
@@ -539,7 +550,10 @@ end
 -- ---------------------------------------------------------------- updates
 local function updateHealth(r)
 	if r.stale then return end
-	Kit.PaintHealth(r.health, r.pctText, r.unit, mini() and HB.db.teamMiniDeficit)
+	-- switched off: the text stays empty, so the pet mark left of it sits at the bar's end
+	local text = (mini() or HB.db.teamShowHealthText) and r.pctText or nil
+	if not text then r.pctText:SetText("") end
+	Kit.PaintHealth(r.health, text, r.unit, mini() and HB.db.teamMiniDeficit)
 end
 
 local function updatePower(r)
@@ -549,6 +563,7 @@ end
 
 local function updateStatus(r)
 	if r.stale then return end
+	if not HB.IsTeamName(r.name) then setBox(r, C.unknown, nil, "") return end   -- follows no one we know of
 	if HB.IsLeaderName(r.name) then setBox(r, C.lead, "crown", "LEADER") return end
 	if not r.unit then setBox(r, C.unknown, nil, "AWAY") return end
 	local k = HB.Norm(r.name)
@@ -596,6 +611,11 @@ end
 
 local function updateFocus(r)
 	if r.stale then return end
+	if not HB.IsTeamName(r.name) then   -- the focus comes from each toon's own reports
+		r.focusText:SetText("")
+		r.focusIcon:SetAlpha(0)
+		return
+	end
 	local f = HB.focus and HB.focus[HB.Norm(r.name)]
 	-- size the text to its content so the crosshair sits right before the name
 	r.focusText:SetWidth(0)
@@ -623,6 +643,24 @@ end
 local updateBuffs
 local function updateStats(r)
 	if r.stale then return end
+	if not HB.IsTeamName(r.name) then
+		-- someone outside the team: its level from the game, none of the team's own reports
+		-- (an old report under that name included), and its buffs get the whole line
+		local lvl = HB.db.teamShowXP and r.unit and HB.Call(UnitLevel, r.unit)
+		if type(lvl) ~= "number" or secret(lvl) or lvl <= 0 then lvl = nil end
+		r.nameText:SetText((lvl and ("|cffffdc78" .. lvl .. "|r ") or "") .. HB.TeamDisplayName(r.name))
+		r.rested:SetAlpha(0)
+		r.xpText:SetText("")
+		r.bagText:SetText("")
+		r.bagIcon:SetAlpha(0)
+		r.moneyText:SetText("")
+		r.ammoShown = false
+		if r.lineLeft ~= 6 or r.lineRight ~= 6 then
+			r.lineLeft, r.lineRight = 6, 6
+			updateBuffs(r)
+		end
+		return
+	end
 	local s = HB.stats and HB.stats[HB.Norm(r.name)]
 	local lvl = HB.db.teamShowXP and s and s.lvl
 	r.nameText:SetText((lvl and ("|cffffdc78" .. lvl .. "|r ") or "") .. HB.TeamDisplayName(r.name))
@@ -799,7 +837,7 @@ local function updateFooter()
 	if not ft or not ft:IsShown() then return end
 	local copper, free, slots, known, total = 0, 0, 0, 0, 0
 	for _, r in ipairs(rows) do
-		if r:IsShown() then
+		if r:IsShown() and HB.IsTeamName(r.name) then
 			total = total + 1
 			local s = HB.stats and HB.stats[HB.Norm(r.name)]
 			if s and (s.copper or s.free) then
@@ -893,7 +931,7 @@ local function sizeContainer()
 		return
 	end
 	local n = math.max(1, shownRows())
-	local W, FH = rowW() + (mini() and 0 or GAP) + boxW(), fullH()
+	local W, FH = rowW() + boxW(), fullH()
 	local across = horizontal()
 	local rowsH = across and FH or (n * (FH + GAP) - GAP)
 	local ft = container.footer
@@ -1253,12 +1291,6 @@ end
 -- The name the header compares: short on this realm, Name-Realm elsewhere.
 local function headerName(n) return HB.HeaderName(n) end
 
-local function teamOnly(names)
-	local out = {}
-	for _, n in ipairs(names) do if HB.IsTeamName(n) then out[#out + 1] = n end end
-	return out
-end
-
 local function hideSlots()
 	for _, r in ipairs(slots) do
 		if r.name or r.unit then runHooks("clear", r) end
@@ -1272,9 +1304,10 @@ local function layoutHeader(names)
 	hideSlots()
 	wipe(rows)
 	wipe(unitRow)
-	-- the name list holds the whole team: the game shows the ones in the group, so a
-	-- team member who joins in combat gets a secure row at once (its AWAY row stays
-	-- until combat ends)
+	-- the name list holds the whole team and the group members outside it: the game shows
+	-- the ones in the group, so a team member who joins in combat gets a secure row at once
+	-- (its AWAY row stays until combat ends); someone outside the team who joins in combat
+	-- is in the list only from the layout after combat
 	local list, away = {}, {}
 	for _, n in ipairs(names) do
 		list[#list + 1] = headerName(n)
@@ -1398,7 +1431,8 @@ function HB.LayoutPartyFrame()
 	end
 	local names = HB.TeamOrder()
 	displayPrefix = sharedPrefix(names)
-	local team = teamOnly(names)
+	local hasTeam = false
+	for _, n in ipairs(names) do hasTeam = hasTeam or HB.IsTeamName(n) end
 	if HB.db.teamRaid ~= false and IsInRaid() then
 		appliedView = "mini"   -- raid rows are named tiles of their own size in every view
 		raidActive = true
@@ -1414,7 +1448,7 @@ function HB.LayoutPartyFrame()
 		appliedView = HB.WantedView()   -- no raid header: the team's rows as before
 	end
 	hideRaid()
-	local useHeader = HB.db.teamHeader ~= false and not IsInRaid() and #team > 0
+	local useHeader = HB.db.teamHeader ~= false and not IsInRaid() and hasTeam
 	if useHeader and not header then container:Show() end  -- the header makes rows only while visible
 	if useHeader and createHeader() then
 		local across = horizontal()
@@ -1428,7 +1462,7 @@ function HB.LayoutPartyFrame()
 		header:SetAttribute("xOffset", across and GAP or 0)
 		header:SetAttribute("yOffset", across and 0 or -GAP)
 		for _, c in ipairs(kids) do sizeRow(c) end  -- the header sizes itself from them
-		layoutHeader(team)
+		layoutHeader(names)
 		sizeContainer()
 		updateStrip()
 		container:Show()
@@ -1666,7 +1700,8 @@ local FRAME_KEYS = {
 	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
 	teamHotNames = true, teamBuffOverview = true, teamDebuffOverview = true, teamAuraShowOn = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
-	teamShowSupplies = true, teamShowPets = true,
+	teamShowSupplies = true, teamShowPets = true, teamShowFollow = true, teamShowFocus = true, teamShowHealthText = true,
+	teamShowPower = true, teamShowPartyLead = true,
 }
 
 function M:OnEnable()

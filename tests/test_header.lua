@@ -32,12 +32,60 @@ test("five header rows are made out of combat and follow the team order", functi
 	eq(HB.Test.TeamHeaderActive(), true, "header in use")
 end)
 
-test("someone outside the team gets no row; a team member outside the group gets AWAY", function()
+local function kidNamed(name)
+	for _, c in ipairs(shownKids()) do if c.name == name then return c end end
+end
+
+test("a group member outside the team gets a secure row after the team; a team member outside the group gets AWAY", function()
 	setup({}, { "Elya", "Mallory" })
-	eq(HaploBoxHeader.attrs.nameList, "Haplo,Elya,Nyra", "the whole team; Mallory is not in it")
-	for _, c in ipairs(shownKids()) do assert(c.name ~= "Mallory", "no row for an outsider") end
+	eq(HaploBoxHeader.attrs.nameList, "Haplo,Elya,Nyra,Mallory", "the whole team, then Mallory")
+	local mallory = kidNamed("Mallory")
+	assert(mallory, "Mallory has a row")
+	eq(mallory.attrs.unit, "party2", "bound to Mallory's unit")
+	eq(mallory.attrs.type1, "target", "clickable")
 	eq(HaploBoxAwayRow1.name, "Nyra", "Nyra is away")
 	eq(HaploBoxAwayRow1.attrs and HaploBoxAwayRow1.attrs.type1, nil, "away row has nothing to click")
+end)
+
+test("a row outside the team shows no team data, and the TEAM line leaves it out", function()
+	setup({}, { "Elya", "Mallory" })
+	for _, n in ipairs({ "Haplo", "Elya", "Nyra" }) do HB.stats[HB.Norm(n)] = { copper = 10000, free = 1, slots = 10 } end
+	-- an old report under the outsider's name must not count
+	HB.stats[HB.Norm("Mallory")] = { copper = 990000, free = 50, slots = 50, lvl = 60, xp = 1, xpMax = 10 }
+	HB.Test.RefreshPartyFrame()
+	local m = kidNamed("Mallory")
+	eq(m.bagText.text .. m.moneyText.text .. m.xpText.text .. m.focusText.text .. m.box.label.text, "",
+		"no bags, gold, XP, focus or follow box text")
+	eq(m.bagIcon.alpha .. m.focusIcon.alpha .. m.rested.alpha, "000", "no bag icon, focus mark or XP bar")
+	eq(m.lineLeft, 6, "its buffs get the whole line")
+	assert(m.nameText.text:find("Mallory"), "named")
+	local ft = HaploBoxPartyFrame.footer
+	eq(ft.bagText.text:find("/ 30 free", 1, true) ~= nil, true, "bag slots of the team only: " .. ft.bagText.text)
+	eq(ft.known.text, "", "every team member known: no 'of' count")
+	local elya = kidNamed("Elya")
+	eq(elya.moneyText.text ~= "", true, "a team row keeps its gold")
+end)
+
+test("a unit token passing between someone outside the team and a team member shows each one's own data", function()
+	setup({}, { "Elya", "Mallory" })
+	HB.stats[HB.Norm("Nyra")] = { copper = 10000, free = 4, slots = 10 }
+	local row = kidNamed("Mallory")
+	W.combat = true
+	W.units = { party1 = "Elya", party2 = "Nyra" }   -- Mallory leaves, Nyra joins at party2
+	fire("GROUP_ROSTER_UPDATE")
+	eq(row.name, "Nyra", "the row follows the unit")
+	eq(row.bagText.text:find("4", 1, true) ~= nil, true, "Nyra's bag slots: " .. row.bagText.text)
+	eq(row.box.label.text ~= "", true, "a follow box")
+	W.units = { party1 = "Elya", party2 = "Mallory" }
+	fire("GROUP_ROSTER_UPDATE")
+	eq(row.name, "Mallory", "back to Mallory")
+	eq(row.bagText.text .. row.box.label.text, "", "no team data again")
+	W.combat = false
+	W.units = { party1 = "Elya" }
+	fire("PLAYER_REGEN_ENABLED")
+	advance(0)
+	eq(HaploBoxHeader.attrs.nameList, "Haplo,Elya,Nyra", "Mallory gone from the list once out of the group")
+	eq(kidNamed("Mallory"), nil, "and from the rows")
 end)
 
 test("in combat the game rebinds the rows and every label matches its unit", function()

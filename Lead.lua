@@ -393,7 +393,7 @@ end
 function crown(r)
 	local ok, lead = false, false
 	if r.unit and UnitIsGroupLeader then ok, lead = pcall(UnitIsGroupLeader, r.unit) end
-	r.partyLead:SetShown(ok and not HB.secret(lead) and lead and IsInGroup() and true or false)
+	r.partyLead:SetShown(HB.db.teamShowPartyLead and ok and not HB.secret(lead) and lead and IsInGroup() and true or false)
 end
 
 local note

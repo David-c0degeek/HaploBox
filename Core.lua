@@ -2354,16 +2354,17 @@ SlashCmdList.HAPLOBOX = function(input)
 		elseif a == "colors" or a == "colours" then
 			HB.SetOption("teamClassColors", not HB.db.teamClassColors)
 			print_("team frame class colours: " .. (HB.db.teamClassColors and "on" or "off") .. later)
-		elseif a == "xp" or a == "gold" or a == "bags" or a == "ammo" or a == "buffs" then
+		elseif ({ xp = 1, gold = 1, bags = 1, ammo = 1, buffs = 1, follow = 1, focus = 1, health = 1, power = 1, crown = 1 })[a] then
 			local key = ({ xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
-				buffs = "teamShowBuffs" })[a]
+				buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",
+				power = "teamShowPower", crown = "teamShowPartyLead" })[a]
 			HB.SetOption(key, not HB.db[key])
 			print_("team frame " .. a .. ": " .. (HB.db[key] and "shown" or "hidden") .. later)
 		elseif a == "reset" then
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.Option("partyScale"))
-				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

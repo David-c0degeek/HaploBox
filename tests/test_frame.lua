@@ -32,6 +32,40 @@ test("a roster change in combat marks moved rows stale until combat ends", funct
 	eq(row(3).attrs.unit, nil, "and unbound")
 end)
 
+test("each part of a row has its own switch; without the follow box rows and frame are narrower", function()
+	W.partyLeader = "Elya"
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local r = row(2)
+	local wide, frameW = r.width, HaploBoxPartyFrame.width
+	eq(r.box.shown, true, "follow box")
+	HB.SetOption("teamShowFollow", false)
+	eq(r.box.shown, false, "follow box off")
+	eq(wide - r.width, 59, "row narrower by the box and its gap")
+	eq(frameW - HaploBoxPartyFrame.width, 59, "and the frame")
+	for key, part in pairs({ teamShowFocus = "focusText", teamShowPower = "power" }) do
+		HB.SetOption(key, false)
+		eq(r[part].shown, false, key)
+		HB.SetOption(key, true)
+		eq(r[part].shown, true, key .. " back")
+	end
+	eq(r.pctText.text ~= "", true, "health percent")
+	HB.SetOption("teamShowHealthText", false)
+	eq(r.pctText.text, "", "no health percent")
+	HB.SetOption("teamShowHealthText", true)
+	eq(r.pctText.text ~= "", true, "health percent back")
+	eq(r.partyLead.shown, true, "the game's party leader crown")
+	HB.SetOption("teamShowPartyLead", false)
+	eq(r.partyLead.shown, false, "crown off")
+	W.combat = true
+	HB.SetOption("teamShowFollow", true)
+	eq(r.width, wide - 59, "the secure row keeps its size in combat")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(r.width, wide, "full width after combat")
+	eq(r.box.shown, true, "follow box back")
+end)
+
 test("UNIT_NAME_UPDATE relays out only for group units", function()
 	party("Elya")
 	login({}, standardTeam("Haplo"))

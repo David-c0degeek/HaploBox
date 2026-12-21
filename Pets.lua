@@ -136,7 +136,7 @@ end
 local function update(r)
 	local ic = r.petIcon
 	if not ic then return end
-	local s = not r.stale and r.name and HB.stats and HB.stats[HB.Norm(r.name)]
+	local s = not r.stale and HB.IsTeamName(r.name) and HB.stats and HB.stats[HB.Norm(r.name)]
 	local v = M.enabled and HB.db.teamShowPets and HB.AppliedView() ~= "mini" and s and s.pet
 	if not v or v == OUT then
 		r.petShown = nil
