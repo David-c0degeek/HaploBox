@@ -1,11 +1,11 @@
 -- Quest, NPC, object and item facts for the guide, by ID. Do not edit; run tools/guide_facts.py.
 -- Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0. EG Link output, commit b0d2b4e293834cf6113b69d29aa71dfd959bb6da.
--- ForeverQuestDB (CC0), commit de856ea939519d6f28d5233e89a190e5f8598d44; ChrRaces from the WoW Forever client, build 1.60.1.71542.
+-- ForeverQuestDB (CC0), commit de856ea939519d6f28d5233e89a190e5f8598d44; ChrRaces and UiMapAssignment from the WoW Forever client, build 1.60.1.71542.
 -- A missing field is not known. before, seen, unseen, doneBy, xp, places, completedAt, seenBy and seenGoals are
 -- observations (what players did and where they stood), never rules.
 -- A function, so the tables are built only when it is called (its code alone is loaded until then).
 function HaploBox.GuideFacts() return {
-	source = {eglink = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da", fqdb = "de856ea939519d6f28d5233e89a190e5f8598d44", races = "1.60.1.71542"},
+	source = {eglink = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da", fqdb = "de856ea939519d6f28d5233e89a190e5f8598d44", maps = "1.60.1.71542", races = "1.60.1.71542"},
 	quests = {
 		[1] = {flags = 512, level = 4, minLevel = 1, races = true, seen = {Horde = 1}, zone = 15},
 		[2] = {before = {before = {235, 356, 447, 450, 451, 493, 494, 742, 819, 832, 840, 842, 844, 845, 848, 850, 853, 865, 868, 870, 877, 878, 879, 880, 884, 885, 887, 888, 890, 892, 893, 895, 899, 903, 906, 914, 959, 962, 1013, 1014, 1098, 1486, 1487, 1489, 1490, 1491, 1492, 3301, 3366, 3369, 4921, 5052, 5722, 5723, 5724, 5725, 5726, 5727, 5728, 5729, 5730, 5761, 6382, 6383, 6981, 78143, 78149, 79007, 79094, 79096, 79097, 79192, 79980, 92401, 92421, 92422, 92706, 95189, 95204, 95216, 95774, 95998, 96056, 96101, 96604, 96605, 96606, 96607, 96608, 96626, 96627, 96628, 96629, 96630, 96634, 96638, 96646, 96652, 96655, 96656, 96658, 96659, 96661, 97003, 97242, 97250, 97253, 97288, 97289, 97290, 97291, 97292, 97583, 97891, 97908, 97924, 97936, 97949, 97960, 97971, 98093, 98289, 99156, 99582}, characters = 2, members = 2}, doneBy = {"Horde", "Orc", "Scourge", "Troll"}, ends = {npcs = {12696}}, flags = 0, level = 30, minLevel = 20, objectives = {{amount = 1, id = 379945, objectId = 16305, storageIndex = 0, type = "item", typeId = 1}}, races = {2, 5, 6, 8, 9, 10, 26, 27, 28, 31, 35, 36, 70, 84, 96}, seen = {Horde = 1}, startItem = 16305, xp = {[27] = 2450, [28] = 2450, [29] = 2523}, zone = 331},

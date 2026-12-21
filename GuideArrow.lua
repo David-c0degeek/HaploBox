@@ -4,9 +4,8 @@
 -- arrival. It leads along the walk graph's way (HB.WalkGraph.Travel: walked ground and known
 -- flights). Where the graph has no way, a place in another zone of the continent is reached
 -- through the zone crossings the account's toons have walked (learned here, kept in
--- HaploBoxDB.guideCrossings); with none known the arrow points straight and says so. Inside a
--- zone it then follows a way walked on foot before (HaploBoxDB.guidePaths): one continuous
--- recorded walk, never two joined. While it is on, the guide leaves the
+-- HaploBoxDB.guideCrossings); with none known the arrow points straight and says so. While it
+-- is on, the guide leaves the
 -- game's waypoint alone unless "Also use the game's waypoint" is on (Guide.lua point).
 local HB = HaploBox
 
@@ -24,7 +23,7 @@ local M = HB.NewModule("guidearrow", {
 			{ "guideArrowShown", "toggle", "Show the guide arrow",
 				help = "Hides or shows the arrow at once, without a reload. Also /hb guidearrow or a key binding you set." },
 			{ "guideArrowPaths", "toggle", "Follow the ways my toons walk",
-				help = "The arrow remembers where your toons walk on foot and leads along such a way inside a zone, around what a straight line would run into. Off: it records no walks and points straight inside a zone; the zone crossings it learns still lead it from zone to zone." },
+				help = "The arrow leads along the ground your toons walked on foot (what the Guide recorder part keeps, and the team's walks shipped with the guide facts), around what a straight line would run into. Off: it points straight; the zone crossings it learns still lead it from zone to zone." },
 			{ "guideArrowGameWaypoint", "toggle", "Also use the game's waypoint",
 				help = "With the guide arrow on, the guide also sets the game's waypoint (its map pin and on-screen marker) at the current step, as it does without the arrow." },
 		},
@@ -57,19 +56,15 @@ local SHIPS = {
 local TELEPORTS = { [18960] = 1450 }   -- Teleport: Moonglade; the Mage city teleports from HB.Portals
 for _, p in ipairs(HB.Portals) do TELEPORTS[p.teleport] = p.map end
 local SHIP_SECONDS, CAST_SECONDS = 120, 10
--- Paths: a point each SPACING yards on foot; samples at most CHAIN_GAP seconds and CHAIN_REACH
--- yards apart in one zone continue a walk (a chain), anything else starts a new one; CAP
--- points per zone, the oldest out. A way links the player and its goal to points of one
--- chain within REACH yards; points within PASSED yards of the player are behind it.
-local SPACING, CHAIN_GAP, CHAIN_REACH, CAP, REACH, PASSED = 10, 3, 40, 800, 30, 15
+-- Within REACH yards of its goal a leg with no known way says nothing; points of a way within
+-- PASSED yards of the player are behind it.
+local REACH, PASSED = 30, 15
 local arrow, ticker, sampler
 local foot    -- the last on-foot sample: { zone, c (continent), x, y, at, speed }
-local trail   -- the walk being recorded: { zone, chain, x, y, at, lx, ly } (last sample, last point)
-local recorded = 0   -- counts the points recorded, so a route with no way looks again after one
 local route   -- the way to the current place: { key, x, y, r, walked, pruned (the records it was worked out
               -- from), why (the walk graph's reason for no way),
               -- points = { { x, y, into } } (crossings), none, fly = { from, to }, gx, gy (this leg's goal),
-              -- walk = { { x, y } } (the way to it), graph (walk is the walk graph's), offStart, offEnd
+              -- walk = { { x, y } } (the walk graph's way to it), offStart, offEnd
               -- (unwalked legs before and after it), entered (a point of it passed), straight }
 local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <node>", "straight"), with
               -- " (no known way)" when no known way leads on; nil when it leads to the place on a known way
@@ -134,92 +129,19 @@ local function learn(continent, from, fromX, fromY, to, toX, toY)
 	list[#list + 1] = { ax = ax, ay = ay, bx = bx, by = by, n = 1 }
 end
 
+-- the walks the arrow kept before the walk graph: no longer read or written, kept with the account
+-- (not a profile) until the facts build has taken them in
 HB.Profiles.AccountKey("guidePaths")
-local function paths()
-	if type(HaploBoxDB.guidePaths) ~= "table" then HaploBoxDB.guidePaths = {} end
-	return HaploBoxDB.guidePaths
-end
 
--- A zone's walks: { chain = the last chain number, pts = { x1, y1, chain1, x2, y2, chain2, ... } }
-local function record(zone, x, y, now)
-	if not HB.db.guideArrowPaths then trail = nil return end
-	local all = paths()
-	local z = type(all[zone]) == "table" and type(all[zone].pts) == "table" and all[zone] or { chain = 0, pts = {} }
-	all[zone] = z
-	if trail and trail.zone == zone and now - trail.at <= CHAIN_GAP and yardsBetween(x, y, trail.x, trail.y) <= CHAIN_REACH then
-		trail.x, trail.y, trail.at = x, y, now
-		if yardsBetween(x, y, trail.lx, trail.ly) < SPACING then return end
-	else
-		z.chain = (tonumber(z.chain) or 0) + 1
-		trail = { zone = zone, chain = z.chain, x = x, y = y, at = now }
-	end
-	local pts = z.pts
-	pts[#pts + 1], pts[#pts + 2], pts[#pts + 3] = math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10, trail.chain
-	trail.lx, trail.ly = x, y
-	recorded = recorded + 1
-	while #pts > CAP * 3 do
-		for _ = 1, 3 do table.remove(pts, 1) end
-	end
-end
-
--- The way from the player to a goal in its zone along one recorded walk: the points in walking
--- order, or nil; also whether the zone has any recorded points. Each chain is tried, entered
--- and left at points within REACH yards; the cost is those two reaches and the walked length
--- between, so a long walked way beats a short straight gap.
-local function pathIn(zone, px, py, gx, gy)
-	local z = paths()[zone]
-	local pts = type(z) == "table" and type(z.pts) == "table" and z.pts or {}
-	local chains, cur, last = {}, nil, nil
-	for i = 1, #pts - 2, 3 do
-		local x, y, id = HB.Finite(pts[i]), HB.Finite(pts[i + 1]), pts[i + 2]
-		if x and y then
-			if id ~= last or not cur then
-				cur = {}
-				chains[#chains + 1] = cur
-				last = id
-			end
-			local prev = cur[#cur]
-			cur[#cur + 1] = { x = x, y = y, s = prev and prev.s + yardsBetween(prev.x, prev.y, x, y) or 0 }
-		end
-	end
-	local best, bestCost, bi, bj
-	for _, chain in ipairs(chains) do
-		for i, p in ipairs(chain) do
-			local enter = yardsBetween(px, py, p.x, p.y)
-			if enter <= REACH then
-				for j, q in ipairs(chain) do
-					local leave = yardsBetween(q.x, q.y, gx, gy)
-					if leave <= REACH then
-						local cost = enter + math.abs(q.s - p.s) + leave
-						if not bestCost or cost < bestCost then best, bestCost, bi, bj = chain, cost, i, j end
-					end
-				end
-			end
-		end
-	end
-	if not best then return nil, #chains > 0 end
-	local way, step = {}, bj >= bi and 1 or -1
-	for k = bi, bj, step do way[#way + 1] = { x = best[k].x, y = best[k].y } end
-	return way, true
-end
-
--- A sample on foot. Only a move the player's own speed allows (not a ride on a moving
--- transport, a teleport, a pause or a move while the speed is not known) is walked: it adds to
--- the walk, which only a move starts, and, moving at all, may cross a zone border; anything
--- else ends the walk there.
+-- A sample on foot. A move the player's own speed allows (not a ride on a moving transport, a
+-- teleport, a pause or a move while the speed is not known) over a zone border is a crossing.
 local function sample()
 	local c, x, y, zone = here()
-	if not (c and HB.MinimapMath.OnFoot()) then foot, trail = nil, nil return end
+	if not (c and HB.MinimapMath.OnFoot()) then foot = nil return end
 	local now = GetTime()
 	local fits, speedNow = HB.MinimapMath.Walked(foot, c, x, y, now)
-	if fits and (trail or speedNow > 0) then   -- a walk starts only with a move
-		if not trail and foot.zone == zone then record(zone, foot.x, foot.y, foot.at) end   -- the walk starts where the move did
-		record(zone, x, y, now)
-		if speedNow > 0 and foot.zone ~= zone and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH then
-			learn(c, foot.zone, foot.x, foot.y, zone, x, y)
-		end
-	else
-		trail = nil
+	if fits and speedNow > 0 and foot.zone ~= zone and yardsBetween(x, y, foot.x, foot.y) <= CROSS_REACH then
+		learn(c, foot.zone, foot.x, foot.y, zone, x, y)
 	end
 	foot = foot or {}   -- one table, filled again each sample
 	foot.zone, foot.c, foot.x, foot.y, foot.at, foot.speed = zone, c, x, y, now, speedNow
@@ -362,23 +284,18 @@ end
 
 -- the route from a finished job's way: its first leg is walked now (to the flight master when a
 -- flight follows); with no walked way on it, another zone is reached through the crossings
-local function settle(j, travel, c, zone, to, walking)
-	local old = route and route.key == j.key and route
+local function settle(j, travel, c, zone, to)
 	local first, fly = travel.legs[1], travel.legs[2]
 	route = { key = j.key, x = j.x, y = j.y, r = j.r, walked = j.walked, pruned = j.pruned, why = first.why,
 		fly = fly and { from = fly.from, to = fly.to }, gx = first.to.x, gy = first.to.y }
 	if first.way then
-		route.graph, route.walk = true, {}
+		route.walk = {}
 		for i, p in ipairs(first.way.points) do route.walk[i] = { x = p.x, y = p.y } end
 		route.offStart, route.offEnd = first.way.entry.yards > PASSED, first.way.exit.yards > PASSED
 	elseif first.why and not fly and to ~= zone then
 		route.points = findRoute(c, zone, j.x, j.y, to, first.to.x, first.to.y)
 		route.none = not route.points
 		if route.points then route.gx, route.gy = route.points[1].x, route.points[1].y end
-	end
-	if walking and old and old.walk and old.walk[1] and old.graph == route.graph and old.gx == route.gx and old.gy == route.gy
-		and yardsBetween(j.x, j.y, old.walk[1].x, old.walk[1].y) <= REACH then
-		route.walk, route.entered = old.walk, old.entered   -- on along the walk under way: a nearby later stretch is no shortcut
 	end
 end
 
@@ -425,21 +342,13 @@ local function aim(place, c, x, y, zone)
 		local ok, travel = coroutine.resume(job.co)
 		if not ok then job = nil error(travel, 0) end
 		if coroutine.status(job.co) == "dead" then
-			settle(job, travel, c, zone, to, walking)
+			settle(job, travel, c, zone, to)
 			job = nil
 		end
 	end
 	if not route then return c, tx, ty, tx, ty, nil, false, false, true end   -- the first way still worked out: straight
-	-- the recorded walk where the graph has no way: looked up with the route, and again after a
-	-- new point while none is under way
-	if walking and not route.graph and not (route.walk and route.walk[1]) and route.recorded ~= recorded then
-		local known
-		route.recorded = recorded
-		route.walk, known = pathIn(zone, x, y, route.gx, route.gy)
-		-- straight, and said so, where walks are known in the zone or the graph has no way, unless
-		-- crossings lead on
-		route.straight = not route.walk and (known or route.why and not route.points) and yardsBetween(x, y, route.gx, route.gy) > REACH
-	end
+	-- straight, and said so, where the walk graph has no way and no crossings lead on
+	route.straight = walking and route.why ~= nil and not route.points and yardsBetween(x, y, route.gx, route.gy) > REACH
 	-- on along the way in order: the next point, or the one after it, reached
 	local walk = route.walk
 	while walk and walk[1] and (yardsBetween(x, y, walk[1].x, walk[1].y) <= PASSED
@@ -449,7 +358,7 @@ local function aim(place, c, x, y, zone)
 	end
 	local next = walk and walk[1]
 	local into = route.points and route.points[1].into
-	local off = route.graph and (not route.entered and route.offStart or not next and route.offEnd) or false
+	local off = walk and (not route.entered and route.offStart or not next and route.offEnd) or false
 	return c, route.gx, route.gy, next and next.x or route.gx, next and next.y or route.gy, into,
 		route.none or route.straight, false, not (route.fly or route.points or next), off
 end
@@ -587,14 +496,14 @@ function M:OnEnable()
 	self:RegisterSlash("guidearrow", function(rest)
 		if rest == "" then HB.GuideArrow.Toggle() return end
 		if rest ~= "forget" then
-			HB.print("|cffffff00/hb guidearrow|r hides or shows the arrow; |cffffff00/hb guidearrow forget|r forgets the zone crossings and ways your toons have walked")
+			HB.print("|cffffff00/hb guidearrow|r hides or shows the arrow; |cffffff00/hb guidearrow forget|r forgets the zone crossings your toons have walked")
 			return
 		end
-		HaploBoxDB.guideCrossings, HaploBoxDB.guidePaths = nil, nil
-		route, trail, foot = nil, nil, nil
-		HB.print("guide arrow: the zone crossings and walked ways are forgotten")
-	end, "hide or show the arrow; forget - forget the zone crossings and ways your toons have walked")
-	local function loaded() foot, trail = nil, nil end   -- a hearthstone, portal or instance jump
+		HaploBoxDB.guideCrossings = nil
+		route, job, foot = nil, nil, nil
+		HB.print("guide arrow: the zone crossings are forgotten")
+	end, "hide or show the arrow; forget - forget the zone crossings your toons have walked")
+	local function loaded() foot = nil end   -- a hearthstone, portal or instance jump
 	self:RegisterEvent("LOADING_SCREEN_DISABLED", loaded)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", loaded)
 	self:RegisterEvent("PLAYER_DEAD", loaded)

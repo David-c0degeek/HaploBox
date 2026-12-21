@@ -360,10 +360,44 @@ def walks_merge():
     assert '\twalks = {\n\t\t[0] = {["-25:-25"] = 17, ["-25:-26"] = 0, ["524287:-524287"] = 1},\n\t\t[1] = {["5:5"] = 4},\n\t},\n} end' in lua, lua[-200:]
 
 
+MAPS = [{"UiMapID": "1429", "MapID": "0"}, {"UiMapID": "1411", "MapID": "1"}, {"UiMapID": "1500", "MapID": "0"},
+        {"UiMapID": "1500", "MapID": "1"}]
+
+
+def pts(*points):
+    """A kept walk's pts from (x, y, chain) triples, as the saved file holds them."""
+    return {i + 1: v for i, v in enumerate(v for p in points for v in p)}
+
+
+def kept_walks():
+    cont = guide_facts.zone_continents(MAPS)
+    assert cont == {1429: 0, 1411: 1}, "a map on two continents is left out: %s" % cont
+    paths = {1429: {"chain": 2, "pts": pts((5, 5, 1), (15, 5, 1), (25, 5, 1), (25, 25, 1),   # one cell, north, west
+                                            (25, 75, 1),                                   # a jump: no step
+                                            (205, 205, 2), (225, 205, 2),                   # another chain
+                                            ("x", 5, 2), (245, 205, 2), (265, 205, 2),     # a damaged point ends the run
+                                            (285, 205, 3))},                                # a new chain: no step
+             1411: {"pts": pts((-5, -5, 1), (-25, -5, 1))},
+             1500: {"pts": pts((0, 0, 1))}, 77: {"pts": pts((0, 0, 1))}}
+    counts = {}
+    w = guide_facts.merge_walks([], [paths], cont, counts)
+    assert w == {0: {"0:0": 4, "1:0": 16, "1:1": 0, "1:3": 0, "10:10": 4, "11:10": 0, "12:10": 4, "13:10": 0, "14:10": 0},
+                 1: {"-1:-1": 64, "-2:-1": 0}}, w
+    assert counts == {"points": 12, "zones left out": 2}, counts
+    assert guide_facts.merge_walks([], [paths, paths], cont) == w, "the same walks twice count once"
+    assert guide_facts.records_revision([], [paths]) != guide_facts.records_revision([], [{}]), "the walks name the input"
+    text = 'HaploBoxDB = { ["guidePaths"] = { [1429] = { ["pts"] = { 5, 5, 1, 15, 5, 1 } } } }'
+    assert guide_facts.guide_paths(text) == {1429: {"pts": {1: 5, 2: 5, 3: 1, 4: 15, 5: 5, 6: 1}}}
+    assert guide_facts.guide_paths("HaploBoxDB = {}") == {}
+    lua, prov = guide_facts.build(files({"1.60.1.1": quests({})}), {}, RACES, INPUTS, [], [paths], MAPS)
+    assert '\t\t[1] = {["-1:-1"] = 64, ["-2:-1"] = 0},' in lua, lua[-300:]
+    assert json.loads(prov)["counts"]["walks"] == {"points": 12, "zones left out": 2}
+
+
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
          turn_ins_and_objective_places, objective_places_by_matching_goal, items_and_objects,
          repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only, saved_file_as_data,
-         records_win_and_merge, recorded_evidence_kept, walks_merge]
+         records_win_and_merge, recorded_evidence_kept, walks_merge, kept_walks]
 
 
 def main():

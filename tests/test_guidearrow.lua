@@ -591,191 +591,6 @@ test("two flight masters within reach into one destination: the quicker measured
 	eq(a.where.text, "Map 1432 (no known way)", "both slow: walk")
 end)
 
--- ---------------------------------------------------------------- walked ways inside a zone
-
--- one zone, 1429, 1000 yards across; the place in it at 0.5, 0.9 (900 yards south of the top);
--- the player starts in the far south-west corner, so the first stand elsewhere works the way out
-local function pathsSetup(place)
-	W.worldOf = WORLDS
-	stand(1429, 0.0, 0.99)
-	login({ modules = { guides = true, guidearrow = true } }, standardTeam("Haplo"))
-	advance(4)
-	HB.Guide.Steps = function() return { { kind = "do", titles = { "Wolves" }, quests = { 1 }, place = place or { map = 1429, x = 0.5, y = 0.9 } } } end
-	HB.Notify("GuideChanged")
-	return (HB.Test.GuideArrow())
-end
-local function zonePoints() local z = (HaploBoxDB.guidePaths or {})[1429] return z and z.pts or {} end
--- a walk through the given map positions in 1429, a sample a second
-local function walkThrough(list)
-	for _, p in ipairs(list) do walk(1429, p[1], p[2]) end
-end
--- a walk from a to b in steps of 'step' (map units, 0.01 = 10 yards)
-local function line(ax, ay, bx, by, step)
-	local out, n = {}, math.max(1, math.floor(math.max(math.abs(bx - ax), math.abs(by - ay)) / step + 0.5))
-	for i = 0, n do out[#out + 1] = { ax + (bx - ax) * i / n, ay + (by - ay) * i / n } end
-	return out
-end
-local function beat() select(2, HB.Test.GuideArrow()).fn() end
-
-test("ways: points on foot only, 10 yards apart, a break starts a new walk", function()
-	pathsSetup()
-	walkThrough({ { 0.1, 0.1 }, { 0.103, 0.1 }, { 0.11, 0.1 }, { 0.12, 0.1 } })
-	eq(#zonePoints(), 9, "3 yards on: no point; 10 yards on: points")
-	W.swimming = true
-	walk(1429, 0.13, 0.1)
-	W.swimming = false
-	eq(#zonePoints(), 9, "swimming: nothing")
-	local function lastWalk() local pts = zonePoints() return pts[#pts] end
-	local first = lastWalk()
-	walk(1429, 0.14, 0.1)
-	eq(lastWalk(), first, "the first sample after the swim: no walk yet")
-	walk(1429, 0.15, 0.1)
-	local afterSwim = lastWalk()
-	eq(afterSwim ~= first, true, "after the swim: a new walk")
-	walk(1429, 0.21, 0.1)   -- 60 yards in a second: a new walk again, from the next step
-	walk(1429, 0.22, 0.1)
-	local afterJump = lastWalk()
-	eq(afterJump ~= afterSwim, true, "a jump: a new walk")
-	advance(5)
-	walk(1429, 0.23, 0.1)
-	walk(1429, 0.24, 0.1)
-	eq(lastWalk() ~= afterJump, true, "after a pause: a new walk")
-end)
-
-test("ways: standing still drifting no walk; a stop inside a walk keeps it", function()
-	pathsSetup()
-	W.speed = 0
-	for i = 0, 8 do walk(1429, 0.4 + i * 0.002, 0.5) end   -- 2 yards a second with own speed 0: a ride
-	eq(#zonePoints(), 0, "no walk from drift")
-	W.speed = nil
-	walkThrough({ { 0.5, 0.5 }, { 0.51, 0.5 } })
-	local before = #zonePoints()
-	W.speed = 0
-	walk(1429, 0.51, 0.5)   -- a stop on the spot
-	walk(1429, 0.51, 0.5)
-	W.speed = nil
-	walk(1429, 0.52, 0.5)
-	local pts = zonePoints()
-	eq(#pts, before + 3, "on along the same walk")
-	eq(pts[#pts], pts[3], "one walk")
-	fire("PLAYER_DEAD")
-	walk(1429, 0.53, 0.5)
-	walk(1429, 0.54, 0.5)
-	eq(zonePoints()[#zonePoints()] ~= pts[3], true, "a death between: a new walk")
-end)
-
-test("ways: at most 800 points a zone, the oldest go", function()
-	pathsSetup()
-	for i = 0, 809 do walk(1429, (i % 90) / 100, 0.1 + math.floor(i / 90) / 50) end
-	local pts = zonePoints()
-	eq(#pts, 2400, "capped")
-	eq(pts[1] ~= 0, true, "the first points are gone")
-end)
-
-test("ways: around a wall along the walked way, even when much longer than straight", function()
-	local a = pathsSetup({ map = 1429, x = 0.5, y = 0.6 })
-	-- walked from 0.5,0.1 east round the wall to 0.5,0.6: 300 east, 500 south, 300 west
-	walkThrough(line(0.5, 0.1, 0.8, 0.1, 0.01))
-	walkThrough(line(0.8, 0.11, 0.8, 0.6, 0.01))
-	walkThrough(line(0.79, 0.6, 0.5, 0.6, 0.01))
-	beat()   -- at the place
-	stand(1429, 0.5, 0.1)   -- back at the start: 500 yards on, the way is worked out again
-	W.facing = 3 * math.pi / 2   -- east
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429", "a known way: no mark")
-	eq(a.distance.text, "500 yd", "the distance is to the place")
-	assert(math.abs(a.icon.rotation) < 0.2, "along the way east, not straight south: " .. a.icon.rotation)
-	stand(1429, 0.8, 0.3)   -- on the way south
-	W.facing = math.pi   -- south
-	beat()
-	assert(math.abs(a.icon.rotation) < 0.2, "on along the way: " .. a.icon.rotation)
-	HB.Guide.Steps = function() return { { kind = "do", titles = { "Back" }, quests = { 2 }, place = { map = 1429, x = 0.5, y = 0.1 } } } end
-	stand(1429, 0.5, 0.6)
-	W.facing = 3 * math.pi / 2   -- east
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429", "the same walk backwards")
-	assert(math.abs(a.icon.rotation) < 0.2, "east along it: " .. a.icon.rotation)
-end)
-
-test("ways: walks are never joined: beside a wall or crossing on another level", function()
-	local a = pathsSetup({ map = 1429, x = 0.5, y = 0.6 })
-	walkThrough(line(0.1, 0.1, 0.5, 0.1, 0.01))   -- north of the wall, to 0.5,0.1
-	advance(5)
-	walkThrough(line(0.5, 0.108, 0.5, 0.6, 0.01))   -- 8 yards south of it, another walk to the place
-	advance(5)
-	walkThrough(line(0.3, 0.0, 0.3, 0.3, 0.01))   -- a bridge over the first walk
-	stand(1429, 0.1, 0.1)
-	W.facing = 3 * math.pi / 2
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429 (no known way)", "no one walk links them: straight, marked")
-	stand(1429, 0.3, 0.0)
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429 (no known way)", "not over the bridge either")
-end)
-
-test("ways: no arrival at a point of the way; nothing walked yet is said; the switch", function()
-	local a = pathsSetup({ map = 1429, x = 0.5, y = 0.3 })
-	stand(1429, 0.5, 0.1)
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429 (no known way)", "nothing walked yet: straight, and it says so")
-	walkThrough(line(0.5, 0.1, 0.5, 0.3, 0.01))
-	stand(1429, 0.5, 0.1)
-	HB.Notify("GuideChanged")
-	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "at a point of the way: no check")
-	HB.db.guideArrowPaths = false
-	advance(4)
-	walkThrough(line(0.6, 0.1, 0.6, 0.3, 0.01))
-	local count = #zonePoints()
-	walk(1429, 0.7, 0.3)
-	eq(#zonePoints(), count, "off: nothing recorded")
-	SlashCmdList.HAPLOBOX("guidearrow forget")
-	eq(HaploBoxDB.guidePaths, nil, "forgotten")
-end)
-
-test("ways belong to the account: a profile reset keeps them", function()
-	pathsSetup()
-	walkThrough(line(0.1, 0.1, 0.2, 0.1, 0.01))
-	local n = #zonePoints()
-	HB.Profiles.Reset("Default")
-	advance(1)
-	eq(#zonePoints(), n, "kept")
-end)
-
-test("ways: a hairpin: on along the way, not across to its other side, also when worked out again", function()
-	local a = pathsSetup({ map = 1429, x = 0.512, y = 0.0 })
-	-- from 0.45,0.1 east 50 yards, south 300, 12 east, north 400 to the place
-	walkThrough(line(0.45, 0.1, 0.5, 0.1, 0.01))
-	walkThrough(line(0.5, 0.11, 0.5, 0.4, 0.01))
-	walkThrough({ { 0.512, 0.4 } })
-	walkThrough(line(0.512, 0.39, 0.512, 0.0, 0.01))
-	stand(1429, 0.45, 0.1)
-	W.facing = 3 * math.pi / 2   -- east
-	HB.Notify("GuideChanged")
-	assert(math.abs(a.icon.rotation) < 0.2, "east along the way: " .. a.icon.rotation)
-	for i = 1, 5 do stand(1429, 0.45 + i / 100, 0.1) beat() end
-	W.facing = math.pi   -- south
-	beat()
-	assert(math.abs(a.icon.rotation) < 0.2, "south along the way: " .. a.icon.rotation)
-	for i = 1, 17 do stand(1429, 0.5, 0.1 + i / 100) beat() end   -- 170 yards on
-	assert(math.abs(a.icon.rotation) < 0.2, "still south, the other side 12 yards off: " .. a.icon.rotation)
-	for i = 18, 22 do stand(1429, 0.5, 0.1 + i / 100) beat() end   -- past 200 yards: worked out again
-	assert(math.abs(a.icon.rotation) < 0.2, "south on the same walk: " .. a.icon.rotation)
-	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "")
-end)
-
-test("ways: no check near the place while the way still leads on", function()
-	local a = pathsSetup({ map = 1429, x = 0.6, y = 0.0 })
-	walkThrough(line(0.5, 0.0, 0.5, 0.3, 0.01))
-	walkThrough(line(0.51, 0.3, 0.6, 0.3, 0.01))
-	walkThrough(line(0.6, 0.29, 0.6, 0.0, 0.01))
-	stand(1429, 0.5, 0.0)
-	HB.Notify("GuideChanged")
-	stand(1429, 0.592, 0.0)   -- 8 yards from the place across the wall, the way not walked
-	beat()
-	eq(a.distance.text, "8 yd", "")
-	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "no check: the way leads on")
-end)
-
 test("forget between two steps over a border learns no crossing from before it", function()
 	crossingsSetup()
 	advance(4)
@@ -785,19 +600,16 @@ test("forget between two steps over a border learns no crossing from before it",
 	eq(#known(), 0, "nothing learned")
 end)
 
-test("ways: a way walked just now is followed at once, also within the distance that works the way out again", function()
-	local a = pathsSetup({ map = 1429, x = 0.5, y = 0.2 })
-	stand(1429, 0.5, 0.1)
-	W.facing = 3 * math.pi / 2   -- east
-	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1429 (no known way)", "nothing walked: straight south")
-	-- a U from the start: 40 east, 100 south, 40 west to the place, all within 200 yards
-	walkThrough(line(0.5, 0.1, 0.54, 0.1, 0.01))
-	walkThrough(line(0.54, 0.11, 0.54, 0.2, 0.01))
-	walkThrough(line(0.53, 0.2, 0.5, 0.2, 0.01))
-	stand(1429, 0.5, 0.1)
-	beat()
-	assert(math.abs(a.icon.rotation) < 0.2, "east along the new way: " .. a.icon.rotation)
+test("the walks the arrow kept before the walk graph stay with the account, untouched", function()
+	local kept = { [1429] = { chain = 1, pts = { 1, 2, 1 } } }
+	setup()
+	HaploBoxDB.guidePaths = kept
+	HB.Profiles.Reset("Default")
+	advance(1)
+	SlashCmdList.HAPLOBOX("guidearrow forget")
+	walk(1429, 0.6, 0.5)
+	eq(HaploBoxDB.guidePaths, kept, "kept for the facts build: a profile reset, forget and walking leave them")
+	eq(HaploBoxDB.guidePaths[1429].pts[4], nil, "nothing added")
 end)
 
 test("hide and show without a reload: the toggle, /hb guidearrow, the switch and a profile switch", function()

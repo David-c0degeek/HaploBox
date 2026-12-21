@@ -1078,7 +1078,8 @@
    "1.60.1.71542 turn_ins.json withLegacy": 31,
    "1.60.1.71542 vendors.json vendors": 41,
    "recorded accounts": 0
-  }
+  },
+  "walks": {}
  },
  "fields": {
   "items:10058": {
@@ -240404,6 +240405,7 @@
  "inputs": {
   "eglink": "b0d2b4e293834cf6113b69d29aa71dfd959bb6da",
   "fqdb": "de856ea939519d6f28d5233e89a190e5f8598d44",
+  "maps": "1.60.1.71542",
   "races": "1.60.1.71542"
  },
  "known": {

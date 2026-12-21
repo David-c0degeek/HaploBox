@@ -10,3 +10,5 @@
 | 05.1 | product-owner | Trial a zone band on each faction with the team; note each poor step. | 05 | TODO | |
 | 05.3 | product-owner | Replay the zones with the fixes; decide whether Zygor stays. | 05 | TODO | |
 | G.1 | product-owner | Gate: play the branch in game with every new part on; no regression, no blocked action. | gate | TODO | |
+| 04.4 | product-owner | Decide on the arrow's learned zone crossings (HaploBoxDB.guideCrossings): they keep no direction, so they cannot become walk-graph steps without guessing. Retire them (kept untouched in the saved file as an archive), keep them as the arrow's fallback, or convert them both ways? | 04 | TODO: asked 2026-12-21, no answer yet | |
+| 04.4b | product-owner | After the 02.5 facts build has read the account's old arrow walks (HaploBoxDB.guidePaths) and the crossings decision: authorise removing those saved keys from the saved file (game closed, backup first). | 04 | TODO: after 02.5 and 04.4 | |

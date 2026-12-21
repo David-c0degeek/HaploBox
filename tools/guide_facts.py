@@ -15,7 +15,10 @@ files in a clone never reach the output:
   they come first, so where they state an objective's identity they win, and their givers,
   turn-ins, services, places, objectives seen ("seenGoals") and who saw each quest ("seenBy")
   add to the evidence. Their walked cells, the directions joined over every visit and
-  account, go into GuideFacts.lua as walks for the walk graph.
+  account, go into GuideFacts.lua as walks for the walk graph, with the walks the guide arrow
+  kept before the walk graph (HaploBoxDB.guidePaths; an account may hold only these).
+- The client table UiMapAssignment (wago.tools, as ChrRaces), for the continent of each zone
+  those kept walks name.
 
 Only facts are kept: IDs, numbers, flags, positions and the names of NPCs and objects. Quest
 titles and texts are never shipped. A field is written only when a source states it, so a
@@ -47,6 +50,8 @@ FQDB_PIN = "de856ea939519d6f28d5233e89a190e5f8598d44"
 RACES_BUILD = "1.60.1.71542"
 CELL = 0.01   # positions closer than this on one map (0-1 across it) are one place
 FAR_CELL = 2 ** 19   # a walked cell this many cells from the origin or farther is damaged (as WalkGraph.lua reads it)
+WALK_CELL = 20   # yards a walked cell's side (WalkGraph.lua's CELL)
+DIRS = {(1, 0): 4, (1, -1): 2, (0, -1): 1, (-1, -1): 128, (-1, 0): 64, (-1, 1): 32, (0, 1): 16, (1, 1): 8}   # a step in cells (world x north, y west) -> its bit, as WalkGraph.lua's DIRS
 QUEST_FIELDS = (("level", "level"), ("minLevel", "minLevel"), ("flags", "flags"), ("nextQuestId", "next"),
                 ("startItemId", "startItem"))
 
@@ -500,10 +505,63 @@ def read_records(facts, accounts):
     facts.count("inputs", "recorded accounts", len(accounts))
 
 
-def merge_walks(accounts):
+def zone_continents(map_table):
+    """{UiMapID: continent} from the client table UiMapAssignment (MapID: the continent the game's
+    world positions name); a map assigned to several continents is left out."""
+    seen = {}
+    for row in map_table:
+        seen.setdefault(int(row["UiMapID"]), set()).add(int(row["MapID"]))
+    return {m: cs.pop() for m, cs in seen.items() if len(cs) == 1}
+
+
+def guide_paths(text):
+    """HaploBoxDB.guidePaths of one account's saved file: the walks the guide arrow kept before the
+    walk graph, {zone: {"chain": n, "pts": {1: x, 2: y, 3: chain, ...}}} in world yards; {} when none."""
+    return table(table(saved_variables(text).get("HaploBoxDB")).get("guidePaths"))
+
+
+def walked_paths(all_paths, continents, out, counts):
+    """The kept walks into out ({continent: {"x:y": directions}}): each point's cell is walked; two
+    points of one chain one after the other in neighbouring cells give the first cell the step's
+    direction. A damaged point or a chain's change ends a run there, a jump of more than one cell
+    gives no step; a zone with no single continent is left out. counts gets the points used and
+    the zones left out."""
+    for paths in unique(all_paths):
+        for zone, z in paths.items():
+            c = continents.get(zone) if isinstance(zone, int) and not isinstance(zone, bool) else None
+            pts = table(table(z).get("pts"))
+            if c is None:
+                counts["zones left out"] = counts.get("zones left out", 0) + 1
+                continue
+            cells, last, i = out.setdefault(c, {}), None, 1
+            while i in pts:
+                x, y, chain = pts.get(i), pts.get(i + 1), pts.get(i + 2)
+                i += 3
+                cell = None
+                if all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in (x, y)) \
+                        and isinstance(chain, int) and not isinstance(chain, bool):
+                    cell = (math.floor(x / WALK_CELL), math.floor(y / WALK_CELL))
+                    if max(abs(cell[0]), abs(cell[1])) >= FAR_CELL:
+                        cell = None
+                if cell is None:
+                    last = None
+                    continue
+                counts["points"] = counts.get("points", 0) + 1
+                key = "%d:%d" % cell
+                cells[key] = cells.get(key, 0)
+                if last and last[1] == chain:
+                    bit = DIRS.get((cell[0] - last[0][0], cell[1] - last[0][1]))
+                    if bit:
+                        from_key = "%d:%d" % last[0]
+                        cells[from_key] |= bit
+                last = (cell, chain)
+
+
+def merge_walks(accounts, paths=(), continents=None, counts=None):
     """Every account's walked cells, for the walk graph: {continent: {"x:y": directions}}, the
     directions joined over every visit and account; a damaged cell, out of the walk graph's range
-    or stamped with a build the account does not list, is left out (as WalkGraph.lua reads them)."""
+    or stamped with a build the account does not list, is left out (as WalkGraph.lua reads them).
+    The guide arrow's kept walks (paths, see walked_paths) join them."""
     out = {}
     for r in unique(accounts):
         for c, cells in table(r.get("cells")).items():
@@ -516,6 +574,7 @@ def merge_walks(accounts):
                     continue
                 cells_c = out.setdefault(c, {})
                 cells_c[key] = cells_c.get(key, 0) | v % 256
+    walked_paths(paths, continents or {}, out, {} if counts is None else counts)
     return out
 
 
@@ -609,7 +668,7 @@ def finish(facts):
 
 def render(facts, header, inputs, walks):
     out = ["-- " + line for line in header] + ["function HaploBox.GuideFacts() return {"]
-    out.append("\tsource = %s," % lua_value({k: inputs[k] for k in ("eglink", "fqdb", "races", "records") if k in inputs}))
+    out.append("\tsource = %s," % lua_value({k: inputs[k] for k in ("eglink", "fqdb", "races", "maps", "records") if k in inputs}))
     for kind in ("quests", "npcs", "objects", "items"):
         out.append("\t%s = {" % kind)
         for rid in sorted(facts.kinds[kind]):
@@ -631,9 +690,9 @@ def provenance(facts, known, inputs):
                       indent=1, sort_keys=True) + "\n"
 
 
-def build(eglink_files, fqdb_files, race_table, inputs, accounts=()):
-    """(GuideFacts.lua text, provenance JSON text) from the pinned inputs and the accounts'
-    checked records (guide_records)."""
+def build(eglink_files, fqdb_files, race_table, inputs, accounts=(), paths=(), map_table=()):
+    """(GuideFacts.lua text, provenance JSON text) from the pinned inputs, the accounts' checked
+    records (guide_records) and their kept walks (guide_paths, placed by UiMapAssignment rows)."""
     check_fqdb(fqdb_files)
     builds = eglink_builds(eglink_files)
     if not builds:
@@ -657,13 +716,15 @@ def build(eglink_files, fqdb_files, race_table, inputs, accounts=()):
     header = [
         "Quest, NPC, object and item facts for the guide, by ID. Do not edit; run tools/guide_facts.py.",
         "%s EG Link output, commit %s." % (credit(builds), inputs["eglink"]),
-        "ForeverQuestDB (CC0), commit %s; ChrRaces from the WoW Forever client, build %s." % (
+        "ForeverQuestDB (CC0), commit %s; ChrRaces and UiMapAssignment from the WoW Forever client, build %s." % (
             inputs["fqdb"], inputs["races"]),
         "A missing field is not known. before, seen, unseen, doneBy, xp, places, completedAt, seenBy and seenGoals are",
         "observations (what players did and where they stood), never rules.",
         "A function, so the tables are built only when it is called (its code alone is loaded until then).",
     ]
-    return render(facts, header, inputs, merge_walks(accounts)), provenance(facts, known, inputs)
+    facts.counts["walks"] = {}
+    walks = merge_walks(accounts, paths, zone_continents(map_table), facts.counts["walks"])
+    return render(facts, header, inputs, walks), provenance(facts, known, inputs)
 
 
 USAGE = "usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone> [--records <SavedVariables/HaploBox.lua> ...]"
@@ -688,26 +749,34 @@ def options(name):
     return out
 
 
-def records_revision(accounts):
-    """An anonymous name for the records given: the first 12 hex digits of the SHA-256 of their
-    canonical text, so the same records in any order give the same name."""
-    text = "\n".join(canonical(r) for r in unique(accounts))
+def records_revision(accounts, paths=()):
+    """An anonymous name for the records and kept walks given: the first 12 hex digits of the
+    SHA-256 of their canonical text, so the same ones in any order give the same name."""
+    text = "\n".join([canonical(r) for r in unique(accounts)] + ["paths " + canonical(p) for p in unique(paths)])
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
 def main():
     eglink = pinned(option("--eglink"), EGLINK_PIN, "data/wowf")
     fqdb = pinned(option("--fqdb"), FQDB_PIN, "data")
-    accounts = []
+    accounts, paths = [], []
     for path in options("--records"):
         try:
-            accounts.append(guide_records(pathlib.Path(path).read_text(encoding="utf-8")))
+            text = pathlib.Path(path).read_text(encoding="utf-8")
+            kept = guide_paths(text)
+            # an account from before the recorder may hold only kept walks; damaged records still stop the build
+            if kept and table(saved_variables(text).get("HaploBoxDB")).get("guideRecords") is None:
+                paths.append(kept)
+                continue
+            accounts.append(guide_records(text))
+            paths.append(kept)
         except (OSError, UnicodeDecodeError, ValueError) as e:
             sys.exit("%s: %s" % (path, e))
-    inputs = {"eglink": EGLINK_PIN, "fqdb": FQDB_PIN, "races": RACES_BUILD}
-    if accounts:
-        inputs["records"] = records_revision(accounts)
-    lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs, accounts)
+    inputs = {"eglink": EGLINK_PIN, "fqdb": FQDB_PIN, "races": RACES_BUILD, "maps": RACES_BUILD}
+    if accounts or paths:
+        inputs["records"] = records_revision(accounts, paths)
+    lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs, accounts, paths,
+                      rows("UiMapAssignment", RACES_BUILD))
     OUT.write_text(lua, encoding="utf-8", newline="\n")   # every output worked out before any is written
     PROVENANCE.write_text(prov, encoding="utf-8", newline="\n")
     known = json.loads(prov)["known"]
