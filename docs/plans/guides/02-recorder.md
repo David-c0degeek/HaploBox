@@ -1,7 +1,7 @@
 # 02 - Recorder And Team Merge
 
 ## Goal
-Each toon records what it sees while it plays: quest givers and turn-ins with their positions, objective places (kills, loot, objects used), NPC and object positions, flight masters, and where it walked as coarse grid cells. Recordings merge across the account's toons and between the team's accounts, and feed subjects 01.4 and 04 (D003: evidence, not routes).
+Each toon records what it sees while it plays: quest givers and turn-ins with their positions, objective places (kills, loot, objects used), NPC and object positions, flight masters, and where it walked as coarse grid cells. Recordings merge across the account's toons and between the team's accounts, and feed box 02.6 and subject 04 (D003: evidence, not routes).
 
 ## Integration analysis
 TBD in 00.2/00.8: GuideArrow already learns zone crossings and walked ways (HaploBoxDB.guideCrossings, guidePaths); ProfessionRecords.lua is the pattern for per-character records; Desk's on-disk merge or team messages carry them between accounts.
