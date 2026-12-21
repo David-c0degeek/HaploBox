@@ -192,9 +192,107 @@ def pinned_bytes_only():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def saved(value, indent="\t"):
+    """A value as the game writes it into a SavedVariables file."""
+    if isinstance(value, dict):
+        lines = ["{"]
+        for k, v in value.items():
+            key = '["%s"]' % k if isinstance(k, str) else "[%d]" % k
+            lines.append("%s%s = %s," % (indent, key, saved(v, indent + "\t")))
+        return "\n".join(lines + [indent[:-1] + "}"])
+    if isinstance(value, list):
+        return "{\n" + "".join("%s%s, -- [%d]\n" % (indent, saved(v, indent + "\t"), i)
+                                for i, v in enumerate(value, 1)) + indent[:-1] + "}"
+    if value is True or value is False:
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return '"%s"' % value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return repr(value)
+
+
+def account(records, other=None):
+    return "\nHaploBoxDB = %s\nHaploBoxDBPer = %s\n" % (saved({"profiles": {"Default": {"x": 1}}, "guideRecords": records}),
+                                                        saved(other or {"a": [1, 2]}))
+
+
+T1, T2 = 1766300000, 1766400000
+BUILD = "1.60.1.71542"
+
+
+def recorded(starts=None, goals=None, services=None, seen=None, cells=None, builds=(BUILD,), pts=None):
+    return {"v": 1, "builds": list(builds),
+            "quests": {42: {"starts": {"npcs": starts or {}}, "goals": goals or {}, "seen": seen or {}}},
+            "npcs": {9001: {"pts": pts or [[1429, 0.4, 0.6, 2, T1, 1]], "services": services or {}}},
+            "objects": {}, "cells": cells or {}}
+
+
+def saved_file_as_data():
+    text = account(recorded(), {"note": 'say "hi"\\ \n', "neg": -3.5, "list": ["a", True, False]})
+    sv = guide_facts.saved_variables(text)
+    assert sv["HaploBoxDBPer"]["note"] == 'say "hi"\\ \n' and sv["HaploBoxDBPer"]["neg"] == -3.5
+    assert sv["HaploBoxDBPer"]["list"] == {1: "a", 2: True, 3: False}
+    r = guide_facts.guide_records(text)
+    assert r["npcs"][9001]["pts"][1] == {1: 1429, 2: 0.4, 3: 0.6, 4: 2, 5: T1, 6: 1}, r["npcs"]
+    for bad in ('HaploBoxDB = { os.execute("x") }', "HaploBoxDB = function() end", 'HaploBoxDB = { ["a"] = 1',
+                "HaploBoxDB = { [1] = 0x10 }", account({**recorded(), "v": 2}), account({**recorded(), "builds": ["x"]}),
+                "HaploBoxDB = {}"):
+        try:
+            guide_facts.guide_records(bad)
+        except ValueError:
+            continue
+        raise AssertionError("read: " + bad[:40])
+
+
+def records_win_and_merge():
+    eg = {"quests.enUS.json": {"quests": {"42": {"objectives": [{"type": "monster", "objectId": 7, "amount": 6}]}}},
+          "objectives.json": {"quests": {"42": {"1": {"type": "monster", "required": 6, "positions": [at(0.9, 0.9)]}}}},
+          "npcs.json": {"npcs": {"9001": {"interactions": ["Trainer"], "positions": [at(0.4001, 0.6)], "offers": {"42": {}}}}}}
+    a = recorded(starts={9001: [T1, 1]}, services={"VENDOR": [T1, 1]},
+                 seen={"accepted:1:2": {"what": "accepted", "at": T1, "b": 1, "race": 1, "class": 2},
+                       "shared:3:4": {"what": "shared", "at": T1, "b": 1, "race": 3, "class": 4}},
+                 goals={"1:monster:5": {"index": 1, "type": "monster", "need": 5, "pts": [[1429, 0.1, 0.1, 1, T1, 1]]}})
+    b = recorded(starts={9002: [T2, 1]},
+                 goals={"1:monster:6": {"index": 1, "type": "monster", "need": 6, "pts": [[1429, 0.2, 0.2, 1, T2, 1]]},
+                        "2:monster:9": {"index": 2, "type": "monster", "need": "9", "pts": []}})
+    ra, rb = (guide_facts.guide_records(account(x)) for x in (a, b))
+
+    def run(*accounts):
+        return guide_facts.build(files({"1.60.1.1": eg}), {}, RACES, INPUTS, accounts)
+    lua, prov = run(ra, rb)
+    assert run(rb, ra) == (lua, prov), "the order of the accounts changes nothing"
+    assert run(ra, rb, ra, rb) == (lua, prov), "an account given twice changes nothing"
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    rt.execute("HaploBox = {}")
+    rt.execute(lua)
+    g = rt.globals().HaploBox.GuideFacts()
+    q = g.quests[42]
+    assert sorted(q.starts.npcs.values()) == [9001, 9002], "givers from both accounts and EG Link"
+    assert list(q.takenBy.values()) == ["1:2"], "accepted counts, a share does not"
+    assert sorted(g.npcs[9001].services.values()) == ["Merchant", "Trainer"], "services joined"
+    assert q.objectives[1].index == 1 and len(q.places[1]) == 2, "the newest sighting's objective (amount 6) matches"
+    assert sorted(p[2] for p in q.places[1].values()) == [0.2, 0.9], "its places from both sources; amount 5's dropped"
+    p = json.loads(prov)
+    src = p["fields"]["quests:42"]
+    assert src["starts.npcs"] == ["1.60.1.1", "recorded " + BUILD], src
+    assert src["objectives.1.index"] == "recorded " + BUILD, src
+    assert p["counts"]["dropped"]["recorded goals"] == 1, "the amount that is no number"
+
+
+def walks_merge():
+    day = 20000
+    a = guide_facts.guide_records(account(recorded(cells={0: {"-25:-25": 1 + 256 + 65536 * day, "-25:-26": 0 + 256 + 65536 * day}})))
+    b = guide_facts.guide_records(account(recorded(builds=("1.60.1.70000", BUILD),
+                                                   cells={0: {"-25:-25": 16 + 256 + 65536 * (day + 1), "bad": 3},
+                                                          1: {"5:5": 4 + 512 + 65536 * day}})))
+    w = guide_facts.merge_walks([a, b])
+    assert w == {"0": {"-25:-25": [17, "1.60.1.70000"], "-25:-26": [0, BUILD]}, "1": {"5:5": [4, BUILD]}}, w
+    assert guide_facts.merge_walks([b, a, b]) == w
+
+
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
          turn_ins_and_objective_places, objective_places_by_matching_goal, items_and_objects,
-         repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only]
+         repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only, saved_file_as_data,
+         records_win_and_merge, walks_merge]
 
 
 def main():

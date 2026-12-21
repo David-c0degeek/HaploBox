@@ -295,6 +295,16 @@ test("recorder: saved records of another version are left as they are", function
 	assert(table.concat(W.printed, "\n"):find("another version", 1, true), "said")
 end)
 
+test("recorder: export names the saved file and the build command", function()
+	setup()
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("recorder export")
+	local said = table.concat(W.printed, "\n")
+	assert(said:find("SavedVariables\\HaploBox.lua", 1, true), said)
+	assert(said:find("--records", 1, true), said)
+	assert(said:find("0 quests", 1, true), said)
+end)
+
 test("recorder: off by default, nothing kept", function()
 	W.map = { id = 1429, x = 0.4, y = 0.6, w = 3000, h = 2000 }
 	login({}, standardTeam("Haplo"))

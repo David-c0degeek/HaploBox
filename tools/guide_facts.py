@@ -1,6 +1,6 @@
 """Build GuideFacts.lua: HaploBox's own quest, NPC, object and item facts for WoW Forever.
 
-Usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone>
+Usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone> [--records <file> ...]
 
 Sources, each read as bytes from a pinned commit (git show), so local edits or untracked
 files in a clone never reach the output:
@@ -10,6 +10,11 @@ files in a clone never reach the output:
 - ForeverQuestDB (github.com/Sempson/ForeverQuestDB, CC0): its agreed data/ only.
 - The client table ChrRaces (wago.tools, as tools/flight_data.py reads client tables), for
   the race bit of each race (PlayableRaceBit) that a quest's race mask uses.
+- Optionally the guide recorder's records of each account (--records, the account's
+  WTF/Account/<account>/SavedVariables/HaploBox.lua after a logout or /reload), read as data:
+  they come first, so where they state an objective's identity they win, and their givers,
+  turn-ins, services, places and the race and class each quest was open to ("takenBy") add to
+  the evidence. Their walked cells go to tools/guide_walks.json for the walk graph.
 
 Only facts are kept: IDs, numbers, flags, positions and the names of NPCs and objects. Quest
 titles and texts are never shipped. A field is written only when a source states it, so a
@@ -23,8 +28,10 @@ Writes GuideFacts.lua (values) and tools/guide_facts_provenance.json: the build 
 came from, per kind how many records know or lack each field, the records read per input,
 the values an older build stated differently (conflicts) and what was dropped.
 """
+import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -33,6 +40,7 @@ from flight_data import rows
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "GuideFacts.lua"
 PROVENANCE = ROOT / "tools" / "guide_facts_provenance.json"
+WALKS = ROOT / "tools" / "guide_walks.json"   # the accounts' walked cells, for the walk graph
 EGLINK_PIN = "b0d2b4e293834cf6113b69d29aa71dfd959bb6da"
 FQDB_PIN = "de856ea939519d6f28d5233e89a190e5f8598d44"
 RACES_BUILD = "1.60.1.71542"
@@ -52,7 +60,12 @@ def pinned(clone, pin, prefix):
 
 
 def version(build):
-    return [int(p) for p in build.split(".")]
+    """A build's numbers for sorting; a recorded one ("recorded 1.60.1.71542") by its build."""
+    return [int(p) for p in build.split(" ")[-1].split(".")]
+
+
+def by_build(builds):
+    return sorted(builds, key=lambda b: (version(b), b))
 
 
 def eglink_builds(files):
@@ -211,8 +224,8 @@ def read_eglink(facts, builds, bits):
                     facts.put(kind, rid, "name", r["name"], build)
                 if "side" in r:
                     facts.put(kind, rid, "side", r["side"], build)
-                if r.get("interactions"):
-                    facts.put(kind, rid, "services", sorted(r["interactions"]), build)
+                for service in r.get("interactions") or ():
+                    facts.add(kind, rid, "services", service, build)
                 facts.seen_at(kind, rid, r.get("positions"), build)
                 for qid in r.get("offers", {}):
                     facts.add("quests", qid, "starts_" + kind, int(rid), build)
@@ -239,6 +252,247 @@ def read_eglink(facts, builds, bits):
                 for item, i in s.get("items", {}).items():
                     if i.get("drops", 0) > 0:
                         facts.add("items", item, kind + "s", int(rid), build)
+
+
+# ---------------------------------------------------------------- recordings (GuideRecorder.lua)
+
+RECORDS_VERSION = 1
+# the recorder's service names as EG Link names the same windows
+SERVICE_NAMES = {"QUEST_GIVER": "QuestGiver", "VENDOR": "Merchant", "FLIGHT_MASTER": "TaxiNode", "TRAINER": "Trainer",
+                 "BANKER": "Banker", "INNKEEPER": "Binder", "STABLEMASTER": "StableMaster", "AUCTIONEER": "Auctioneer",
+                 "BATTLEMASTER": "BattleMaster"}
+TAKEN = ("offered", "accepted", "turnedin")   # observations that show the quest was open to that race and class
+SAVED_TOKEN = re.compile(r'\s+|--[^\n]*|"(?:\\.|[^"\\\n])*"|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[A-Za-z_]\w*|[{}\[\]=,;]')
+SAVED_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "'": "'", "\n": "\n"}
+
+
+def saved_variables(text):
+    """The global tables of a SavedVariables file, read as data, never run: {name: value}. Only
+    what the game writes there is understood (tables, strings, numbers, true, false, nil); anything
+    else raises ValueError."""
+    tokens, pos = [], 0
+    while pos < len(text):
+        m = SAVED_TOKEN.match(text, pos)
+        if not m:
+            raise ValueError("unexpected text at character %d" % pos)
+        t = m.group()
+        if not (t[0].isspace() or t.startswith("--")):
+            tokens.append(t)
+        pos = m.end()
+    at = [0]
+
+    def peek(ahead=0):
+        if at[0] + ahead >= len(tokens):
+            raise ValueError("the file ends early")
+        return tokens[at[0] + ahead]
+
+    def take(want=None):
+        t = peek()
+        if want is not None and t != want:
+            raise ValueError("expected %s, found %s" % (want, t[:20]))
+        at[0] += 1
+        return t
+
+    def string(t):
+        return re.sub(r"\\(\d{1,3}|.|\n)", lambda e: chr(int(e.group(1))) if e.group(1).isdigit()
+                      else SAVED_ESCAPES[e.group(1)], t[1:-1])
+
+    def value(depth):
+        if depth > 64:
+            raise ValueError("tables nested too deep")
+        t = take()
+        if t == "{":
+            out, n = {}, 0
+            while peek() != "}":
+                if peek() == "[":
+                    take()
+                    k = value(depth + 1)
+                    take("]")
+                    take("=")
+                    out[k] = value(depth + 1)
+                elif re.fullmatch(r"[A-Za-z_]\w*", peek()) and peek(1) == "=":
+                    k = take()
+                    take("=")
+                    out[k] = value(depth + 1)
+                else:
+                    n += 1
+                    out[n] = value(depth + 1)
+                if peek() in (",", ";"):
+                    take()
+            take("}")
+            return out
+        if t.startswith('"'):
+            return string(t)
+        if t in ("true", "false", "nil"):
+            return {"true": True, "false": False, "nil": None}[t]
+        if re.fullmatch(r"-?\d+", t):
+            return int(t)
+        if re.fullmatch(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", t):
+            return float(t)
+        raise ValueError("unexpected %s" % t[:20])
+
+    out = {}
+    while at[0] < len(tokens):
+        name = take()
+        if not re.fullmatch(r"[A-Za-z_]\w*", name):
+            raise ValueError("expected a name, found %s" % name[:20])
+        take("=")
+        out[name] = value(0)
+    return out
+
+
+def whole(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def canonical(v):
+    """A value as one text that does not depend on the order of its tables' keys."""
+    if isinstance(v, dict):
+        return "{" + ",".join(sorted(canonical(k) + "=" + canonical(x) for k, x in v.items())) + "}"
+    return repr(v)
+
+
+def unique(accounts):
+    """The accounts' records once each, in an order that does not depend on how they were given."""
+    keyed = {canonical(r): r for r in accounts}
+    return [keyed[k] for k in sorted(keyed)]
+
+
+def guide_records(text):
+    """HaploBoxDB.guideRecords of one account's saved file, checked; ValueError when it is not
+    version 1 of the recorder's records."""
+    r = saved_variables(text).get("HaploBoxDB", {})
+    r = r.get("guideRecords") if isinstance(r, dict) else None
+    if not (isinstance(r, dict) and r.get("v") == RECORDS_VERSION and isinstance(r.get("builds"), dict)):
+        raise ValueError("no guide records of version %d" % RECORDS_VERSION)
+    builds = r["builds"]
+    if sorted(builds) != list(range(1, len(builds) + 1)) or not all(
+            isinstance(b, str) and re.fullmatch(r"\d+(\.\d+)+", b) for b in builds.values()):
+        raise ValueError("damaged build list")
+    for kind in ("quests", "npcs", "objects", "cells"):
+        if not isinstance(r.get(kind, {}), dict):
+            raise ValueError("damaged %s" % kind)
+    return r
+
+
+def stamped(r, s):
+    """The build a stamp { time, build index } names, else None."""
+    if isinstance(s, dict) and whole(s.get(1)) and whole(s.get(2)) and s[2] in r["builds"]:
+        return r["builds"][s[2]]
+    return None
+
+
+def point(r, p):
+    """A recorded place { map, x, y, n, time, build index } as ((uiMap, x, y), build), else None."""
+    if not (isinstance(p, dict) and whole(p.get(1)) and whole(p.get(4))):
+        return None
+    x, y = p.get(2), p.get(3)
+    b = stamped(r, {1: p.get(5), 2: p.get(6)})
+    if not (isinstance(x, (int, float)) and isinstance(y, (int, float)) and 0 <= x <= 1 and 0 <= y <= 1 and b):
+        return None
+    return (p[1], x, y), b
+
+
+def read_records(facts, accounts):
+    """Every account's records into the facts, before any other source, so where they state
+    the same thing they win: givers, turn-ins, services and places add to the evidence; an
+    objective's identity (type and amount at its index) is the newest any account saw. A
+    damaged entry is dropped and counted. Duplicates collapse, so the order of the accounts and
+    giving one twice change nothing."""
+    accounts = unique(accounts)
+    seen_points = set()
+    goals = {}   # (quest, index) -> (time, build numbers, build, type, need) of the newest sighting
+
+    def places(kind, rid, field, pts, r):
+        for p in (pts or {}).values() if isinstance(pts, dict) else ():
+            got = point(r, p)
+            if got is None:
+                facts.count("dropped", "recorded places")
+                continue
+            at, b = got
+            label = "recorded " + b
+            if (kind, rid, field, at) in seen_points:
+                continue
+            seen_points.add((kind, rid, field, at))
+            facts.points.setdefault((kind, rid, field), []).append(at)
+            name = field if isinstance(field, str) else "%s.%s" % field
+            used = facts.source.setdefault((kind, rid), {}).setdefault(name, [])
+            if label not in used:
+                used.append(label)
+
+    for r in accounts:
+        for qid, q in r.get("quests", {}).items():
+            if not (whole(qid) and isinstance(q, dict)):
+                facts.count("dropped", "recorded quests")
+                continue
+            for side in ("starts", "ends"):
+                for kind in ("npcs", "objects"):
+                    for rid, s in ((q.get(side) or {}).get(kind) or {}).items():
+                        b = stamped(r, s)
+                        if whole(rid) and b:
+                            facts.add("quests", qid, side + "_" + kind, rid, "recorded " + b)
+                        else:
+                            facts.count("dropped", "recorded " + side)
+            for c in (q.get("seen") or {}).values():
+                b = isinstance(c, dict) and stamped(r, {1: c.get("at"), 2: c.get("b")})
+                if b and c.get("what") in TAKEN and whole(c.get("race")) and whole(c.get("class")):
+                    facts.add("quests", qid, "takenBy", "%d:%d" % (c["race"], c["class"]), "recorded " + b)
+            for key, g in (q.get("goals") or {}).items():
+                if not (isinstance(g, dict) and whole(g.get("index")) and isinstance(g.get("type"), str)
+                        and whole(g.get("need")) and key == "%d:%s:%d" % (g["index"], g["type"], g["need"])
+                        and isinstance(g.get("pts"), dict)):
+                    facts.count("dropped", "recorded goals")
+                    continue
+                got = []
+                for p in g["pts"].values():
+                    found = point(r, p)
+                    if found:
+                        got.append((p[5], version(found[1]), found[1]))
+                if got:
+                    seen = max(got) + (g["type"], g["need"])   # the newest sighting; ties by type and amount
+                    if seen > goals.get((qid, g["index"]), ()):
+                        goals[(qid, g["index"])] = seen
+        for kind in ("npcs", "objects"):
+            for rid, rec in r.get(kind, {}).items():
+                if not (whole(rid) and isinstance(rec, dict)):
+                    facts.count("dropped", "recorded " + kind)
+                    continue
+                places(kind, rid, "points", rec.get("pts"), r)
+                for name, s in (rec.get("services") or {}).items() if kind == "npcs" else ():
+                    b = stamped(r, s)
+                    if b and name in SERVICE_NAMES:
+                        facts.add("npcs", rid, "services", SERVICE_NAMES[name], "recorded " + b)
+    for (qid, index), (_, _, b, kind, need) in sorted(goals.items()):
+        facts.goals[(qid, index)] = (kind, need, "recorded " + b)
+    for r in accounts:
+        for qid, q in r.get("quests", {}).items():
+            for g in (q.get("goals") or {}).values() if whole(qid) and isinstance(q, dict) else ():
+                if isinstance(g, dict) and facts.goals.get((qid, g.get("index")), ())[:2] == (g.get("type"), g.get("need")):
+                    places("quests", qid, ("places", g["index"]), g.get("pts"), r)
+    facts.count("inputs", "recorded accounts", len(accounts))
+
+
+def merge_walks(accounts):
+    """Every account's walked cells, for the walk graph: {continent: {"x:y": [directions, build]}},
+    the directions joined, the build of the newest visit (by day, then build); sorted."""
+    out = {}
+    for r in unique(accounts):
+        for c, cells in (r.get("cells") or {}).items():
+            if not (isinstance(c, int) and isinstance(cells, dict)):
+                continue
+            for key, v in cells.items():
+                if not (isinstance(key, str) and re.fullmatch(r"-?\d+:-?\d+", key) and isinstance(v, int) and v >= 0):
+                    continue
+                mask, b, day = v % 256, v // 256 % 256, v // 65536
+                build = r["builds"].get(b)
+                if not build:
+                    continue
+                visit = (day, version(build), build)
+                had = out.setdefault(c, {}).get(key)
+                if had:
+                    mask, visit = mask | had[0], max(visit, had[1])
+                out[c][key] = (mask, visit)
+    return {str(c): {k: [m, visit[2]] for k, (m, visit) in sorted(cells.items())} for c, cells in sorted(out.items())}
 
 
 def credit(builds):
@@ -331,7 +585,7 @@ def finish(facts):
 
 def render(facts, header, inputs):
     out = ["-- " + line for line in header] + ["function HaploBox.GuideFacts() return {"]
-    out.append("\tsource = %s," % lua_value({"eglink": inputs["eglink"], "fqdb": inputs["fqdb"], "races": inputs["races"]}))
+    out.append("\tsource = %s," % lua_value({k: inputs[k] for k in ("eglink", "fqdb", "races", "records") if k in inputs}))
     for kind in ("quests", "npcs", "objects", "items"):
         out.append("\t%s = {" % kind)
         for rid in sorted(facts.kinds[kind]):
@@ -342,20 +596,22 @@ def render(facts, header, inputs):
 
 
 def provenance(facts, known, inputs):
-    fields = {"%s:%d" % key: {f: (sorted(b, key=version) if isinstance(b, list) else b) for f, b in sorted(v.items())}
+    fields = {"%s:%d" % key: {f: (by_build(b) if isinstance(b, list) else b) for f, b in sorted(v.items())}
               for key, v in sorted(facts.source.items(), key=lambda kv: (kv[0][0], kv[0][1]))}
     unknown = {kind: {f: k["records"] - n for f, n in k.items() if f != "records"} for kind, k in known.items()}
     return json.dumps({"inputs": inputs, "known": known, "unknown": unknown, "counts": facts.counts, "fields": fields},
                       indent=1, sort_keys=True) + "\n"
 
 
-def build(eglink_files, fqdb_files, race_table, inputs):
-    """(GuideFacts.lua text, provenance JSON text) from the pinned inputs."""
+def build(eglink_files, fqdb_files, race_table, inputs, accounts=()):
+    """(GuideFacts.lua text, provenance JSON text) from the pinned inputs and the accounts'
+    checked records (guide_records)."""
     check_fqdb(fqdb_files)
     builds = eglink_builds(eglink_files)
     if not builds:
         sys.exit("no EG Link build folders under data/wowf at the pinned commit")
     facts = Facts()
+    read_records(facts, accounts)
     read_eglink(facts, builds, race_bits(race_table))
     for rec in facts.kinds["quests"].values():
         for kind in ("npcs", "objects"):
@@ -382,20 +638,47 @@ def build(eglink_files, fqdb_files, race_table, inputs):
     return render(facts, header, inputs), provenance(facts, known, inputs)
 
 
+USAGE = "usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone> [--records <SavedVariables/HaploBox.lua> ...]"
+
+
 def option(name):
     args = sys.argv[1:]
     if name not in args or args.index(name) + 1 >= len(args):
-        sys.exit("usage: python tools/guide_facts.py --eglink <clone> --fqdb <clone>")
+        sys.exit(USAGE)
     return args[args.index(name) + 1]
+
+
+def options(name):
+    args = sys.argv[1:]
+    return [args[i + 1] for i, a in enumerate(args) if a == name and i + 1 < len(args)]
+
+
+def records_revision(accounts):
+    """An anonymous name for the records given: the first 12 hex digits of the SHA-256 of their
+    canonical text, so the same records in any order give the same name."""
+    text = "\n".join(canonical(r) for r in unique(accounts))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
 def main():
     eglink = pinned(option("--eglink"), EGLINK_PIN, "data/wowf")
     fqdb = pinned(option("--fqdb"), FQDB_PIN, "data")
+    accounts = []
+    for path in options("--records"):
+        try:
+            accounts.append(guide_records(pathlib.Path(path).read_text(encoding="utf-8")))
+        except (OSError, UnicodeDecodeError, ValueError) as e:
+            sys.exit("%s: %s" % (path, e))
     inputs = {"eglink": EGLINK_PIN, "fqdb": FQDB_PIN, "races": RACES_BUILD}
-    lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs)
+    if accounts:
+        inputs["records"] = records_revision(accounts)
+    lua, prov = build(eglink, fqdb, rows("ChrRaces", RACES_BUILD), inputs, accounts)
     OUT.write_text(lua, encoding="utf-8", newline="\n")
     PROVENANCE.write_text(prov, encoding="utf-8", newline="\n")
+    if accounts:
+        WALKS.write_text(json.dumps(merge_walks(accounts), sort_keys=True, separators=(",", ":")) + "\n",
+                         encoding="utf-8", newline="\n")
+        print("wrote %s (%d accounts)" % (WALKS.name, len(accounts)))
     known = json.loads(prov)["known"]
     print("wrote %s (%d bytes) and %s" % (OUT.name, len(lua.encode("utf-8")), PROVENANCE.name))
     for kind, fields in known.items():

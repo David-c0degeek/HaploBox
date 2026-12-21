@@ -310,7 +310,10 @@ local function summary()
 end
 
 local function slash(rest)
-	if rest == "probe" then
+	if rest == "export" then
+		summary()
+		HB.print("recorder export: log out or /reload so the game writes the records, then give the facts build this account's file WTF\\Account\\<account>\\SavedVariables\\HaploBox.lua: python tools/guide_facts.py --eglink <clone> --fqdb <clone> --records <file> (one --records per account)")
+	elseif rest == "probe" then
 		probing = not probing
 		HB.print("recorder probe " .. (probing and "on: quest windows, rides and loading screens print here" or "off"))
 	else
@@ -323,7 +326,7 @@ HB.Test.GuideRecords = records
 function HB.Test.GuideRecorderSample() sample() end
 
 function M:OnEnable()
-	self:RegisterSlash("recorder", slash, "- what the guide recorder has seen on this account; probe - chat lines for checking it in the game")
+	self:RegisterSlash("recorder", slash, "- what the guide recorder has seen on this account; export - how to give it to the facts build; probe - chat lines for checking it in the game")
 	if not records() then return end
 	progress, pendingTurnIn = {}, nil
 	self:RegisterEvent("QUEST_DETAIL", onDetail)
