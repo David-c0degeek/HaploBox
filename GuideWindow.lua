@@ -84,11 +84,11 @@ local function directions(s)
 	if talk then add(talk, WHITE) end
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then
-			add(s.titles[i], WHITE)
+			add(HB.Guide.QuestTitle(s, i), WHITE)
 			aboutQuest(add, id)
 			for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or WHITE, true) end
 		else
-			add(VERB[s.kind] .. s.titles[i] .. (s.escort and " (escort)" or ""), WHITE, true)
+			add(VERB[s.kind] .. HB.Guide.QuestTitle(s, i) .. (s.escort and " (escort)" or ""), WHITE, true)
 			if s.kind == "accept" then
 				if HB.QuestDB.Native() and HB.QuestTargets.Eligible(id) == nil then
 					add("not sure this character can take it", GREY, true)

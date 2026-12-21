@@ -198,9 +198,9 @@ local function drawPage()
 	end
 	local pick = HB.Guide.Pick() or {}
 	page.zones, page.dungeons = HB.Guide.Zones(), HB.QuestDB.Dungeons()   -- nil: the quest facts have no list
-	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its area negated
+	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its id negated
 	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
-	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.area] = d.name end
+	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.id] = d.name end
 	page.zone.choiceText = zoneText
 	-- a picked dungeon the quest facts do not know shows as the zone the guide then uses
 	page.zone:SetValue(pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
@@ -275,7 +275,7 @@ local function buildGuide()
 	local function pickWith(field)
 		return function(v)
 			local p = HB.Guide.Pick() or {}
-			if field == "map" then   -- a zone, a dungeon (its area negated) or the current zone
+			if field == "map" then   -- a zone, a dungeon (its id negated) or the current zone
 				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
 			else
 				p.any = v == ANY or nil
@@ -303,7 +303,7 @@ local function buildGuide()
 			end
 		end
 		local dungeons = {}
-		for _, d in ipairs(page.dungeons or {}) do dungeons[#dungeons + 1] = item(-d.area, d.name) end
+		for _, d in ipairs(page.dungeons or {}) do dungeons[#dungeons + 1] = item(-d.id, d.name) end
 		if #dungeons == 0 then
 			items[#items + 1] = { text = HB.QuestDB.Native() and "Dungeons: not in HaploBox's quest facts yet"
 				or "Dungeons: QuestieDB's dungeon list not found", disabled = true }

@@ -129,7 +129,8 @@ local NUMBER_FIELDS = { "requiredLevel", "questLevel", "requiredRaces", "require
 -- starting item dropped by an NPC (drop = true) instead of the one giver; flags: the
 -- quest's QuestieDB flags (2: it starts for the whole group).
 local STARTER_FIELDS = { id = true, givers = true, drop = true, flags = true }
--- opts: contract (questieDB's), npcs (more NPCs: id -> { name, spawns }), zones (QuestieDB's
+-- opts: contract (questieDB's), npcs (more NPCs: id -> { name, spawns }), items (more items:
+-- id -> { name, npcDrops }), zones (QuestieDB's
 -- AreaID -> UiMapID tables; default: area 12 is map 1429)
 function giverDB(rows, opts)
 	opts = opts or {}
@@ -159,6 +160,7 @@ function giverDB(rows, opts)
 			fields[row.id] = f
 		end
 		for id, def in pairs(opts.npcs or {}) do npcs[id] = def end
+		for id, def in pairs(opts.items or {}) do items[id] = def end
 		questieDB(flags, nil, fields, {
 			keys = QUEST_KEYS, races = { [1] = 1, [2] = 2, [4] = 8 }, contract = opts.contract, Npc = npcs, Item = items,
 			zones = opts.zones or { base = "return { [12] = 1429 }", over = "return {}" },

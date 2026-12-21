@@ -219,6 +219,41 @@ local DUNGEONS = { 209, 491, 717, 718, 719, 721, 722, 796, 1176, 1337, 1477, 158
 	16544, 16550, 16554, 16611, 16620, 16667, 16732, 16842, 16919 }
 local dungeonList, dungeonsOf
 
+-- The wings some of these dungeons are played as, by the dungeon's area: each wing's name
+-- and the NPCs that stand in it (bosses, rares and quest NPCs only; one may stand in more
+-- than one wing). Kept by hand: the facts file every quest, NPC and object of these
+-- dungeons under the whole dungeon. door: the area of the dungeon row whose entrances are
+-- the wing's own; without one the wing uses the whole dungeon's.
+local WINGS = {
+	[796] = {   -- Scarlet Monastery
+		{ name = "Scarlet Monastery Graveyard", npcs = { 3981, 3983, 4543, 6488, 6489, 6490 } },
+		{ name = "Scarlet Monastery Library", npcs = { 3974, 6487 } },
+		{ name = "Scarlet Monastery Armory", npcs = { 3975 } },
+		{ name = "Scarlet Monastery Cathedral", npcs = { 3976, 3977, 4542 } },
+	},
+	[2557] = {   -- Dire Maul
+		{ name = "Dire Maul East", door = 10026, npcs = { 11490, 11491, 11492, 13280, 14327, 14354 } },
+		{ name = "Dire Maul West", door = 10023,
+			npcs = { 11467, 11486, 11487, 11488, 11489, 11496, 14358, 14368, 14371, 14381, 14382, 14383 } },
+		{ name = "Dire Maul North", door = 10022, npcs = { 11501, 14321, 14322, 14323, 14324, 14325, 14326, 14338 } },
+	},
+	[2017] = {   -- Stratholme
+		{ name = "Stratholme Living", npcs = { 10393, 10516, 10558, 10811, 10812, 10917, 10997, 11032, 11082 } },
+		{ name = "Stratholme Undead", npcs = { 10435, 10436, 10437, 10438, 10440 } },
+	},
+	[1583] = {   -- Blackrock Spire
+		{ name = "Lower Blackrock Spire",
+			npcs = { 9196, 9217, 9218, 9219, 9236, 9237, 9568, 9596, 9718, 9736, 10220, 10376, 10596 } },
+		{ name = "Upper Blackrock Spire", npcs = { 9816, 10363, 10430, 10509, 10899 } },
+	},
+}
+
+local function set(list)
+	local out = {}
+	for _, id in ipairs(list) do out[id] = true end
+	return out
+end
+
 -- a dungeon row's entrances ({ areaID, x, y } in percent) as { map, x, y }; nil when malformed
 local function entrances(list, areaMap)
 	if not dense(list) then return nil end
@@ -235,9 +270,11 @@ local function entrances(list, areaMap)
 	return out
 end
 
--- The dungeons: { { area, name, areas = { [areaID] = true } (its own and its other areas),
--- entrances = { { map, x, y } } } } by name; the name is the client's, else QuestieDB's,
--- else "area <id>".
+-- The dungeons: { { id, area, name, areas = { [areaID] = true } (its own and its other
+-- areas), entrances = { { map, x, y } } } } by name; the name is the client's, else
+-- QuestieDB's, else "area <id>". A dungeon played in wings is one entry per wing instead,
+-- with the wing's name, its id area * 100 + its place in the list, npcs (a set: those that
+-- stand in it) and wingNpcs (a set: those of all its wings); any other has its area as id.
 -- nil when QuestieDB's dungeon table is missing or one of these rows is not as expected
 -- (it is QuestieDB's private data, no contract); a dungeon it lacks is left out.
 function Q.Dungeons()
@@ -259,9 +296,24 @@ function Q.Dungeons()
 			local doors = entrances(row[4], areaMap)
 			if not (others and doors) then return nil end
 			local name = HB.Str(HB.Read("string", C_Map.GetAreaInfo, area)) or HB.Str(row[1]) or ("area " .. area)
-			local d = { area = area, name = name, areas = { [area] = true }, entrances = doors }
+			local d = { id = area, area = area, name = name, areas = { [area] = true }, entrances = doors }
 			for _, other in ipairs(others) do d.areas[other] = true end
-			out[#out + 1] = d
+			local wings = WINGS[area]
+			if wings then
+				local all = {}
+				for _, w in ipairs(wings) do
+					for _, id in ipairs(w.npcs) do all[id] = true end
+				end
+				for i, w in ipairs(wings) do
+					local own = w.door and rows[w.door]
+					local wingDoors = own and type(own) == "table" and entrances(own[4], areaMap)
+					if own and not wingDoors then return nil end
+					out[#out + 1] = { id = area * 100 + i, area = area, name = w.name, areas = d.areas,
+						entrances = wingDoors or doors, npcs = set(w.npcs), wingNpcs = all }
+				end
+			else
+				out[#out + 1] = d
+			end
 		end
 	end
 	table.sort(out, function(a, b) return a.name < b.name end)
@@ -299,11 +351,11 @@ end
 local ENTITY = { npc = "Npc", object = "Object", item = "Item", quest = "Quest" }
 
 -- The name QuestieDB gives an NPC, object or item (kind "npc", "object", "item"), or a
--- dungeon's (kind "dungeon", by its area; as Dungeons names it); nil when not known.
+-- dungeon's (kind "dungeon", by its id; as Dungeons names it); nil when not known.
 function Q.Name(kind, id)
 	if kind == "dungeon" then
 		for _, d in ipairs(Q.Dungeons() or {}) do
-			if d.area == id then return d.name end
+			if d.id == id then return d.name end
 		end
 		return nil
 	end

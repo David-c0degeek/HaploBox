@@ -176,6 +176,10 @@ local function runs(list, same)
 			into.titles[#into.titles + 1] = s.titles[1]
 			into.places[#into.places + 1] = s.place
 			into.escort = into.escort or s.escort
+			for id in pairs(s.wingUnknown or {}) do
+				into.wingUnknown = into.wingUnknown or {}
+				into.wingUnknown[id] = true
+			end
 			into.level = math.min(into.level, s.level)
 		else
 			out[#out + 1] = s
@@ -315,8 +319,8 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 
 -- ---------------------------------------------------------------- the pick
 -- The player's choice of zone or dungeon and level range, per character: { map, min, max,
--- any (true: every quest the toon can take, no min or max), dungeon (a dungeon area the
--- quest facts list; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
+-- any (true: every quest the toon can take, no min or max), dungeon (the id of a dungeon or
+-- wing the quest facts list; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -326,18 +330,18 @@ local function clientMap(map)
 	return ok and type(info) == "table" and map or nil
 end
 
--- a dungeon the quest facts still list ({ area, name, areas, entrances }), else nil
-local function knownDungeon(area)
-	if not whole(area) then return nil end
+-- a dungeon the quest facts still list, by its id (as Dungeons gives it), else nil
+local function knownDungeon(id)
+	if not whole(id) then return nil end
 	for _, d in ipairs(HB.QuestDB.Dungeons() or {}) do
-		if d.area == area then return d end
+		if d.id == id then return d end
 	end
 end
 
 local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
 	local known = knownDungeon(p.dungeon)
-	local dungeon = known and known.area
+	local dungeon = known and known.id
 	local map, min, max = not dungeon and clientMap(p.map) or nil, whole(p.min) and p.min, whole(p.max) and p.max
 	local any = p.any == true or nil
 	if any or not (min and max and min <= max) then min, max = nil, nil end
@@ -386,9 +390,48 @@ local function areaOf(questID)
 	return g and g.zoneOrSort
 end
 
--- whether a quest is one of a dungeon's (by its area; the facts' raid quests are not)
+-- the NPCs a quest touches (a set): its givers and turn-in NPCs, the creatures of its
+-- objectives (hidden ones included), and those that drop the items its objectives need or
+-- the item that starts it; not the item its giver hands over
+local function questNpcs(questID)
+	local Q, out = HB.QuestDB, {}
+	local function add(list)
+		for _, id in ipairs(list or {}) do out[id] = true end
+	end
+	local function droppers(items)
+		for _, item in ipairs(items or {}) do
+			local from = Q.ItemSources(item)
+			add(from and from.npcs)
+		end
+	end
+	local givers, ends = Q.Givers(questID), Q.TurnIns(questID)
+	add(givers and givers.npcs)
+	droppers(givers and givers.items)
+	add(ends and ends.npcs)
+	for _, o in ipairs(Q.Objectives(questID) or {}) do
+		if o.kind == "creature" or o.kind == "killcredit" then add(o.ids) end
+		if o.kind == "item" then droppers(o.ids) end
+		droppers({ o.item })
+		for _, ref in ipairs(o.refs or {}) do
+			if ref.kind == "npc" then add({ ref.id }) elseif ref.kind == "item" then droppers({ ref.id }) end
+		end
+	end
+	return out
+end
+
+-- Whether a quest is one of a dungeon's (by its area; the facts' raid quests are not). In a
+-- wing also by the NPCs it touches: one touching an NPC of that wing is in it; one touching
+-- none of the dungeon's wing NPCs is in every wing, and the second value is true: its wing
+-- is not known (the step's wingUnknown).
 local function ofDungeon(d, questID, area)
-	return area ~= nil and d.areas[area] == true and HB.QuestDB.IsRaid(questID) ~= true
+	if not (area ~= nil and d.areas[area] == true and HB.QuestDB.IsRaid(questID) ~= true) then return false end
+	if not d.npcs then return true end
+	local other = false
+	for id in pairs(questNpcs(questID)) do
+		if d.npcs[id] then return true end
+		other = other or d.wingNpcs[id] == true
+	end
+	return not other, not other
 end
 
 -- a quest to take the guide offers a step for: not one to do again, the toon at its level, not skipped
@@ -443,16 +486,21 @@ local function workOut(team, pause)
 	local from = map == here and x and { map = here, x = x, y = y } or nil   -- where the toon stands, when on map
 	local cost = costs(pause)
 	local dungeon = pick.dungeon and knownDungeon(pick.dungeon)   -- else the zone guide
-	local function wanted(questID, area) return not dungeon or ofDungeon(dungeon, questID, area) end
+	local function wanted(questID, area)
+		if not dungeon then return true end
+		return ofDungeon(dungeon, questID, area)
+	end
 	-- a dungeon's quests are done inside: the place is its entrance nearest the player
 	local door = dungeon and nearest(dungeon.entrances, map, from, cost.yards)
-	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.area }
+	local inside = door and { map = door.map, x = door.x, y = door.y, kind = "dungeon", id = dungeon.id }
 	local accepts, dos, turnIns = {}, {}, {}
 	for _, q in ipairs(T.Givers(band(pick, level))) do
 		pause()
-		if takeable(q, level) and wanted(q.questID, q.zone) then
+		local mine, unknown = wanted(q.questID, q.zone)
+		if takeable(q, level) and mine then
 			local s = step("accept", q.questID, q.title or T.Title(q.questID), q.level, nearest(q.places, map, from, cost.yards))
 			s.escort = HB.QuestDB.StartsForGroup(q.questID) == true   -- the escort check runs at the NPC
+			s.wingUnknown = unknown and { [q.questID] = true } or nil
 			accepts[#accepts + 1] = s
 		end
 	end
@@ -460,9 +508,13 @@ local function workOut(team, pause)
 		pause()
 		local id = q.questID
 		local kind = q.complete and "turnin" or "do"
-		local mine = not skipped(kind, id) and wanted(id, dungeon and areaOf(id))
+		local mine, unknown = wanted(id, dungeon and areaOf(id))
+		mine = mine and not skipped(kind, id)
+		local wingUnknown = unknown and { [id] = true } or nil
 		if mine and kind == "turnin" then
-			turnIns[#turnIns + 1] = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, from, cost.yards))
+			local s = step("turnin", id, T.Title(id), questLevel(id, level), nearest(q.turnIns, map, from, cost.yards))
+			s.wingUnknown = wingUnknown
+			turnIns[#turnIns + 1] = s
 		elseif mine then
 			local places = {}
 			for _, rec in ipairs(q.records) do
@@ -471,7 +523,7 @@ local function workOut(team, pause)
 			local place = inside   -- in the dungeon: its entrance, or no place when none is known
 			if not dungeon then place = nearest(places, map, from, cost.yards) end
 			local s = step("do", id, T.Title(id), questLevel(id, level), place)
-			s.id, s.dungeon = stepId("do", { id }), dungeon and dungeon.area
+			s.id, s.dungeon, s.wingUnknown = stepId("do", { id }), dungeon and dungeon.id, wingUnknown
 			dos[#dos + 1] = s
 		end
 	end
@@ -785,8 +837,9 @@ local function enqueue(mine)
 end
 
 -- ---------------------------------------------------------------- the leader's step on a follower
--- O|<epoch>|<seq>|<kind>|<id,id>|<map>|<x>|<y>|<placeKind>|<placeId>, or O|<epoch>|<seq>|none;
--- a step in a dungeon whose entrance is not known has "-" for map, x and y and the dungeon's place kind and area
+-- O|<epoch>|<seq>|<kind>|<id,id>|<map>|<x>|<y>|<placeKind>|<placeId>[|<id,id>], or O|<epoch>|<seq>|none;
+-- a step in a dungeon whose entrance is not known has "-" for map, x and y and the dungeon's place kind and id;
+-- the last list, when there is one, names the step's quests whose dungeon wing is not known
 -- (leader -> group): the team's current step; O|? (follower -> group): asks for it. The
 -- epoch (HB.LoginEpoch) grows across a reload and the sequence within one, so a follower
 -- takes only a newer step. A follower holds it while it comes from the stored leader in
@@ -805,7 +858,12 @@ local function stepPayload(s)
 	local place = p and string.format("%d|%.4f|%.4f|%s|%s", p.map, p.x, p.y, PLACE_KINDS[p.kind] and p.kind or "-", p.id or "-")
 		or s.dungeon and ("-|-|-|dungeon|" .. s.dungeon)   -- in a dungeon whose entrance is not known
 		or "-|-|-|-|-"
-	return s.kind .. "|" .. table.concat(s.quests, ",") .. "|" .. place
+	local unknown = {}
+	for _, id in ipairs(s.quests) do
+		if s.wingUnknown and s.wingUnknown[id] then unknown[#unknown + 1] = id end
+	end
+	local wings = #unknown > 0 and ("|" .. table.concat(unknown, ",")) or ""
+	return s.kind .. "|" .. table.concat(s.quests, ",") .. "|" .. place .. wings
 end
 
 -- the leader: send the team's step when it changed since the last send (force: also when not)
@@ -837,9 +895,19 @@ local function keepSending()
 end
 
 local function parseStep(rest)
-	local kind, list, map, x, y, pkind, pid = rest:match("^(%a+)|([%d,]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
+	local kind, list, map, x, y, pkind, pid, unknownList =
+		rest:match("^(%a+)|([%d,]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|?([%d,]*)$")
 	local quests = KINDS[kind] and questList(list)
 	if not quests then return nil end
+	local wingUnknown
+	for _, id in ipairs(unknownList ~= "" and questList(unknownList) or {}) do
+		for _, q in ipairs(quests) do
+			if q == id then
+				wingUnknown = wingUnknown or {}
+				wingUnknown[id] = true
+			end
+		end
+	end
 	local titles = {}
 	for i, id in ipairs(quests) do titles[i] = HB.QuestTargets.Title(id) end
 	local place
@@ -848,7 +916,7 @@ local function parseStep(rest)
 		place = { map = map, x = x, y = y, kind = PLACE_KINDS[pkind] and pkind or nil, id = HB.WireNumber(pid) }
 	end
 	return { id = stepId(kind, quests), kind = kind, quests = quests, titles = titles, questID = quests[1], title = titles[1],
-		place = place, dungeon = pkind == "dungeon" and HB.WireNumber(pid) or nil, leader = true }
+		place = place, dungeon = pkind == "dungeon" and HB.WireNumber(pid) or nil, wingUnknown = wingUnknown, leader = true }
 end
 
 -- the follower: the leader's step while it holds; nil otherwise (and a held one goes)
@@ -1007,7 +1075,8 @@ end
 -- The steps, in order: { id ("accept:47,60", "do:12", "turnin:12,13"), kind, quests,
 -- titles (one per quest), places (one per quest, on this toon's own steps), questID, title
 -- and place (the first's; place { map, x, y } in 0-1 units, nil: none), level, escort (a quest that starts for the whole group), dungeon (on a
--- step done in a dungeon: its area) }. Callback "GuideChanged" after they are worked out.
+-- step done in a dungeon: its id, as Dungeons gives it), wingUnknown (in a dungeon's wing: a set of the quests
+-- whose wing is not known) }. Callback "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 
 -- With the team mode on: the names the current step waits for ({} when none), or
@@ -1020,9 +1089,16 @@ end
 
 local STEP_TEXT = { accept = "Take", ["do"] = "Do", turnin = "Hand in" }
 
+-- the title of a step's i-th quest, marked when its dungeon wing is not known
+function G.QuestTitle(s, i)
+	return s.titles[i] .. (s.wingUnknown and s.wingUnknown[s.quests[i]] and " (wing not known)" or "")
+end
+
 -- a step as one line: "Take: A, B (escort)"
 function G.Text(s)
-	return STEP_TEXT[s.kind] .. ": " .. table.concat(s.titles, ", ") .. (s.escort and " (escort)" or "")
+	local titles = {}
+	for i in ipairs(s.titles) do titles[i] = G.QuestTitle(s, i) end
+	return STEP_TEXT[s.kind] .. ": " .. table.concat(titles, ", ") .. (s.escort and " (escort)" or "")
 end
 
 -- With the team mode on and the answers of the last ask in: each team toon in the group

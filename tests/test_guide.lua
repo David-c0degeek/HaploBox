@@ -10,9 +10,10 @@ local function at(x, y, area) return { { spawns = { [area or 12] = { { x, y } } 
 local function start(rows, opts)
 	opts = opts or {}
 	W.quests = opts.log or {}
-	giverDB(rows, {
-		npcs = { [WOLF] = { name = "Young Wolf", spawns = { [12] = { { 55, 50 } } } },
-			[GUARD] = { name = "Guard", spawns = { [12] = { { 47, 50 } } } } },
+	local npcs = { [WOLF] = { name = "Young Wolf", spawns = { [12] = { { 55, 50 } } } },
+		[GUARD] = { name = "Guard", spawns = { [12] = { { 47, 50 } } } } }
+	for id, def in pairs(opts.npcs or {}) do npcs[id] = def end
+	giverDB(rows, { npcs = npcs, items = opts.items,
 		zones = opts.zones or { base = "return { [12] = 1429, [13] = 1431 }", over = "return {}" },
 	})
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
@@ -1211,6 +1212,128 @@ test("a follower gets a dungeon step without a place: inside the dungeon in its 
 	eq(W.waypoint, nil, "no pin")
 	local lines = table.concat(windowLines(), "|")
 	eq(lines:find("Inside The Stockade", 1, true) ~= nil, true, "its window: " .. lines)
+end)
+
+-- ---------------------------------------------------------------- dungeon wings
+
+-- Dire Maul (2557), played in wings, with the rows of its East, West and North doors; the
+-- Stockade (717) in none
+local function wingZones()
+	return { base = "return { [12] = 1429, [13] = 1431 }", over = "return {}", dungeons = {
+		[2557] = { "Dire Maul", nil, 357, { { 12, 60, 30 } } },
+		[10022] = { "Dire Maul", nil, 357, { { 12, 62.5, 24.9 } } },
+		[10023] = { "Dire Maul", nil, 357, { { 12, 60.3, 31.3 } } },
+		[10026] = { "Dire Maul", nil, 357, { { 12, 64.8, 30.2 } } },
+		[717] = { "The Stockade", nil, 1519, { { 12, 40, 60 } } },
+	} }
+end
+local PUSILLIN, TENDRIS, KNOT, GORDOK = 14354, 11489, 14338, 11501   -- East, West, North, North
+local EAST, WEST, NORTH = 255701, 255702, 255703
+
+local function wingStart(opts)
+	opts = opts or {}
+	opts.zones = wingZones()
+	opts.npcs = { [TENDRIS] = { name = "Tendris", spawns = { [12] = { { 51, 52 } } } },
+		[GORDOK] = { name = "Gordok", spawns = { [12] = { { 51, 52 } } } } }
+	opts.items = { [8000] = { name = "Bark", npcDrops = { TENDRIS } }, [8001] = { name = "Tusk", npcDrops = { GORDOK } } }
+	start({
+		{ id = 1, questLevel = 10, zoneOrSort = 2557, objectives = { { { PUSILLIN } } } },             -- kill in the East
+		{ id = 2, questLevel = 10, zoneOrSort = 2557, finishedBy = { { KNOT } } },                      -- hand in in the North
+		{ id = 3, questLevel = 10, zoneOrSort = 2557, objectives = { {}, {}, { { 8000 } } } },          -- an item the West drops
+		{ id = 4, questLevel = 10, zoneOrSort = 2557, startedBy = { {}, {}, { 8001 } } },               -- started by an item the North drops
+		{ id = 5, questLevel = 10, zoneOrSort = 2557, objectives = { { { PUSILLIN }, { GORDOK } } } },  -- East and North
+		{ id = 6, questLevel = 10, zoneOrSort = 2557, objectives = { { { WOLF } } } },                  -- no NPC of a wing
+		{ id = 7, questLevel = 10, zoneOrSort = 2557, objectives = { { { PUSILLIN } } }, sourceItemId = 8000 },   -- its giver hands over an item the West drops
+	}, opts)
+end
+
+local function questsShown()
+	local out = {}
+	for _, s in ipairs(HB.Guide.Steps()) do
+		for _, id in ipairs(s.quests) do out[#out + 1] = id end
+	end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+test("dungeon wings: a dungeon played in wings is offered as its wings, each with its own id and door", function()
+	wingStart()
+	eq(dungeonNames(), "Dire Maul East;Dire Maul North;Dire Maul West;The Stockade", "the wings replace the dungeon")
+	local d = {}
+	for _, one in ipairs(HB.QuestDB.Dungeons()) do d[one.name] = one end
+	eq(d["Dire Maul East"].id .. " " .. d["Dire Maul West"].id .. " " .. d["Dire Maul North"].id .. " " .. d["The Stockade"].id,
+		EAST .. " " .. WEST .. " " .. NORTH .. " 717", "")
+	local function door(name)
+		local e = d[name].entrances[1]
+		return string.format("%d:%.3f,%.3f", e.map, e.x, e.y)
+	end
+	eq(door("Dire Maul East") .. " " .. door("Dire Maul West") .. " " .. door("Dire Maul North"),
+		"1429:0.648,0.302 1429:0.603,0.313 1429:0.625,0.249", "each its own door")
+	eq(HB.QuestDB.Name("dungeon", WEST), "Dire Maul West", "named by its id")
+	eq(HB.QuestDB.Name("dungeon", 2557), nil, "the whole dungeon is no pick")
+end)
+
+test("dungeon wings: a wing takes the quests that touch its NPCs; one touching none is in every wing, marked", function()
+	wingStart()
+	HB.Guide.SetPick({ dungeon = EAST })
+	advance(1)
+	eq(questsShown(), "1,5,6,7", "East: its kills, the one of two wings, the unknown one")
+	HB.Guide.SetPick({ dungeon = WEST })
+	advance(1)
+	eq(questsShown(), "3,6", "West: the item its boss drops; not quest 7, whose giver hands that item over")
+	HB.Guide.SetPick({ dungeon = NORTH })
+	advance(1)
+	eq(questsShown(), "2,4,5,6", "North: its hand-in NPC, its start item's dropper, the one of two wings")
+	local text = HB.Guide.Text(HB.Guide.Steps()[1])
+	eq(text:find("Quest 6 (wing not known)", 1, true) ~= nil, true, text)
+	eq(text:find("Quest 5 (", 1, true), nil, "a quest with a known wing is not marked: " .. text)
+	eq(HaploBoxCharDB.guidePick.dungeon, NORTH, "the wing saved")
+	reloadUI(1)
+	advance(1)
+	eq(HB.Guide.Pick().dungeon, NORTH, "kept over a reload")
+	HB.Guide.SetPick({ dungeon = 2557 })
+	eq(HB.Guide.Pick(), nil, "the whole dungeon's area is no pick")
+end)
+
+test("dungeon wings: the leader sends a step inside a wing with the wing; a follower shows it inside that wing", function()
+	W.questsDone = { [6] = true }
+	wingStart({ team = true, log = { { title = "Quest 3", id = 3 } } })
+	HB.Guide.SetPick({ dungeon = WEST })
+	advance(1)
+	eq(steps(), "do:3", "")
+	local s = HB.Guide.Steps()[1]
+	eq(s.dungeon .. " " .. s.place.id, WEST .. " " .. WEST, "the step and its place carry the wing")
+	eq(#sentMatching("do|3|1429|0.6030|0.3130|dungeon|" .. WEST, "PARTY") > 0, true, "sent at the wing's door")
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	giverDB({}, { zones = wingZones() })
+	login({ modules = { guides = true, guidewindow = true } }, standardTeam("Haplo"))
+	advance(1)
+	leaderSays(1, "do|3|1429|0.6030|0.3130|dungeon|" .. WEST)
+	local lines = table.concat(windowLines(), "|")
+	eq(lines:find("Inside Dire Maul West", 1, true) ~= nil, true, "its window: " .. lines)
+	eq(lines:find("not known", 1, true), nil, "a wing known: no mark")
+end)
+
+test("dungeon wings: a quest whose wing is not known is marked on the leader and, through its step, on a follower", function()
+	W.questsDone = { [3] = true }
+	wingStart({ team = true })
+	HB.Guide.SetPick({ dungeon = WEST })
+	advance(1)
+	eq(steps(), "accept:6", "")
+	eq(HB.Guide.Text(HB.Guide.Steps()[1]), "Take: Quest 6 (wing not known)", "")
+	eq(#sentMatching("accept|6|1429|[%d.]+|[%d.]+|npc|%d+|6$", "PARTY") > 0, true, "the mark goes with the step")
+	W.me = "Elya"
+	party("Haplo", "Nyra")
+	giverDB({ { id = 5, questLevel = 10 }, { id = 6, questLevel = 10 } }, { zones = wingZones() })
+	login({ modules = { guides = true, guidewindow = true } }, standardTeam("Haplo"))
+	advance(1)
+	leaderSays(1, "accept|5,6|1429|0.5000|0.5000|npc|9001|6,9")
+	eq(HB.Guide.Text(HB.Guide.Steps()[1]), "Take: quest 5, quest 6 (wing not known)", "a run: only the marked quest; one not in the step ignored")
+	local lines = table.concat(windowLines(), "|")
+	eq(lines:find("quest 6 (wing not known)", 1, true) ~= nil, true, "its window: " .. lines)
+	leaderSays(2, "accept|5,6|1429|0.5000|0.5000|npc|9001")
+	eq(HB.Guide.Text(HB.Guide.Steps()[1]), "Take: quest 5, quest 6", "no list: none marked")
 end)
 
 test("going in while the player tracks another quest: the guide's entrance pin goes, the player's quest stays", function()
