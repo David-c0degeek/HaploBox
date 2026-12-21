@@ -42,7 +42,7 @@ The addon index in D:/repos/HaploBox-refs/index lists every installed addon, wha
 | 10 | World | RareScanner, NodeSight, Spy, BugSack | IN PROGRESS (docs/plans/World-Plan.md): owner scope answers 2026-12-15 (all four subjects, every part); every agent box done (guild sync 04.5 on 2026-12-17; rulings D008 and D009 built); the rest waits for the rares probe (03.2) and in-game checks; started while the Questing plan waits for owner checks | | |
 | 11 | Boss timers | BigWigs/LittleWigs, maybe kept as they are | DROPPED 2026-12-17: owner keeps BigWigs and LittleWigs as they are; no plan | | |
 | 12 | Extras | Buff watch (roadmap note 2026-12-12), profession guides (note 2026-12-15), seasonal event quests (note 2026-12-11) | IN PROGRESS (docs/plans/Extras-Plan.md): research closed and scope answered 2026-12-18; subject 01 (event quests) next | | |
-| 13 | Guides | HaploBox's own levelling guides, facts database and walking paths for both factions, MIT, from ForeverQuestDB (CC0), pfQuest (MIT), EG Link (CC BY 4.0), the client and our own recordings (owner, 2026-12-20 and 2026-12-21) | PLANNED (docs/plans/Guides-Plan.md): subject 00 research next | | |
+| 13 | Guides | HaploBox's own levelling guides, facts database and walking paths for both factions, MIT, from ForeverQuestDB (CC0), pfQuest (MIT), EG Link (CC BY 4.0), the client and our own recordings (owner, 2026-12-20 and 2026-12-21) | IN PROGRESS (docs/plans/Guides-Plan.md): research closed 2026-12-21 on agent defaults under the owner's autopilot instruction; subject 01 (facts database) next | | |
 
 Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 
