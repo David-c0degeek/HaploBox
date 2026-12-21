@@ -83,6 +83,8 @@ test("recorder: a turn-in counts only when the game says the quest was taken the
 		return r.quests[50] and r.quests[50].ends
 	end
 	eq(lost(function() fire("QUEST_REMOVED", 50, false) fire("QUEST_ACCEPTED", 50) end), nil, "abandoned and taken again")
+	assert(lost(function() fire("QUEST_REMOVED", 50, false) end).objects[177], "removed by the hand-in itself: still taken there")
+	r.quests[50].ends = nil
 	eq(lost(function() W.questID = 51 fire("QUEST_DETAIL") end), nil, "another quest offered")
 	assert(r.quests[50].seen["turnedin:1:" .. tostring(select(3, UnitClass("player")))], "still who took it")
 	fire("QUEST_TURNED_IN", 52, 0, 0)
@@ -157,6 +159,19 @@ test("recorder: an NPC's window says its service", function()
 	guids.npc = "Player-0-1"
 	fire("MERCHANT_SHOW")
 	eq(count(r.npcs), 1, "a player is no NPC")
+	guids.npc = "Creature-0-1-2-3-0-0000AA"
+	fire("MERCHANT_SHOW")
+	eq(r.npcs[0], nil, "no NPC 0")
+	guids.npc = NPC
+	r.npcs[9001].pts = { { 1429, 0.4, 0.6, -1, 1, 1 }, { 1429, 1.5, 0.6, 2, 1, 1 }, { 1429, 0.4, 0.6, 2, 1, 9 } }
+	fire("GOSSIP_SHOW")
+	eq(#r.npcs[9001].pts, 1, "damaged places dropped")
+	eq(r.npcs[9001].pts[1][4], 1, "a new place")
+	local builds = HB.Test.GuideRecords().builds
+	W.build = "1.61.0"
+	fire("GOSSIP_SHOW")
+	eq(#r.npcs[9001].pts, 2, "another build: its own place")
+	eq(builds[r.npcs[9001].pts[2][6]], "1.61.0.71542", "named")
 end)
 
 test("recorder: saved records of another version are left as they are", function()

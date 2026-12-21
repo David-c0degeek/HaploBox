@@ -66,18 +66,24 @@ local function where()
 	if map then return map, x, y end
 end
 
--- adds a place to a list of { map, x, y, n, time, build }: a near one is walked to (a running
--- mean), counted and stamped; a damaged one is dropped; past POINTS the least seen goes
+local function fraction(v) v = HB.Finite(v) return v and v >= 0 and v <= 1 end
+
+-- a saved place as this file writes it: map, x and y 0-1, a count, a time and a known build
+local function whole(r, p)
+	return type(p) == "table" and id(p[1]) and fraction(p[2]) and fraction(p[3]) and id(p[4]) and id(p[5])
+		and id(p[6]) and p[6] <= #r.builds
+end
+
+-- adds a place to a list of { map, x, y, n, time, build }: a near one seen in the same build
+-- is walked to (a running mean), counted and stamped, so each place comes from one build; a
+-- damaged one is dropped; past POINTS the least seen goes
 local function place(r, list, map, x, y)
 	for i = #list, 1, -1 do
-		local p = list[i]
-		if not (type(p) == "table" and id(p[1]) and HB.Finite(p[2]) and HB.Finite(p[3]) and HB.Finite(p[4])) then
-			table.remove(list, i)
-		end
+		if not whole(r, list[i]) then table.remove(list, i) end
 	end
 	local s = stamp(r)
 	for _, p in ipairs(list) do
-		if p[1] == map and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then
+		if p[1] == map and p[6] == s[2] and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then
 			p[4] = p[4] + 1
 			p[2], p[3] = p[2] + (x - p[2]) / p[4], p[3] + (y - p[3]) / p[4]
 			p[5], p[6] = s[1], s[2]
@@ -95,7 +101,7 @@ end
 -- GUID of that kind only (a player, a secret or no GUID gives nil)
 local function who(unit)
 	local guid = HB.Read("string", UnitGUID, unit)
-	local n = guid and HB.NpcIDFromGUID(guid, IDS)
+	local n = guid and id(HB.NpcIDFromGUID(guid, IDS))
 	if n then return KINDS[(strsplit("-", guid))], n end
 end
 
@@ -198,11 +204,10 @@ local function onAccepted(quest)
 	observed(records(), quest, "accepted")
 end
 
+-- the pending turn-in stays: a hand-in may remove the quest before the game says it was taken
 local function onRemoved(quest)
 	quest = id(quest)
-	if not quest then return end
-	progress[quest] = nil
-	if pendingTurnIn and pendingTurnIn.quest == quest then pendingTurnIn = nil end
+	if quest then progress[quest] = nil end
 end
 
 local function count(t)
