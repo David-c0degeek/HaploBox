@@ -52,9 +52,18 @@ def rel(path):
     return path.relative_to(ROOT).as_posix()
 
 
+@functools.lru_cache(maxsize=None)
+def compiled(path):
+    """A Lua file as Lua 5.1 bytecode, compiled once for every test state; the dump keeps its
+    chunk name and line numbers for error messages. A file that does not compile raises."""
+    lua = lua51.LuaRuntime(encoding=None)
+    dump = lua.eval(b"function(s, n) local f, e = loadstring(s, n) if not f then error(e, 0) end return string.dump(f) end")
+    return dump(path.read_bytes(), ("@" + rel(path)).encode("utf-8"))
+
+
 def load(lua, path, *args):
-    loader = lua.eval("function(s, n) local f, e = loadstring(s, n) if not f then error(e, 0) end return f end")
-    return loader(path.read_text(encoding="utf-8"), "@" + rel(path))(*args)
+    loader = lua.eval("function(s) return assert(loadstring(s)) end")
+    return loader(compiled(path))(*args)
 
 
 @functools.lru_cache(maxsize=None)
@@ -233,7 +242,7 @@ def fresh(test_file):
     for path in addon_files():
         load(lua, path, "HaploBox")
     # reloadUI() (helpers.lua) runs every file again, as after /reload
-    src = {rel(p): p.read_text(encoding="utf-8") for p in addon_files()}
+    src = {rel(p): compiled(p) for p in addon_files()}
     lua.globals().ADDON_SOURCE = lua.table_from(src)
     lua.globals().ADDON_FILES = lua.table_from([rel(p) for p in addon_files()])
     # saved files as the game wrote them (tests/fixtures/savedvariables/README.md)

@@ -295,13 +295,13 @@ def finish(facts):
 
 
 def render(facts, header):
-    out = ["-- " + line for line in header] + ["HaploBox.GuideFacts = {"]
+    out = ["-- " + line for line in header] + ["function HaploBox.GuideFacts() return {"]
     for kind in ("quests", "npcs", "objects", "items"):
         out.append("\t%s = {" % kind)
         for rid in sorted(facts.kinds[kind]):
             out.append("\t\t[%d] = %s," % (rid, lua_value(facts.kinds[kind][rid])))
         out.append("\t},")
-    out.append("}")
+    out.append("} end")
     return "\n".join(out) + "\n"
 
 
@@ -341,6 +341,7 @@ def build(eglink_files, fqdb_files, race_table, inputs):
             inputs["fqdb"], inputs["races"]),
         "A missing field is not known. before, seen, unseen, doneBy, xp, places and completedAt are",
         "observations (what players did and where they stood), never rules.",
+        "A function: the tables are built only when it is called, so they cost no memory until used.",
     ]
     return render(facts, header), provenance(facts, known, inputs)
 

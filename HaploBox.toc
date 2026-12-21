@@ -35,6 +35,7 @@ UnitKit.lua
 Whispers.lua
 Alerts.lua
 FlightData.lua
+GuideFacts.lua
 Flights.lua
 Loot.lua
 Death.lua

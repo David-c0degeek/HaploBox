@@ -29,7 +29,7 @@ def facts(builds, fqdb=None):
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     rt.execute("HaploBox = {}")
     rt.execute(lua)
-    return rt.globals().HaploBox.GuideFacts, json.loads(prov), lua
+    return rt.globals().HaploBox.GuideFacts(), json.loads(prov), lua
 
 
 def quests(qs):
