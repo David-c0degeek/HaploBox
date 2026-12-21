@@ -118,3 +118,35 @@ test("parity: a stopped report keeps what it was started on and reads no source 
 	eq(saved.questie, "missing", "QuestieDB as it was at the start")
 	eq(saved.compared, false, "no comparison was made")
 end)
+
+test("parity: a QuestieDB that is not usable answers nothing, NPC helpers included", function()
+	login({}, standardTeam("Haplo"))
+	giverDB({ { id = 1, questLevel = 10, requiredLevel = 8 } })
+	LibQuestieDB.Item = nil   -- not the shape HaploBox reads
+	ownFacts({ quests = { [1] = { level = 8, minLevel = 6 } }, npcs = { [9001] = { name = "Giver 1" } }, objects = {}, items = {} })
+	local saved = report()
+	eq(saved.questie, "shape", "its state")
+	eq(saved.compared, false, "no comparison")
+	eq(saved.rows["Level"].differ, 0, "nothing compared")
+	eq(saved.rows["Level"].own, 1, "own answers only")
+	eq(saved.rows["ForMyFaction.npc"].same, 0, "no helper fallback counted as QuestieDB's answer")
+	eq(saved.character.level, 10, "the character it was run on")
+end)
+
+test("parity: places of a spell's item and of a quest's starting item count; no objectives read gives no known items", function()
+	login({}, standardTeam("Haplo"))
+	giverDB({ { id = 1, questLevel = 8, requiredLevel = 6 } })
+	ownFacts({ quests = { [5] = { level = 5, minLevel = 1, objectives = { { type = "criteriaTree", objectId = 1 } } } },
+		npcs = {}, objects = {}, items = {} })
+	local Q = HB.QuestDB.Backend("questie")
+	local objectives, givers, sources, spawns = Q.Objectives, Q.Givers, Q.ItemSources, Q.Spawns
+	Q.Objectives = function(id) if id == 1 then return { { kind = "spell", ids = { 7 }, item = 70 } } end return objectives(id) end
+	Q.Givers = function(id) if id == 1 then return { npcs = {}, objects = {}, items = { 71 } } end return givers(id) end
+	Q.ItemSources = function(id) if id == 70 or id == 71 then return { npcs = { 500 }, objects = {} } end return sources(id) end
+	Q.Spawns = function(kind, id) if kind == "npc" and id == 500 then return { { map = 1429, x = 0.5, y = 0.5 } } end return spawns(kind, id) end
+	local rows = report().rows
+	Q.Objectives, Q.Givers, Q.ItemSources, Q.Spawns = objectives, givers, sources, spawns
+	eq(rows["feature: map pins: an objective with a place"].questie, 1, "the spell's item drops at a placed NPC")
+	eq(rows["feature: guide: a giver with places"].questie, 1, "the starting item drops at a placed NPC")
+	eq(rows["Items"].emptyOwn, 0, "quest 5: no objective read, so its items are not known")
+end)

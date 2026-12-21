@@ -101,42 +101,53 @@ local function sameContext(a, b)
 	return true
 end
 
--- objectives as "kind:first ID" each (order differs between the sources); own entries of a
--- kind not read are counted apart, and a list of only such entries is not known
+-- objectives as "kind:first ID" each (order differs between the sources); an entry of a
+-- kind not read or without an ID is counted apart, and a list of only such entries is not known
 local function entries(objectives, unknown)
 	if not objectives then return nil end
 	local out, skipped = {}, 0
 	for _, e in ipairs(objectives) do
-		if e.kind == "unknown" then skipped = skipped + 1
-		else out[#out + 1] = e.kind .. ":" .. tostring(e.ids and e.ids[1]) end
+		local first = e.ids and e.ids[1]
+		if e.kind == "unknown" or first == nil then skipped = skipped + 1
+		else out[#out + 1] = e.kind .. ":" .. tostring(first) end
 	end
 	unknown.n = unknown.n + skipped
 	if skipped > 0 and #out == 0 then return nil end
 	return out
 end
 
+-- whether one of the NPCs or objects has places, among those the source keeps for this
+-- character's faction
 local function placedAny(source, kind, ids)
-	for _, id in ipairs(ids or {}) do if present(source.Spawns(kind, id)) then return true end end
-	return false
-end
-
--- whether an objective has a place to show, as QuestTargets finds one: its own places,
--- its creatures' or objects' places, or where its item drops
-local function placed(source, e)
-	if present(e.spawns) then return true end
-	local first = e.ids and e.ids[1]
-	if e.kind == "creature" or e.kind == "killcredit" then return placedAny(source, "npc", e.ids) end
-	if e.kind == "object" then return placedAny(source, "object", e.ids) end
-	if e.kind == "item" and first then
-		local from = source.ItemSources(first)
-		return from ~= nil and (placedAny(source, "npc", from.npcs) or placedAny(source, "object", from.objects))
+	for _, id in ipairs(source.ForMyFaction(kind, ids or {}) or {}) do
+		if present(source.Spawns(kind, id)) then return true end
 	end
 	return false
 end
 
+local function dropsAt(source, item)
+	local from = item and source.ItemSources(item)
+	return from ~= nil and (placedAny(source, "npc", from.npcs) or placedAny(source, "object", from.objects))
+end
+
+-- whether an objective has a place to show, as QuestTargets finds one: its own places,
+-- its creatures' or objects' places, or where its item (or a spell's item) drops
+local function placed(source, e)
+	if present(e.spawns) then return true end
+	if e.kind == "creature" or e.kind == "killcredit" then return placedAny(source, "npc", e.ids) end
+	if e.kind == "object" then return placedAny(source, "object", e.ids) end
+	if e.kind == "item" then return dropsAt(source, e.ids and e.ids[1]) end
+	if e.kind == "spell" then return dropsAt(source, e.item) end
+	return false
+end
+
+-- whether a quest's givers (or turn-ins) have a place: an NPC, an object, or where the
+-- item that starts it drops
 local function givenAt(source, by)
 	if not by then return nil end
-	return placedAny(source, "npc", by.npcs) or placedAny(source, "object", by.objects)
+	if placedAny(source, "npc", by.npcs) or placedAny(source, "object", by.objects) then return true end
+	for _, item in ipairs(by.items or {}) do if dropsAt(source, item) then return true end end
+	return false
 end
 
 local function goods(class, sub)
@@ -182,7 +193,10 @@ local function quest(j, id)
 	local own = entries(objO, unknown)
 	list(r("Objectives.entries", "kind and first ID, order ignored"), entries(objQ, ignored), own, unknown.n > 0)
 	add(r("Objectives.unknownKind", "own entries of a kind not read: count"), "own", unknown.n)
-	list(r("Items", "own observed: objective items only"), q.Items(id), o.Items(id), true)
+	-- own items come from the objectives read: with some unread, an empty list is not known
+	local itemsO = o.Items(id)
+	if unknown.n > 0 and itemsO and #itemsO == 0 then itemsO = nil end
+	list(r("Items", "own: objective items only, observed"), q.Items(id), itemsO, true)
 	for _, by in ipairs({ givQ or false, givO or false, turnQ or false, turnO or false }) do
 		for _, obj in ipairs(by and by.objects or {}) do j.objects[obj] = true end
 	end
@@ -214,8 +228,8 @@ local function npc(j, id)
 	local q, o, r = j.q, j.o, j.row
 	scalar(r("Name.npc"), q.Name("npc", id), o.Name("npc", id))
 	scalar(r("Spawns.npc", "has places"), present(q.Spawns("npc", id)), present(o.Spawns("npc", id)))
-	local kept = q.ForMyFaction("npc", { id })
-	scalar(r("ForMyFaction.npc", "kept for this character; own keeps every NPC"), kept and #kept == 1, o.ForMyFaction("npc", { id })[1] == id)
+	local keptQ, keptO = q.ForMyFaction("npc", { id }), o.ForMyFaction("npc", { id })
+	scalar(r("ForMyFaction.npc", "kept for this character; own keeps every NPC"), keptQ and #keptQ == 1, keptO and #keptO == 1)
 	local fq, fo = q.Services(id), o.Services(id)
 	local function has(flags, b) if flags and b then return HB.QuestDB.HasBit(flags, b) end end
 	for _, name in ipairs(SERVICES) do
@@ -267,7 +281,8 @@ local function finish(j, why)
 	job = nil
 	local meta = j.meta
 	HB.db.questFactsParity = { at = time(), build = meta.build, questie = meta.questie, own = meta.own, source = meta.source,
-		compared = meta.compare, result = why or "done", partial = why ~= nil, notCompared = NOT_COMPARED, rows = j.rows }
+		character = meta.character, compared = meta.compare, result = why or "done", partial = why ~= nil,
+		notCompared = NOT_COMPARED, rows = j.rows }
 	HB.print("quest facts parity: " .. (why or "done") .. (meta.compare and "" or " (QuestieDB not usable: own answers only, no comparison)"))
 	HB.print(NOT_COMPARED)
 	for i, name in ipairs(j.order) do
@@ -297,15 +312,20 @@ local function answers(source)
 	return setmetatable({}, { __index = function(_, name) return source[name] or function() end end })
 end
 
--- Starts the report (a running one starts over). Without a usable QuestieDB it counts
--- HaploBox's own answers only.
+-- Starts the report (a running one starts over). A source whose state is not "ok" answers
+-- nothing (its helpers' fallbacks would count as answers), so without a usable QuestieDB
+-- the report counts HaploBox's own answers only.
 function R.Start()
-	local q, o = answers(HB.QuestDB.Backend("questie")), answers(HB.QuestDB.Backend("haplobox"))
+	local questie, haplobox = HB.QuestDB.Backend("questie"), HB.QuestDB.Backend("haplobox")
+	local statusQ, statusO = questie.Status(), haplobox.Status()
+	local q = answers(statusQ == "ok" and questie or {})
+	local o = answers(statusO == "ok" and haplobox or {})
 	local facts = o.Key()
-	local j = { rows = {}, order = {}, step = 1, i = 1, objects = {}, q = q, o = o, facts = facts, context = context(),
+	local now = context()
+	local j = { rows = {}, order = {}, step = 1, i = 1, objects = {}, q = q, o = o, facts = facts, context = now,
 		cq = character(q), co = character(o), bitsQ = q.NpcFlagBits(), bitsO = o.NpcFlagBits() }
-	j.meta = { build = build(), questie = q.Status(), own = o.Status(), source = facts and facts.source }
-	j.meta.compare = j.meta.questie == "ok"
+	j.meta = { build = now.build, questie = statusQ, own = statusO, source = facts and facts.source, compare = statusQ == "ok",
+		character = { level = now.level, race = now.race, class = now.class } }
 	function j.row(name, note)
 		if not j.rows[name] then
 			local r = { note = note }
