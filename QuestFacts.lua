@@ -254,14 +254,17 @@ function F.ObjectsNamed(name)
 end
 
 -- An item's recorded sellers, with its class and subclass from the game's instant item
--- info (the client's own item table: nothing for an item the client does not have, which
--- a load would not change). level is nil: not recorded, the game's minimum level is read
+-- info; while that gives none, class and subClass are nil and the game is asked to load
+-- the item (HB.ItemLoading). level is nil: not recorded, the game's minimum level is read
 -- by the caller that needs it.
 function F.ItemSale(itemID)
 	local d = data()
 	local rec = d and whole(itemID) and d.items[itemID]
 	if not (rec and rec.vendors and #rec.vendors > 0) then return nil end
 	local class, sub = HB.ItemClass(itemID)
-	if not (class and sub) then return nil end
+	if not (class and sub) then
+		HB.ItemInfo(itemID)
+		class, sub = nil, nil
+	end
 	return { vendors = rec.vendors, class = class, subClass = sub }
 end

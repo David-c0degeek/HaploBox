@@ -616,3 +616,42 @@ test("own facts: town services from the recorded services, sellers from recorded
 	advance(1)
 	eq(ids("food"), "3", "a seller without recorded interactions still sells it")
 end)
+
+test("own facts: an item the game is still loading is sorted once it loads; a refused load stays unknown", function()
+	setUp()
+	ownFacts({
+		quests = {},
+		npcs = { [1] = { name = "Trader", points = { { 1429, 0.51, 0.5 } } }, [2] = { name = "Peddler", points = { { 1429, 0.52, 0.5 } } } },
+		objects = {}, items = { [123] = { vendors = { 1 } }, [124] = { vendors = { 2 } } },
+	})
+	W.itemClass, W.itemRequests = {}, {}
+	HB.SetOption("questFacts", "haplobox")
+	HB.TownServices.Places("bags")
+	advance(1)
+	local told = 0
+	eq(#HB.TownServices.Places("bags", function() told = told + 1 end), 0, "not known yet")
+	W.itemClass = { [123] = { 1, 0 } }   -- a bag
+	fire("ITEM_DATA_LOAD_RESULT", 123, true)
+	eq(told, 1, "whoever asked is told")
+	eq(ids("bags"), "1", "the trader sells a bag")
+	fire("ITEM_DATA_LOAD_RESULT", 124, false)
+	eq(ids("bags"), "1", "a refused item stays unknown")
+	local asked = 0
+	for _, id in ipairs(W.itemRequests) do if id == 124 then asked = asked + 1 end end
+	eq(asked, 1, "and is not asked for again")
+end)
+
+test("own facts: an item load answered after a switch of source changes nothing", function()
+	setUp()
+	ownFacts({ quests = {}, npcs = { [1] = { name = "Trader", points = { { 1429, 0.51, 0.5 } } } }, objects = {},
+		items = { [123] = { vendors = { 1 } } } })
+	W.itemClass = {}
+	HB.SetOption("questFacts", "haplobox")
+	HB.TownServices.Places("bags")
+	advance(1)
+	HB.SetOption("questFacts", "questie")
+	W.itemClass = { [123] = { 1, 0 } }
+	fire("ITEM_DATA_LOAD_RESULT", 123, true)
+	advance(1)
+	eq(#HB.TownServices.Places("repair"), 1, "QuestieDB's smith; nothing of the old source")
+end)

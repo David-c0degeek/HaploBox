@@ -48,8 +48,8 @@ local found = {}       -- walk name -> what it found, once it is done
 local walks = {}       -- walk name -> the walk under way
 local waiting = {}     -- walk name -> what to run once it is done
 local places = {}      -- kind (and, for the kinds by level, the level) -> its places
-local itemWaiting = {} -- what to run when an item the food and drink kinds wait on is loaded
-local pendingItems = {} -- item -> true while the kinds by level wait on its data
+local itemWaiting = {} -- what to run when an item a kind waits on is loaded
+local pendingItems = {} -- item -> true while a kind waits on its data
 
 local function english()
 	local ok, l = pcall(GetLocale)
@@ -122,6 +122,10 @@ end
 local function sortItem(id, w, into)
 	local sale = HB.QuestDB.ItemSale(id)
 	if not sale then return end
+	if sale.class == nil then   -- own facts: the game is loading what kind of item it is
+		if HB.ItemLoading(id) then into.unsure[id], pendingItems[id] = true, true end
+		return
+	end
 	local goods = GOODS[sale.class] or (sale.class == CONSUMABLE and sale.subClass == POTION and "potions")
 	if goods then
 		into.goods[goods] = into.goods[goods] or {}
@@ -138,7 +142,7 @@ local WALKS
 -- what was read from it
 local function fresh()
 	local now = HB.QuestDB.SourceKey()
-	if now ~= source then source, found, walks, places, pendingItems = now, {}, {}, {}, {} end
+	if now ~= source then source, found, walks, places, pendingItems, itemWaiting = now, {}, {}, {}, {}, {} end
 end
 
 -- a walk is done (or there is nothing to walk): its lists, then whoever asked
@@ -185,7 +189,7 @@ WALKS = {
 		return { ids = ids, bits = bits, english = english(), classTrainer = class and class .. " Trainer",
 			mage = ok and HB.Readable(file, "string") == "MAGE", found = {} }
 	end },
-	item = { sort = sortItem, none = function() return { goods = {}, sold = {} } end, start = function()
+	item = { sort = sortItem, none = function() return { goods = {}, sold = {}, unsure = {} } end, start = function()
 		local Q = HB.QuestDB
 		local ids = Q.ItemIDs()
 		if not ids then return nil end
@@ -313,8 +317,14 @@ function S.Places(kind, whenReady)
 	elseif BY_LEVEL[kind] or kind == "bags" or kind == "reagents" or kind == "tradeGoods" or kind == "potions" then
 		local items = ready("item", whenReady)
 		if not items then return nil end
+		if next(items.unsure) then   -- sorted again as the game loads them
+			partial = true
+			if whenReady then remember(itemWaiting, whenReady) end
+		end
 		if BY_LEVEL[kind] then
-			ids, partial = soldByLevel(kind, items.sold, myLevel(), whenReady)
+			local waitingOnItems
+			ids, waitingOnItems = soldByLevel(kind, items.sold, myLevel(), whenReady)
+			partial = partial or waitingOnItems
 		else
 			ids = Q.ForMyFaction("npc", vendors(items.goods[kind] or {}))
 		end
@@ -335,11 +345,17 @@ function S.Places(kind, whenReady)
 	return out
 end
 
--- The game loaded an item (Core's ItemInfoLoaded): when the food or drink kinds waited on
--- it, they are worked out again and whoever asked is told.
+-- The game loaded an item (Core's ItemInfoLoaded), or refused to: when a kind waited on it,
+-- the item is sorted again, the kinds are worked out again and whoever asked is told.
 function S.ItemLoaded(item)
 	if not pendingItems[item] then return end
 	pendingItems[item] = nil
+	local items = found.item
+	if items and items.unsure[item] then
+		items.unsure[item] = nil
+		sortItem(item, { petFood = HB.QuestDB.PetFoodItems() or {} }, items)
+		places = {}
+	end
 	local run = itemWaiting
 	itemWaiting = {}
 	for _, fn in ipairs(run) do
