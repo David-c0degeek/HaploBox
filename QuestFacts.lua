@@ -4,6 +4,8 @@
 -- limits and quest gates are never stated, so no quest is known to be takeable (Eligible
 -- is never true) and automation leaves every quest to the player. Observations (the
 -- quests players had done before, the sides that saw a quest) are not used as rules.
+-- This account's own records (GuideRecorder.lua) come first: their givers, turn-ins,
+-- places and services are added before the tables' own, also while the recorder is off.
 -- Not answered (nil): dungeons, quest details and prerequisites, the item a quest
 -- provides, NPC titles, repair and pet food.
 local HB = HaploBox
@@ -15,6 +17,7 @@ local GROUP_BITS = { 1, 2 }   -- quest flags: stay-alive escort, party accept (e
 local RAID_BIT = 64
 local REPEATABLE = 1          -- the specialFlags bit QuestTargets reads for a quest done again
 local OBJECTIVE_KINDS = { monster = "creature", item = "item", gameObject = "object" }
+local OBSERVED = { monster = "monster", item = "item", gameObject = "object" }   -- the game's type for a stated one
 
 -- The tables, built on first use and kept for the session; the builder is dropped so its
 -- code is freed. They never change while the game runs, so the table is also the source's
@@ -34,19 +37,67 @@ local function quest(id) local d = data() return d and whole(id) and d.quests[id
 
 local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
 
+-- ---------------------------------------------------------------- this account's records
+-- the record of a quest, NPC or object this account's toons saw, else nil
+local function recorded(kind, id)
+	local r = HB.GuideRecords.Saved()
+	local rec = r and whole(id) and type(r[kind]) == "table" and r[kind][id]
+	return type(rec) == "table" and rec or nil
+end
+
+local function field(rec, key) return rec and type(rec[key]) == "table" and rec[key] or nil end
+
+-- recorded IDs (sorted) and then the tables' own, each once
+local function ids(own, stated)
+	local out, seen = {}, {}
+	local mine = {}
+	for id in pairs(own or {}) do if whole(id) then mine[#mine + 1] = id end end
+	table.sort(mine)
+	for _, list in ipairs({ mine, stated or {} }) do
+		for _, id in ipairs(list) do
+			if not seen[id] then
+				seen[id] = true
+				out[#out + 1] = id
+			end
+		end
+	end
+	return out
+end
+
+-- the revision of the facts: it rises (once a frame at most) when the records gain a
+-- giver, turn-in, service, place or objective; the lists below are worked out again and,
+-- while these facts are the picked source, the quest targets are read again at once
+local revision, questIDs, npcIDs = 0, nil, nil
+local bump = HB.NextFrame(function()
+	revision = revision + 1
+	questIDs, npcIDs = nil, nil
+	if HB.QuestDB.Native() then HB.QuestTargets.SourceChanged() end
+end)
+function F.Changed() bump() end
+function F.Revision() return revision end
+
 function F.Key() return data() end
 
 function F.Status() return data() and "ok" or "missing" end
 
-local questIDs
+local function sortedKeys(...)
+	local out, seen = {}, {}
+	for _, t in ipairs({ ... }) do
+		for id in pairs(t) do
+			if whole(id) and not seen[id] then
+				seen[id] = true
+				out[#out + 1] = id
+			end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
 function F.QuestIDs()
 	local d = data()
 	if not d then return nil end
-	if not questIDs then
-		questIDs = {}
-		for id in pairs(d.quests) do questIDs[#questIDs + 1] = id end
-		table.sort(questIDs)
-	end
+	if not questIDs then questIDs = sortedKeys(d.quests, field(HB.GuideRecords.Saved(), "quests") or {}) end
 	return questIDs
 end
 
@@ -106,8 +157,10 @@ end
 local function people(questID, key)
 	local q = quest(questID)
 	local by = q and q[key]
-	if not by then return nil end
-	return { npcs = by.npcs or {}, objects = by.objects or {}, items = {} }
+	local own = data() and field(recorded("quests", questID), key)
+	if not (by or own) then return nil end
+	by = by or {}
+	return { npcs = ids(field(own, "npcs"), by.npcs), objects = ids(field(own, "objects"), by.objects), items = {} }
 end
 function F.Givers(questID) return people(questID, "starts") end
 function F.TurnIns(questID)
@@ -128,9 +181,15 @@ local function clientMap(map)
 	return ok and type(info) == "table"
 end
 
--- recorded points { map, x, y } as places on maps the client has
-local function placesOf(points)
-	local out = {}
+-- the places on maps the client has: this account's recorded ones (texts), then the
+-- tables' points { map, x, y }; nil when neither has any
+local function placesOf(own, points)
+	if not (own or points) then return nil end
+	local out, r = {}, HB.GuideRecords.Saved()
+	for _, text in ipairs(r and own or {}) do
+		local p = HB.GuideRecords.Place(r, text)
+		if p and clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
+	end
 	for _, p in ipairs(points or {}) do
 		if clientMap(p[1]) then out[#out + 1] = { map = p[1], x = p[2], y = p[3] } end
 	end
@@ -139,9 +198,9 @@ end
 
 function F.Spawns(kind, id)
 	local d = data()
-	local rec = d and whole(id) and (kind == "npc" and d.npcs[id] or kind == "object" and d.objects[id])
-	if not (rec and rec.points) then return nil end
-	return placesOf(rec.points)
+	if not (d and (kind == "npc" or kind == "object")) then return nil end
+	local rec = whole(id) and d[kind .. "s"][id]
+	return placesOf(field(recorded(kind .. "s", id), "pts"), rec and rec.points)
 end
 
 function F.Name(kind, id)
@@ -170,13 +229,15 @@ end
 function F.Objectives(questID)
 	local q = quest(questID)
 	if not (q and q.objectives) then return nil end
+	local goals = field(recorded("quests", questID), "goals")
 	local out = {}
-	for _, o in ipairs(q.objectives) do
+	for i, o in ipairs(q.objectives) do
 		local kind = OBJECTIVE_KINDS[o.type] or "unknown"
-		local index = whole(o.index) and o.index or nil
+		-- the objective this account's toons saw at this place of the list with this type and amount
+		local mine = goals and OBSERVED[o.type] and whole(o.amount) and field(goals, i .. ":" .. OBSERVED[o.type] .. ":" .. o.amount)
+		local index = whole(o.index) and o.index or mine and i or nil
 		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index }
-		local seen = index and q.places and q.places[index]
-		if seen then e.spawns = placesOf(seen) end
+		e.spawns = placesOf(mine, index and q.places and q.places[index] or nil)
 		out[#out + 1] = e
 	end
 	return out
@@ -213,28 +274,24 @@ function F.NpcFlagBits() return data() and BITS or nil end
 function F.Services(npcID)
 	local d = data()
 	local rec = d and whole(npcID) and d.npcs[npcID]
-	if not (rec and rec.services) then return nil end
+	local own = d and field(recorded("npcs", npcID), "services")
+	if not ((rec and rec.services) or own) then return nil end
 	local flags, seen = 0, {}
-	for _, name in ipairs(rec.services) do
-		local key = SERVICES[name]
-		if key and not seen[key] then
+	local function add(key)
+		if BITS[key] and not seen[key] then
 			seen[key] = true
 			flags = flags + BITS[key]
 		end
 	end
+	for key in pairs(own or {}) do add(key) end
+	for _, name in ipairs(rec and rec.services or {}) do add(SERVICES[name]) end
 	return flags, nil
 end
 
-local function sortedKeys(t)
-	local out = {}
-	for id in pairs(t) do out[#out + 1] = id end
-	table.sort(out)
-	return out
-end
-local npcIDs, itemIDs
+local itemIDs
 function F.NpcIDs()
 	local d = data()
-	if d and not npcIDs then npcIDs = sortedKeys(d.npcs) end
+	if d and not npcIDs then npcIDs = sortedKeys(d.npcs, field(HB.GuideRecords.Saved(), "npcs") or {}) end
 	return npcIDs
 end
 function F.ItemIDs()

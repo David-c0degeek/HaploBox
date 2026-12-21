@@ -18,7 +18,7 @@ local TOWN_OBJECTS = { "Mailbox", "Meeting Stone" }
 local GATE_IDS = { "availableStartingWith", "availableUntilCompleted", "disabledByQuest", "nextQuestInChain", "parentQuest",
 	"breadcrumbForQuestId", "zoneOrSort" }
 local GATE_LISTS = { "all", "any", "exclusiveTo" }
-local NOT_COMPARED = "not compared: HasBit, IsID, Native, SourceKey, Key, Backend (helpers); RaceMask, NpcFlagBits (each source's own encoding)"
+local NOT_COMPARED = "not compared: HasBit, IsID, Native, SourceKey, Revision, Key, Changed, Backend (helpers); RaceMask, NpcFlagBits (each source's own encoding)"
 local CLASSES = { "same", "observed", "differ", "subset", "questie", "own", "neither", "emptyQuestie", "emptyOwn" }
 local WORDS = { same = "same", observed = "same as far as observed", differ = "differ", subset = "own fewer",
 	questie = "QuestieDB only", own = "own only", neither = "neither", emptyQuestie = "QuestieDB empty", emptyOwn = "own empty" }

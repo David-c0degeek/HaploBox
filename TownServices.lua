@@ -44,6 +44,7 @@ local FOOD_SPELL, DRINK_SPELL = 433, 430   -- the game's own "Food" and "Drink" 
 local CHUNK = 2000     -- IDs looked at a frame
 
 local source           -- HB.QuestDB.SourceKey() of the source what is below was read from
+local sourceRevision   -- and its HB.QuestDB.Revision()
 local found = {}       -- walk name -> what it found, once it is done
 local walks = {}       -- walk name -> the walk under way
 local waiting = {}     -- walk name -> what to run once it is done
@@ -138,11 +139,13 @@ local function sortItem(id, w, into)
 end
 
 local WALKS
--- another source than the one read (another QuestieDB, or the other picked source): forget
--- what was read from it
+-- another source than the one read (another QuestieDB, the other picked source, or new
+-- records in HaploBox's own): forget what was read from it
 local function fresh()
-	local now = HB.QuestDB.SourceKey()
-	if now ~= source then source, found, walks, places, pendingItems, itemWaiting = now, {}, {}, {}, {}, {} end
+	local now, revision = HB.QuestDB.SourceKey(), HB.QuestDB.Revision()
+	if now ~= source or revision ~= sourceRevision then
+		source, sourceRevision, found, walks, places, pendingItems, itemWaiting = now, revision, {}, {}, {}, {}, {}
+	end
 end
 
 -- a walk is done (or there is nothing to walk): its lists, then whoever asked

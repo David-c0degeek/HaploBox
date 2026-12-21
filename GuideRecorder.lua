@@ -174,6 +174,16 @@ local function readPlace(r, p)
 	end
 end
 
+-- For the facts (QuestFacts.lua), also while the recorder is off: this account's records,
+-- read only (nil when none or of another version), and Place above.
+HB.GuideRecords = {
+	Saved = function()
+		local r = HaploBoxDB.guideRecords
+		return type(r) == "table" and r.v == VERSION and type(r.builds) == "table" and r or nil
+	end,
+	Place = readPlace,
+}
+
 -- adds a place to a list of places (texts): a near one seen in the same build is walked to (a
 -- running mean), counted and stamped, so each place comes from one build; a damaged one is
 -- dropped; past CAPS.places the least seen goes
@@ -189,6 +199,7 @@ local function place(r, list, map, x, y)
 		near[2], near[3], near[5] = near[2] + (x - near[2]) / near[4], near[3] + (y - near[3]) / near[4], s
 	else
 		kept[#kept + 1] = { map, x, y, 1, s }
+		HB.QuestFacts.Changed()
 	end
 	table.sort(kept, function(a, b) return a[4] > b[4] end)
 	for i = #list, 1, -1 do list[i] = nil end
@@ -211,7 +222,11 @@ local function met(r, kind, n, service)
 	local rec = entry(r, kind, n)
 	local map, x, y = where()
 	if map then place(r, field(rec, "pts"), map, x, y) end
-	if service and kind == "npcs" then field(rec, "services")[service] = stamp(r) end
+	if service and kind == "npcs" then
+		local services = field(rec, "services")
+		if services[service] == nil then HB.QuestFacts.Changed() end
+		services[service] = stamp(r)
+	end
 end
 
 -- this character as an observation of a quest: seen["kind:race:class:faction:level"] = stamp,
@@ -254,7 +269,9 @@ local function onDetail()
 	local kind, n = who("questnpc")
 	if not kind then return end
 	met(r, kind, n, kind == "npcs" and "QUEST_GIVER" or nil)
-	room(field(field(entry(r, "quests", quest), "starts"), kind), n, CAPS.givers, stampAge)[n] = stamp(r)
+	local givers = field(field(entry(r, "quests", quest), "starts"), kind)
+	if givers[n] == nil then HB.QuestFacts.Changed() end
+	room(givers, n, CAPS.givers, stampAge)[n] = stamp(r)
 	observed(r, quest, "offered")
 end
 
@@ -276,7 +293,9 @@ local function onTurnedIn(quest)
 	if not quest then return end
 	local r = records()
 	if p and p.quest == quest then
-		room(field(field(entry(r, "quests", quest), "ends"), p.kind), p.id, CAPS.givers, stampAge)[p.id] = stamp(r)
+		local ends = field(field(entry(r, "quests", quest), "ends"), p.kind)
+		if ends[p.id] == nil then HB.QuestFacts.Changed() end
+		room(ends, p.id, CAPS.givers, stampAge)[p.id] = stamp(r)
 	end
 	observed(r, quest, "turnedin")
 end

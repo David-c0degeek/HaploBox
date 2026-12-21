@@ -16,6 +16,7 @@ local GAME_TYPE = { creature = "monster", killcredit = "monster", object = "obje
 
 local cache = {}     -- questID -> { questID, records, turnIns, to, ready }, read from the source cacheKey names
 local cacheKey       -- HB.QuestDB.SourceKey() the cache was read from
+local cacheRevision  -- and its HB.QuestDB.Revision()
 local quests = {}    -- the log now: { questID, complete, records, turnIns }
 local inLog = {}     -- every quest ID in the log now, QuestieDB's or not
 local givers = {}        -- low-level choice key -> { questID, title, level, places } of quests this toon can take
@@ -148,11 +149,11 @@ local function read(questID)
 	return { questID = questID, records = records, turnIns = {} }
 end
 
--- forgets what another source gave once HB.QuestDB answers from a new one
+-- forgets what another source, or the same one before new records, gave
 local function sameSource()
-	local key = HB.QuestDB.SourceKey()
-	if key == cacheKey then return end
-	cache, spawns, cacheKey = {}, {}, key
+	local key, revision = HB.QuestDB.SourceKey(), HB.QuestDB.Revision()
+	if key == cacheKey and revision == cacheRevision then return end
+	cache, spawns, cacheKey, cacheRevision = {}, {}, key, revision
 	giversStale = true
 end
 

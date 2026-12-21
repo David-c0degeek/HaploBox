@@ -102,7 +102,7 @@ PROCEED WITH GUARDRAILS.
 | PM-5 | High | Rides and jumps as walks | No transport flag; jumps as steps | GuideArrow.lua:77-83; research §3 | Silent | Speed and displacement rule; resets; directed neighbour edges; probes | 02.2, 02.7 | Pending |
 | PM-6 | High | Wrong giver or objective place | Tokens and rows read unchecked | research §3 probe 1; HB.NpcIDFromGUID | Silent | Kind-checked GUIDs; turn-in confirmed; progress baseline | 02.1 | Pending |
 | PM-7 | Medium | Order-dependent or inflated merge | No tie rule; summed counters | research §4 | Before merge (tests) | Union, OR, newest with ties; order and repeat tests | 02.3 | Pending |
-| PM-8 | Medium | Size growth; cache churn | No caps; bump per sample | research §4 | Before merge (fixture) | Caps; revision only on facts; coalesced | 02.4, 02.6 | Pending |
+| PM-8 | Medium | Size growth; cache churn | No caps; bump per sample | research §4 | Before merge (fixture) | Caps; revision only on facts; coalesced | 02.4, 02.6 | Mitigated: caps with a worst-case fixture under 1 MB (02.4); revision only on a new giver, turn-in, service or place, once a frame (02.6) |
 
 ## Captain Hindsight calibration
 TBD

@@ -672,3 +672,17 @@ test("own facts: an item answered while the walk over the items is still under w
 	advance(1)
 	eq(ids("bags"), "1", "the bag, sorted while the walk went on; the refused item left unknown")
 end)
+
+test("own facts: a service this account recorded counts once the facts take it", function()
+	setUp()
+	ownFacts({ quests = {}, npcs = { [2] = { name = "Smith", points = { { 1429, 0.52, 0.5 } } } }, objects = {}, items = {} })
+	HB.SetOption("questFacts", "haplobox")
+	advance(1)
+	eq(ids("innkeeper"), "", "none stated")
+	local day = math.floor(time() / 86400) * 256 + 1
+	HaploBoxDB.guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, objects = {}, cells = {},
+		npcs = { [2] = { services = { INNKEEPER = day } }, [7] = { pts = { "1429 0.510 0.500 1 " .. day }, services = { INNKEEPER = day } } } }
+	HB.QuestFacts.Changed()
+	advance(1)
+	eq(ids("innkeeper"), "2,7", "the recorded innkeepers, one met only by this account")
+end)
