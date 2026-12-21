@@ -49,35 +49,42 @@ local function joined(a, b)
 end
 
 -- the graph of continent c: cell -> direction bits; made on first use and again after the
--- recorder changed any walked cell (HB.GuideRecords.Walked) or the records were replaced
-local graphs, madeFrom = {}, {}
-local function graph(c)
+-- recorder changed any walked cell (HB.GuideRecords.Walked) or the records were replaced. pause
+-- (optional) is called between parts of the work; the account's cells are copied before the
+-- first, since the recorder may change them while a search waits.
+local cache = {}   -- { r, walked, [c] = graph }
+local function graph(c, pause)
 	local r, walked = HB.GuideRecords.Saved(), HB.GuideRecords.Walked()
-	if madeFrom.r ~= r or madeFrom.walked ~= walked then graphs, madeFrom = {}, { r = r, walked = walked } end
-	if not graphs[c] then
-		local g = {}
-		-- bits(v): the directions a saved value holds, nil when it is damaged
-		local function add(list, bits)
-			for key, v in pairs(type(list) == "table" and list or {}) do
-				local ax, ay
-				if type(key) == "string" then ax, ay = key:match("^(-?%d+):(-?%d+)$") end
-				ax, ay = tonumber(ax), tonumber(ay)
-				local b = ax and math.abs(ax) < FAR and math.abs(ay) < FAR and type(v) == "number" and v == math.floor(v) and bits(v)
-				if b then
-					local k = node(ax, ay)
-					g[k] = joined(g[k] or 0, b)
-				end
-			end
-		end
-		-- the recorder's value: the directions + 256 x a stamp of one of the account's builds
-		add(r and type(r.cells) == "table" and r.cells[c], function(v)
-			return v >= 0 and HB.GuideRecords.Stamped(r, math.floor(v / 256)) and v % 256
-		end)
-		local shipped = HB.QuestFacts.Walks()
-		add(shipped and shipped[c], function(v) return v >= 0 and v <= 255 and v end)
-		graphs[c] = g
+	if cache.r ~= r or cache.walked ~= walked then cache = { r = r, walked = walked } end
+	if cache[c] then return cache[c] end
+	local made, own = cache, {}
+	local saved = r and type(r.cells) == "table" and r.cells[c]
+	for key, v in pairs(type(saved) == "table" and saved or {}) do
+		own[#own + 1], own[#own + 2] = key, v
 	end
-	return graphs[c]
+	local g, n = {}, 0
+	-- bits(v): the directions a saved value holds, nil when it is damaged
+	local function add(key, v, bits)
+		n = n + 1
+		if pause and n % 100 == 0 then pause() end
+		local ax, ay
+		if type(key) == "string" then ax, ay = key:match("^(-?%d+):(-?%d+)$") end
+		ax, ay = tonumber(ax), tonumber(ay)
+		local b = ax and math.abs(ax) < FAR and math.abs(ay) < FAR and type(v) == "number" and v == math.floor(v) and bits(v)
+		if b then
+			local k = node(ax, ay)
+			g[k] = joined(g[k] or 0, b)
+		end
+	end
+	-- the recorder's value: the directions + 256 x a stamp of one of the account's builds
+	local function recorded(v) return v >= 0 and HB.GuideRecords.Stamped(r, math.floor(v / 256)) and v % 256 end
+	for i = 1, #own, 2 do add(own[i], own[i + 1], recorded) end
+	local shipped = HB.QuestFacts.Walks()
+	for key, v in pairs(type(shipped) == "table" and type(shipped[c]) == "table" and shipped[c] or {}) do
+		add(key, v, function(x) return x >= 0 and x <= 255 and x end)
+	end
+	made[c] = g   -- kept with the records it was made from: dropped with them if they changed meanwhile
+	return g
 end
 
 -- the walked cell whose centre is nearest x, y within REACH, else nil
@@ -140,8 +147,7 @@ end
 -- walked by any toon and not in yards) }. nil and why otherwise: "unknown" (no walked cell
 -- within REACH of the start or the goal), "apart" (no recorded steps join them), "limit"
 -- (the search stopped at LIMIT cells: not known).
-function W.Way(c, x, y, tx, ty)
-	local g = graph(c)
+local function search(g, x, y, tx, ty, pause)
 	local s, sd = near(g, x, y)
 	local t, td = near(g, tx, ty)
 	if not (s and t) then return nil, "unknown" end
@@ -153,6 +159,7 @@ function W.Way(c, x, y, tx, ty)
 			done[k] = true
 			expanded = expanded + 1
 			if k ~= t and expanded > LIMIT then return nil, "limit" end
+			if pause and expanded % 100 == 0 then pause() end
 			local ax, ay = cellOf(k)
 			for _, step in ipairs(MOVES[g[k]]) do
 				local m = node(ax + step[1], ay + step[2])
@@ -169,11 +176,13 @@ function W.Way(c, x, y, tx, ty)
 	if not done[t] then return nil, "apart" end
 	local cells, k = {}, t
 	while k do
-		table.insert(cells, 1, k)
+		cells[#cells + 1] = k
 		k = from[k]
 	end
+	for i = 1, math.floor(#cells / 2) do cells[i], cells[#cells + 1 - i] = cells[#cells + 1 - i], cells[i] end
 	local points = {}
 	for i, cell in ipairs(cells) do
+		if pause and i % 500 == 0 then pause() end
 		local turns = i == 1 or i == #cells
 		if not turns then
 			local ax, ay = cellOf(cells[i - 1])
@@ -190,6 +199,7 @@ function W.Way(c, x, y, tx, ty)
 	local gx, gy = centre(t)
 	return { points = points, yards = cost[t], entry = { x = sx, y = sy, yards = sd }, exit = { x = gx, y = gy, yards = td } }
 end
+function W.Way(c, x, y, tx, ty) return search(graph(c), x, y, tx, ty) end
 
 local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 
@@ -199,21 +209,23 @@ local function positive(ok, v)
 	return v and v > 0 and v or nil
 end
 
--- the walk from x, y to tx, ty on continent c and its seconds: along the graph's way and its two
--- unwalked legs, else (why: the graph has no way) the straight line; from a point to itself no
--- walk at all (neither way nor why)
-local function walkLeg(c, x, y, tx, ty)
+-- the walk from x, y to tx, ty on graph g (nil: walked ground not used) and its seconds: along
+-- the graph's way and its two unwalked legs, else (why: the graph has no way, "off" without one)
+-- the straight line; from a point to itself no walk at all (neither way nor why)
+local function walkLeg(g, x, y, tx, ty, pause)
 	if x == tx and y == ty then return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty } }, 0 end
-	local way, why = W.Way(c, x, y, tx, ty)
+	local way, why
+	if g then way, why = search(g, x, y, tx, ty, pause) else why = "off" end
 	local yards = way and way.yards + way.entry.yards + way.exit.yards or yardsBetween(x, y, tx, ty)
 	return { kind = "walk", from = { x = x, y = y }, to = { x = tx, y = ty }, way = way, why = why }, yards / W.RUN
 end
 
 -- from nodes[a], the stops the game is taken to fly to each other node by: the fewest leg
 -- seconds; { [b] = { names in order } }
-local function flightStops(nodes, a)
+local function flightStops(nodes, a, pause)
 	local cost, prev, done = { [a] = 0 }, {}, {}
 	while true do
+		if pause then pause() end
 		local i
 		for j in pairs(cost) do
 			if not done[j] and (not i or cost[j] < cost[i]) then i = j end
@@ -245,14 +257,21 @@ end
 -- line and sets straight. A flight between two nodes is the route the game is taken to fly (see
 -- flightStops), timed by HB.Flights.RouteSeconds and the toon's speed factor, plus TAKE: the
 -- quickest is among those routes, not among every sequence of stops.
-function W.Travel(c, x, y, tx, ty, nodes)
+-- opts (optional): ground = false walks no graph (every walk straight, why "off"); pause, a
+-- function called between parts of the work (a caller running this in a coroutine may yield
+-- there; without it the search runs to its end at once).
+function W.Travel(c, x, y, tx, ty, nodes, opts)
+	opts = opts or {}
+	local pause = opts.pause
+	local g = opts.ground ~= false and graph(c, pause) or nil
 	local okF, factor = pcall(HB.Flights.Factor)
 	factor = positive(okF, factor) or 1
 	-- each way's least seconds (straight lines on foot), so ways are costed in that order and
 	-- the search stops once none left can beat the best
 	local options = { { bound = yardsBetween(x, y, tx, ty) / W.RUN, n = 0 } }
 	for a, A in ipairs(nodes) do
-		for b, stops in pairs(flightStops(nodes, a)) do
+		for b, stops in pairs(flightStops(nodes, a, pause)) do
+			if pause then pause() end
 			local B = nodes[b]
 			local okR, seconds = pcall(HB.Flights.RouteSeconds, stops)
 			seconds = positive(okR, seconds)
@@ -266,7 +285,7 @@ function W.Travel(c, x, y, tx, ty, nodes)
 	table.sort(options, function(p, q) return p.bound < q.bound or (p.bound == q.bound and p.n < q.n) end)
 	local walks = {}
 	local function walk(key, ax, ay, bx, by)
-		if not walks[key] then walks[key] = { walkLeg(c, ax, ay, bx, by) } end
+		if not walks[key] then walks[key] = { walkLeg(g, ax, ay, bx, by, pause) } end
 		return walks[key][1], walks[key][2]
 	end
 	local best

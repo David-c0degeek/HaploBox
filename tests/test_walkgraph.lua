@@ -3,36 +3,11 @@
 
 local DAY = math.floor(time() / 86400)
 
--- records with these walks: each walk a list of cells { ax, ay } stepped through in order
-local function cellsOf(walks)
-	local cells = {}
-	for _, walk in ipairs(walks) do
-		for i, a in ipairs(walk) do
-			local key = a[1] .. ":" .. a[2]
-			cells[key] = cells[key] or 0
-			local b = walk[i + 1]
-			if b then
-				local bit = HB.WalkGraph.DIRS[(b[1] - a[1]) .. ":" .. (b[2] - a[2])]
-				if not HB.QuestDB.HasBit(cells[key], bit) then cells[key] = cells[key] + bit end
-			end
-		end
-	end
-	return cells
-end
-
--- a straight run of cells from a to b (one row, column or diagonal)
-local function run(a, b)
-	local out, dx, dy = {}, b[1] - a[1], b[2] - a[2]
-	local n = math.max(math.abs(dx), math.abs(dy))
-	for i = 0, n do out[#out + 1] = { a[1] + (n > 0 and math.floor(dx / n * i) or 0), a[2] + (n > 0 and math.floor(dy / n * i) or 0) } end
-	return out
-end
-
 -- logs in with own walks (saved records, as the recorder writes them) and shipped ones
 local function start(own, shipped)
 	local cells = {}
-	for key, mask in pairs(cellsOf(own or {})) do cells[key] = mask + 256 + 65536 * DAY end
-	ownFacts({ quests = {}, npcs = {}, objects = {}, items = {}, walks = shipped and { [0] = cellsOf(shipped) } or {} })
+	for key, mask in pairs(walkedCells(own or {})) do cells[key] = mask + 256 + 65536 * DAY end
+	ownFacts({ quests = {}, npcs = {}, objects = {}, items = {}, walks = shipped and { [0] = walkedCells(shipped) } or {} })
 	login({ guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = { [0] = cells } } },
 		standardTeam("Haplo"))
 end
@@ -52,7 +27,7 @@ end
 test("walk graph: the way takes the walk through, not the farming loops beside it", function()
 	local loopA = { { 0, 3 }, { 1, 3 }, { 2, 4 }, { 2, 5 }, { 1, 6 }, { 0, 6 } }   -- off the road and back
 	local loopB = { { 0, 12 }, { -1, 12 }, { -2, 13 }, { -2, 14 }, { -2, 15 }, { -1, 16 }, { 0, 16 }, { 1, 15 }, { 1, 14 }, { 1, 13 }, { 0, 12 } }
-	start({ run({ 0, 0 }, { 0, 20 }), loopA, loopB })
+	start({ cellRun({ 0, 0 }, { 0, 20 }), loopA, loopB })
 	local w = way({ 0, 0 }, { 0, 20 })
 	eq(points(w), "0:0 0:20", "straight along the road: no turn")
 	near(w.yards, 400, "twenty cells")
@@ -61,7 +36,7 @@ test("walk graph: the way takes the walk through, not the farming loops beside i
 end)
 
 test("walk graph: a way turns where the walk turned; the legs to the cells are not walked", function()
-	start({ run({ 0, 0 }, { 0, 5 }), run({ 0, 5 }, { 5, 5 }) })
+	start({ cellRun({ 0, 0 }, { 0, 5 }), cellRun({ 0, 5 }, { 5, 5 }) })
 	local w = HB.WalkGraph.Way(0, 3, 4, 111, 111)   -- 7 and 6 yards off the first cell's centre; the goal 1.4 off the last
 	eq(points(w), "0:0 0:5 5:5", "the corner kept")
 	near(w.yards, 200, "only the recorded cells")
@@ -71,14 +46,14 @@ test("walk graph: a way turns where the walk turned; the legs to the cells are n
 end)
 
 test("walk graph: a step is walkable one way only; cells only both walked in are apart", function()
-	start({ run({ 0, 0 }, { 0, 5 }), { { 3, 0 } }, { { 3, 1 } } })
+	start({ cellRun({ 0, 0 }, { 0, 5 }), { { 3, 0 } }, { { 3, 1 } } })
 	assert(way({ 0, 0 }, { 0, 5 }), "the way it was walked")
 	eq(select(2, way({ 0, 5 }, { 0, 0 })), "apart", "never back by inference")
 	eq(select(2, way({ 3, 0 }, { 3, 1 })), "apart", "neighbours both walked in, no step between")
 end)
 
 test("walk graph: a place off walked ground is unknown", function()
-	start({ run({ 0, 0 }, { 0, 5 }) })
+	start({ cellRun({ 0, 0 }, { 0, 5 }) })
 	eq(select(2, HB.WalkGraph.Way(0, 10, 10, 10, 200)), "unknown", "the goal 80 yards past the last cell")
 	eq(select(2, HB.WalkGraph.Way(0, -60, 10, 10, 110)), "unknown", "the start too far from any")
 	assert(HB.WalkGraph.Way(0, -25, 10, 10, 110), "within 40 yards of a cell's centre: joined there")
@@ -86,13 +61,13 @@ test("walk graph: a place off walked ground is unknown", function()
 end)
 
 test("walk graph: the team's shipped cells and the account's own join", function()
-	start({ run({ 0, 0 }, { 0, 3 }) }, { run({ 0, 3 }, { 0, 6 }) })
+	start({ cellRun({ 0, 0 }, { 0, 3 }) }, { cellRun({ 0, 3 }, { 0, 6 }) })
 	local w = way({ 0, 0 }, { 0, 6 })
 	near(w.yards, 120, "own, then shipped")
 end)
 
 test("walk graph: a step into a cell no longer kept is no way", function()
-	start({ run({ 0, 0 }, { 0, 3 }) })
+	start({ cellRun({ 0, 0 }, { 0, 3 }) })
 	HaploBoxDB.guideRecords.cells[0]["0:2"] = nil   -- gone before the graph is made
 	eq(select(2, way({ 0, 0 }, { 0, 3 })), "apart", "the step into it leads nowhere")
 end)
@@ -108,7 +83,7 @@ test("walk graph: damaged saved cells are no ground", function()
 end)
 
 test("walk graph: a cell number never stands for another cell", function()
-	start({ run({ 0, 0 }, { 2, 0 }), { { 524287, 0 }, { 524288, 0 } } })
+	start({ cellRun({ 0, 0 }, { 2, 0 }), { { 524287, 0 }, { 524288, 0 } } })
 	local cells = HaploBoxDB.guideRecords.cells[0]
 	cells["2:0"] = cells["2:0"] + 4                 -- north, into 3:0, which nobody walked
 	cells["2:2097152"] = 256 + 65536 * DAY          -- out of range: would pack as 3:0
@@ -145,12 +120,12 @@ end)
 
 test("walk graph: a search that runs out of room says so, not apart", function()
 	local grid = {}
-	for ax = 0, 150 do grid[#grid + 1] = run({ ax, 0 }, { ax, 150 }) end   -- east-west rows
-	grid[#grid + 1] = run({ 0, 0 }, { 150, 0 })                             -- and one north-south column
+	for ax = 0, 150 do grid[#grid + 1] = cellRun({ ax, 0 }, { ax, 150 }) end   -- east-west rows
+	grid[#grid + 1] = cellRun({ 0, 0 }, { 150, 0 })                             -- and one north-south column
 	grid[#grid + 1] = { { 0, 199 } }                                         -- an island
 	start(grid, nil)
 	eq(select(2, HB.WalkGraph.Way(0, 10, 10, 10, 3990)), "limit", "an island past 22,000 walked cells")
-	start({ run({ 0, 0 }, { 0, 5 }), { { 0, 200 } } })
+	start({ cellRun({ 0, 0 }, { 0, 5 }), { { 0, 200 } } })
 	eq(select(2, way({ 0, 0 }, { 0, 200 })), "apart", "a small ground searched to its end")
 end)
 
@@ -172,8 +147,8 @@ end)
 
 test("walk graph: search time on 20,000 walked cells", function()
 	local grid = {}
-	for ax = 0, 140 do grid[#grid + 1] = run({ ax, 0 }, { ax, 140 }) end
-	grid[#grid + 1] = run({ 0, 0 }, { 140, 0 })
+	for ax = 0, 140 do grid[#grid + 1] = cellRun({ ax, 0 }, { ax, 140 }) end
+	grid[#grid + 1] = cellRun({ 0, 0 }, { 140, 0 })
 	start(grid, nil)
 	local t = os.clock()
 	local w = way({ 0, 0 }, { 140, 140 })   -- down the one column, then along the last row
@@ -192,13 +167,10 @@ local NODES = { { name = "A", x = 10, y = 10 }, { name = "B", x = 3000, y = 10 }
 local function kinds(t) local out = {} for _, leg in ipairs(t.legs) do out[#out + 1] = leg.kind end return table.concat(out, " ") end
 
 test("travel: on foot when walking beats the flight", function()
-	start({ run({ 0, 0 }, { 0, 20 }) })
+	start({ cellRun({ 0, 0 }, { 0, 20 }) })
 	flights({ A = { C = 6000 } })
-	local searched, search = 0, HB.WalkGraph.Way
-	HB.WalkGraph.Way = function(...) searched = searched + 1 return search(...) end
 	local t = HB.WalkGraph.Travel(0, 10, 10, 10, 410, NODES)
 	eq(kinds(t), "walk", "400 yards on foot")
-	eq(searched, 1, "the flight, at least 232 s, is never searched on the ground")
 	near(t.seconds, 400 / 7, "at a run")
 	eq(t.straight, nil, "along walked ground")
 	assert(t.legs[1].way, "the graph's way")
@@ -238,7 +210,7 @@ end)
 
 test("travel: a short straight line that the walked ground goes far around loses to a flight", function()
 	-- start and goal 400 yards apart; the ground between them walked only by a 5,000-yard detour
-	local detour = { run({ 0, 0 }, { 0, 125 }), run({ 0, 125 }, { 20, 125 }), run({ 20, 125 }, { 20, 0 }) }
+	local detour = { cellRun({ 0, 0 }, { 0, 125 }), cellRun({ 0, 125 }, { 20, 125 }), cellRun({ 20, 125 }, { 20, 0 }) }
 	start(detour)
 	flights({ A = { B = 1500 } })   -- 82 s with taking it: more than the straight walk's 57 s, costed first
 	local nodes = { { name = "A", x = 10, y = 10 }, { name = "B", x = 410, y = 10 } }
@@ -252,7 +224,7 @@ test("travel: a short straight line that the walked ground goes far around loses
 end)
 
 test("travel: a point to itself takes nothing, on walked ground or off it", function()
-	start({ run({ 0, 0 }, { 0, 3 }) })
+	start({ cellRun({ 0, 0 }, { 0, 3 }) })
 	flights({ A = { C = 3000 } })
 	local t = HB.WalkGraph.Travel(0, 3, 4, 3, 4, {})
 	eq(t.seconds, 0, "on a walked cell, off its centre")
@@ -268,7 +240,7 @@ end)
 
 test("travel: the quickest of every master pair, costed in full, is the one found", function()
 	-- one walked road 6,000 yards long, both ways; masters a few yards off it
-	local road = { run({ 0, 0 }, { 0, 300 }), run({ 0, 300 }, { 0, 0 }) }
+	local road = { cellRun({ 0, 0 }, { 0, 300 }), cellRun({ 0, 300 }, { 0, 0 }) }
 	start(road)
 	local legs = { A = { B = 600, C = 3000 }, B = { C = 900, D = 100 }, D = { C = 200 } }
 	-- the stops the game takes between each pair, by fewest leg seconds
@@ -292,4 +264,23 @@ test("travel: the quickest of every master pair, costed in full, is the one foun
 			eq(t.legs[2] and table.concat(t.legs[2].stops, " > "), bestStops, "the same way to " .. goal)
 		end
 	end
+end)
+
+test("travel: the longest stretch between two pauses with many flight masters, timed", function()
+	start({ cellRun({ 0, 0 }, { 0, 300 }) })
+	local legs, nodes = {}, {}
+	for i = 1, 40 do
+		local name = "N" .. i
+		nodes[i] = { name = name, x = 10 + (i % 3) * 7, y = i * 150 }
+		legs[name] = {}
+		for j = 1, 40 do if j ~= i and math.abs(j - i) <= 3 then legs[name]["N" .. j] = math.abs(j - i) * 150 end end
+	end
+	flights(legs)
+	local last, most, pauses = os.clock(), 0, 0
+	local t = HB.WalkGraph.Travel(0, 10, 10, 10, 6000, nodes, { pause = function()
+		local now = os.clock()
+		most, last, pauses = math.max(most, now - last), now, pauses + 1
+	end })
+	assert(t.seconds > 0, "a way")
+	print(("walk graph: 40 masters, %d pauses, at most %.1f ms between two (test runner, not the game)"):format(pauses, most * 1000))
 end)

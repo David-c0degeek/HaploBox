@@ -541,7 +541,7 @@ test("a flight's measured time decides: a slow measured route is walked", functi
 	eq(a.where.text, "Map 1432 (no known way)", "500 s measured on the account: walking is quicker")
 end)
 
-test("a flight master that comes within reach while walking in one zone", function()
+test("a far flight master: its flight is taken whenever it is quicker, however far the walk to it", function()
 	local a = flightsSetup({ map = 1432, x = 0.85, y = 0.5 }, {
 		{ name = "Auberdine, Darkshore", position = { x = 0.2625, y = 0.5 }, faction = 2, isUndiscovered = false },
 		{ name = "Astranaar, Ashenvale", position = { x = 0.95, y = 0.5 }, faction = 2, isUndiscovered = false },
@@ -549,15 +549,10 @@ test("a flight master that comes within reach while walking in one zone", functi
 	-- wider zones: 1429 is 2000 yards across from 0 east, 1432 from 6000 east, the continent 8000
 	W.worldOf = { [1429] = { 0, 0, 0, 0, -2000, -1000, 0 }, [1432] = { 0, 0, -6000, 0, -2000, -1000, 0 },
 		[1414] = { 0, 0, 0, 0, -8000, -1000, 0 } }
-	stand(1429, 0, 0.5)   -- 2100 yards from Auberdine: out of reach
+	stand(1429, 0, 0.5)   -- 2100 yards from Auberdine, 7700 from the place
 	HB.Notify("GuideChanged")
-	eq(a.where.text, "Map 1432 (no known way)", "out of reach: walk")
-	stand(1429, 0.05, 0.5)   -- 100 yards on: the same choice
-	select(2, HB.Test.GuideArrow()).fn()
-	eq(a.where.text, "Map 1432 (no known way)", "")
-	stand(1429, 0.5, 0.5)   -- 1100 yards from Auberdine
-	select(2, HB.Test.GuideArrow()).fn()
-	eq(a.where.text, "Auberdine - fly to Astranaar", "within reach now")
+	eq(a.where.text, "Auberdine - fly to Astranaar", "300 s to the master, 178 s flying, 30 s taking it: quicker than 1100 s on foot")
+	eq(a.distance.text, "2100 yd", "the distance to the flight master")
 end)
 
 test("flying over the place: no arrival check, the flight steers", function()
@@ -847,4 +842,123 @@ test("a sample on foot keeps one table for the last sample", function()
 	local off = allocatedKB(sampler.fn, 500)
 	IsFlying = flying
 	eq(onFoot - off < 1, true, "on foot: " .. onFoot .. " KB against " .. off)
+end)
+
+-- ---------------------------------------------------------------- the walk graph
+
+-- setup()'s player at world (-1000, -1500), cell -50:-75; the place 200 yards north at
+-- (-800, -1500), cell -40:-75. The walked way: 5 cells west, 10 north, 5 back east.
+local DAY = math.floor(time() / 86400)
+local L_WAY = { cellRun({ -50, -75 }, { -50, -70 }), cellRun({ -50, -70 }, { -40, -70 }), cellRun({ -40, -70 }, { -40, -75 }) }
+local function walkedRecords(walks)
+	local cells = {}
+	for key, mask in pairs(walkedCells(walks)) do cells[key] = mask + 256 + 65536 * DAY end
+	HaploBoxDB.guideRecords = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = { [0] = cells } }
+end
+local CORNER = HB.MinimapMath.TurnTo(-1000, -1500, -990, -1390, 0)   -- the first corner's cell centre, facing north
+local function graphSetup(walks)
+	local a = setup()
+	walkedRecords(walks or L_WAY)
+	tick()
+	return a
+end
+
+test("graph: the arrow leads along the walked way, corner by corner, not straight", function()
+	local a = graphSetup()
+	assert(near(a.icon.rotation, CORNER), "west first, to the corner: " .. a.icon.rotation)
+	eq(a.distance.text, "200 yd", "the distance is still to the place")
+	eq(HB.GuideArrow.NextMove(), nil, "on walked ground: no remark")
+	W.map.x = 1400 / 3000   -- at the first corner
+	tick()
+	assert(near(a.icon.rotation, HB.MinimapMath.TurnTo(-1000, -1400, -790, -1390, 0)), "then north, to the next corner: " .. a.icon.rotation)
+end)
+
+test("graph: ground no toon walked between the player and the way is named", function()
+	local a = setup()
+	W.map.x = 1525 / 3000   -- 25 yards east of the start: 36 yards from the way's first cell
+	walkedRecords(L_WAY)
+	tick()
+	eq(HB.GuideArrow.NextMove(), "straight (off walked ground)", "to the walked way")
+	assert(a.where.text:find("(off walked ground)", 1, true), a.where.text)
+	W.map.x = 0.5
+	tick()
+	eq(HB.GuideArrow.NextMove(), nil, "on it now")
+end)
+
+test("graph: the switch off leads straight; records replaced or pruned drop the way at once", function()
+	local a = graphSetup()
+	assert(near(a.icon.rotation, CORNER), "along the way")
+	HB.SetOption("guideArrowPaths", false)
+	tick()
+	assert(near(a.icon.rotation, 0), "switched off: straight")
+	HB.SetOption("guideArrowPaths", true)
+	tick()
+	assert(near(a.icon.rotation, CORNER), "on again: the way")
+	HaploBoxDB.guideRecords = nil   -- replaced (a forget, another version)
+	tick()
+	assert(near(a.icon.rotation, 0), "no records: straight")
+	walkedRecords(L_WAY)
+	tick()
+	local walked = HB.GuideRecords.Walked
+	HB.GuideRecords.Walked = function() return 5, 1 end   -- a prune
+	HaploBoxDB.guideRecords.cells[0]["-50:-73"] = nil
+	tick()
+	assert(near(a.icon.rotation, 0), "the pruned way is dropped: no way left, straight")
+	HB.GuideRecords.Walked = walked
+end)
+
+-- a 141 x 141 solid grid of walked cells around the player: the way across it is a long search
+local function bigGrid()
+	local grid = {}
+	for ax = -120, 20 do grid[#grid + 1] = cellRun({ ax, -75 }, { ax, 65 }) end
+	grid[#grid + 1] = cellRun({ -120, -75 }, { 20, -75 })
+	grid[#grid + 1] = cellRun({ 20, -75 }, { -120, -75 })
+	return grid
+end
+
+test("graph: a long search runs a slice a beat; the arrow points straight until it ends, then the same way", function()
+	local a = setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })   -- 2800 west, 400 north
+	local t = 0
+	W.clock = function() t = t + 1 return t end   -- each reading a millisecond on: three readings a beat
+	walkedRecords(bigGrid())
+	local beats = 0
+	repeat
+		tick()
+		beats = beats + 1
+	until HB.GuideArrow.NextMove() ~= nil or beats > 2000 or not near(a.icon.rotation, math.atan2(2800, 400))
+	assert(beats > 3, "it took several beats: " .. beats)
+	W.clock = nil
+	local whole = HB.WalkGraph.Travel(0, -1000, -1500, -600, 1300, {})
+	local p = whole.legs[1].way.points[2]
+	assert(near(a.icon.rotation, HB.MinimapMath.TurnTo(-1000, -1500, p.x, p.y, 0)), "the way an unsliced search finds")
+end)
+
+test("graph: steady recording lets a long search end; its way is used", function()
+	local a = setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })
+	local t = 0
+	W.clock = function() t = t + 1 return t end
+	walkedRecords(bigGrid())
+	local walked, n = HB.GuideRecords.Walked, 0
+	HB.GuideRecords.Walked = function() return n, 0 end
+	local beats = 0
+	repeat
+		n = n + 1   -- a new cell every beat
+		tick()
+		beats = beats + 1
+	until not near(a.icon.rotation, math.atan2(2800, 400)) or beats > 2000
+	assert(beats > 3 and beats <= 2000, "ended in " .. beats .. " beats")
+	HB.GuideRecords.Walked, W.clock = walked, nil
+end)
+
+test("graph: a beat's slice of a long search, timed", function()
+	setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })
+	walkedRecords(bigGrid())
+	local most, beats = 0, 0
+	repeat
+		local t0 = debugprofilestop()
+		tick()
+		most = math.max(most, debugprofilestop() - t0)
+		beats = beats + 1
+	until beats > 500 or not near(select(1, HB.Test.GuideArrow()).icon.rotation, math.atan2(2800, 400))
+	print(("guide arrow: the 20,000-cell way in %d beats, at most %.1f ms a beat (test runner, not the game)"):format(beats, most))
 end)

@@ -66,6 +66,7 @@ end
 -- Caps: at most CAPS[kind] quests, NPCs, objects and walked cells per account (together well
 -- under 1 MB saved); past one, the least recently seen tenth goes (a record's last, a cell's day).
 local counts = {}   -- kind -> entries kept, worked out once per session
+local walked, pruned = 0, 0   -- changes to the walked cells, and the cap prunings among them (HB.GuideRecords.Walked)
 local function count(t)
 	local n = 0
 	for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end
@@ -121,6 +122,7 @@ local function newCell(r)
 	local drop = counts.cells - math.floor(CAPS.cells * 0.9)
 	for i = 1, drop do r.cells[all[i][1]][all[i][2]] = nil end
 	counts.cells = counts.cells - drop
+	pruned = pruned + 1
 end
 
 -- the record of an NPC, object or quest, made when new (making room past the cap), marked seen now
@@ -177,7 +179,6 @@ end
 
 -- For the facts (QuestFacts.lua), also while the recorder is off: this account's records,
 -- read only (nil when none or of another version), and Stamped and Place above.
-local walked = 0   -- rises whenever a walked cell is added, gains a direction or goes
 HB.GuideRecords = {
 	Saved = function()
 		local r = HaploBoxDB.guideRecords
@@ -185,7 +186,8 @@ HB.GuideRecords = {
 	end,
 	Stamped = stamped,
 	Place = readPlace,
-	Walked = function() return walked end,
+	-- rises whenever a walked cell is added, gains a direction or goes; and whenever cells go
+	Walked = function() return walked, pruned end,
 }
 
 -- adds a place to a list of places (texts): a near one seen in the same build is walked to (a

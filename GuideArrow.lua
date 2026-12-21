@@ -1,10 +1,12 @@
 -- The guide arrow (setting part "guidearrow"): HaploBox's own arrow to the place of the
 -- guide's current step. It turns with the player's position and facing, says the distance
 -- in yards and whom or where (the NPC or object, else the zone), and shows a check on
--- arrival. A place in another zone of the continent is reached through the zone crossings
--- the account's toons have walked (learned here, kept in HaploBoxDB.guideCrossings); with
--- none known the arrow points straight and says so. Inside a zone it follows a way walked
--- on foot before (HaploBoxDB.guidePaths): one continuous recorded walk, never two joined. While it is on, the guide leaves the
+-- arrival. It leads along the walk graph's way (HB.WalkGraph.Travel: walked ground and known
+-- flights). Where the graph has no way, a place in another zone of the continent is reached
+-- through the zone crossings the account's toons have walked (learned here, kept in
+-- HaploBoxDB.guideCrossings); with none known the arrow points straight and says so. Inside a
+-- zone it then follows a way walked on foot before (HaploBoxDB.guidePaths): one continuous
+-- recorded walk, never two joined. While it is on, the guide leaves the
 -- game's waypoint alone unless "Also use the game's waypoint" is on (Guide.lua point).
 local HB = HaploBox
 
@@ -33,11 +35,10 @@ local M = HB.NewModule("guidearrow", {
 -- between two zones of at most CROSS_REACH yards gives a crossing at its midpoint. Points of
 -- one zone pair within MERGE yards are one crossing; PER_PAIR at most per pair.
 local SAMPLE, CROSS_REACH, MERGE, PER_PAIR = 1, 60, 40, 4
--- Flights: a known flight master within FLY_REACH yards may start one; a flight is taken
--- only when walking there, flying and walking on is FLY_MARGIN seconds quicker than
--- walking straight at RUN yards a second. The choice is made again after REPLAN yards on foot,
--- since a flight master can come within reach while walking in one zone.
-local RUN, FLY_REACH, FLY_MARGIN, REPLAN = HB.WalkGraph.RUN, 1500, 30, 200
+-- A ship or teleport on the place's continent is taken only when it is FLY_MARGIN seconds
+-- quicker than walking straight at RUN yards a second. The way is worked out again after
+-- REPLAN yards on foot, since a quicker one (a flight master nearer now) can open up.
+local RUN, FLY_MARGIN, REPLAN = HB.WalkGraph.RUN, 30, 200
 -- Ways by ship or teleport, to another continent or across this one: a boat or zeppelin between two docks (name, UiMapID, x, y), for
 -- one side only or (side nil) for anyone, taking SHIP_SECONDS with the wait; a ship to an
 -- island (the island's zone) is taken whenever the player or the place is on it and the other
@@ -65,8 +66,10 @@ local arrow, ticker, sampler
 local foot    -- the last on-foot sample: { zone, c (continent), x, y, at, speed }
 local trail   -- the walk being recorded: { zone, chain, x, y, at, lx, ly } (last sample, last point)
 local recorded = 0   -- counts the points recorded, so a route with no way looks again after one
-local route   -- the way to the current place: { key, x, y, points = { { x, y, into } }, none, fly = { from, to },
-              -- gx, gy (this zone's goal), walk = { { x, y } } (the recorded way to it), straight }
+local route   -- the way to the current place: { key, x, y, r, pruned (the records it was worked out from),
+              -- points = { { x, y, into } } (crossings), none, fly = { from, to }, gx, gy (this leg's goal),
+              -- walk = { { x, y } } (the way to it), graph (walk is the walk graph's), offStart, offEnd
+              -- (unwalked legs before and after it), entered (a point of it passed), straight }
 local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <node>", "straight"), with
               -- " (no known way)" when no known way leads on; nil when it leads to the place on a known way
 local hop     -- the way to another continent the arrow takes now (see crossing); nil on the place's continent
@@ -342,127 +345,92 @@ local function crossing(c, px, py, zone, tc, tx, ty, tzone)
 	return best, bestCost
 end
 
--- the flight masters this toon knows on the continent of map: { name, c, x, y }, those of its
--- side or neutral that the flight data has legs for
--- blizzard: guide-arrow-frame
-local function knownNodes(map)
-	local types = HB.ReadField(Enum, "UIMapType", "table")
-	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
-	local get = HB.ReadField(C_TaxiMap, "GetTaxiNodesForMap", "function")
-	local factions = HB.ReadField(Enum, "FlightPathFaction", "table")
-	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
-	local legs = side and HB.FlightData.legs[side]
-	local continentType = types and HB.Readable(types.Continent, "number")
-	if not (parentOf and get and factions and legs and continentType) then return {} end
-	local okC, info = pcall(parentOf, map, continentType)
-	local continentMap = okC and HB.ReadField(info, "mapID", "number")
-	if not continentMap then return {} end
-	local ok, nodes = pcall(get, continentMap)
-	local out = {}
-	for _, n in ipairs(ok and HB.Readable(nodes, "table") or {}) do
-		local name, faction = HB.ReadField(n, "name", "string"), HB.ReadField(n, "faction", "number")
-		local pos = HB.ReadField(n, "position", "table")
-		local x, y = HB.Finite(HB.ReadField(pos, "x", "number"), 0, 1), HB.Finite(HB.ReadField(pos, "y", "number"), 0, 1)
-		if name and legs[name] and x and y and HB.ReadField(n, "isUndiscovered", "boolean") == false
-			and (faction == factions.Neutral or faction == factions[side]) then
-			local c, wx, wy = HB.MinimapMath.WorldPos(continentMap, x, y)
-			if c then out[#out + 1] = { name = name, c = c, x = wx, y = wy } end
-		end
-	end
-	return out
+-- The way on the place's continent: HB.WalkGraph.Travel (walked ground and known flights),
+-- worked out in a job that runs at most SLICE ms a beat and waits between parts of its work;
+-- the arrow keeps the way it has until the job ends.
+local SLICE = 3
+local job   -- { key, x, y, r, pruned, deadline, co }
+
+local function startJob(key, c, x, y, tx, ty, map, walking)
+	local j = { key = key, x = x, y = y }
+	local opts = { ground = walking, pause = function() if debugprofilestop() > j.deadline then coroutine.yield() end end }
+	local nodes = HB.Flights.Known(map)
+	j.co = coroutine.create(function() return HB.WalkGraph.Travel(c, x, y, tx, ty, nodes, opts) end)
+	return j
 end
 
--- the ways by flight legs from node s: { [node] = the node before it on the quickest legs }
-local function legsFrom(nodes, s)
-	local cost, prev, done = { [s] = 0 }, {}, {}
-	while true do
-		local i
-		for j in pairs(cost) do
-			if not done[j] and (not i or cost[j] < cost[i]) then i = j end
-		end
-		if not i then return prev end
-		done[i] = true
-		for j, n in ipairs(nodes) do
-			local sec = not done[j] and HB.Flights.LegSeconds(nodes[i].name, n.name)
-			if sec and (not cost[j] or cost[i] + sec < cost[j]) then cost[j], prev[j] = cost[i] + sec, i end
-		end
+-- the route from a finished job's way: its first leg is walked now (to the flight master when a
+-- flight follows); with no walked way on it, another zone is reached through the crossings
+local function settle(j, travel, c, zone, to, walking)
+	local old = route and route.key == j.key and route
+	local first, fly = travel.legs[1], travel.legs[2]
+	route = { key = j.key, x = j.x, y = j.y, r = j.r, pruned = j.pruned, fly = fly and { from = fly.from, to = fly.to },
+		gx = first.to.x, gy = first.to.y }
+	if first.way then
+		route.graph, route.walk = true, {}
+		for i, p in ipairs(first.way.points) do route.walk[i] = { x = p.x, y = p.y } end
+		route.offStart, route.offEnd = first.way.entry.yards > PASSED, first.way.exit.yards > PASSED
+	elseif first.why and not fly and to ~= zone then
+		route.points = findRoute(c, zone, j.x, j.y, to, first.to.x, first.to.y)
+		route.none = not route.points
+		if route.points then route.gx, route.gy = route.points[1].x, route.points[1].y end
 	end
-end
-
--- The quickest flight toward the place, when it beats walking straight: { from, to } nodes;
--- nil otherwise. Each flight master within reach is tried as the start, and each way found
--- by the legs is timed as a route (a measured time can beat a shorter estimate).
-local function flightPlan(map, c, px, py, tx, ty)
-	local nodes = knownNodes(map)
-	if #nodes < 2 then return nil end
-	local okF, factor = pcall(HB.Flights.Factor)
-	factor = okF and HB.Finite(factor) or 1
-	local best, bestTotal
-	for s, start in ipairs(nodes) do
-		local reach = start.c == c and yardsBetween(px, py, start.x, start.y)
-		if reach and reach <= FLY_REACH then
-			local prev = legsFrom(nodes, s)
-			for i in pairs(prev) do
-				local stops, at = {}, i
-				while at do
-					table.insert(stops, 1, nodes[at].name)
-					at = prev[at]
-				end
-				local okR, seconds = pcall(HB.Flights.RouteSeconds, stops)
-				seconds = okR and HB.Finite(seconds)
-				if seconds then
-					local total = reach / RUN + seconds * factor + yardsBetween(nodes[i].x, nodes[i].y, tx, ty) / RUN
-					if not bestTotal or total < bestTotal then best, bestTotal = { from = start, to = nodes[i] }, total end
-				end
-			end
-		end
+	if walking and old and old.walk and old.walk[1] and old.graph == route.graph and old.gx == route.gx and old.gy == route.gy
+		and yardsBetween(j.x, j.y, old.walk[1].x, old.walk[1].y) <= REACH then
+		route.walk, route.entered = old.walk, old.entered   -- on along the walk under way: a nearby later stretch is no shortcut
 	end
-	if not best or bestTotal + FLY_MARGIN >= yardsBetween(px, py, tx, ty) / RUN then return nil end
-	return best
 end
 
 -- Where the arrow leads now: the continent ("far" with no way to the place's continent,
--- "teleport" when a teleport is the way); this zone's goal (the place, the next crossing's
+-- "teleport" when a teleport is the way); this leg's goal (the place, the next crossing's
 -- point, the flight master, or the dock of a ship that beats walking), which the distance is
--- to; the point the arrow turns to (the next point of the recorded way, else the goal); the
--- zone that crossing leads into; true when no known way leads on; true on a taxi; true when the goal is the place and
--- no point of the way is left before it.
+-- to; the point the arrow turns to (the next point of the way, else the goal); the zone that
+-- crossing leads into; true when no known way leads on; true on a taxi; true when the goal is
+-- the place and no point of the way is left before it; true while the arrow leads over ground
+-- no toon walked between the player or the goal and the walked way.
 -- A route holds only while the player stays in the zone it was worked out from and on the
--- ground: a flight's landing, even in the same zone, works the way out afresh.
+-- ground: a flight's landing, even in the same zone, works the way out afresh. A way from
+-- records since replaced or pruned is dropped; new cells count from the next working out.
 local function aim(place, c, x, y, zone)
 	local tc, tx, ty = HB.MinimapMath.WorldPos(place.map, place.x, place.y)
 	hop = nil
-	if not (c and tc) then route = nil return nil end
+	if not (c and tc) then route, job = nil, nil return nil end
 	-- on a taxi the flight steers, whatever way the ground would take
 	if HB.Read("boolean", UnitOnTaxi, "player") then
-		route = nil
+		route, job = nil, nil
 		if c ~= tc then return "far", nil, nil, nil, nil, nil, nil, true end
 		return c, tx, ty, tx, ty, nil, nil, true, true
 	end
 	local way = crossing(c, x, y, zone, tc, tx, ty, zoneOf(place.map))
-	if c ~= tc and not way then route = nil return "far" end
+	if c ~= tc and not way then route, job = nil, nil return "far" end
 	if way then
 		hop = way
-		if hop.teleport then route = nil return "teleport" end
+		if hop.teleport then route, job = nil, nil return "teleport" end
 		place, tx, ty = hop, select(2, HB.MinimapMath.WorldPos(hop.map, hop.x, hop.y))
 	end
 	local to = zoneOf(place.map)
 	local walking = HB.db.guideArrowPaths == true
 	local key = zone .. "|" .. place.map .. ":" .. place.x .. ":" .. place.y .. "|" .. tostring(walking)
-	if not (route and route.key == key and yardsBetween(route.x, route.y, x, y) < REPLAN) then
-		local old = route and route.key == key and route
-		local fly = to ~= zone and flightPlan(place.map, c, x, y, tx, ty) or nil
-		local points = to ~= zone and not fly and findRoute(c, zone, x, y, to, tx, ty) or nil
-		route = { key = key, x = x, y = y, points = points, fly = fly, none = to ~= zone and not (fly or points) }
-		local goal = fly and fly.from or points and points[1]
-		route.gx, route.gy = goal and goal.x or tx, goal and goal.y or ty
-		if walking and old and old.walk and old.walk[1] and old.gx == route.gx and old.gy == route.gy
-			and yardsBetween(x, y, old.walk[1].x, old.walk[1].y) <= REACH then
-			route.walk = old.walk   -- on along the walk under way: a nearby later stretch is no shortcut
+	local r, _, pruned = HB.GuideRecords.Saved(), HB.GuideRecords.Walked()
+	if route and (route.key ~= key or route.r ~= r or route.pruned ~= pruned) then route = nil end
+	if job and (job.key ~= key or job.r ~= r or job.pruned ~= pruned) then job = nil end
+	if not job and not (route and yardsBetween(route.x, route.y, x, y) < REPLAN) then
+		job = startJob(key, c, x, y, tx, ty, place.map, walking)
+		job.r, job.pruned = r, pruned
+	end
+	if job then
+		job.deadline = debugprofilestop() + SLICE
+		local ok, travel = coroutine.resume(job.co)
+		if not ok then job = nil error(travel, 0) end
+		if coroutine.status(job.co) == "dead" then
+			settle(job, travel, c, zone, to, walking)
+			job = nil
 		end
 	end
-	-- the recorded way: looked up with the route, and again after a new point while none is under way
-	if walking and not (route.walk and route.walk[1]) and route.recorded ~= recorded then
+	if not route then return c, tx, ty, tx, ty, nil, false, false, true end   -- the first way still worked out: straight
+	-- the recorded walk where the graph has no way: looked up with the route, and again after a
+	-- new point while none is under way
+	if walking and not route.graph and not (route.walk and route.walk[1]) and route.recorded ~= recorded then
 		local known
 		route.recorded = recorded
 		route.walk, known = pathIn(zone, x, y, route.gx, route.gy)
@@ -473,11 +441,13 @@ local function aim(place, c, x, y, zone)
 	while walk and walk[1] and (yardsBetween(x, y, walk[1].x, walk[1].y) <= PASSED
 		or walk[2] and yardsBetween(x, y, walk[2].x, walk[2].y) <= PASSED) do
 		table.remove(walk, 1)
+		route.entered = true
 	end
 	local next = walk and walk[1]
 	local into = route.points and route.points[1].into
+	local off = route.graph and (not route.entered and route.offStart or not next and route.offEnd) or false
 	return c, route.gx, route.gy, next and next.x or route.gx, next and next.y or route.gy, into,
-		route.none or route.straight, false, not (route.fly or route.points or next)
+		route.none or route.straight, false, not (route.fly or route.points or next), off
 end
 
 -- the direction from the player at px, py to tx, ty in radians counter-clockwise from where
@@ -512,7 +482,7 @@ local function update()
 		return
 	end
 	local pc, px, py, zone = here()   -- one reading of the player per beat
-	local c, gx, gy, ax, ay, into, noWay, flying, atPlace = aim(place, pc, px, py, zone)
+	local c, gx, gy, ax, ay, into, noWay, flying, atPlace, off = aim(place, pc, px, py, zone)
 	local name = place.id and HB.QuestDB.Name(place.kind, place.id) or HB.Guide.MapName(place.map)
 	if c == "teleport" then
 		move = hop.text
@@ -533,6 +503,8 @@ local function update()
 		name, move = "flying", nil
 	elseif noWay then
 		name, move = (move or name) .. " (no known way)", (move or "straight") .. " (no known way)"
+	elseif off then
+		name, move = (move or name) .. " (off walked ground)", (move or "straight") .. " (off walked ground)"
 	elseif move then
 		name = move
 	end

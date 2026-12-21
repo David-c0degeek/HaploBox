@@ -246,3 +246,30 @@ function ownFacts(tables)
 	HaploBox.GuideFacts = function() return tables end
 	reloadAddonFile("QuestFacts.lua")
 end
+
+-- walked cells as the guide recorder keeps their directions (no build or day): each walk a
+-- list of cells { ax, ay } stepped through in order
+function walkedCells(walks)
+	local cells = {}
+	for _, walk in ipairs(walks) do
+		for i, a in ipairs(walk) do
+			local key = a[1] .. ":" .. a[2]
+			cells[key] = cells[key] or 0
+			local b = walk[i + 1]
+			if b then
+				local bit = HB.WalkGraph.DIRS[(b[1] - a[1]) .. ":" .. (b[2] - a[2])]
+				if not HB.QuestDB.HasBit(cells[key], bit) then cells[key] = cells[key] + bit end
+			end
+		end
+	end
+	return cells
+end
+
+-- a straight run of cells from a to b (one row, column or diagonal)
+function cellRun(a, b)
+	local out, dx, dy = {}, b[1] - a[1], b[2] - a[2]
+	local n = math.max(math.abs(dx), math.abs(dy))
+	for i = 0, n do out[#out + 1] = { a[1] + (n > 0 and math.floor(dx / n * i) or 0), a[2] + (n > 0 and math.floor(dy / n * i) or 0) } end
+	return out
+end
+

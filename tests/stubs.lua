@@ -35,6 +35,8 @@ W = {
 }
 
 function GetTime() return W.now end
+-- milliseconds of CPU time: W.clock() when a test sets it, else the runner's own clock
+function debugprofilestop() if W.clock then return W.clock() end return os.clock() * 1000 end
 function GetRealmName() return W.realm end
 -- W.secrets: values the client would mark secret (tests pick odd numbers for them)
 function issecretvalue(v) return W.secrets ~= nil and v ~= nil and W.secrets[v] == true end

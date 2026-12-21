@@ -173,12 +173,43 @@ local function plan(stops, key, exact)
 	return total, guess, stopsAt
 end
 
+-- the flight masters this toon knows on the continent of map: { name, x, y } in world yards,
+-- those of its side or neutral that the flight data has legs for
+-- blizzard: guide-arrow-frame
+local function known(map)
+	local types = HB.ReadField(Enum, "UIMapType", "table")
+	local parentOf = HB.ReadField(MapUtil, "GetMapParentInfo", "function")
+	local get = HB.ReadField(C_TaxiMap, "GetTaxiNodesForMap", "function")
+	local factions = HB.ReadField(Enum, "FlightPathFaction", "table")
+	local side = HB.Str(HB.Call(UnitFactionGroup, "player"))
+	local legs = side and HB.FlightData.legs[side]
+	local continentType = types and HB.Readable(types.Continent, "number")
+	if not (parentOf and get and factions and legs and continentType) then return {} end
+	local okC, info = pcall(parentOf, map, continentType)
+	local continentMap = okC and HB.ReadField(info, "mapID", "number")
+	if not continentMap then return {} end
+	local ok, nodes = pcall(get, continentMap)
+	local out = {}
+	for _, n in ipairs(ok and HB.Readable(nodes, "table") or {}) do
+		local name, faction = HB.ReadField(n, "name", "string"), HB.ReadField(n, "faction", "number")
+		local pos = HB.ReadField(n, "position", "table")
+		local x, y = HB.Finite(HB.ReadField(pos, "x", "number"), 0, 1), HB.Finite(HB.ReadField(pos, "y", "number"), 0, 1)
+		if name and legs[name] and x and y and HB.ReadField(n, "isUndiscovered", "boolean") == false
+			and (faction == factions.Neutral or faction == factions[side]) then
+			local c, wx, wy = HB.MinimapMath.WorldPos(continentMap, x, y)
+			if c then out[#out + 1] = { name = name, x = wx, y = wy } end
+		end
+	end
+	return out
+end
+
 -- for the guide arrow's route, also while this part is off: a leg's seconds and a route's
 -- (stops in order: measured on the account, else InFlight's, else the legs), all without
 -- speed bonuses and nil when not known; the factor the toon's bonuses give; a flight
--- master's short name
+-- master's short name; the flight masters this toon knows on a map's continent
 HB.Flights = {
 	LegSeconds = legSeconds,
+	Known = known,
 	RouteSeconds = function(stops) return (plan(stops, table.concat(stops, " > "), true)) end,
 	Factor = speedFactor,
 	Short = short,
