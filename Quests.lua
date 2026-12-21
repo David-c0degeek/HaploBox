@@ -288,9 +288,14 @@ end
 local function itemQuest(id)
 	return HB.QuestDB.StartsForGroup(id) == nil and HB.QuestDB.ProvidesItem(id) == true
 end
--- Under HaploBox's own quest facts a quest's class limits and gates are not known, so no
--- quest is taken or confirmed for the player unless the facts say this character may take it.
-local function judged(id) return not HB.QuestDB.Native() or HB.QuestTargets.Eligible(id) == true end
+-- Under HaploBox's own quest facts a quest is taken, opened or confirmed for the player only
+-- when the facts say this character may take it (race, class and gates) and whether it
+-- starts for the whole group. They state class limits and gates for no quest yet, so every
+-- quest is left to the player.
+local function judged(id)
+	if not HB.QuestDB.Native() then return true end
+	return HB.QuestTargets.CannotTake(id) == false and HB.QuestDB.StartsForGroup(id) ~= nil
+end
 local function npcSafe(id) return judged(id) and (HB.QuestDB.StartsForGroup(id) == false or itemQuest(id)) end
 
 -- Accepts the open quest offer id (a readable quest ID, else nil): from an NPC (npc) when

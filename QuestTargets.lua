@@ -148,12 +148,16 @@ local function read(questID)
 	return { questID = questID, records = records, turnIns = {} }
 end
 
-local function update()
+-- forgets what another source gave once HB.QuestDB answers from a new one
+local function sameSource()
 	local key = HB.QuestDB.SourceKey()
-	if key ~= cacheKey then
-		cache, spawns, cacheKey = {}, {}, key
-		giversStale = true
-	end
+	if key == cacheKey then return end
+	cache, spawns, cacheKey = {}, {}, key
+	giversStale = true
+end
+
+local function update()
+	sameSource()
 	local now, seen, logged = {}, {}, {}
 	local n = HB.Call(C_QuestLog.GetNumQuestLogEntries)
 	for i = 1, type(n) == "number" and n or 0 do
@@ -356,6 +360,7 @@ function T.Quests() return quests end
 -- or turned in, a level up, another QuestieDB or a seasonal event beginning or ending.
 function T.Givers(style)
 	local key = style and table.concat({ style.kind or "", style.offset or "", style.min or "", style.max or "" }, ":") or ""
+	sameSource()
 	if giversStale then givers, giversStale = {}, false end
 	if not givers[key] then givers[key] = workOutGivers(style) end
 	return givers[key]

@@ -162,15 +162,16 @@ end
 
 -- The objectives as stated, in order: monster, item and gameObject ones as QuestieDB's
 -- creature, item and object entries; any other as kind "unknown". index is the objective's
--- place in the game's list (storageIndex + 1) when stated; the places where players' counts
--- went up are attached only to the objective at that same index.
+-- place in the game's list only where the build matched it to what players saw there (nil
+-- otherwise: QuestTargets then matches by type and name); the places where players' counts
+-- went up come with that index only.
 function F.Objectives(questID)
 	local q = quest(questID)
 	if not (q and q.objectives) then return nil end
 	local out = {}
 	for _, o in ipairs(q.objectives) do
 		local kind = OBJECTIVE_KINDS[o.type] or "unknown"
-		local index = type(o.storageIndex) == "number" and o.storageIndex + 1 or nil
+		local index = whole(o.index) and o.index or nil
 		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index }
 		local seen = index and q.places and q.places[index]
 		if seen then e.spawns = placesOf(seen) end

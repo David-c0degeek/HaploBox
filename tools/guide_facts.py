@@ -102,6 +102,7 @@ class Facts:
         self.kinds = {"quests": {}, "npcs": {}, "objects": {}, "items": {}}
         self.source = {}     # (kind, id) -> {field: build or [builds]}
         self.points = {}     # (kind, id, field) -> [(uiMap, x, y)]
+        self.goals = {}      # (quest, index) -> (type, required) of the newest build that observed it
         self.counts = {"conflicts": {}, "dropped": {}, "inputs": {}}
 
     def count(self, group, key, n=1):
@@ -188,6 +189,10 @@ def read_eglink(facts, builds, bits):
         obj = d.get("objectives.json", {})
         for qid, goals in obj.get("quests", {}).items():
             for index, g in goals.items():
+                seen = (g.get("type"), g.get("required"))
+                if facts.goals.setdefault((int(qid), int(index)), seen) != seen:
+                    facts.count("conflicts", "quests.goal")   # an older build saw another objective there
+                    continue
                 facts.seen_at("quests", qid, g.get("positions"), build, ("places", int(index)))
         for qid, c in obj.get("completed", {}).items():
             facts.seen_at("quests", qid, c.get("positions"), build, "completedAt")
@@ -274,6 +279,33 @@ def lua_value(v):
     raise TypeError(v)
 
 
+GOAL_TYPES = {"monster": "monster", "item": "item", "object": "gameObject"}   # observed type -> stated type
+
+
+def match_goals(facts, qid, rec):
+    """An objective's index is its place in the game's objective list, known only where the goal
+    players saw at that place has the stated objective's type and amount (storageIndex is not
+    that place). Places are kept only for such an objective; the rest are dropped and counted."""
+    places, kept = rec.get("places"), {}
+    for i, o in enumerate(rec.get("objectives") or [], 1):
+        goal = facts.goals.get((qid, i))
+        if goal and GOAL_TYPES.get(goal[0]) == o.get("type") and goal[1] == o.get("amount"):
+            o["index"] = i
+            if places and i in places:
+                kept[i] = places[i]
+    if not places:
+        return
+    src = facts.source.get(("quests", qid), {})
+    for i in places:
+        if i not in kept:
+            facts.count("dropped", "places")
+            src.pop("places.%d" % i, None)
+    if kept:
+        rec["places"] = kept
+    else:
+        del rec["places"]
+
+
 def finish(facts):
     """Positions clustered, turn-in XP gathered by level; per kind how many records know each field."""
     for (kind, rid, field), pts in facts.points.items():
@@ -282,7 +314,8 @@ def finish(facts):
             rec[field] = cluster(pts)
         else:
             rec.setdefault(field[0], {})[field[1]] = cluster(pts)
-    for rec in facts.kinds["quests"].values():
+    for qid, rec in facts.kinds["quests"].items():
+        match_goals(facts, qid, rec)
         for key in [k for k in rec if k.startswith("xp") and k[2:].isdigit()]:
             rec.setdefault("xp", {})[int(key[2:])] = rec.pop(key)
     known = {}

@@ -126,3 +126,51 @@ test("own facts: the choice survives a reload; /hb questfacts takes only known s
 	assert(not HB.QuestDB.Native(), "QuestieDB again")
 end)
 
+test("own facts: greeting and gossip quests are not opened, and an item's offer is not taken", function()
+	native()
+	W.greeting = { QUEST, ESCORT }
+	fire("QUEST_GREETING")
+	eq(#(W.greetPicks or {}), 0, "greeting: none opened")
+	local picked = {}
+	C_GossipInfo = {
+		GetAvailableQuests = function() return { { questID = QUEST }, { questID = ESCORT } } end,
+		SelectAvailableQuest = function(id) picked[#picked + 1] = id end,
+	}
+	fire("GOSSIP_SHOW")
+	eq(#picked, 0, "gossip: none opened")
+	W.questnpc, W.questFromNpc, W.questID, W.questAccepted = "Supply Crate", true, QUEST, 0
+	fire("QUEST_DETAIL", 5000)   -- started by an item
+	eq(W.questAccepted, 0, "an item's offer: not taken")
+	W.questID = nil
+	questieDB({ [QUEST] = 8 })
+	HB.SetOption("questFacts", "questie")
+	W.greeting = { QUEST }
+	fire("QUEST_GREETING")
+	eq(#(W.greetPicks or {}), 1, "with QuestieDB's rules the same quest is opened")
+end)
+
+test("own facts: objectives as stated; places only on the objective the build matched to the game's row", function()
+	ownFacts({
+		quests = { [700] = { level = 10, minLevel = 8, ends = { npcs = { GIVER } },
+			objectives = { { type = "item", objectId = 50, amount = 5, storageIndex = 2, index = 1 },
+				{ type = "monster", objectId = 60, amount = 8, storageIndex = 0 },
+				{ type = "criteriaTree", objectId = 70 } },
+			places = { [1] = { { 1429, 0.4, 0.4 } } } } },
+		npcs = { [GIVER] = { name = "Recorded Giver", points = { { 1429, 0.5, 0.5 } } } }, objects = {}, items = {},
+	})
+	W.quests = { { title = "Seven Hundred", id = 700 } }
+	login({ questFacts = "haplobox" }, standardTeam("Haplo"))
+	local o = HB.QuestDB.Objectives(700)
+	eq(#o, 3, "three objectives")
+	eq(o[1].kind, "item", "an item")
+	eq(o[1].index, 1, "its row: the build matched it, not its storage index")
+	eq(o[1].spawns and #o[1].spawns, 1, "where players' counts went up")
+	eq(o[2].kind, "creature", "a creature")
+	eq(o[2].index, nil, "row not known: matched by type and name")
+	eq(o[2].spawns, nil, "no places")
+	eq(o[3].kind, "unknown", "a kind not read")
+	eq(#o[3].ids, 0, "no IDs")
+	local q = HB.QuestTargets.Quests()[1]
+	eq(q and q.questID, 700, "the logged quest")
+	eq(#q.turnIns, 1, "turned in at the recorded giver")
+end)

@@ -91,7 +91,9 @@ def observations_stay_observations():
 def turn_ins_and_objective_places():
     d = {"turn_ins.json": {"quests": {"6": [{"faction": "Alliance", "race": "Human", "level": 5, "xp": 550},
                                             {"faction": "Horde", "level": 7}]}},
-         "objectives.json": {"quests": {"6": {"1": {"positions": [at(0.4, 0.3), at(0, 0, 0)]}}},
+         "quests.enUS.json": {"quests": {"6": {"objectives": [{"type": "monster", "objectId": 3, "amount": 2}]}}},
+         "objectives.json": {"quests": {"6": {"1": {"type": "monster", "required": 2,
+                                                   "positions": [at(0.4, 0.3), at(0, 0, 0)]}}},
                              "completed": {"7": {"positions": [at(0.1, 0.2)]}}},
          "creature_details.enUS.json": {"creatures": {"8": {"name": "Bob", "title": "Cook"}}}}
     g, prov, _ = facts({"1.60.1.1": d})
@@ -101,6 +103,29 @@ def turn_ins_and_objective_places():
     assert g.quests[7].completedAt[1][3] == 0.2
     assert g.npcs[8].name == "Bob" and g.npcs[8].title is None
     assert prov["fields"]["quests:6"]["places.1"] == ["1.60.1.1"], prov["fields"]["quests:6"]
+
+
+def objective_places_by_matching_goal():
+    stated = quests({"1": {"objectives": [
+        {"type": "item", "objectId": 50, "amount": 5, "storageIndex": 2},
+        {"type": "monster", "objectId": 60, "amount": 8, "storageIndex": 0},
+        {"type": "criteriaTree", "objectId": 70, "storageIndex": 1},
+        {"type": "gameObject", "objectId": 80, "amount": 1}]}})
+    new = {**stated, "objectives.json": {"quests": {"1": {
+        "1": {"type": "item", "required": 5, "positions": [at(0.1, 0.1)]},
+        "2": {"type": "monster", "required": 6, "positions": [at(0.2, 0.2)]},
+        "3": {"type": "reputation", "required": 1, "positions": [at(0.3, 0.3)]},
+        "4": {"type": "object", "required": 1, "positions": [at(0.4, 0.4)]}}}}}
+    old = {"objectives.json": {"quests": {"1": {
+        "1": {"type": "item", "required": 5, "positions": [at(0.6, 0.6)]},
+        "4": {"type": "monster", "required": 1, "positions": [at(0.7, 0.7)]}}}}}
+    g, prov, _ = facts({"1.60.1.2": new, "1.60.1.1": old})
+    o = g.quests[1].objectives
+    assert (o[1].index, o[2].index, o[3].index, o[4].index) == (1, None, None, 4), "only goals that match by type and amount"
+    p = g.quests[1].places
+    assert len(p[1]) == 2 and p[4][1][2] == 0.4 and p[2] is None and p[3] is None, "places only for a matched objective"
+    assert prov["counts"]["conflicts"]["quests.goal"] == 1, "an older build's other objective at index 4 is not added"
+    assert prov["counts"]["dropped"]["places"] == 2 and "places.2" not in prov["fields"]["quests:1"], prov["counts"]
 
 
 def positions():
@@ -163,7 +188,7 @@ def pinned_bytes_only():
 
 
 TESTS = [newest_field_wins, objectives_as_stated, race_masks, observations_stay_observations, positions,
-         turn_ins_and_objective_places, items_and_objects,
+         turn_ins_and_objective_places, objective_places_by_matching_goal, items_and_objects,
          repeat_build_same_bytes, fqdb_data_stops_the_build, pinned_bytes_only]
 
 

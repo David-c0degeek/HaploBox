@@ -853,6 +853,10 @@ function M:OnEnable()
 	self:RegisterCallback("TeamQuestsChanged", askTeam)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
+		if key == "questFacts" then   -- steps of the other source: the team's queue starts again
+			queue, waiting, lastStep = {}, nil, REPOINT
+			rebuild()
+		end
 		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again
 			lastStep = REPOINT
 			rebuild()

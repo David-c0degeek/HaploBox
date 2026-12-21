@@ -397,6 +397,25 @@ test("the leader's step waits for every toon, names who is behind, and moves on 
 	eq(tracker()[3], "  Asking the team", "no answers yet")
 end)
 
+test("a switch of the quest facts' source starts the team's queue again with the new source's steps, and tells the team", function()
+	start(teamRows(2), { team = true })
+	settle()
+	eq(payload(), "accept|1", "QuestieDB's first quest")
+	local function step() return sentMatching("^O|%d+|%d+|")[#sentMatching("^O|%d+|%d+|")].msg end
+	ownFacts({ quests = { [600] = { level = 10, minLevel = 8, starts = { npcs = { 9100 } } } },
+		npcs = { [9100] = { name = "Recorded Giver", points = { { 1429, 0.52, 0.5 } } } }, objects = {}, items = {} })
+	HB.SetOption("questFacts", "haplobox")
+	eq(steps(), "accept:600", "own facts' step at once, though the team was still on QuestieDB's")
+	assert(step():find("^O|%d+|%d+|accept|600|"), "the followers are sent it: " .. step())
+	settle()
+	eq(payload(), "accept|600", "the team is asked about it")
+	HB.SetOption("questFacts", "questie")
+	eq(HB.Guide.Steps()[1].id, "accept:1", "QuestieDB's again")
+	assert(step():find("^O|%d+|%d+|accept|1|"), "sent: " .. step())
+	settle()
+	eq(payload(), "accept|1", "asked about it")
+end)
+
 -- the guide window's lines (the Guide window part on too)
 local function windowLines()
 	SlashCmdList.HAPLOBOX("guide window")
