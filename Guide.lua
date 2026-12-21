@@ -1,11 +1,12 @@
--- Guide steps for one toon: what to do next, worked out from QuestieDB through the quest
--- targets. Quests to take in a band around the toon's level become accept steps at their
--- givers, quests in the log a do step (objectives not finished) or a turn-in step. The
+-- Guide steps for one toon: what to do next, worked out from the picked quest facts through
+-- the quest targets. Quests to take in a band around the toon's level become accept steps at
+-- their givers, quests in the log a do step (objectives not finished) or a turn-in step. The
 -- route: steps within RUN yards of each other on one map are one visit (turn-ins first,
--- then accepts, then do steps); the toon's map comes first, nearest visit next from where
--- it stands, by straight-line yards; then each other map of the continent, entered at the
--- visit nearest the last stop; then maps with no world position (another continent) by
--- lowest level; then steps without a place. A chain's next quest waits while the quest
+-- then accepts, then do steps); the toon's map comes first, the visit quickest to reach next
+-- from where it stands (travel seconds on walked ground or by a known flight, a straight-line
+-- estimate where no way is known or the search budget is spent); then each other map of the
+-- continent, entered at the visit quickest to reach from the last stop; then maps with no
+-- world position (another continent) by lowest level; then steps without a place. A chain's next quest waits while the quest
 -- before it is offered or taken. The player may pick another zone (its steps come first,
 -- from its lowest-level visit while the toon is elsewhere) and another level band, per
 -- character. Givers close together make one accept run, and quests turned in at the same
