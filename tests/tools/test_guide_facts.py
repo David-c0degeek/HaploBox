@@ -302,6 +302,9 @@ def records_win_and_merge():
     assert src["objectives.1.index"] == "recorded " + BUILD, src
     assert p["counts"]["dropped"]["recorded goals"] == 1, "the amount that is no number"
     assert "2:monster:x" not in lua, "nor its places"
+    big = recorded(goals={"2147483646:monster:2147483646": ["2147483646 0.500 0.500 2147483646 %d" % S(D1)]})
+    lua, _ = guide_facts.build(files({"1.60.1.1": eg}), {}, RACES, INPUTS, [guide_facts.guide_records(account(big))])
+    assert "2147483646" in lua, "the largest IDs the recorder keeps are read"
 
 
 def recorded_evidence_kept():

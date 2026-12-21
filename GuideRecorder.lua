@@ -17,7 +17,7 @@ local VERSION = 1
 -- account-wide counts (quests, NPCs, objects, walked cells); per quest: observations, givers or
 -- turn-ins per side and kind, objective identities; places per NPC, object or objective (the
 -- most seen first). Every one full is under 1 MB saved.
-local CAPS = { quests = 400, npcs = 600, objects = 300, cells = 5000, seen = 3, givers = 2, goals = 4, places = 3 }
+local CAPS = { quests = 340, npcs = 550, objects = 300, cells = 4000, seen = 3, givers = 2, goals = 4, places = 3 }
 local MAX_BUILDS = 255
 local NEAR = 0.01         -- map positions (0-1) closer than this are one place, as the facts build merges them
 local KINDS = { Creature = "npcs", GameObject = "objects" }
@@ -185,7 +185,7 @@ local function place(r, list, map, x, y)
 		if p[1] == map and p[5] % 256 == s % 256 and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then near = p break end
 	end
 	if near then
-		near[4] = near[4] + 1
+		near[4] = math.min(near[4] + 1, 999)   -- keeps its text short; the mean barely moves past it
 		near[2], near[3], near[5] = near[2] + (x - near[2]) / near[4], near[3] + (y - near[3]) / near[4], s
 	else
 		kept[#kept + 1] = { map, x, y, 1, s }

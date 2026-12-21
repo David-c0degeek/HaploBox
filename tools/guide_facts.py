@@ -402,8 +402,8 @@ def stamped(r, s):
     return r["builds"].get(s % 256) if whole(s) else None
 
 
-PLACE = re.compile(r"(\d{1,9}) ([01](?:\.\d{1,9})?) ([01](?:\.\d{1,9})?) (\d{1,9}) (\d{1,12})")
-GOAL = re.compile(r"(\d{1,9}):([A-Za-z_]\w*):(\d{1,9})")
+PLACE = re.compile(r"(\d{1,10}) ([01](?:\.\d{1,9})?) ([01](?:\.\d{1,9})?) (\d{1,10}) (\d{1,10})")   # IDs below 2^31
+GOAL = re.compile(r"(\d{1,10}):([A-Za-z_]\w*):(\d{1,10})")
 SEEN = re.compile(r"(%s):(\d*):(\d*):(Alliance|Horde|):(\d*)" % "|".join(SEEN_KINDS))
 
 

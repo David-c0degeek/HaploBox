@@ -334,27 +334,29 @@ test("recorder: off by default, nothing kept", function()
 	eq(HaploBoxDB.guideRecords, nil, "nothing")
 end)
 
--- every cap full, each value as long as the recorder writes it
+-- every cap full, each value as long as the recorder writes it: IDs and maps of 10 digits,
+-- 255 builds, counts at their most
 local function full(caps, now)
-	local day = math.floor(now / 86400)
+	local day, big = math.floor(now / 86400), 2147483000
 	local s = day * 256 + 255
-	local function pts() local out = {} for i = 1, caps.places do out[i] = ("1429 %.3f 0.987 999 %d"):format(i / 100 + 0.001, s) end return out end
-	local function ids(base) local out = {} for i = 1, caps.givers do out[base + i] = s end return out end
-	local r = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = {} }
+	local function pts() local out = {} for i = 1, caps.places do out[i] = ("%d %.3f 0.987 999 %d"):format(big + i, i / 100 + 0.001, s) end return out end
+	local function ids(base) local out = {} for i = 1, caps.givers do out[big - base - i] = s end return out end
+	local r = { v = 1, builds = {}, quests = {}, npcs = {}, objects = {}, cells = {} }
+	for b = 1, 255 do r.builds[b] = "11.100.10." .. (100000 + b) end
 	for q = 1, caps.quests do
 		local seen, goals = {}, {}
 		for i = 1, caps.seen do seen[("turnedin:10:11:Alliance:%d"):format(50 + i)] = s end
 		for i = 1, caps.goals do goals[i .. ":reputation:42000"] = pts() end
-		r.quests[10000 + q] = { last = day, seen = seen, goals = goals,
-			starts = { npcs = ids(100000), objects = ids(200000) }, ends = { npcs = ids(300000), objects = ids(400000) } }
+		r.quests[big - q] = { last = day, seen = seen, goals = goals,
+			starts = { npcs = ids(10), objects = ids(20) }, ends = { npcs = ids(30), objects = ids(40) } }
 	end
 	local services = {}
 	for _, name in ipairs({ "QUEST_GIVER", "VENDOR", "FLIGHT_MASTER", "TRAINER", "BANKER", "INNKEEPER", "STABLEMASTER", "AUCTIONEER", "BATTLEMASTER" }) do
 		services[name] = s
 	end
-	for n = 1, caps.npcs do r.npcs[100000 + n] = { last = day, pts = pts(), services = services } end
-	for o = 1, caps.objects do r.objects[100000 + o] = { last = day, pts = pts() } end
-	for c = 1, caps.cells do r.cells[c % 4] = r.cells[c % 4] or {} r.cells[c % 4][("-%d:-%d"):format(100 + c % 300, 100 + c)] = 255 + 256 * 255 + 65536 * day end
+	for n = 1, caps.npcs do r.npcs[big - n] = { last = day, pts = pts(), services = services } end
+	for o = 1, caps.objects do r.objects[big - o] = { last = day, pts = pts() } end
+	for c = 1, caps.cells do r.cells[big - c % 4] = r.cells[big - c % 4] or {} r.cells[big - c % 4][("-%d:-%d"):format(10000 + c % 300, 10000 + c)] = 255 + 256 * 255 + 65536 * day end
 	return r
 end
 
@@ -380,8 +382,10 @@ test("recorder: past a cap the least recently seen tenth goes", function()
 	eq(r.npcs[2], nil, "seen second: gone")
 	assert(r.npcs[3] and r.npcs[9001], "the rest and the new one kept")
 	eq(r.npcs[9001].last, math.floor(time() / 86400), "the day it was seen")
+	r.npcs[9001].pts = { "1429 0.400 0.600 999 " .. (math.floor(time() / 86400) * 256 + 1) }
 	fire("MERCHANT_SHOW")
 	eq(count(r.npcs), 9, "seen again: nothing more made")
+	eq(P(r.npcs[9001].pts[1])[4], 999, "a place's count stops at 999")
 end)
 
 test("recorder: per quest, past a cap the oldest observation, giver and objective go", function()
