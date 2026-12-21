@@ -16,6 +16,28 @@ local function setup(quests)
 end
 
 local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+-- a saved place "map x y n stamp" as { map, x, y, n, stamp }
+local function P(s) local out = {} for v in tostring(s):gmatch("%S+") do out[#out + 1] = tonumber(v) end return out end
+-- the label a quest observation by this test's character has
+local function seenAs(kind) return kind .. ":1:" .. tostring(select(3, UnitClass("player"))) .. ":Alliance:10" end
+
+-- the saved file as the game writes it: tabs, one line per value, positional values with a comment
+local function saved(v, indent, out)
+	if type(v) ~= "table" then
+		out[#out + 1] = type(v) == "string" and ("%q"):format(v) or tostring(v)
+		return
+	end
+	out[#out + 1] = "{\n"
+	local n = #v
+	for k, x in pairs(v) do
+		out[#out + 1] = indent .. "\t"
+		if not (type(k) == "number" and k <= n) then out[#out + 1] = (type(k) == "string" and ("[%q]"):format(k) or ("[" .. k .. "]")) .. " = " end
+		saved(x, indent .. "\t", out)
+		out[#out + 1] = (type(k) == "number" and k <= n) and (", -- [" .. k .. "]\n") or ",\n"
+	end
+	out[#out + 1] = indent .. "}"
+end
+
 
 test("recorder: a quest offered at an NPC or an object, the place met and who saw it", function()
 	local r = setup()
@@ -24,14 +46,13 @@ test("recorder: a quest offered at an NPC or an object, the place met and who sa
 	local q = r.quests[42]
 	assert(q.starts.npcs[9001], "the NPC offers it")
 	local npc = r.npcs[9001]
-	eq(npc.pts[1][1], 1429, "met on its map")
-	near(npc.pts[1][2], 0.4, "x")
-	near(npc.pts[1][3], 0.6, "y")
+	eq(P(npc.pts[1])[1], 1429, "met on its map")
+	near(P(npc.pts[1])[2], 0.4, "x")
+	near(P(npc.pts[1])[3], 0.6, "y")
 	assert(npc.services.QUEST_GIVER, "a quest giver")
-	local seen = q.seen["offered:1:" .. tostring(select(3, UnitClass("player")))]
-	eq(seen.race, 1, "the race ID only")
-	eq(seen.faction, "Alliance", "the faction")
-	eq(seen.level, 10, "the level")
+	local seen = q.seen[seenAs("offered")]
+	eq(seen % 256, 1, "race, class, faction and level as seen; stamped with the build")
+	eq(math.floor(seen / 256), math.floor(time() / 86400), "and the day")
 	guids.questnpc, W.questID = OBJECT, 43
 	fire("QUEST_DETAIL")
 	assert(r.quests[43].starts.objects[177], "the object offers it")
@@ -39,8 +60,8 @@ test("recorder: a quest offered at an NPC or an object, the place met and who sa
 	W.map.x = 0.405   -- met again, a few yards off: the same place, walked to
 	fire("QUEST_DETAIL")
 	eq(#r.objects[177].pts, 1, "one place")
-	eq(r.objects[177].pts[1][4], 2, "seen twice")
-	assert(not tostring(r.objects[177].pts[1][2]):find("Haplo"), "no names")
+	eq(P(r.objects[177].pts[1])[4], 2, "seen twice")
+	assert(not tostring(P(r.objects[177].pts[1])[2]):find("Haplo"), "no names")
 end)
 
 test("recorder: a shared quest, a player, a secret or no GUID give no giver", function()
@@ -49,7 +70,7 @@ test("recorder: a shared quest, a player, a secret or no GUID give no giver", fu
 	guids.questnpc, W.questFromNpc = "Player-0-1", false
 	fire("QUEST_DETAIL")
 	eq(r.quests[42].starts, nil, "a share names no giver")
-	assert(r.quests[42].seen["shared:1:" .. tostring(select(3, UnitClass("player")))], "kept as a share")
+	assert(r.quests[42].seen[seenAs("shared")], "kept as a share")
 	W.questFromNpc, W.questID = true, 44
 	guids.questnpc = NPC
 	W.secrets = { [NPC] = true }
@@ -72,7 +93,7 @@ test("recorder: a turn-in counts only when the game says the quest was taken the
 	fire("QUEST_COMPLETE")
 	fire("QUEST_TURNED_IN", 42, 0, 0)
 	assert(r.quests[42].ends.npcs[9001], "taken at the NPC")
-	assert(r.quests[42].seen["turnedin:1:" .. tostring(select(3, UnitClass("player")))], "who took it")
+	assert(r.quests[42].seen[seenAs("turnedin")], "who took it")
 	fire("QUEST_TURNED_IN", 42, 0, 0)
 	eq(count(r.quests[42].ends.npcs), 1, "once")
 	local function lost(between)
@@ -86,7 +107,7 @@ test("recorder: a turn-in counts only when the game says the quest was taken the
 	assert(lost(function() fire("QUEST_REMOVED", 50, false) end).objects[177], "removed by the hand-in itself: still taken there")
 	r.quests[50].ends = nil
 	eq(lost(function() W.questID = 51 fire("QUEST_DETAIL") end), nil, "another quest offered")
-	assert(r.quests[50].seen["turnedin:1:" .. tostring(select(3, UnitClass("player")))], "still who took it")
+	assert(r.quests[50].seen[seenAs("turnedin")], "still who took it")
 	fire("QUEST_TURNED_IN", 52, 0, 0)
 	eq(r.quests[52].ends, nil, "no window: no turn-in place")
 	assert(r.quests[52].seen, "who took it")
@@ -109,18 +130,18 @@ test("recorder: an objective's place only when its count rises, kept under that 
 	local goal = r.quests[7].goals["1:monster:5"]
 	eq(goal.index .. goal.type .. goal.need, "1monster5", "its identity")
 	eq(#goal.pts, 1, "one place")
-	near(goal.pts[1][2], 0.4, "where")
-	eq(goal.pts[1][6], 1, "the build it was seen in")
+	near(P(goal.pts[1])[2], 0.4, "where")
+	eq((P(goal.pts[1])[5] % 256), 1, "the build it was seen in")
 	eq(HB.Test.GuideRecords().builds[1], "1.60.1.71542", "named once")
 	eq(r.quests[7].goals["2:monster:2"], nil, "the other did not rise")
 	read({ 3, 7 }, 0.8)   -- another amount: another objective, a new baseline
 	read({ 4, 7 })
 	eq(#goal.pts, 1, "the first objective keeps only its own place")
-	near(goal.pts[1][2], 0.4, "unchanged")
+	near(P(goal.pts[1])[2], 0.4, "unchanged")
 	local other = r.quests[7].goals["1:monster:7"]
-	near(other.pts[1][2], 0.8, "the changed objective's own place")
+	near(P(other.pts[1])[2], 0.8, "the changed objective's own place")
 	read({ 1, 7 })
-	eq(other.pts[1][4], 1, "fewer: no place")
+	eq(P(other.pts[1])[4], 1, "fewer: no place")
 	local quest = table.remove(W.quests, 1)   -- abandoned, then taken again further on
 	fire("QUEST_REMOVED", 7, false)
 	fire("QUEST_LOG_UPDATE")
@@ -129,16 +150,16 @@ test("recorder: an objective's place only when its count rises, kept under that 
 	W.quests[1] = quest
 	fire("QUEST_ACCEPTED", 7)
 	read({ 4, 7 })
-	eq(other.pts[1][4], 1, "taken again: a baseline")
+	eq(P(other.pts[1])[4], 1, "taken again: a baseline")
 	W.secrets = { [5] = true }
 	read({ 5, 7 })
-	eq(other.pts[1][4], 1, "a secret count: skipped")
+	eq(P(other.pts[1])[4], 1, "a secret count: skipped")
 	W.secrets = nil
 	read({ 5, 7 })
-	eq(other.pts[1][4], 1, "read again after a secret: a baseline")
+	eq(P(other.pts[1])[4], 1, "read again after a secret: a baseline")
 	read({ 6, 7 })
-	eq(other.pts[1][4], 2, "a rise counts")
-	assert(r.quests[7].seen["accepted:1:" .. tostring(select(3, UnitClass("player")))], "who took it")
+	eq(P(other.pts[1])[4], 2, "a rise counts")
+	assert(r.quests[7].seen[seenAs("accepted")], "who took it")
 	W.map = nil   -- no position (an instance)
 	read({ 3, 9 })
 	read({ 4, 9 })
@@ -163,15 +184,16 @@ test("recorder: an NPC's window says its service", function()
 	fire("MERCHANT_SHOW")
 	eq(r.npcs[0], nil, "no NPC 0")
 	guids.npc = NPC
-	r.npcs[9001].pts = { { 1429, 0.4, 0.6, -1, 1, 1 }, { 1429, 1.5, 0.6, 2, 1, 1 }, { 1429, 0.4, 0.6, 2, 1, 9 } }
+	local s = math.floor(time() / 86400) * 256
+	r.npcs[9001].pts = { "1429 0.400 0.600 0 " .. (s + 1), "1429 1.500 0.600 2 " .. (s + 1), "1429 0.400 0.600 2 " .. (s + 9), 5 }
 	fire("GOSSIP_SHOW")
 	eq(#r.npcs[9001].pts, 1, "damaged places dropped")
-	eq(r.npcs[9001].pts[1][4], 1, "a new place")
+	eq(P(r.npcs[9001].pts[1])[4], 1, "a new place")
 	local builds = HB.Test.GuideRecords().builds
 	W.build = "1.61.0"
 	fire("GOSSIP_SHOW")
 	eq(#r.npcs[9001].pts, 2, "another build: its own place")
-	eq(builds[r.npcs[9001].pts[2][6]], "1.61.0.71542", "named")
+	eq(builds[(P(r.npcs[9001].pts[2])[5] % 256)], "1.61.0.71542", "named")
 end)
 
 -- ---------------------------------------------------------------- walked ground
@@ -311,4 +333,74 @@ test("recorder: off by default, nothing kept", function()
 	W.questFromNpc, W.questID = true, 42
 	fire("QUEST_DETAIL")
 	eq(HaploBoxDB.guideRecords, nil, "nothing")
+end)
+
+-- a long session's worth, every cap full: per quest a giver, a turn-in, two sightings and an
+-- objective with 8 places; per NPC and object 8 places (NPCs with two services)
+local function full(caps, now)
+	local s = math.floor(now / 86400) * 256 + 1
+	local function pts(n) local out = {} for i = 1, n do out[i] = ("1429 %.3f 0.679 3 %d"):format(0.412 + i / 100, s) end return out end
+	local r = { v = 1, builds = { "1.60.1.71542" }, quests = {}, npcs = {}, objects = {}, cells = {} }
+	for q = 1, caps.quests do
+		r.quests[q] = { last = math.floor(now / 86400), starts = { npcs = { [100000 + q] = s } }, ends = { npcs = { [100000 + q] = s } },
+			seen = { ["offered:1:1:Alliance:30"] = s, ["turnedin:1:1:Alliance:31"] = s },
+			goals = { ["1:monster:10"] = { index = 1, type = "monster", need = 10, pts = pts(4) } } }
+	end
+	for n = 1, caps.npcs do r.npcs[n] = { last = math.floor(now / 86400), pts = pts(4), services = { VENDOR = s, QUEST_GIVER = s } } end
+	for o = 1, caps.objects do r.objects[o] = { last = math.floor(now / 86400), pts = pts(4) } end
+	r.cells[0] = {}
+	for c = 1, caps.cells do r.cells[0][(c % 300) .. ":" .. math.floor(c / 300)] = 255 + 256 + 65536 * 20000 end
+	return r
+end
+
+test("recorder: the saved records at every cap", function()
+	local r = full(HB.Test.GuideRecorderCaps, 1766300000)
+	local out = {}
+	saved(r, "", out)
+	local text = "HaploBoxDB = { guideRecords = " .. table.concat(out) .. " }"
+	local start = os.clock()
+	assert(loadstring(text))()
+	print(("SIZES %d KB, read in %.0f ms"):format(#text / 1024, (os.clock() - start) * 1000))
+	assert(#text < 1024 * 1024, "under 1 MB at every cap")
+end)
+
+test("recorder: past a cap the least recently seen tenth goes", function()
+	local r = setup()
+	HB.Test.GuideRecorderCaps.npcs = 10
+	for n = 1, 10 do r.npcs[n] = { last = n } end
+	guids.npc = NPC
+	fire("MERCHANT_SHOW")
+	eq(count(r.npcs), 9, "the two seen longest ago made room")
+	eq(r.npcs[1], nil, "seen first: gone")
+	eq(r.npcs[2], nil, "seen second: gone")
+	assert(r.npcs[3] and r.npcs[9001], "the rest and the new one kept")
+	eq(r.npcs[9001].last, math.floor(time() / 86400), "the day it was seen")
+	fire("MERCHANT_SHOW")
+	eq(count(r.npcs), 9, "seen again: nothing more made")
+end)
+
+test("recorder: past the cell cap the cells walked longest ago go, on every continent", function()
+	local r = walker()
+	HB.Test.GuideRecorderCaps.cells = 10
+	r.cells[0], r.cells[1] = {}, {}
+	for d = 1, 10 do r.cells[d % 2][d .. ":0"] = 256 + 65536 * d end
+	at(0.5, 0.5)
+	at(0.51, 0.5)
+	eq(r.cells[1]["1:0"], nil, "walked first: gone")
+	eq(r.cells[0]["2:0"], nil, "walked second: gone")
+	assert(r.cells[1]["3:0"], "the rest kept")
+	eq(mask(r, "-25:-25"), 1, "the new step kept")
+	assert(r.cells[0]["-25:-26"], "and the cell walked into")
+end)
+
+test("recorder: a build past the build list's size records nothing", function()
+	local r = setup()
+	for i = 1, 255 do r.builds[i] = "1.0." .. i end
+	reloadUI()
+	guids.npc = NPC
+	fire("MERCHANT_SHOW")
+	eq(count(HaploBoxDB.guideRecords.npcs), 0, "nothing recorded")
+	eq(#HaploBoxDB.guideRecords.builds, 255, "no build added")
+	SlashCmdList.HAPLOBOX("recorder")
+	assert(table.concat(W.printed, "\n"):find("255 game builds", 1, true), "said")
 end)

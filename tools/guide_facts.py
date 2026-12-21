@@ -397,43 +397,38 @@ def guide_records(text):
     return r
 
 
-def stamped(r, t, b):
-    """The build a stamp (time t, build index b) names, else None."""
-    return r["builds"][b] if whole(t) and whole(b) and b in r["builds"] else None
+def stamped(r, s):
+    """The build a stamp (day x 256 + build index) names, else None."""
+    return r["builds"].get(s % 256) if whole(s) else None
+
+
+PLACE = re.compile(r"(\d+) ([\d.]+) ([\d.]+) (\d+) (\d+)")
+SEEN = re.compile(r"(%s):(\d*):(\d*):(Alliance|Horde|):(\d*)" % "|".join(SEEN_KINDS))
 
 
 def point(r, p):
-    """A recorded place { map, x, y, n, time, build index } as ((uiMap, x, y), build), else None."""
-    p = table(p)
-    b = stamped(r, p.get(5), p.get(6))
-    if whole(p.get(1)) and fraction(p.get(2)) and fraction(p.get(3)) and whole(p.get(4)) and b:
-        return (p[1], p[2], p[3]), b
-    return None
-
-
-def seen_label(c):
-    """An observation of who saw a quest, as "kind:race:class:faction:level" (a part not known
-    left empty), else None."""
-    c = table(c)
-    if c.get("what") not in SEEN_KINDS:
+    """A recorded place "map x y n stamp" as ((uiMap, x, y), build, day), else None."""
+    m = PLACE.fullmatch(p) if isinstance(p, str) else None
+    if not m:
         return None
-    parts = [c["what"]] + [str(c[k]) if whole(c.get(k)) else "" for k in ("race", "class")]
-    parts.append(c["faction"] if c.get("faction") in ("Alliance", "Horde") else "")
-    parts.append(str(c["level"]) if whole(c.get("level")) else "")
-    return ":".join(parts)
+    at, s = (int(m[1]), float(m[2]), float(m[3])), int(m[5])
+    b = stamped(r, s)
+    if whole(at[0]) and fraction(at[1]) and fraction(at[2]) and whole(int(m[4])) and b:
+        return at, b, s // 256
+    return None
 
 
 def read_records(facts, accounts):
     """Every account's records into the facts, before any other source. Givers, turn-ins,
-    services, places and who saw each quest ("seenBy": offered, shared, accepted or turned in,
-    with race, class, faction and level as seen) add to the evidence; every objective seen
+    services, places and who saw each quest ("seenBy", "kind:race:class:faction:level" as
+    recorded: offered, shared, accepted or turned in) add to the evidence; every objective seen
     keeps its places under its identity ("seenGoals", "index:type:amount"), and the newest one
     seen at an index is the objective whose places the quest's stated objective takes. Provenance
     names the builds ("recorded <build>"); times are never shipped. A damaged entry is dropped
     and counted. Duplicates collapse, so the order of the accounts and giving one twice change
     nothing."""
     accounts = unique(accounts)
-    goals = {}   # (quest, index) -> (time, build numbers, build, type, need) of the newest sighting
+    goals = {}   # (quest, index) -> (day, build numbers, build, type, need) of the newest sighting
 
     def dropped(what):
         facts.count("dropped", "recorded " + what)
@@ -445,7 +440,7 @@ def read_records(facts, accounts):
             if got is None:
                 dropped("places")
                 continue
-            at, b = got
+            at, b, _ = got
             used = facts.source.setdefault((kind, rid), {}).setdefault(name, [])
             if "recorded " + b not in used:
                 used.append("recorded " + b)
@@ -460,14 +455,14 @@ def read_records(facts, accounts):
             for side in ("starts", "ends"):
                 for kind in ("npcs", "objects"):
                     for rid, s in table(table(q.get(side)).get(kind)).items():
-                        b = stamped(r, table(s).get(1), table(s).get(2))
+                        b = stamped(r, s)
                         if whole(rid) and b:
                             facts.add("quests", qid, side + "_" + kind, rid, "recorded " + b)
                         else:
                             dropped(side)
-            for c in table(q.get("seen")).values():
-                b, label = stamped(r, table(c).get("at"), table(c).get("b")), seen_label(c)
-                if b and label:
+            for label, s in table(q.get("seen")).items():
+                b = stamped(r, s)
+                if b and isinstance(label, str) and SEEN.fullmatch(label):
                     facts.add("quests", qid, "seenBy", label, "recorded " + b)
                 else:
                     dropped("seen")
@@ -478,11 +473,7 @@ def read_records(facts, accounts):
                     dropped("goals")
                     continue
                 places(r, "quests", qid, ("seenGoals", key), g.get("pts"))
-                got = []
-                for p in table(g.get("pts")).values():
-                    found = point(r, p)
-                    if found:
-                        got.append((p[5], version(found[1]), found[1]))
+                got = [(day, version(b), b) for _, b, day in filter(None, (point(r, p) for p in table(g.get("pts")).values()))]
                 if got:
                     seen = max(got) + (g["type"], g["need"])   # the newest sighting; ties by type and amount
                     if seen > goals.get((qid, g["index"]), ()):
@@ -494,7 +485,7 @@ def read_records(facts, accounts):
                     continue
                 places(r, kind, rid, "points", rec.get("pts"))
                 for name, s in table(rec.get("services")).items() if kind == "npcs" else ():
-                    b = stamped(r, table(s).get(1), table(s).get(2))
+                    b = stamped(r, s)
                     if b and name in SERVICE_NAMES:
                         facts.add("npcs", rid, "services", SERVICE_NAMES[name], "recorded " + b)
                     else:

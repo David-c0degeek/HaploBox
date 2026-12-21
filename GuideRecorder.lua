@@ -14,7 +14,9 @@ local M = HB.NewModule("guiderecorder", {
 })
 
 local VERSION = 1
-local POINTS = 8          -- places kept per NPC, object or objective, the most seen first
+local CAPS = { quests = 600, npcs = 800, objects = 400, cells = 12000 }
+local MAX_BUILDS = 255
+local POINTS = 4          -- places kept per NPC, object or objective, the most seen first
 local NEAR = 0.01         -- map positions (0-1) closer than this are one place, as the facts build merges them
 local KINDS = { Creature = "npcs", GameObject = "objects" }
 -- Walked ground: CELL-yard cells of world yards per continent, cell floor(x / CELL):floor(y /
@@ -35,8 +37,10 @@ local SERVICES = { MERCHANT_SHOW = "VENDOR", TAXIMAP_OPENED = "FLIGHT_MASTER", T
 
 HB.Profiles.AccountKey("guideRecords")   -- the account's observations, not a profile setting
 -- HaploBoxDB.guideRecords: { v, builds = { "1.60.1.71542", ... }, quests, npcs, objects, cells }. Each
--- observed fact carries a stamp { time, build index } (the newest), so the facts build can tell
--- which build saw it. Saved data of another version is left as it is (nil here).
+-- observed fact carries a stamp, the day (days since 1970) x 256 + the index in builds of the
+-- build that saw it (the newest), so the facts build can tell which build saw it; a place is
+-- one text "map x y n stamp" (x, y 0-1 to 3 places, n the times seen); a record's last is the
+-- day it was last seen. Saved data of another version is left as it is (nil here).
 local function records()
 	local r = HaploBoxDB.guideRecords
 	if r ~= nil and not (type(r) == "table" and r.v == VERSION) then
@@ -51,20 +55,85 @@ local function records()
 	return r
 end
 
+local function today() return math.floor(time() / DAY) end
+
 local function field(t, key)
 	if type(t[key]) ~= "table" then t[key] = {} end
 	return t[key]
 end
 
+-- Caps: at most CAPS[kind] quests, NPCs, objects and walked cells per account (together well
+-- under 1 MB saved); past one, the least recently seen tenth goes (a record's last, a cell's day).
+local counts = {}   -- kind -> entries kept, worked out once per session
+local function count(t)
+	local n = 0
+	for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end
+	return n
+end
+
+local function prune(list, n, age)
+	local keys = {}
+	for key in pairs(list) do keys[#keys + 1] = key end
+	table.sort(keys, function(a, b)
+		local x, y = age(list[a]), age(list[b])
+		if x ~= y then return x < y end
+		return tostring(a) < tostring(b)
+	end)
+	for i = 1, n do list[keys[i]] = nil end
+end
+
+local function lastSeen(rec) return type(rec) == "table" and tonumber(rec.last) or 0 end
+
+local function cellDay(v) return tonumber(v) and math.floor(v / 65536) or 0 end
+
+-- counts a new walked cell; past the cap the least recently walked tenth of all continents' goes
+local function newCell(r)
+	if not counts.cells then
+		counts.cells = 0
+		for _, list in pairs(r.cells) do counts.cells = counts.cells + count(list) end
+	end
+	counts.cells = counts.cells + 1
+	if counts.cells <= CAPS.cells then return end
+	local all = {}
+	for c, list in pairs(r.cells) do
+		for key, v in pairs(type(list) == "table" and list or {}) do all[#all + 1] = { c, key, cellDay(v) } end
+	end
+	table.sort(all, function(a, b)
+		if a[3] ~= b[3] then return a[3] < b[3] end
+		return tostring(a[1]) .. a[2] < tostring(b[1]) .. b[2]
+	end)
+	local drop = counts.cells - math.floor(CAPS.cells * 0.9)
+	for i = 1, drop do r.cells[all[i][1]][all[i][2]] = nil end
+	counts.cells = counts.cells - drop
+end
+
+-- the record of an NPC, object or quest, made when new (making room past the cap), marked seen now
+local function entry(r, kind, id)
+	if type(r[kind][id]) ~= "table" then
+		counts[kind] = (counts[kind] or count(r[kind])) + 1
+		if counts[kind] > CAPS[kind] then
+			local drop = counts[kind] - math.floor(CAPS[kind] * 0.9)
+			prune(r[kind], drop, lastSeen)
+			counts[kind] = counts[kind] - drop
+		end
+		r[kind][id] = {}
+	end
+	r[kind][id].last = today()
+	return r[kind][id]
+end
+
+-- the index of this build in r.builds, added when new; nil once MAX_BUILDS builds are
+-- known (a cell keeps its build index in one byte), and then nothing more is recorded
 local function buildIndex(r)
 	local version, number = GetBuildInfo()
 	local b = tostring(version) .. "." .. tostring(number)
 	for i, known in ipairs(r.builds) do if known == b then return i end end
+	if #r.builds >= MAX_BUILDS then return nil end
 	r.builds[#r.builds + 1] = b
 	return #r.builds
 end
 
-local function stamp(r) return { time(), buildIndex(r) } end
+local function stamp(r) return today() * 256 + buildIndex(r) end
 
 local function id(v)
 	v = HB.Readable(v, "number")
@@ -79,32 +148,36 @@ end
 
 local function fraction(v) v = HB.Finite(v) return v and v >= 0 and v <= 1 end
 
--- a saved place as this file writes it: map, x and y 0-1, a count, a time and a known build
-local function whole(r, p)
-	return type(p) == "table" and id(p[1]) and fraction(p[2]) and fraction(p[3]) and id(p[4]) and id(p[5])
-		and id(p[6]) and p[6] <= #r.builds
+-- a saved place as { map, x, y, n, stamp } when this file wrote it so, else nil
+local function readPlace(r, p)
+	local map, x, y, n, s = tostring(p):match("^(%d+) ([%d.]+) ([%d.]+) (%d+) (%d+)$")
+	map, x, y, n, s = tonumber(map), tonumber(x), tonumber(y), tonumber(n), tonumber(s)
+	if id(map) and fraction(x) and fraction(y) and id(n) and id(s) and id(s % 256) and s % 256 <= #r.builds then
+		return { map, x, y, n, s }
+	end
 end
 
--- adds a place to a list of { map, x, y, n, time, build }: a near one seen in the same build
--- is walked to (a running mean), counted and stamped, so each place comes from one build; a
--- damaged one is dropped; past POINTS the least seen goes
+-- adds a place to a list of places (texts): a near one seen in the same build is walked to (a
+-- running mean), counted and stamped, so each place comes from one build; a damaged one is
+-- dropped; past POINTS the least seen goes
 local function place(r, list, map, x, y)
-	for i = #list, 1, -1 do
-		if not whole(r, list[i]) then table.remove(list, i) end
+	local s, kept = stamp(r), {}
+	for _, p in ipairs(list) do kept[#kept + 1] = readPlace(r, p) end
+	local near
+	for _, p in ipairs(kept) do
+		if p[1] == map and p[5] % 256 == s % 256 and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then near = p break end
 	end
-	local s = stamp(r)
-	for _, p in ipairs(list) do
-		if p[1] == map and p[6] == s[2] and math.abs(p[2] - x) < NEAR and math.abs(p[3] - y) < NEAR then
-			p[4] = p[4] + 1
-			p[2], p[3] = p[2] + (x - p[2]) / p[4], p[3] + (y - p[3]) / p[4]
-			p[5], p[6] = s[1], s[2]
-			return
-		end
+	if near then
+		near[4] = near[4] + 1
+		near[2], near[3], near[5] = near[2] + (x - near[2]) / near[4], near[3] + (y - near[3]) / near[4], s
+	else
+		kept[#kept + 1] = { map, x, y, 1, s }
 	end
-	list[#list + 1] = { map, x, y, 1, s[1], s[2] }
-	if #list > POINTS then
-		table.sort(list, function(a, b) return a[4] > b[4] end)
-		list[#list] = nil
+	table.sort(kept, function(a, b) return a[4] > b[4] end)
+	for i = #list, 1, -1 do list[i] = nil end
+	for i = 1, math.min(#kept, POINTS) do
+		local p = kept[i]
+		list[i] = ("%d %.3f %.3f %d %d"):format(p[1], p[2], p[3], p[4], p[5])
 	end
 end
 
@@ -118,22 +191,20 @@ end
 
 -- where the NPC or object was met, and a service its window showed
 local function met(r, kind, n, service)
-	local rec = field(r[kind], n)
+	local rec = entry(r, kind, n)
 	local map, x, y = where()
 	if map then place(r, field(rec, "pts"), map, x, y) end
 	if service and kind == "npcs" then field(rec, "services")[service] = stamp(r) end
 end
 
--- this character as an observation of a quest (offered, shared, accepted, turnedin): race ID,
--- class ID, faction and level, each only when readable; the newest per kind, race and class
+-- this character as an observation of a quest: seen["kind:race:class:faction:level"] = stamp,
+-- kind offered, shared, accepted or turnedin, each other part only when readable (else empty)
 local function observed(r, quest, what)
-	local s = stamp(r)
-	local c = { what = what, at = s[1], b = s[2] }
-	c.race = HB.Readable(select(3, UnitRace("player")), "number")
-	c.class = HB.Readable(select(3, UnitClass("player")), "number")
-	c.faction = HB.Read("string", UnitFactionGroup, "player")
-	c.level = HB.Read("number", UnitLevel, "player")
-	field(field(r.quests, quest), "seen")[what .. ":" .. tostring(c.race) .. ":" .. tostring(c.class)] = c
+	local faction = HB.Read("string", UnitFactionGroup, "player")
+	local label = table.concat({ what, HB.Readable(select(3, UnitRace("player")), "number") or "",
+		HB.Readable(select(3, UnitClass("player")), "number") or "",
+		(faction == "Alliance" or faction == "Horde") and faction or "", HB.Read("number", UnitLevel, "player") or "" }, ":")
+	field(entry(r, "quests", quest), "seen")[label] = stamp(r)
 end
 
 -- /hb recorder probe: chat lines for checking in the game what the recorder relies on: the
@@ -166,7 +237,7 @@ local function onDetail()
 	local kind, n = who("questnpc")
 	if not kind then return end
 	met(r, kind, n, kind == "npcs" and "QUEST_GIVER" or nil)
-	field(field(field(r.quests, quest), "starts"), kind)[n] = stamp(r)
+	field(field(entry(r, "quests", quest), "starts"), kind)[n] = stamp(r)
 	observed(r, quest, "offered")
 end
 
@@ -187,7 +258,7 @@ local function onTurnedIn(quest)
 	pendingTurnIn = nil
 	if not quest then return end
 	local r = records()
-	if p and p.quest == quest then field(field(field(r.quests, quest), "ends"), p.kind)[p.id] = stamp(r) end
+	if p and p.quest == quest then field(field(entry(r, "quests", quest), "ends"), p.kind)[p.id] = stamp(r) end
 	observed(r, quest, "turnedin")
 end
 
@@ -217,7 +288,7 @@ local function readLog()
 					if was and was[1] == kind and was[2] == need and have > was[3] then
 						local map, x, y = where()
 						if map then
-							local goal = field(field(field(r.quests, quest), "goals"), k .. ":" .. kind .. ":" .. need)
+							local goal = field(field(entry(r, "quests", quest), "goals"), k .. ":" .. kind .. ":" .. need)
 							goal.index, goal.type, goal.need = k, kind, need
 							place(r, field(goal, "pts"), map, x, y)
 						end
@@ -279,9 +350,10 @@ local function sample()
 		local bit = DIRS[(bx - ax) .. ":" .. (by - ay)]
 		if bit then
 			local r = records()
-			local cells, b, day = field(r.cells, c), buildIndex(r), math.floor(time() / DAY)
+			local cells, b, day = field(r.cells, c), buildIndex(r), today()
 			local function walkedIn(key, add)
 				local v = cells[key]
+				if v == nil then newCell(r) end
 				local mask = HB.QuestDB.IsID(v) and v % 256 or 0
 				if add and not HB.QuestDB.HasBit(mask, add) then mask = mask + add end
 				cells[key] = mask + 256 * b + 65536 * day
@@ -294,15 +366,10 @@ local function sample()
 	last.c, last.x, last.y, last.at, last.speed = c, x, y, now, speed
 end
 
-local function count(t)
-	local n = 0
-	for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end
-	return n
-end
-
 local function summary()
 	local r = records()
 	if not r then return HB.print("recorder: the saved records are of another version; nothing is recorded") end
+	if not buildIndex(r) then return HB.print("recorder: the records name " .. MAX_BUILDS .. " game builds already; nothing more is recorded") end
 	local cells = 0
 	for _, list in pairs(r.cells) do cells = cells + count(list) end
 	HB.print(("recorder: %d quests, %d NPCs, %d objects seen, %d cells walked on this account"):format(count(r.quests), count(r.npcs),
@@ -323,12 +390,14 @@ end
 
 local sampler
 HB.Test.GuideRecords = records
+HB.Test.GuideRecorderCaps = CAPS
 function HB.Test.GuideRecorderSample() sample() end
 
 function M:OnEnable()
 	self:RegisterSlash("recorder", slash, "- what the guide recorder has seen on this account; export - how to give it to the facts build; probe - chat lines for checking it in the game")
-	if not records() then return end
-	progress, pendingTurnIn = {}, nil
+	local r = records()
+	if not (r and buildIndex(r)) then return end
+	progress, pendingTurnIn, counts = {}, nil, {}
 	self:RegisterEvent("QUEST_DETAIL", onDetail)
 	self:RegisterEvent("QUEST_COMPLETE", onComplete)
 	self:RegisterEvent("QUEST_TURNED_IN", onTurnedIn)
