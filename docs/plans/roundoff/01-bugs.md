@@ -13,7 +13,7 @@ Known faults diagnosed from evidence, fixed at the cause, each with a test where
 ## Boxes
 - [ ] **01.1** (product-owner) Popup, Yes and No buttons: does the missing edge follow the mouse, and are all edges there with the mouse away?
 - [ ] **01.2** (agent) Fix the missing left edge from 01.1.
-- [ ] **01.3** (product-owner) Bank taint after 01.4: the check in manual-actions.md, a bank visit before and after closing the bag window with its X. Both must read "true".
+- [x] **01.3** (product-owner) Bank taint after 01.4: the check in manual-actions.md, a bank visit before and after closing the bag window with its X. Both must read "true".
 - [x] **01.4** (agent) Fix the likely cause of the blocked right-click use: HaploBox no longer opens or closes the game's bags from its own code (the bag window's close, the trade hook, the bag bar, the minimap's cells).
 - [ ] **01.5** (product-owner) Right-click bag items after a bank visit for a few days; report any blocked action or "bag probe" line.
 - [ ] **01.6** (agent) Remove the bag click probe and its test once 01.5 is clean and the owner agrees.
@@ -31,3 +31,4 @@ Known faults diagnosed from evidence, fixed at the cause, each with a test where
 ## Progress log
 - 2026-12-22, slice 1: 01.12. Buy slot uses the game's template; a test fails with the old code and passes now. The purchase itself can only be seen in the game (01.13). Source reading gave the likely cause of the bank taint, written above; 01.3 now tests it directly.
 - 2026-12-22, slice 2: 01.4. The owner reports the bank of a fresh character opens again, one reading "true"; the second reading was not given, so the cause stays likely, not confirmed. The bag window keeps its own open state and only hooks the game's bag functions; 8 of the changed tests fail on the old code, one of them counting its calls of those functions. After its X the game still counts its hidden bags as open, so the next Esc can be used up closing those. With the bag window part off, the minimap's bag and gold cells take no click. Only the game can show that the taint is gone (01.3, 01.5).
+- 2026-12-22, slice 3: 01.3. The owner ran the check with the fix in: both readings "true", and the Hearthstone casts after the bank visit. The failing state was never read in the game before the fix, so the cause itself stays the likely one; 01.5 watches it in play.

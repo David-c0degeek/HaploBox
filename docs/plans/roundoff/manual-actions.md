@@ -6,10 +6,6 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 
 - **01.1** Open the popup with Yes and No again. Move the mouse over No: does the missing left edge move to No? Mouse away from both: are all edges there?
 - **01.13** At the bank: Buy slot, then Yes. Is the slot bought, with no blocked action? Then Buy slot again and close the bank without answering: does the question close too?
-- **01.3** `/reload`. Open the bank and run the line. Close the bank. Open the bags and close them with the X of HaploBox's bag window. Open the bank again and run the line again. Send both answers; both must say "true".
-  ```
-  /run print(issecurevariable(BankFrame.BankPanel,"bankType"))
-  ```
 - **01.7** Which Scarlet Monastery quest did not count for its dungeon? Or: does it show right now?
 - **02.1** Four probes. The first runs anywhere; the second once outside and once inside a dungeon; the third on two characters of one account in the same zone.
   ```
