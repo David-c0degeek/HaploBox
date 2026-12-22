@@ -1,0 +1,85 @@
+# Your List
+
+Everything that needs you, in the order that unblocks the most work. Answer by number; a screenshot is fine. Before you start: `/reload` every toon. Send any red error or "blocked action" with what you just did.
+
+## Answer now, no game needed
+
+- **07.1** Which look items do you want: more in the settings window (tabs across the top), a look preset for all parts, wheel scaling of windows, a flat-colour skin, quest tracker comfort (say what bothers you)?
+- **10.7** The settings study and the 2026-12-18 review files are not in git. Commit or delete them?
+
+## Session 1: probes on one toon
+
+- **01.1** Open the popup with Yes and No again. Move the mouse over No: does the missing left edge move to No? Mouse away from both: are all edges there?
+- **01.3** Run the line after each step: right-click an item at the bank, close the bank with HaploBox's button, open and close it again by walking away, then use the Hearthstone from the bags.
+  ```
+  /run print(issecurevariable(BankFrame.BankPanel,"bankType"))
+  ```
+- **01.7** Which Scarlet Monastery quest did not count for its dungeon? Or: does it show right now?
+- **02.1** Four probes. The first runs anywhere; the second once outside and once inside a dungeon; the third on two characters of one account in the same zone.
+  ```
+  /run for _,m in ipairs({1436,1413}) do local e=C_EncounterJournal.GetDungeonEntrancesForMap(m) print(m,e and #e) for _,d in ipairs(e or {}) do print(d.name,d.journalInstanceID,d.position and d.position.x,d.position and d.position.y) end end
+  ```
+  ```
+  /run print(UnitPosition("player"))
+  ```
+  ```
+  /run local m=C_Map.GetBestMapForUnit("player") local u,t=0,0 for _,d in ipairs(C_TaxiMap.GetTaxiNodesForMap(m) or {}) do t=t+1 if d.isUndiscovered then u=u+1 print(d.name) end end print(m,t,u)
+  ```
+  Fourth, with QuestieDB loaded: `/hb questfacts parity`, wait until chat says it is done, log out.
+- **03.1** Switch the Rares part on, `/reload`. Type `/hb rares probe` near a rare, near a treasure and in a town. Send the lines.
+- **04.1** Switch the Professions part on, `/reload`. Open every profession window on each toon, then `/hb profdump`. Do unlearned recipes have a colour?
+- **01.10** In busy Stormwind: `/hb cpu`, stand still for 30 seconds, send the lines.
+- **05.1** Which Darkmoon Faire site is up this month? After Winter Veil, with no event running: `/hb holidays`.
+
+## Session 2: recorder probe
+
+- **02.3** `/hb recorder probe`. Take and hand in a quest outside and in a dungeon; ride a boat, a zeppelin, a lift and the Deeprun Tram; use a hearthstone and a portal. Type it again to stop. Send the lines starting with "probe:".
+
+## Session 3: a normal evening
+
+- **02.5** Play as usual with the Guide recorder, Guide window and Guide arrow on. Halfway, type `/hb questfacts haplobox`. Log out at the end and say "done", with which quest facts you ended on; from then on I may read your real saved file. What to look at:
+  - **Guide window:** drags, keeps its place over `/reload`, moves in unlock mode. Its directions match the Guide page and the tracker. Team lines are right on the leader and on a follower. `<` and `>` work. The band, icon and bar read well. All of it in and out of combat.
+  - **Arrow:** turns as you walk and turn, the distance counts down, green on arrival. A step in another zone goes through the zone crossing, or a flight when quicker. In a zone you farmed it takes sensible ways, not your loops, and it follows a way you walked once.
+  - **Arrow with the team:** two toons starting in different zones, or with different picks, both point at the leader's step, each by its own way. In and out of combat. Inside an instance: no arrow is right.
+  - **Stutter:** no hitch when the quest log changes, and none after walking new ground.
+  - **Own facts:** missing givers, wrong places, steps that make no sense. Also the recorder's size (`/hb recorder`) and anything odd about it.
+- **01.5** Right-click items in the bags after a bank visit. Any blocked action or "bag probe" line?
+- **01.9** Bear macro from cat form shows the bear page; borders right after a Desk swap in combat; flight timer right on a route you flew before; no cursor jump on a swap.
+- **05.3** Event quest givers during the event, none after.
+- **05.4** An escort with "Say Yes to the leader's escort for the followers" on.
+- **05.5** First check that BugSack and !BugGrabber are gone or disabled. Then `/run error("test")` twice on the leader and once on a follower, and a blocked action when one happens: `/hb errors` on the leader shows each with the right count, the follower's under its name.
+- **05.6** Buff watch page, Send to the team; on a follower Accept, then Undo.
+- **05.7** Enemy players, "Small window", `/reload`, size it in unlock mode, right-click a row.
+- **05.8** Interact glow on herbs, ore, a chest, a quest object and the bobber, also late in the session; then the part off and `/reload`.
+- **05.9** Gathering tooltips on herbs, ore and beasts, in both modes (skill only, all colour steps). Any node or beast without the line? Does an ore vein or a beast still give points when it shows green?
+- **05.10** Invite someone outside the team: they get a row. Flip a few row switches under Team frame.
+- **05.11** Cast a slow heal on a hurt member: a light segment after the health, in and out of combat.
+- **06.1** Open and use each game window, in and out of combat. Note what still looks like Blizzard's.
+- **06.5** Decurse bar off, unlock mode open, someone joins or leaves: the bar stays shown to be placed and hides when unlock mode closes. Meter windows keep their places after `/reload`. `/hb frame` options and sending a profile still work.
+- **06.6** `/hb copy` with the settings open: it shows above them, moves by a drag and in unlock mode, and keeps its place after `/reload`.
+
+## Session 4: dungeons
+
+- **06.4** A dungeon with every part on: whispers, map and windows in and out of combat.
+- **06.3** On a gatherer's follower window: the see-through map at full size, pins in place, its key toggles it. Swap that window with the main one, in and out of combat: the normal minimap comes back, and the Main view never shows the gatherer map.
+- **02.8** In each wing of Scarlet Monastery, Dire Maul, Stratholme and Blackrock Spire run the line and note any quest in the wrong wing or marked "(wing not known)". Once, follow a dungeon guide with the team from giver to hand-in: it leads to each giver, says what to do inside, waits for the team, and the Guide page, tracker and window agree.
+  ```
+  /run print(C_Map.GetBestMapForUnit("player"), select(8, GetInstanceInfo()))
+  ```
+
+## Session 5: guide trial
+
+- **02.11** With `/hb questfacts haplobox`: one zone band per faction with the team on the generated guide. Note each poor step: where and what.
+- **02.13** After my fixes: the same zones again. Then three answers: does this trial replace the older Questing guide and arrow checks, may QuestieDB go, may Zygor go?
+
+## When I ask, or when the chance comes
+
+- **02.7** Yes or no to removing the arrow's old saved walks, once my facts build has read them. The learned zone crossings stay.
+- **03.6** Rare alert, button, pins and sharing; then uninstall RareScanner.
+- **04.6, 04.8** Play a profession path; check the others.
+- **06.2** A socketed item, dual spec, a vehicle.
+- **07.7** The look items you picked.
+- **08.2, 08.4** Mark what to restyle; check it in a big and a small window.
+- **09.2** Dungeon arrow: build or drop.
+- **10.4** Close Desk and leave the desktop alone for about ten minutes.
+- **10.8, 10.10, 10.11** Final play, merge to main, sign-off.

@@ -1,6 +1,6 @@
 # Cleanup audit, 2026-12-03 (HaploBox addon, branch all-in-one)
 
-Read-only teardown review of D:/repos/HaploBox-dev at ec50992 ("Give the Lead button and the team frame's Lead team button the HaploBox button look"). Nothing in the repository was changed. This report recommends; it does not delete. Note: the working tree already held uncommitted changes from the running pair session (Supplies.lua, .gitignore, docs/compliance.md, docs/plans/combat/*); the audit read the working tree as it was, so Supplies.lua and compliance.md line numbers include those edits.
+Read-only teardown review of D:/repos/HaploBox-dev at ec50992 ("Give the Lead button and the team frame's Lead team button the HaploBox button look"). Nothing in the repository was changed. This report recommends; it does not delete. Note: the working tree already held uncommitted changes from the running pair session (Supplies.lua, .gitignore, docs/compliance.md, docs/plans/archive/combat/*); the audit read the working tree as it was, so Supplies.lua and compliance.md line numbers include those edits.
 
 ## Outcome (2026-12-03)
 

@@ -102,7 +102,7 @@ Searches (whole repo, Syndicator/LegacyTracker never opened): every `HB.X`, `HB.
 - Survivor: one shared secret-safe helper (Core or QuestTargets) used by both files. Medium; risk Low. Verify: `python tests/run.py` (test_escorts, test_quests). Triage: **fix now**.
 
 **P1-9 Temporary escort probe still shipped** (abandoned-diagnostic code)
-- Quests.lua:495-589 ("Temporary:"), kind C (Core.lua:1481, POLICY), slash `escortprobe`, three events, tests test_automation.lua:400-490. docs/plans/questing/02-team-quests.md:37 lists what to remove; manual action 02.5 is OPEN.
+- Quests.lua:495-589 ("Temporary:"), kind C (Core.lua:1481, POLICY), slash `escortprobe`, three events, tests test_automation.lua:400-490. docs/plans/archive/questing/02-team-quests.md:37 lists what to remove; manual action 02.5 is OPEN.
 - High that it is temporary. Triage: **won't fix now** (tracked; remove with the 02.5/02.6 decision, with P1-7's Quests inLog).
 
 **P1-10 README commands table lacks `/hb escort`** (doc drift)

@@ -1,0 +1,31 @@
+# 02 - Guides
+
+## Goal
+HaploBox's own guides, facts and arrow proven in play for both factions, and the outside guide data retired if the owner agrees.
+
+## Integration analysis
+- **Existing:** QuestDB.lua (two sources behind one reader), GuideRecorder.lua, the walk graph, Guide.lua, GuideWindow.lua, GuideArrow.lua, tools/guide_facts.py. Research and probes: docs/plans/archive/guides/research.md.
+- **Kept rules:** recordings are evidence and never set the route; unknown eligibility is never read as eligible; the arrow's learned zone crossings stay as its fallback until the walk graph covers the borders the team uses.
+- **Limit:** no arrow inside instances; that is subject 09.
+
+## Boxes
+- [ ] **02.1** (product-owner) Quick probes: dungeon entrances, position in and out of an instance, flight paths on two characters of one account, and the parity report.
+- [ ] **02.2** (agent) The dungeon picker on HaploBox's own facts, if the entrances probe works. Until then the picker says it has none on own facts.
+- [ ] **02.3** (product-owner) Recorder probe: quest windows in the open world and a dungeon, boat, zeppelin, lift, tram, hearthstone, portal.
+- [ ] **02.4** (agent) Correct the recorder from 02.3, then remove `/hb recorder probe`.
+- [ ] **02.5** (product-owner) A normal session with the recorder on and own facts picked halfway. It also checks the guide window, the arrow and the rebuild's stutter; manual-actions.md lists what must be seen.
+- [ ] **02.6** (agent) Build the facts from the recordings, read the parity counts, fix what 02.5 found, and ship the team's zone crossings merged with each account's own.
+- [ ] **02.7** (product-owner) After 02.6 has read the arrow's old saved walks (`guidePaths`): approve removing them from the saved file, game closed, backup first. The learned zone crossings stay.
+- [ ] **02.8** (product-owner) Wing probe in Scarlet Monastery, Dire Maul, Stratholme and Blackrock Spire, and one dungeon guide with the team from giver to hand-in: the team waits right, and the Guide page, tracker and window agree.
+- [ ] **02.9** (agent) The recorder learns a dungeon quest's wing from play; a learned wing outranks the hand table.
+- [ ] **02.10** (agent) Fix what the dungeon guide check found.
+- [ ] **02.11** (product-owner) Trial with Quest facts on HaploBox: one zone band per faction with the team on the generated guide; note each poor step.
+- [ ] **02.12** (agent) Fix the trial notes as route rules or fix-table rows, with tests.
+- [ ] **02.13** (product-owner) Replay the same zones, still on HaploBox's facts. Then decide: does this trial replace the Questing plan's own guide and arrow trials (Questing 08.7 to 08.9, 12.5, 12.6); retire QuestieDB; uninstall Zygor. If it does not replace them, they are added here as boxes.
+- [ ] **02.14** (agent) Retire the QuestieDB reader and its setting if 02.13 says so; keep HaploBox's source only.
+
+## Hindsight checkpoint
+- [ ] Sweep of the touched files: dead code, duplicates, stale comments
+- [ ] Captain Hindsight review recorded, verdict `CLOSE`
+
+## Progress log

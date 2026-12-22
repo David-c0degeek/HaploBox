@@ -1,0 +1,148 @@
+# Roundoff Plan
+
+The one plan that is open. It holds everything HaploBox still needs: unfinished work, open checks, known bugs, and ideas discussed but never planned. The ten earlier plans are closed and kept in docs/plans/archive/.
+
+Your list of things to do is `docs/plans/roundoff/manual-actions.md`, in the order that unblocks the most.
+
+## Collaboration model
+
+| Field | Value |
+|---|---|
+| Mode | `coordinated` |
+| Primary owner | Claude Code (driver), paired with Codex (navigator, review snapshot on) |
+| Resume safety | required |
+| Parallel branches | `no` |
+| Notes | Worktree D:/repos/HaploBox-dev, branch `all-in-one`; the game loads it through a junction. Commit and push on `all-in-one` are granted; a merge to main needs the owner's word. The owner is product-owner for in-game checks, scope answers and merges. |
+
+### Checkpoint gate
+
+Before a box is done:
+
+- The box, the subject's Progress log, the tracker (§5) and manual-actions.md are up to date.
+- `python tests/run.py` passes with 0 lint warnings, or the blocker and its command are recorded.
+- A box that changes behaviour records what was observed against what was expected. A green test run alone does not close it.
+- Docs that depend on the change are updated in the same checkpoint, or the log says why none are.
+- Reuse and orphan searches are stated in the log and in the review request (docs/code-rules.md).
+- The navigator agreed on the exact bytes; the checkpoint is committed and pushed. Pushed history is never rewritten.
+- Code, commit messages and branch names carry no plan, box or decision IDs.
+
+## 1. Subject
+
+In scope: every open box, check and gate of the earlier plans; the open bugs; the open items of the 2026-12-18 codebase review; and the roadmap notes and owner requests that never got a plan. The program ends with this plan's gate.
+
+Out of scope: the items under "Parked by the owner" below. They return only on the owner's word.
+
+### Parked by the owner
+
+| Item | Why it is parked |
+|---|---|
+| Classic Era support | Owner 2026-12-05: "we might add era later". The `SendAddonMessage` return branches in Core.lua stay for it (owner 2026-12-19). |
+| Profession skills on the team frame | Owner 2026-12-20: no use for it yet. |
+| A blessing per class or role in the buff watch | Owner 2026-12-18: any blessing counts now, per class later. |
+| WoW's graphics device recovery on a Desk swap (backlog R006) | Not seen since the equal follower slots of 2026-12-02. It comes back when it happens again. |
+
+Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dungeon journal (AtlasLoot and Forever Dungeon Journal stay).
+
+### Risks and rollback
+
+| Risk | Impact | Mitigation / rollback |
+|---|---|---|
+| An old item is lost in the move | Work silently dropped | carried-over.md lists every open item with its new box; the reviewer checks it against the archive |
+| Most boxes wait for the owner in game | The plan stalls | Checks are grouped into play sessions, unblocking ones first; agent boxes that need no check go on meanwhile |
+| Retiring QuestieDB too early | Guides, pins and tracker lose data | It goes only after the parity numbers, the trials and the owner's word (02.13, 02.14) |
+| New look work breaks windows that are fine | Regressions late in the program | Subjects 07 and 08 start after the checks of 06; each new part has a switch |
+
+## 2. Authoritative inputs
+
+| Source | Contribution |
+|---|---|
+| docs/roadmap.md | Program rules, decisions, lessons, backlog |
+| docs/code-rules.md, docs/design-notes.md, docs/compliance.md | Code, Forever API and policy rules |
+| docs/plans/archive/ | Research, decisions and pre-mortems of the earlier plans. A carried box keeps the decisions of the plan it came from |
+| D:/repos/HaploBox-refs/clones/wow-ui-source-forever | The Forever client's UI source |
+
+### Verification commands
+
+| Purpose | Command | Notes |
+|---|---|---|
+| Build | n/a | The game loads the Lua files |
+| Test and lint | `python tests/run.py` | luacheck, ruff, syntax, bindings, behaviour; 2281 tests passed at the start |
+| Game touch points | `python tests/blizzard/check.py --ui D:/repos/HaploBox-refs/clones/wow-ui-source-forever` | After a client update and at the gate |
+| Desk | `desk/test.ps1` | All groups need Desk closed and an idle desktop |
+| Facts build | `python tools/guide_facts.py` | Subject 02 |
+
+## 3. Subject file index
+
+| # | File | Subject | Depends on |
+|---|---|---|---|
+| 00 | `docs/plans/roundoff/00-close-old-plans.md` | Close the old plans and carry everything over | — |
+| 01 | `docs/plans/roundoff/01-bugs.md` | Open bugs and the busy-city cost | 00 |
+| 02 | `docs/plans/roundoff/02-guides.md` | Guides: facts, recorder, arrow, dungeons, trial | 00 |
+| 03 | `docs/plans/roundoff/03-rares.md` | Rares, treasures and events | 00 |
+| 04 | `docs/plans/roundoff/04-profession-guides.md` | Profession guides | 00 |
+| 05 | `docs/plans/roundoff/05-built-parts.md` | Built parts that wait for a check | 00 |
+| 06 | `docs/plans/roundoff/06-skins-and-carried-checks.md` | Skins and the checks earlier plans carried | 00 |
+| 07 | `docs/plans/roundoff/07-settings-and-look.md` | Settings window, look options, tracker comfort | 06 |
+| 08 | `docs/plans/roundoff/08-styling-pass.md` | The big styling pass | 06, 07 |
+| 09 | `docs/plans/roundoff/09-dungeon-navigation.md` | An arrow inside dungeons | 02 |
+| 10 | `docs/plans/roundoff/10-program-close.md` | Clean-up, gate, merge, sign-off | 01-09 |
+
+## 4. Decision log
+
+| ID | Date | Title | Decision | Rationale | Refs |
+|---|---|---|---|---|---|
+| D001 | 2026-12-22 | One open plan | The ten earlier plans are closed and archived; every open item moves here | Owner: "I want to close off all old plans ... EVERYTHING we still need to finish, check, test, as well as unplanned things we discussed" | carried-over.md |
+| D002 | 2026-12-22 | Short plan shape | No new tooling research: the stack, sources and tools are settled in the archived plans. The plan keeps the template's sections and leaves out its long default texts | The owner called the old plans a mess; docs/code-rules.md already holds the rules | — |
+| D003 | 2026-12-22 | One guide trial, proposed | The guide trials of the Questing plan and the Guides plan are the same play, so they run as one trial here. The owner confirms at 02.13 that it replaces the older ones; if not, those return as boxes | The Guides plan left this decision to the owner | 02.11-02.13 |
+| D004 | 2026-12-22 | Checks that no longer apply | Dropped: the follower window-size check (the size detection was removed, roadmap P029), the error catcher beside BugSack (the owner deleted BugSack on 2026-12-17) and Combat's merge to main (merged since) | Nothing left to check | carried-over.md |
+
+## 5. Master progress tracker
+
+| Done | # | Subject | Status | Boxes |
+|---|---|---|---|---|
+| [ ] | 00 | Close the old plans | IN PROGRESS | agent |
+| [ ] | 01 | Open bugs | WAITS on owner answers (01.1, 01.3, 01.7) | agent and owner |
+| [ ] | 02 | Guides | WAITS on session 1 | agent and owner |
+| [ ] | 03 | Rares | WAITS on the probe (03.1) | agent and owner |
+| [ ] | 04 | Profession guides | WAITS on the profession records (04.1) | agent and owner |
+| [ ] | 05 | Built parts | WAITS on checks | mostly owner |
+| [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
+| [ ] | 07 | Settings window and look | WAITS on scope (07.1) | agent and owner |
+| [ ] | 08 | Styling pass | TODO | agent and owner |
+| [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
+| [ ] | 10 | Program close | TODO | agent and owner |
+
+## 6. Cross-cutting principles
+
+1. KISS, YAGNI, DRY. docs/code-rules.md binds every change.
+2. Every box has an owner and a stable ID. Owner boxes are mirrored in manual-actions.md.
+3. Every part can be switched off and is off by default in code; on the owner's PC new parts are switched on.
+4. WoW Forever only. Check every game API on the Forever UI source or in game.
+5. Secure frames, bindings and attributes change only out of combat. One click or key is one action across toons.
+6. HaploBox stays MIT. Facts come only from ForeverQuestDB, EG Link, the client and our own recordings; GPL, proprietary and unlicensed sources give ideas at most. Polestar data and Zygor-derived guides are not opened, and guide sites are not scraped.
+7. The owner uninstalls a replaced addon only after checking HaploBox's version.
+8. Integration analysis before new code. Work with real risk gets a pre-mortem first (03, 04, 07, 09).
+9. Findings are fixed in the unit that finds them. Lessons go to lessons.md as they happen.
+10. A subject closes with a sweep of the touched files and a Captain Hindsight verdict `CLOSE` (the `captain-hindsight` skill).
+
+## 7. Gate review
+
+- [ ] Every subject is DONE, or abandoned with a decision.
+- [ ] Every row of carried-over.md has an outcome.
+- [ ] The verification commands pass.
+- [ ] Every changed behaviour was exercised and recorded; every subject has a `CLOSE` verdict.
+- [ ] New parts: switch, cold-load test, no undisclosed unused surface.
+- [ ] No temporary probe or diagnostic is left (10.3).
+- [ ] Shipped facts have an allowed source; README Credits name ForeverQuestDB and EG Link.
+- [ ] Shipped code and commit messages carry no plan references.
+- [ ] README and the living docs match what ships.
+- [ ] The cleanup audit ran and every finding has an outcome.
+- [ ] The owner played with every part on: open world, dungeon, in and out of combat, no blocked action.
+- [ ] Lasting decisions and lessons moved to docs/roadmap.md; the backlog has no open row except parked ones.
+- [ ] main merged on the owner's word.
+
+## 8. Acceptance / sign-off
+
+| Date | Reviewer | Result | Notes |
+|---|---|---|---|
+| | | | |

@@ -1,0 +1,24 @@
+# 05 - Built Parts That Wait For A Check
+
+## Goal
+Everything already built is seen working in game once, and what fails is fixed.
+
+## Boxes
+- [ ] **05.1** (product-owner) `/hb holidays` once with no event running; and which Darkmoon Faire site is up this month.
+- [ ] **05.2** (agent) Darkmoon Faire site by month from 05.1. Until then its quests show at no site.
+- [ ] **05.3** (product-owner) Event quest givers show during their event and not after; the escorts that were hidden show.
+- [ ] **05.4** (product-owner) Escort: with "Say Yes" on, each follower joins without a click, or chat says the game refused.
+- [ ] **05.5** (product-owner) Error window, with BugSack and !BugGrabber gone or disabled: a test error, a blocked action and a follower's error show in the leader's window with the right counts.
+- [ ] **05.6** (product-owner) Buff watch: the leader sends it; popup, Accept and Undo on a follower.
+- [ ] **05.7** (product-owner) Enemy players: the small window, sized in unlock mode, right-click on a row.
+- [ ] **05.8** (product-owner) Interact glow: colours, dim, flash and grey, the bobber; still glowing after a long session; nothing left changed after switching it off.
+- [ ] **05.9** (product-owner) Gathering tooltips: herbs, ore and beasts show the line in both modes; report a node or beast without one, and whether an ore vein or a beast still gives points when green.
+- [ ] **05.10** (product-owner) Team frame: a row for a group member outside the team, and each row part's switch.
+- [ ] **05.11** (product-owner) Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
+- [ ] **05.12** (agent) Fix what 05.1 to 05.11 find.
+
+## Hindsight checkpoint
+- [ ] Sweep of the touched files: dead code, duplicates, stale comments
+- [ ] Captain Hindsight review recorded, verdict `CLOSE`
+
+## Progress log

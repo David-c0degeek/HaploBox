@@ -1,6 +1,6 @@
 # Cleanup audit, 2026-12-04 (HaploBox addon, branch all-in-one)
 
-Read-only teardown review of D:/repos/HaploBox-dev at 5c8416e ("Close out the combat features after the owner's in-game checks"). Nothing in the repository was changed except this report. The report recommends; it does not delete. The working tree had two uncommitted plan files (docs/plans/combat/manual-actions.md, pre-mortem.md); they are out of scope.
+Read-only teardown review of D:/repos/HaploBox-dev at 5c8416e ("Close out the combat features after the owner's in-game checks"). Nothing in the repository was changed except this report. The report recommends; it does not delete. The working tree had two uncommitted plan files (docs/plans/archive/combat/manual-actions.md, pre-mortem.md); they are out of scope.
 
 Earlier reports were read first: docs/reviews/cleanup-audit-2026-12-03.md (its Outcome and triage) and docs/reviews/code-review-2026-12-04.md. Items triaged there are not reported again. Deferred to a new plan: P3, P4/P5, P6/O2. Won't fix: M3, M4, R1-R3, P7, P10, S9, S10. Where a finding here touches one of those, it says so and only adds what is new.
 
