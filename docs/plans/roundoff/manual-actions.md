@@ -2,10 +2,6 @@
 
 Everything that needs you, in the order that unblocks the most work. Answer by number; a screenshot is fine. Before you start: `/reload` every toon. Send any red error or "blocked action" with what you just did.
 
-## Answer now, no game needed
-
-- **07.1** Which look items do you want: more in the settings window (tabs across the top), a look preset for all parts, wheel scaling of windows, a flat-colour skin, quest tracker comfort (say what bothers you)?
-
 ## Session 1: probes on one toon
 
 - **01.1** Open the popup with Yes and No again. Move the mouse over No: does the missing left edge move to No? Mouse away from both: are all edges there?
@@ -77,7 +73,6 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **03.6** Rare alert, button, pins and sharing; then uninstall RareScanner.
 - **04.6, 04.8** Play a profession path; check the others.
 - **06.2** A socketed item, dual spec, a vehicle.
-- **07.7** The look items you picked.
 - **08.2, 08.4** Mark what to restyle; check it in a big and a small window.
 - **09.2** Dungeon arrow: build or drop.
 - **10.4** Close Desk and leave the desktop alone for about ten minutes.

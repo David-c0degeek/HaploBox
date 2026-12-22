@@ -43,7 +43,7 @@ The addon index in D:/repos/HaploBox-refs/index lists every installed addon, wha
 | 11 | Boss timers | BigWigs/LittleWigs, maybe kept as they are | DROPPED 2026-12-17: owner keeps BigWigs and LittleWigs as they are; no plan | | |
 | 12 | Extras | Buff watch (roadmap note 2026-12-12), profession guides (note 2026-12-15), seasonal event quests (note 2026-12-11) | CLOSED 2026-12-22 (owner): open items moved to plan 14 (docs/plans/archive/Extras-Plan.md): research closed and scope answered 2026-12-18 | | |
 | 13 | Guides | HaploBox's own levelling guides, facts database and walking paths for both factions, MIT, from ForeverQuestDB (CC0), pfQuest (MIT), EG Link (CC BY 4.0), the client and our own recordings (owner, 2026-12-20 and 2026-12-21) | CLOSED 2026-12-22 (owner): open items moved to plan 14 (docs/plans/archive/Guides-Plan.md): research closed 2026-12-21 on agent defaults under the owner's autopilot instruction | | |
-| 14 | Roundoff | Everything still open: bugs, checks, guides, rares, profession guides, look options, the styling pass, dungeon navigation, the program's close | IN PROGRESS (docs/plans/Roundoff-Plan.md): the only open plan (owner, 2026-12-22) | | |
+| 14 | Roundoff | Everything still open: bugs, checks, guides, rares, profession guides, the styling pass, dungeon navigation, the program's close | IN PROGRESS (docs/plans/Roundoff-Plan.md): the only open plan (owner, 2026-12-22) | | |
 
 Kept as separate addons: TradeSkillMaster, Nova Instance Tracker, Wowhead.
 
@@ -248,3 +248,4 @@ Lessons that outlive a plan, each ending with its origin commit.
 | 2026-12-18 | World map and minimap visibility appear first in the pin menu. The map button shows the world map state. Statistics uses the shared character list styling, and PvP reward rows keep the native item and rank artwork. | Codex + Claude |
 | 2026-12-21 | The team frame shows group members outside the team, with what the game gives and no team data. Every row part has its own switch (follow box, focus, health percent, power bar and the game's party leader crown added). Restored skins for windows dropped by the Skins rebuild: inspect, the class trainer, the pet stable, chat channels, the clock, item text, the guild bank and the calendar. Profession recipe counts line up at the row's right end. | Codex + Claude |
 | 2026-12-22 | Owner: "close off all old plans". The ten earlier plans are closed and moved to docs/plans/archive/; every open item, owner check, note and unplanned request moved to the Roundoff plan (14), the last plan of the program | owner + Claude |
+| 2026-12-22 | Look ideas of 2026-12-12 and planned quest tracker work dropped (owner: "none of these. ill keep remarking as we play if things need changing") | owner + Claude |

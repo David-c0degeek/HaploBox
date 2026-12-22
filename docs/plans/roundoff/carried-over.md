@@ -47,8 +47,8 @@ Every item that was open on 2026-12-22 and where it went. Box numbers on the lef
 | Backlog R029, blocked right-click use in the bags | 01.3, 01.4 |
 | Skins: every window in and out of combat | 06.1 |
 | Team frame: other group members, a switch per element (built 2026-12-21) | 05.10 |
-| Quest tracker comfort | 07.6 |
-| Look ideas: settings window, look preset, wheel scaling, flat colour | 07.2 to 07.5; the settings menu and search are built |
+| Quest tracker comfort | Dropped (D005); remarks from play become boxes |
+| Look ideas: settings window, look preset, wheel scaling, flat colour | Dropped (D005); the settings menu and search are built |
 | Big styling pass | 08 |
 | Navigation inside dungeons | 09 |
 | Polestar walking maps | Dropped: GPL, and HaploBox stays MIT; its own walk graph does the job |

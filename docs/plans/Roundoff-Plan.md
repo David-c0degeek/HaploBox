@@ -50,7 +50,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | An old item is lost in the move | Work silently dropped | carried-over.md lists every open item with its new box; the reviewer checks it against the archive |
 | Most boxes wait for the owner in game | The plan stalls | Checks are grouped into play sessions, unblocking ones first; agent boxes that need no check go on meanwhile |
 | Retiring QuestieDB too early | Guides, pins and tracker lose data | It goes only after the parity numbers, the trials and the owner's word (02.13, 02.14) |
-| New look work breaks windows that are fine | Regressions late in the program | Subjects 07 and 08 start after the checks of 06; each new part has a switch |
+| New look work breaks windows that are fine | Regressions late in the program | Subject 08 starts after the checks of 06; each new part has a switch |
 
 ## 2. Authoritative inputs
 
@@ -83,7 +83,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | 05 | `docs/plans/roundoff/05-built-parts.md` | Built parts that wait for a check | 00 |
 | 06 | `docs/plans/roundoff/06-skins-and-carried-checks.md` | Skins and the checks earlier plans carried | 00 |
 | 07 | `docs/plans/roundoff/07-settings-and-look.md` | Settings window, look options, tracker comfort | 06 |
-| 08 | `docs/plans/roundoff/08-styling-pass.md` | The big styling pass | 06, 07 |
+| 08 | `docs/plans/roundoff/08-styling-pass.md` | The big styling pass | 06 |
 | 09 | `docs/plans/roundoff/09-dungeon-navigation.md` | An arrow inside dungeons | 02 |
 | 10 | `docs/plans/roundoff/10-program-close.md` | Clean-up, gate, merge, sign-off | 01-09 |
 
@@ -95,6 +95,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | D002 | 2026-12-22 | Short plan shape | No new tooling research: the stack, sources and tools are settled in the archived plans. The plan keeps the template's sections and leaves out its long default texts | The owner called the old plans a mess; docs/code-rules.md already holds the rules | — |
 | D003 | 2026-12-22 | One guide trial, proposed | The guide trials of the Questing plan and the Guides plan are the same play, so they run as one trial here. The owner confirms at 02.13 that it replaces the older ones; if not, those return as boxes | The Guides plan left this decision to the owner | 02.11-02.13 |
 | D004 | 2026-12-22 | Checks that no longer apply | Dropped: the follower window-size check (the size detection was removed, roadmap P029), the error catcher beside BugSack (the owner deleted BugSack on 2026-12-17) and Combat's merge to main (merged since) | Nothing left to check | carried-over.md |
+| D005 | 2026-12-22 | No look options | Subject 07 is dropped: settings tabs, look preset, wheel scaling, flat-colour skin and planned tracker work. What bothers the owner in play is reported as it comes up and becomes a box in the subject it belongs to | Owner: "none of these. ill keep remarking as we play if things need changing" | 07 |
 
 ## 5. Master progress tracker
 
@@ -107,7 +108,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 04 | Profession guides | WAITS on the profession records (04.1) | agent and owner |
 | [ ] | 05 | Built parts | WAITS on checks | mostly owner |
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
-| [ ] | 07 | Settings window and look | WAITS on scope (07.1) | agent and owner |
+| [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |
 | [ ] | 08 | Styling pass | TODO | agent and owner |
 | [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
@@ -121,7 +122,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 5. Secure frames, bindings and attributes change only out of combat. One click or key is one action across toons.
 6. HaploBox stays MIT. Facts come only from ForeverQuestDB, EG Link, the client and our own recordings; GPL, proprietary and unlicensed sources give ideas at most. Polestar data and Zygor-derived guides are not opened, and guide sites are not scraped.
 7. The owner uninstalls a replaced addon only after checking HaploBox's version.
-8. Integration analysis before new code. Work with real risk gets a pre-mortem first (03, 04, 07, 09).
+8. Integration analysis before new code. Work with real risk gets a pre-mortem first (03, 04, 09).
 9. Findings are fixed in the unit that finds them. Lessons go to lessons.md as they happen.
 10. A subject closes with a sweep of the touched files and a Captain Hindsight verdict `CLOSE` (the `captain-hindsight` skill).
 
