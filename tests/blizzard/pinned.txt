@@ -6828,24 +6828,6 @@ function CloseAllBags(frame, forceUpdate)
 
 	return bagsClosed;
 end
-=== CloseBackpack ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
-function CloseBackpack()
-	if ContainerFrameSettingsManager:IsUsingCombinedBags() then
-		return CloseBackpack_Combined();
-	else
-		return CloseBackpack_Individual();
-	end
-end
-=== CloseBag ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
-function CloseBag(id)
-	if ContainerFrameSettingsManager:IsUsingCombinedBags(id) then
-		return CloseBackpack_Combined();
-	else
-		return CloseBag_Individual(id);
-	end
-end
 === CollectionsJournal ===
 -- Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CollectionsJournal" inherits="PortraitFrameTemplate" mixin="CollectionsJournalMixin" toplevel="true" frameStrata="HIGH" enableMouse="true" parent="UIParent" hidden="true">
@@ -8572,6 +8554,16 @@ end
 	</ns0:ItemButton>
 
 
+=== ContainerFrame_AllowedToOpenBags ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
+function ContainerFrame_AllowedToOpenBags()
+	local bagsUIDisabled = C_GameRules.IsGameRuleActive(Enum.GameRule.BagsUIDisabled);
+	if bagsUIDisabled then
+		return false;
+	end
+
+	return FullscreenFrame:IsShown() and (FullscreenFrame ~= UIParent or CanOpenPanels());
+end
 === ContainerFrame_ClearFullScreenFrame ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
 function ContainerFrame_ClearFullScreenFrame()
@@ -14139,17 +14131,6 @@ ITEM_QUALITY_COLORS = { }
 	</ns0:Frame>
 === IsAltKeyDown ===
 {Name="IsAltKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
-=== IsBagOpen ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
-function IsBagOpen(id)
-	local combinedbagIndex = ContainerFrameCombinedBags:IsBagOpen(id);
-	if combinedbagIndex then
-		return true;
-	end
-
-	local _, index = ContainerFrameUtil_GetShownFrameForID(id);
-	return index ~= nil;
-end
 === IsControlKeyDown ===
 {Name="IsControlKeyDown",Returns={1={Name="down",Nilable=false,Type="bool"}},Type="Function"}
 === IsEncounterSuppressingRelease ===
@@ -14179,6 +14160,38 @@ end
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"}},Name="IsSwimming",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === IsXPUserDisabled ===
 {Name="IsXPUserDisabled",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
+=== ItemButtonUtil ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua
+ItemButtonUtil = {}
+=== ItemButtonUtil.GetItemContextMatchResultForContainer ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua
+function ItemButtonUtil.GetItemContextMatchResultForContainer(bagID)
+	local itemContext = ItemButtonUtil.GetItemContext();
+	if itemContext == nil or itemContext == ItemButtonUtil.ItemContextEnum.BankDepositing then
+		return ItemButtonUtil.ItemContextMatchResult.DoesNotApply;
+	end
+
+	local itemLocation = ItemLocation:CreateEmpty();
+	for slotIndex = 1, ContainerFrame_GetContainerNumSlots(bagID) do
+		itemLocation:SetBagAndSlot(bagID, slotIndex);
+		if ItemButtonUtil.GetItemContextMatchResultForItem(itemLocation) == ItemButtonUtil.ItemContextMatchResult.Match then
+			return ItemButtonUtil.ItemContextMatchResult.Match;
+		end
+	end
+
+	return ItemButtonUtil.ItemContextMatchResult.Mismatch;
+end
+=== ItemButtonUtil:CloseFilteredBags ===
+-- Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua
+function ItemButtonUtil.CloseFilteredBags(frame)
+	ItemButtonUtil.TriggerEvent(ItemButtonUtil.Event.ItemContextChanged);
+
+	if frame.closeBagsOnHide then
+		local forceUpdate = true;
+		CloseAllBags(frame, forceUpdate);
+		frame.closeBagsOnHide = nil;
+	end
+end
 === ItemRefShoppingTooltip1 ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.xml
 <ns0:GameTooltip xmlns:ns0="http://www.blizzard.com/wow/ui/" name="ItemRefShoppingTooltip1" frameStrata="TOOLTIP" hidden="true" parent="UIParent" inherits="ShoppingTooltipTemplate" />
@@ -21334,6 +21347,34 @@ function OpenAllBags(frame, forceUpdate)
 	end
 
 	OpenAllBagsInternal();
+end
+=== OpenAllBagsMatchingContext ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
+function OpenAllBagsMatchingContext(frame)
+	local count = 0;
+	for i = 0, NUM_TOTAL_BAG_FRAMES do
+		if ItemButtonUtil.GetItemContextMatchResultForContainer(i) == ItemButtonUtil.ItemContextMatchResult.Match then
+			if not IsBagOpen(i) then
+				OpenBag(i);
+				count = count + 1;
+			end
+		end
+	end
+
+	if (C_ActionBar.ShouldShowKeyring())  then
+		if ItemButtonUtil.GetItemContextMatchResultForContainer(KEYRING_CONTAINER) == ItemButtonUtil.ItemContextMatchResult.Match then
+			if not IsBagOpen(KEYRING_CONTAINER) then
+				OpenBag(KEYRING_CONTAINER);
+				count = count + 1;
+			end
+		end
+	end
+
+	if frame and not FRAME_THAT_OPENED_BAGS then
+		FRAME_THAT_OPENED_BAGS = frame:GetName();
+	end
+
+	return count;
 end
 === OpenAllMail ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.xml
@@ -37805,6 +37846,15 @@ function ToggleBackpack()
 		ToggleBackpack_Combined();
 	else
 		ToggleBackpack_Individual();
+	end
+end
+=== ToggleBackpack_Combined ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua
+function ToggleBackpack_Combined()
+	if IsAnyStandardHeldBagOpen() then
+		ContainerFrameCombinedBags:Hide();
+	else
+		OpenBackpack();
 	end
 end
 === ToggleBag ===

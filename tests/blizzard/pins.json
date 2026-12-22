@@ -46,7 +46,6 @@
   "ClearCursor",
   "ClearItemButtonOverlay",
   "ClickBindingFrame",
-  "CloseAllBags",
   "CollectionsJournal",
   "ComboFrame",
   "CommunitiesFrame",
@@ -57,6 +56,7 @@
   "CompactUnitFrame_SetUnit",
   "CompactUnitFrame_UpdateCenterStatusIcon",
   "ContainerFrameCombinedBags",
+  "ContainerFrame_AllowedToOpenBags",
   "CooldownFrame_Set",
   "CopyTable",
   "CreateColor",
@@ -131,7 +131,6 @@
   "InspectPaperDollFrame",
   "InspectRecipeFrame",
   "IsAltKeyDown",
-  "IsBagOpen",
   "IsControlKeyDown",
   "IsEncounterSuppressingRelease",
   "IsFalling",
@@ -145,6 +144,7 @@
   "IsShiftKeyDown",
   "IsSwimming",
   "IsXPUserDisabled",
+  "ItemButtonUtil",
   "ItemRefTooltip",
   "ItemSocketingFrame",
   "ItemTextFrame",
@@ -182,7 +182,6 @@
   "NUM_CONTAINER_FRAMES",
   "NameUtil",
   "ObjectiveTrackerFrame",
-  "OpenAllBags",
   "OpenMailFrame",
   "OpenMailLetterButton",
   "OpenMailMoneyButton",
@@ -253,7 +252,6 @@
   "StaticPopup_FindVisible",
   "StaticPopup_ForEachShownDialog",
   "StaticPopup_Hide",
-  "StaticPopup_Show",
   "StaticPopup_Visible",
   "StatisticsFrame",
   "StatusTrackingBarManager",
@@ -267,8 +265,6 @@
   "TaxiFrame",
   "TimeManagerFrame",
   "TimeManagerGlobe",
-  "ToggleAllBags",
-  "ToggleBag",
   "ToggleTimeManager",
   "TokenFrame",
   "TooltipDataProcessor",
@@ -2040,18 +2036,6 @@
    ],
    "hash": "27b82b4ebb7c"
   },
-  "CloseBackpack": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
-   ],
-   "hash": "415e7b9c98b6"
-  },
-  "CloseBag": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
-   ],
-   "hash": "72694bacf4c0"
-  },
   "CollectionsJournal": {
    "files": [
     "Interface/AddOns/Blizzard_Collections/Shared/Blizzard_Collections.xml"
@@ -2239,6 +2223,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml"
    ],
    "hash": "3632d7174496"
+  },
+  "ContainerFrame_AllowedToOpenBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "0d32a5434e34"
   },
   "ContainerFrame_ClearFullScreenFrame": {
    "files": [
@@ -3254,12 +3244,6 @@
    ],
    "hash": "55370f9ef190"
   },
-  "IsBagOpen": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
-   ],
-   "hash": "a6bf2033d6c7"
-  },
   "IsControlKeyDown": {
    "files": [
     "API documentation"
@@ -3337,6 +3321,24 @@
     "API documentation"
    ],
    "hash": "328a405b5220"
+  },
+  "ItemButtonUtil": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua"
+   ],
+   "hash": "a9ae21b84c20"
+  },
+  "ItemButtonUtil.GetItemContextMatchResultForContainer": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua"
+   ],
+   "hash": "31e3a71c2bde"
+  },
+  "ItemButtonUtil:CloseFilteredBags": {
+   "files": [
+    "Interface/AddOns/Blizzard_FrameXMLUtil/ItemUtil.lua"
+   ],
+   "hash": "25d12b5d728f"
   },
   "ItemRefShoppingTooltip1": {
    "files": [
@@ -4023,6 +4025,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
    ],
    "hash": "96e48a2b31a5"
+  },
+  "OpenAllBagsMatchingContext": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "61c9134adbfe"
   },
   "OpenAllMail": {
    "files": [
@@ -5951,6 +5959,12 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
    ],
    "hash": "3718a113d061"
+  },
+  "ToggleBackpack_Combined": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua"
+   ],
+   "hash": "04615ae00626"
   },
   "ToggleBag": {
    "files": [

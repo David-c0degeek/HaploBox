@@ -123,14 +123,177 @@ test("opening the bags shows the window with the game's own item buttons", funct
 	eq(w:IsShown(), false, "closed with the game's toggle")
 end)
 
-test("closing the window closes the game's bags too", function()
+-- counts the calls of the game's bag functions, wrapped before HaploBox hooks them
+local function countBagCalls()
+	local n = { calls = 0 }
+	local make = blizzard
+	blizzard = function()
+		make()
+		for _, fn in ipairs({ "ToggleAllBags", "OpenAllBags", "CloseAllBags" }) do
+			local orig = _G[fn]
+			_G[fn] = function(...) n.calls = n.calls + 1 return orig(...) end
+		end
+	end
 	forever()
+	blizzard = make
+	return n
+end
+
+test("the game's bag functions are never called: not by the close button, the trade window or the bag bar", function()
+	local n = countBagCalls()
+	local w = HB.Test.BagWindows().Bags
 	OpenAllBags()
 	advance(0)
-	local w = HB.Test.BagWindows().Bags
 	w.close.scripts.OnClick(w.close)
-	eq(W.open, false, "the game's bags closed")
-	eq(w:IsShown(), false, "window hidden")
+	advance(0)
+	eq(w:IsShown(), false, "closed by its X")
+	for _, k in ipairs({ "OnShow", "OnHide" }) do
+		for _, fn in ipairs(TradeFrame.hooks[k]) do fn(TradeFrame) end
+		advance(0)
+		eq(w:IsShown(), k == "OnShow", "follows the trade window")
+	end
+	HaploBoxBagBar.pack.scripts.OnClick(HaploBoxBagBar.pack)
+	advance(0)
+	eq(w:IsShown(), true, "opened by the bag bar")
+	HaploBoxBagBar.pack.scripts.OnClick(HaploBoxBagBar.pack)
+	advance(0)
+	eq(w:IsShown(), false, "and closed by it")
+	eq(n.calls, 1, "only the game's own opening")
+end)
+
+test("after its X the next bags key opens the window, though the game still counts its bags as open", function()
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	ToggleAllBags()
+	advance(0)
+	w.close.scripts.OnClick(w.close)
+	eq(W.open, true, "the game's hidden bags stay open")
+	ToggleAllBags()
+	advance(0)
+	eq(w:IsShown(), true, "open again")
+	ToggleAllBags()
+	advance(0)
+	eq(w:IsShown(), false, "closed again")
+end)
+
+test("a vendor opens and closes the window also after its X left the game's bags open", function()
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	OpenAllBags()
+	advance(0)
+	w.close.scripts.OnClick(w.close)
+	OpenAllBags(MerchantFrame, true)
+	advance(0)
+	eq(w:IsShown(), true, "open at the vendor")
+	CloseAllBags(MerchantFrame, true)
+	advance(0)
+	eq(w:IsShown(), false, "closed with it")
+end)
+
+test("one window closing the bags as another opens them, in the same frame: they close with the second", function()
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	OpenAllBags(MerchantFrame)
+	advance(0)
+	CloseAllBags(MerchantFrame)
+	OpenAllBags(BankFrame)
+	advance(0)
+	eq(w:IsShown(), true, "still open")
+	CloseAllBags(BankFrame)
+	advance(0)
+	eq(w:IsShown(), false, "closed with the second")
+end)
+
+test("a toggle that runs the game's other bag functions inside it counts once", function()
+	ToggleBackpack = function() if W.open then CloseAllBags() else OpenAllBags() end end
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	for _, want in ipairs({ true, false, true }) do
+		ToggleBackpack()
+		advance(0)
+		eq(w:IsShown(), want, "toggled")
+	end
+	ToggleBackpack = nil
+end)
+
+-- the game's opening for an item to pick: only fitting bags it counts as closed, and
+-- its close only when it opened one
+local function itemContext(fits)
+	OpenBag = function() W.open = true end
+	ItemButtonUtil = {
+		ItemContextMatchResult = { Match = 1, Mismatch = 2 },
+		GetItemContextMatchResultForContainer = function(bag) return bag == fits and 1 or 2 end,
+		CloseFilteredBags = function() end,
+	}
+	OpenAllBagsMatchingContext = function()
+		if not fits or W.open then return 0 end
+		OpenBag(fits)
+		return 1
+	end
+end
+
+test("bags opened for an item to pick close with the window that asked, also after the X left them open", function()
+	itemContext(0)
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	for _, when in ipairs({ "first", "after the X" }) do
+		OpenAllBagsMatchingContext(MerchantFrame)
+		advance(0)
+		eq(w:IsShown(), true, "open, " .. when)
+		ItemButtonUtil.CloseFilteredBags(MerchantFrame)
+		advance(0)
+		eq(w:IsShown(), false, "closed with it, " .. when)
+		eq(W.open, true, "the game's bags still open")
+	end
+	ToggleAllBags()
+	advance(0)
+	OpenAllBagsMatchingContext(MerchantFrame)
+	ItemButtonUtil.CloseFilteredBags(MerchantFrame)
+	advance(0)
+	eq(w:IsShown(), true, "bags open before stay open")
+	OpenBag, OpenAllBagsMatchingContext, ItemButtonUtil = nil, nil, nil
+end)
+
+test("no bag holds a fitting item: nothing opens", function()
+	itemContext(nil)
+	forever()
+	OpenAllBagsMatchingContext(MerchantFrame)
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), false, "closed")
+	OpenBag, OpenAllBagsMatchingContext, ItemButtonUtil = nil, nil, nil
+end)
+
+test("the gamepad's direct toggle opens and closes the window, also inside the other toggles", function()
+	ToggleBackpack_Combined = function() W.open = not W.open end
+	ToggleBackpack = function() ToggleBackpack_Combined() end
+	forever()
+	local w = HB.Test.BagWindows().Bags
+	for _, fn in ipairs({ "ToggleBackpack_Combined", "ToggleBackpack" }) do
+		for _, want in ipairs({ true, false }) do
+			_G[fn]()
+			advance(0)
+			eq(w:IsShown(), want, fn)
+		end
+	end
+	ToggleBackpack_Combined, ToggleBackpack = nil, nil
+end)
+
+test("two clicks on the bag bar in one frame cancel out", function()
+	forever()
+	HB.ToggleBags()
+	HB.ToggleBags()
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), false, "closed as before")
+end)
+
+test("where the game refuses to open bags, the window stays closed", function()
+	forever()
+	ContainerFrame_AllowedToOpenBags = function() return false end
+	ToggleAllBags()
+	OpenAllBags(MerchantFrame)
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), false, "closed")
+	ContainerFrame_AllowedToOpenBags = nil
 end)
 
 test("a new bag slot in combat gets its button once combat ends", function()
@@ -844,7 +1007,8 @@ test("bag bar: the game's put away, HaploBox's hidden until /hb bagbar, bottom r
 	eq(#bar.strip.buttons, 5, "the four bags and the reagent bag beside the backpack")
 	eq(bar.keyring, nil, "no keyring where the game offers none")
 	bar.pack.scripts.OnClick(bar.pack)
-	eq(W.open, true, "the backpack button opens the bags")
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), true, "the backpack button opens the bag window")
 	SlashCmdList.HAPLOBOX("bagbar")
 	eq(bar:IsShown(), false, "hidden again")
 end)
@@ -928,18 +1092,19 @@ test("bag bar: the keyring where the game offers it; a click opens it or puts th
 	local had = C_ActionBar.ShouldShowKeyring
 	C_ActionBar.ShouldShowKeyring = function() return true end
 	local did = {}
-	ToggleBag = function(bag) did[#did + 1] = "open" .. bag end
 	PutKeyInKeyRing = function() did[#did + 1] = "put" end
 	forever()
 	local k = HaploBoxBagBar.keyring
 	assert(k, "a keyring button")
 	eq(HaploBoxBagBar.width, 5 + 34 * 7 + 1, "the bar fits it")
 	k.scripts.OnClick(k)
+	advance(0)
+	eq(HB.Test.BagWindows().Bags:IsShown(), true, "a click opens the bag window, keys and all")
 	CursorHasItem = function() return true end
 	k.scripts.OnClick(k)
 	k.scripts.OnReceiveDrag(k)
-	eq(table.concat(did, ","), "open-1,put,put", "opens the keyring, puts held keys on it")
-	CursorHasItem, ToggleBag, PutKeyInKeyRing = nil, nil, nil
+	eq(table.concat(did, ","), "put,put", "puts held keys on it")
+	CursorHasItem, PutKeyInKeyRing = nil, nil
 	C_ActionBar.ShouldShowKeyring = had
 end)
 

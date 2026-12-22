@@ -29,8 +29,8 @@ local SYSTEM = {
 -- the row under the map: each item its own switch; text() is what it shows
 local INFO = {
 	{ key = "mmInfoBags", label = "Free bag slots", icon = "Interface\\Buttons\\Button-Backpack-Up",
-		help = "Free and total slots of your general bags; a click opens your bags." },
-	{ key = "mmInfoGold", label = "Gold", help = "The money you carry; a click opens your bags." },
+		help = "Free and total slots of your general bags; with the Bag window part on, a click opens it." },
+	{ key = "mmInfoGold", label = "Gold", help = "The money you carry; with the Bag window part on, a click opens it." },
 	{ key = "mmInfoDurability", label = "Durability", icon = "Interface\\Icons\\Trade_BlackSmithing",
 		help = "Your most worn equipped item, yellow under 50% and red under 25%; a click opens your character." },
 	{ key = "mmInfoFps", label = "Frame rate", reserve = "999fps", help = "Frames per second." },
@@ -492,9 +492,9 @@ local function build()
 	-- the row under the map, inside the frame's border
 	info = CreateFrame("Frame", nil, holder)
 	info:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT")
-	-- the game's functions looked up at the click: bag addons replace them after load
-	local function bags() if ToggleAllBags then ToggleAllBags() end end
-	-- no click opens the character window: from add-on code the game's would run tainted
+	-- HaploBox's own bag window only: the game's bags and character window would run
+	-- tainted when opened from add-on code
+	local function bags() if HB.ToggleBags then HB.ToggleBags() end end
 	local clicks = { mmInfoBags = bags, mmInfoGold = bags }
 	for _, i in ipairs(INFO) do
 		local cell = CreateFrame("Button", nil, info)

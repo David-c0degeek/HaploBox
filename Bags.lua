@@ -11,8 +11,11 @@
 --     template's own code; HaploBox never calls an item action itself.
 --   * Live bank slots are the game's own CamelotBankItemButtonTemplate (Init with the
 --     bank type, tab and slot), whose right-click takes the item out of the bank.
---   * Blizzard's bag frames are parked under the hidden frame (Kit.ParkBlizzard), never replaced; HaploBox's
---     window follows the game's own open state (IsBagOpen) after every open or close.
+--   * Blizzard's bag frames are parked under the hidden frame (Kit.ParkBlizzard), never replaced, and
+--     the game's bag functions are only hooked, never called: called from here they leave
+--     tainted values that the bank reads, and then item use and bank purchases are refused.
+--     HaploBox's window keeps its own open state, so the game may count its parked bags
+--     as open while the window is closed.
 --     Blizzard's bank frame stays shown under a tiny frame, since the bag template
 --     reads BankFrame:IsShown() to deposit; a button gives it back for the visit.
 --   * Offline slots are plain buttons: a click does nothing, so another character's
@@ -643,17 +646,6 @@ local function knownChars()
 	return list
 end
 
--- Blizzard's state: any of the bags open (its frames keep their own shown flag
--- under the hidden parent)
-local function blizzardBagsOpen()
-	if not IsBagOpen then return false end
-	for _, bag in ipairs(HB.BagContainers()) do
-		local ok, open = pcall(IsBagOpen, bag)
-		if ok and open then return true end
-	end
-	return false
-end
-
 -- ---------------------------------------------------------------- sorting (the game's own)
 local function inCombat()
 	if not InCombatLockdown() then return false end
@@ -920,24 +912,65 @@ local function bagSound(w, open)
 	if kit and PlaySound then PlaySound(kit) end
 end
 
+-- The game's bag functions call each other, so what they ask for in one frame is
+-- gathered in wanted and applied to the window once, on the next.
+local isOpen, wanted = false, false
+local opener          -- the game window that opened the bags; its close closes them
+local opened = false  -- the bags went from closed to open in this frame
 local queued = false
 local function sync()
-	queued = false
+	queued, opened = false, false
 	local w = windows.Bags
-	if not w then return end
-	if blizzardBagsOpen() then
+	isOpen = wanted
+	if isOpen then
 		if not w:IsShown() then w:Show() end
 		bagSound(w, true)   -- also when an unlock-mode preview had shown it already
 	elseif w:IsShown() then
-		w.syncing = true
 		w:Hide()
-		w.syncing = nil
 	end
 end
 local function queueSync()
 	if queued then return end
 	queued = true
 	C_Timer.After(0, sync)
+end
+
+-- blizzard: bag-frames
+local function mayOpen() return not ContainerFrame_AllowedToOpenBags or ContainerFrame_AllowedToOpenBags() end
+
+local function openBags(frame)
+	if not mayOpen() then return end
+	if not wanted then wanted, opened = true, true end
+	if frame and opened and not opener then opener = frame end
+	queueSync()
+end
+local function closeBags(frame)
+	if frame and frame ~= opener then return end
+	wanted, opened, opener = false, false, nil
+	queueSync()
+end
+local function setOpen(open)
+	if open and not mayOpen() then return end
+	wanted, opened, opener = open, false, nil
+	queueSync()
+end
+-- against the state before this frame: the game's toggles open or close bags inside them
+local function gameToggled() setOpen(not isOpen) end
+local function toggleBags() setOpen(not wanted) end
+-- The game opens only the bags with a fitting item, and none that it counts as open
+-- already, so the match is asked for here.
+local function openMatching(frame)
+	for _, bag in ipairs(HB.BagContainers()) do
+		if ItemButtonUtil.GetItemContextMatchResultForContainer(bag) == ItemButtonUtil.ItemContextMatchResult.Match then
+			openBags(frame)
+			return
+		end
+	end
+end
+local function bagsHidden(w)
+	isOpen, wanted, opened, opener = false, false, false, nil
+	bagSound(w, false)
+	if w:IsShown() then w:Hide() end   -- hidden with the whole interface: stays closed after it
 end
 
 -- blizzard: bag-frames
@@ -1013,7 +1046,7 @@ local function buildBar()
 	pack.icon:SetPoint("TOPLEFT", 1, -1)
 	pack.icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	pack.icon:SetTexture("Interface\\Buttons\\Button-Backpack-Up")
-	pack:SetScript("OnClick", function() if ToggleAllBags then ToggleAllBags() end end)
+	pack:SetScript("OnClick", toggleBags)
 	pack:SetScript("OnEnter", function(self)
 		w.hoverBag = Enum.BagIndex.Backpack
 		applyAlpha(w)
@@ -1033,7 +1066,7 @@ local function buildBar()
 	bar.strip:SetPoint("LEFT", pack, "RIGHT", 4, 0)
 	bar.strip:Show()
 	local slots = 1 + #bar.strip.buttons
-	-- the keyring, when the game offers it: a click opens it, or puts the held key on it
+	-- the keyring, when the game offers it: a click opens the bags with it, or puts the held key on it
 	local ring = Enum.BagIndex.Keyring
 	if ring and C_ActionBar and C_ActionBar.ShouldShowKeyring and C_ActionBar.ShouldShowKeyring() then
 		local k = CreateFrame("Button", nil, bar)
@@ -1046,7 +1079,7 @@ local function buildBar()
 		k.icon:SetTexture("Interface\\Icons\\INV_Misc_Key_14")
 		local function putKey() if PutKeyInKeyRing then PutKeyInKeyRing() end end
 		k:SetScript("OnClick", function()
-			if CursorHasItem and CursorHasItem() then putKey() elseif ToggleBag then ToggleBag(ring) end
+			if CursorHasItem and CursorHasItem() then putKey() else toggleBags() end
 		end)
 		k:SetScript("OnReceiveDrag", function() if CursorHasItem and CursorHasItem() then putKey() end end)
 		k:SetScript("OnEnter", function(self)
@@ -1121,13 +1154,10 @@ function M:OnEnable()
 	tiny:SetAlpha(0)
 	local bags = newWindow("Bags", "Bag window", "bagsPos", { "BOTTOMRIGHT", -60, 120 })
 	local bank = newWindow("Bank", "Bank window", "bankPos", { "TOPLEFT", 40, -120 })
-	bags:HookScript("OnHide", function(w)
-		if not w.syncing and blizzardBagsOpen() and CloseAllBags then CloseAllBags() end
-	end)
 	-- the game's bag sounds (its own bag frames sit hidden, so theirs never play), only
 	-- when the bags open or close: not for an unlock-mode preview
-	bags:HookScript("OnShow", function(w) bagSound(w, blizzardBagsOpen()) end)
-	bags:HookScript("OnHide", function(w) bagSound(w, false) end)
+	bags:HookScript("OnShow", function(w) bagSound(w, isOpen) end)
+	bags:HookScript("OnHide", bagsHidden)
 	bank:HookScript("OnHide", function(w)
 		if not w.closing and bankOpen and not blizzardBank then closeBank() end
 	end)
@@ -1180,23 +1210,29 @@ function M:OnEnable()
 	bags.title:SetJustifyH("LEFT")
 	bags.title:SetWordWrap(false)
 	-- blizzard: bag-frames
-	for _, f in ipairs(blizzardBagFrames()) do
-		HB.Kit.ParkBlizzard(f, function() return true end)
-		hooksecurefunc(f, "Show", queueSync)
-		hooksecurefunc(f, "Hide", queueSync)
-	end
+	for _, f in ipairs(blizzardBagFrames()) do HB.Kit.ParkBlizzard(f, function() return true end) end
 	-- blizzard: bag-frames
-	for _, fn in ipairs({ "ToggleAllBags", "OpenAllBags", "CloseAllBags", "ToggleBackpack", "OpenBackpack",
-		"CloseBackpack", "ToggleBag", "OpenBag", "CloseBag" }) do
-		if _G[fn] then hooksecurefunc(fn, queueSync) end
+	for fn, follow in pairs({
+		ToggleAllBags = gameToggled, ToggleBackpack = gameToggled, ToggleBag = gameToggled,
+		ToggleBackpack_Combined = gameToggled,   -- a gamepad runs it directly
+		OpenAllBags = openBags, CloseAllBags = closeBags,
+		OpenBackpack = function() openBags() end,
+		OpenBag = function() openBags() end,   -- its argument is a bag, not a window
+		OpenAllBagsMatchingContext = openMatching,
+	}) do
+		if _G[fn] then hooksecurefunc(fn, follow) end
 	end
+	-- the game closes bags opened for a fitting item only when it opened one itself
+	-- blizzard: bag-frames
+	if ItemButtonUtil then hooksecurefunc(ItemButtonUtil, "CloseFilteredBags", closeBags) end
+	HB.ToggleBags = toggleBags
 	-- the game opens the bags at a vendor itself, at a trade only with a gamepad; tied to
 	-- the trade window showing, so a trade the game refuses opens nothing. The close
-	-- closes only bags the trade opened (the game remembers which window did).
+	-- closes only bags the trade opened.
 	-- blizzard: trade-frame
 	if TradeFrame and TradeFrame.HookScript then
-		TradeFrame:HookScript("OnShow", function(f) if HB.db.bagOpenAtTrade and OpenAllBags then OpenAllBags(f, true) end end)
-		TradeFrame:HookScript("OnHide", function(f) if CloseAllBags then CloseAllBags(f) end end)
+		TradeFrame:HookScript("OnShow", function(f) if HB.db.bagOpenAtTrade then openBags(f) end end)
+		TradeFrame:HookScript("OnHide", closeBags)
 	end
 	self:RegisterEvent("BANKFRAME_OPENED", onBankOpened)
 	self:RegisterEvent("BANKFRAME_CLOSED", onBankClosed)

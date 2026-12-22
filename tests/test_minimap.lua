@@ -390,11 +390,15 @@ end)
 
 test("the info row: a click on bags opens the bags; durability opens nothing", function()
 	start()
-	local bags = 0
-	ToggleAllBags = function() bags = bags + 1 end
+	local bags, game = 0, 0
+	ToggleAllBags = function() game = game + 1 end
+	HB.ToggleBags = nil
 	local cell = HB.Test.MinimapInfo("mmInfoBags")
 	cell.scripts.OnClick(cell)
-	eq(bags, 1, "bags opened")
+	HB.ToggleBags = function() bags = bags + 1 end
+	cell.scripts.OnClick(cell)
+	eq(bags, 1, "the bag window toggled, with that part on")
+	eq(game, 0, "the game's bags are never opened from add-on code")
 	cell = HB.Test.MinimapInfo("mmInfoDurability")
 	eq(cell.scripts.OnClick, nil, "no click: the character window is never opened from add-on code")
 	ToggleAllBags = nil

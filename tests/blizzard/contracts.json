@@ -1123,7 +1123,7 @@
    ]
   },
   "bag-frames": {
-   "why": "The game's bag frames are parked under a hidden parent and their show, hide and the bag toggle functions hooked, so HaploBox's bag window opens instead. The game re-parents them only through ContainerFrame_SetFullScreenFrame and ContainerFrame_ClearFullScreenFrame, which nothing calls on Forever.",
+   "why": "The game's bag frames are parked under a hidden parent and the functions that open, close and toggle the bags hooked, so HaploBox's bag window follows them; none is called, since a call from addon code leaves FRAME_THAT_OPENED_BAGS tainted, which the bank reads. CloseBag and CloseBackpack are not hooked: outside the hooked functions the game calls only CloseBag, for one bag (its frame's own close button, which is parked, and ContainerFrameSettingsManager:OnBagClosed when a bag is changed), and one bag closing does not close the window. ContainerFrameCombinedBags keeps ToggleBackpack_Combined as its gamepad close handler from before the hook; the parked frame is never the gamepad's active one. The game re-parents them only through ContainerFrame_SetFullScreenFrame and ContainerFrame_ClearFullScreenFrame, which nothing calls on Forever.",
    "symbols": [
     "ContainerFrame1",
     "ContainerFrameCombinedBags",
@@ -1132,10 +1132,13 @@
     "CloseAllBags",
     "ToggleBackpack",
     "OpenBackpack",
-    "CloseBackpack",
     "ToggleBag",
     "OpenBag",
-    "CloseBag"
+    "ToggleBackpack_Combined",
+    "OpenAllBagsMatchingContext",
+    "ContainerFrame_AllowedToOpenBags",
+    "ItemButtonUtil.GetItemContextMatchResultForContainer",
+    "ItemButtonUtil:CloseFilteredBags"
    ],
    "uncalled": [
     "ContainerFrame_SetFullScreenFrame",
@@ -1147,10 +1150,11 @@
     "CloseAllBags",
     "ToggleBackpack",
     "OpenBackpack",
-    "CloseBackpack",
     "ToggleBag",
     "OpenBag",
-    "CloseBag"
+    "ToggleBackpack_Combined",
+    "OpenAllBagsMatchingContext",
+    "ItemButtonUtil:CloseFilteredBags"
    ]
   },
   "bank-frame": {
