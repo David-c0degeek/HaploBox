@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 // user32, kernel32 and dwmapi are system DLLs: never resolve them from the application folder.
@@ -97,32 +98,60 @@ internal static class Native
     // to it). The lock keeps the whole attach/activate/detach sequence serialized for any
     // other caller, such as the self-test thread.
     private static readonly object activationGate = new();
+    /// <summary>An activation that takes at least this long is logged.</summary>
+    internal const int SlowActivationMs = 40;
     internal static bool Activate(nint target)
     {
-        lock (activationGate)
+        var timer = Stopwatch.StartNew();
+        var steps = new List<string>();
+        // Each entry is one call that ended, its result and when: the gap before an entry is what that call took.
+        bool Ended(string call, bool result) { steps.Add($"{call}={(result ? "yes" : "no")} {timer.ElapsedMilliseconds}"); return result; }
+        var before = nint.Zero;
+        try
         {
-            if (GetForegroundWindow() == target) return true;
-            if (SetForegroundWindow(target)) return true;
-            var foreground = GetForegroundWindow();
-            if (foreground == 0 || IsHungAppWindow(foreground) || IsHungAppWindow(target)) return false;
-            var foregroundThread = GetWindowThreadProcessId(foreground, out _);
-            var targetThread = GetWindowThreadProcessId(target, out _);
-            var thisThread = GetCurrentThreadId();
-            // Sharing only the current foreground queue grants foreground rights. It leaves the
-            // target's input state alone and avoids synchronous calls into its busy render thread.
-            if (thisThread != foregroundThread && AttachThreadInput(thisThread, foregroundThread, true))
+            lock (activationGate)
             {
-                try { if (SetForegroundWindow(target) || GetForegroundWindow() == target) return true; }
-                finally { AttachThreadInput(thisThread, foregroundThread, false); }
+                Ended("gate", true);
+                before = GetForegroundWindow();
+                Ended("window had focus", before != 0);
+                return before == target || Activate(target, Ended);
             }
-            var attachedForeground = thisThread != foregroundThread && AttachThreadInput(thisThread, foregroundThread, true);
-            var attachedTarget = targetThread != thisThread && targetThread != foregroundThread && AttachThreadInput(thisThread, targetThread, true);
-            try { BringWindowToTop(target); SetActiveWindow(target); return SetForegroundWindow(target); }
-            finally
-            {
-                if (attachedTarget) AttachThreadInput(thisThread, targetThread, false);
-                if (attachedForeground) AttachThreadInput(thisThread, foregroundThread, false);
-            }
+        }
+        finally
+        {
+            // Outside the gate: the log line reads window titles and writes a file.
+            if (timer.ElapsedMilliseconds >= SlowActivationMs)
+                Program.LogLine($"Slow activation from \"{Title(before)}\" to \"{Title(target)}\", each call with its result and the ms at which it ended: {string.Join(", ", steps)}.");
+        }
+    }
+    private static bool Activate(nint target, Func<string, bool, bool> ended)
+    {
+        if (ended("direct SetForegroundWindow", SetForegroundWindow(target))) return true;
+        var foreground = GetForegroundWindow();
+        if (!ended("foreground window exists", foreground != 0) || ended("foreground hung", IsHungAppWindow(foreground)) || ended("target hung", IsHungAppWindow(target))) return false;
+        var foregroundThread = GetWindowThreadProcessId(foreground, out _);
+        var targetThread = GetWindowThreadProcessId(target, out _);
+        var thisThread = GetCurrentThreadId();
+        ended("threads read", foregroundThread != 0 && targetThread != 0);
+        // Sharing only the current foreground queue grants foreground rights. It leaves the
+        // target's input state alone and avoids synchronous calls into its busy render thread.
+        if (thisThread != foregroundThread && ended("attach foreground", AttachThreadInput(thisThread, foregroundThread, true)))
+        {
+            try { if (ended("shared SetForegroundWindow", SetForegroundWindow(target)) || ended("target is foreground", GetForegroundWindow() == target)) return true; }
+            finally { ended("detach foreground", AttachThreadInput(thisThread, foregroundThread, false)); }
+        }
+        var attachedForeground = thisThread != foregroundThread && ended("attach foreground again", AttachThreadInput(thisThread, foregroundThread, true));
+        var attachedTarget = targetThread != thisThread && targetThread != foregroundThread && ended("attach target", AttachThreadInput(thisThread, targetThread, true));
+        try
+        {
+            ended("BringWindowToTop", BringWindowToTop(target));
+            ended("SetActiveWindow had previous", SetActiveWindow(target) != 0);
+            return ended("last SetForegroundWindow", SetForegroundWindow(target));
+        }
+        finally
+        {
+            if (attachedTarget) ended("detach target", AttachThreadInput(thisThread, targetThread, false));
+            if (attachedForeground) ended("detach foreground again", AttachThreadInput(thisThread, foregroundThread, false));
         }
     }
     /// <summary>Executable name without extension, or null when the process cannot be queried.</summary>

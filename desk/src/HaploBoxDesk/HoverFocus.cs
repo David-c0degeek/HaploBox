@@ -162,7 +162,7 @@ internal sealed class HoverFocus(WindowManager owner)
         var timer = Stopwatch.StartNew();
         var activated = ActivateWindow(target);
         // Timing evidence for clients that answer focus slowly; normal activation stays silent.
-        if (timer.ElapsedMilliseconds >= 40)
+        if (timer.ElapsedMilliseconds >= Native.SlowActivationMs)
         {
             var state = owner.Input;
             var account = state.Numbers.TryGetValue(target, out var number) ? $"account {number}" : "unassigned window";

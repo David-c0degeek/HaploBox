@@ -127,6 +127,8 @@ selection and blocks further swaps until the pending moves settle. It does not
 retry the resize automatically. `app.log` records numbered swap requests, queue
 replacement, requested/observed bounds, completion times and timeouts. These
 measure window geometry; they do not guarantee the graphics device is healthy.
+A focus change of 40 ms or more is logged too, with the window that had focus and
+when each Windows call of the change ended.
 
 Edit coordinates and borderless mode in **Settings & layout**, or manually move
 and resize your clients and save their current positions from the tray menu.

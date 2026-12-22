@@ -37,6 +37,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
   - **Own facts:** missing givers, wrong places, steps that make no sense. Also the recorder's size (`/hb recorder`) and anything odd about it.
 - **01.5** Right-click items in the bags after a bank visit. Any blocked action or "bag probe" line?
 - **01.9** Bear macro from cat form shows the bear page; borders right after a Desk swap in combat; flight timer right on a route you flew before; no cursor jump on a swap.
+- **01.15** With the updated Desk: when a window switch feels stuck, note the time, which WoW window, and what it was doing (loading, busy city, logging out).
 - **05.3** Event quest givers during the event, none after.
 - **05.4** An escort with "Say Yes to the leader's escort for the followers" on.
 - **05.5** First check that BugSack and !BugGrabber are gone or disabled. Then `/run error("test")` twice on the leader and once on a follower, and a blocked action when one happens: `/hb errors` on the leader shows each with the right count, the follower's under its name.
@@ -74,5 +75,5 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **06.2** A socketed item, dual spec, a vehicle.
 - **08.2, 08.4** Mark what to restyle; check it in a big and a small window.
 - **09.2** Dungeon arrow: build or drop.
-- **10.4** Close Desk and leave the desktop alone for about ten minutes.
+- **10.4** Close Desk and leave the desktop alone for about ten minutes, unlocked and with the screen on.
 - **10.8, 10.10, 10.11** Final play, merge to main, sign-off.

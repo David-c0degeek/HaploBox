@@ -1006,14 +1006,13 @@ internal static class SelfTest
             // Swap under a stationary pointer (activation stubbed): tracking must stay off until real movement.
             requested.Clear();
             manager.Swaps.Request(2); Pump(200);
-            // Activation is stubbed while the user's app runs; expose only our mock main
-            // for the native hit-test without activating any live game window.
-            if (liveApp) { Expose(manager.Accounts[2].Handle); Pump(20); }
+            // The stubbed activation raises nothing: put the new main on top for the native hit-test.
+            var swapped = manager.Accounts[2].Handle;
+            Expose(swapped); Pump(20);
             manager.Hover.PointerMoved(point);
             Check(requested.SequenceEqual([false]), "Keyboard swap holds Windows tracking off under a stationary pointer");
             manager.Hover.PointerMoved(point with { X = point.X + 1 });
             Check(requested.SequenceEqual([false, true]), "First real mouse movement after a swap re-enables Windows tracking");
-            if (liveApp) Unexpose(manager.Accounts[2].Handle);
             manager.Swaps.Request(1); manager.Hover.PointerMoved(point with { X = point.X + 2 });
             // Real games resize a frame or more later. Until then the old main is still under the pointer.
             var realBounds = manager.ReadBounds; var stale = true;
@@ -1049,6 +1048,7 @@ internal static class SelfTest
                 simulatedPointer = point;
             }
             manager.Hover.SystemTracking = null; manager.Hover.ActivateWindow = activate; manager.Hover.TrackingGraceMs = 150;
+            Unexpose(swapped);
         }
         manager.Swaps.Request(2); Pump(); manager.Hover.MouseTick();
         Check(manager.Hover.MouseDecision == "Stationary after swap", "Stationary pointer does not undo a keyboard swap");
@@ -1085,6 +1085,9 @@ internal static class SelfTest
             manager.Swaps.MoveCursor = moveCursor; manager.Swaps.Trace = trace; simulatedPointer = point;
         }
         manager.ResetLayout(); Pump();
+        // The last swap left hover waiting for the pointer to leave this point.
+        simulatedPointer = new Native.Point(-30000, -30000); manager.Hover.MouseTick();
+        Check(manager.Hover.MouseDecision == "Outside", "Leaving the swap's pointer position ends the stationary hold");
         Unexpose(first);
         using (var blocker = new Form { Text = "Non-game overlap", StartPosition = FormStartPosition.Manual, Bounds = imported.Current.Slots[0].Bounds, TopMost = true, ShowInTaskbar = false })
         {

@@ -7,7 +7,7 @@ A clean tree, a clean plan table, and main up to date.
 - [ ] **10.1** (agent) Close-out reviews for the carried subjects whose old checkpoint never closed: Questing 02, 08, 10, 11, 12; World 01 to 04; Extras 01 to 05; Guides 01, 02, 04, 05. A subject rebuilt here is covered by its review here.
 - [ ] **10.2** (agent) Calibrate the pre-mortem predictions still Pending in the archive (Questing 42, World 17, Guides 7) against what the checks showed.
 - [ ] **10.3** (agent) No temporary tool left: the bag click probe, `/hb cpu`, `/hb recorder probe`, `/hb rares probe`, with their tests and README lines.
-- [ ] **10.4** (product-owner) Close Desk and leave the desktop idle for the full `desk/test.ps1` run.
+- [ ] **10.4** (product-owner) Close Desk and leave the desktop idle and unlocked for the full `desk/test.ps1` run.
 - [ ] **10.5** (agent) Run it, and the touch-point check against the current client source.
 - [ ] **10.6** (agent) Whole-repo cleanup audit; every finding fixed, or closed with a reason.
 - [x] **10.7** (product-owner) The settings study is deleted; the 2026-12-18 codebase review is kept in docs/reviews/.
