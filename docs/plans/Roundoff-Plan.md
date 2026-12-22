@@ -100,7 +100,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 
 | Done | # | Subject | Status | Boxes |
 |---|---|---|---|---|
-| [ ] | 00 | Close the old plans | IN PROGRESS | agent |
+| [x] | 00 | Close the old plans | DONE 2026-12-22 | agent |
 | [ ] | 01 | Open bugs | WAITS on owner answers (01.1, 01.3, 01.7) | agent and owner |
 | [ ] | 02 | Guides | WAITS on session 1 | agent and owner |
 | [ ] | 03 | Rares | WAITS on the probe (03.1) | agent and owner |
