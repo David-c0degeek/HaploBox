@@ -1,7 +1,7 @@
 -- Town services as Questie's townsfolk: where innkeepers, flight masters, mailboxes and
 -- the like stand, from the installed QuestieDB. Most come from QuestieDB's NPC flags;
 -- the ones only a name tells (mailboxes, meeting stones, trainers, poison and general goods
--- vendors) only on
+-- vendors, quartermasters) only on
 -- an English game client, where QuestieDB's names are English. Vendors of a kind of goods
 -- (food, drink, pet food, ammo, reagents, trade goods, bags, potions) come from what
 -- QuestieDB's items say about who sells them: their class and subclass, the level they
@@ -81,6 +81,14 @@ local function generalGoods(sub)
 		or sub == "General & Trade Supplies"
 end
 
+-- Quartermasters by title ("Accessories Quartermaster") or, where the title is their
+-- faction's, by name ("Argent Quartermaster Hasana"); a battleground faction's is its
+-- "Supply Officer"
+local function quartermaster(name, sub)
+	return (name and name:find("Quartermaster", 1, true) or sub and (sub:find("Quartermaster", 1, true)
+		or sub:find("Supply Officer", 1, true))) ~= nil
+end
+
 -- fn added to list once
 local function remember(list, fn)
 	for _, known in ipairs(list) do
@@ -103,6 +111,8 @@ local function sortNpc(id, w, into)
 	for kind, name in pairs(FLAG) do
 		if w.bits[name] and Q.HasBit(flags, w.bits[name]) then add(into, kind, id) end
 	end
+	-- without any flag it is a mob
+	if w.english and flags ~= 0 and quartermaster(Q.Name("npc", id), sub) then add(into, "quartermaster", id) end
 	if w.english and sub and w.bits.VENDOR and Q.HasBit(flags, w.bits.VENDOR) then
 		if sub:find("Poison", 1, true) then add(into, "poisons", id) end
 		if generalGoods(sub) then add(into, "generalGoods", id) end
@@ -302,7 +312,7 @@ local BY_LEVEL = { food = true, drink = true, petFood = true, ammo = true }
 -- once they are). Kinds: innkeeper, flightMaster, banker, auctioneer, repair, stableMaster,
 -- battlemaster, spiritHealer (NPC flags; none before QuestieDB contract 4), mailbox,
 -- meetingStone, classTrainer (this toon's class), "trainer:<profession>" (S.Professions),
--- weaponMaster, portalTrainer (a Mage only), ridingTrainer, poisons and generalGoods (by
+-- weaponMaster, portalTrainer (a Mage only), ridingTrainer, poisons, generalGoods and quartermaster (by
 -- name: an English client only; else none), and the vendors of bags, reagents (any reagent, not only this toon's
 -- class's), tradeGoods, potions, food, drink, petFood (what this toon's pet eats) and ammo
 -- (the last four for what the toon's level can use; food and drink fill in as the game

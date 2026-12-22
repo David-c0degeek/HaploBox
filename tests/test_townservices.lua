@@ -147,6 +147,25 @@ test("town services: general goods vendors by their title; trade goods vendors a
 	finish()
 end)
 
+test("town services: quartermasters by title or name, battleground supply officers, cloth ones without a shop; no hostile mob, none of the other faction", function()
+	setUp({ npcs = {
+		[30] = npc("Officer Areyn", FLAGS.VENDOR, "Accessories Quartermaster", 50, 50, "A"),
+		[31] = npc("Argent Quartermaster Hasana", FLAGS.VENDOR, "The Argent Dawn", 50, 51, "AH"),
+		[32] = npc("Samuel Hawke", FLAGS.VENDOR, "League of Arathor Supply Officer", 50, 52, "A"),
+		[33] = npc("Clavicus Knavingham", 2, "Alliance Cloth Quartermaster", 50, 53, "A"),
+		[34] = npc("Quartermaster Zigris", 0, "Bloodaxe Legion", 50, 54),
+		[35] = npc("Raider Bork", FLAGS.VENDOR, "Mount Quartermaster", 50, 55, "H"),
+		[36] = npc("Stormpike Quartermaster", 2, nil, 50, 56, "A"),
+		[37] = npc("Brog", FLAGS.VENDOR, "General Supplies", 50, 57, "A"),
+	} })
+	eq(ids("quartermaster"), "30,31,32,33,36", "the friendly ones")
+	eq(HB.db.questPinQuartermaster, false, "off by default")
+	HB.SetOption("questPinQuartermaster", true)
+	advance(1)
+	assert(shown():find("quartermaster"), "a pin on the minimap")
+	finish()
+end)
+
 test("town services: the settings: town services and each profession's trainers under their own headings", function()
 	setUp()
 	local _, townSection = HB.Test.FindSetting("questPinInnkeeper")
@@ -184,8 +203,8 @@ test("town services: on a German client the kinds only a name tells are empty", 
 	W.locale = "deDE"
 	setUp()
 	eq(ids("mailbox") .. "|" .. ids("meetingStone") .. "|" .. ids("classTrainer") .. "|" .. ids("trainer:Alchemy")
-		.. "|" .. ids("weaponMaster") .. "|" .. ids("portalTrainer") .. "|" .. ids("ridingTrainer") .. "|" .. ids("generalGoods"),
-		"|||||||", "mailbox, meeting stone, trainers and general goods")
+		.. "|" .. ids("weaponMaster") .. "|" .. ids("portalTrainer") .. "|" .. ids("ridingTrainer") .. "|" .. ids("generalGoods") .. "|" .. ids("quartermaster"),
+		"||||||||", "mailbox, meeting stone, trainers, general goods and quartermasters")
 	eq(ids("innkeeper"), "1", "flag kinds still show")
 	W.locale = nil
 	finish()

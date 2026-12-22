@@ -76,6 +76,7 @@ local M = HB.NewModule("questpins", {
 		questPinBags = false,
 		questPinPotions = false,
 		questPinGeneralGoods = false,
+		questPinQuartermaster = false,
 		questPinEdge = true,
 		questPinFadeFar = true,
 		questPinFadeNear = true,
@@ -148,6 +149,7 @@ local M = HB.NewModule("questpins", {
 			{ "questPinBags", "toggle", "Bag vendors" },
 			{ "questPinPotions", "toggle", "Potion vendors" },
 			{ "questPinGeneralGoods", "toggle", "General goods vendors", help = "On an English game client only: QuestieDB names them in the client's language." },
+			{ "questPinQuartermaster", "toggle", "Quartermasters", help = "Reputation, honor, battleground and cloth quartermasters. On an English game client only: QuestieDB names them in the client's language." },
 		},
 		trainers = trainerOptions,
 	},
@@ -195,6 +197,7 @@ local LOOKS = {
 	bags = { texture = "Interface\\Icons\\INV_Misc_Bag_09" },
 	potions = { texture = "Interface\\Icons\\INV_Potion_51" },
 	generalGoods = { texture = "Interface\\Cursor\\Buy" },
+	quartermaster = { texture = "Interface\\Icons\\INV_Misc_Token_ArgentDawn" },
 }
 local PROFESSION_ICON = { Alchemy = "Trade_Alchemy", Blacksmithing = "Trade_BlackSmithing", Cooking = "INV_Misc_Food_15",
 	Enchanting = "Trade_Engraving", Engineering = "Trade_Engineering", ["First Aid"] = "Spell_Holy_SealOfSacrifice",
@@ -225,6 +228,7 @@ local TOWN = {
 	{ "bags", "questPinBags", "Bag vendor" },
 	{ "potions", "questPinPotions", "Potion vendor" },
 	{ "generalGoods", "questPinGeneralGoods", "General goods" },
+	{ "quartermaster", "questPinQuartermaster", "Quartermaster" },
 }
 -- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
 -- object, talk, interact, mount up

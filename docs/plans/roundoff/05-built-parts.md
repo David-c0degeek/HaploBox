@@ -18,6 +18,8 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [ ] **05.12** (agent) Fix what 05.1 to 05.11 and 05.14 find.
 - [x] **05.13** (agent) The enemy players window shows by default in the Main view, with a button above the team frame that shows or hides it.
 - [ ] **05.14** (product-owner) The enemy window shows after `/reload` in the Main view; the skull above the team frame hides and shows it, in and out of combat; the choice holds over `/reload`.
+- [x] **05.15** (agent) Quartermasters among the town service pins, on the minimap and world map.
+- [ ] **05.16** (product-owner) Quartermasters switched on under Town services: in a capital their pins stand at the right NPCs.
 
 ## Hindsight checkpoint
 - [ ] Sweep of the touched files: dead code, duplicates, stale comments
@@ -26,3 +28,4 @@ Everything already built is seen working in game once, and what fails is fixed.
 ## Progress log
 - 2026-12-22, 1: 05.8 and 05.9 in part. Owner in game: "node/herb/bobber glow works great. tooltips show proper profession info."
 - 2026-12-22, 2: 05.13. Owner: "enemies should display by default, and have a toggle button above the party frame". Followers start with the window hidden, as the meters and the quest tracker do. Each view keeps its own choice, and Esc leaves the window open.
+- 2026-12-22, 3: 05.15. Owner: "Quartermaster tracking in minimap?", then "yes" and "all". QuestieDB's Forever data has them by title, by name (Argent Dawn) and as battleground supply officers; cloth quartermasters count too, hostile mobs with the name do not.
