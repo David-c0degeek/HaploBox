@@ -5,7 +5,6 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 ## Answer now, no game needed
 
 - **07.1** Which look items do you want: more in the settings window (tabs across the top), a look preset for all parts, wheel scaling of windows, a flat-colour skin, quest tracker comfort (say what bothers you)?
-- **10.7** The settings study and the 2026-12-18 review files are not in git. Commit or delete them?
 
 ## Session 1: probes on one toon
 
@@ -50,8 +49,8 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **05.5** First check that BugSack and !BugGrabber are gone or disabled. Then `/run error("test")` twice on the leader and once on a follower, and a blocked action when one happens: `/hb errors` on the leader shows each with the right count, the follower's under its name.
 - **05.6** Buff watch page, Send to the team; on a follower Accept, then Undo.
 - **05.7** Enemy players, "Small window", `/reload`, size it in unlock mode, right-click a row.
-- **05.8** Interact glow on herbs, ore, a chest, a quest object and the bobber, also late in the session; then the part off and `/reload`.
-- **05.9** Gathering tooltips on herbs, ore and beasts, in both modes (skill only, all colour steps). Any node or beast without the line? Does an ore vein or a beast still give points when it shows green?
+- **05.8** Interact glow, what is left: a chest and a quest object; the dim, flash and grey states; a few effects; still glowing late in a long session; then the part off and `/reload`, nothing stays changed.
+- **05.9** Gathering tooltips, what is left: a beast; whichever display mode you have not used yet (skill only, or all colour steps). Any herb, ore vein or beast without the line? Does an ore vein or a beast still give points when it shows green?
 - **05.10** Invite someone outside the team: they get a row. Flip a few row switches under Team frame.
 - **05.11** Cast a slow heal on a hurt member: a light segment after the health, in and out of combat.
 - **06.1** Open and use each game window, in and out of combat. Note what still looks like Blizzard's.

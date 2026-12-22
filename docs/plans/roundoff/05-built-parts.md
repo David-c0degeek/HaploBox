@@ -11,8 +11,8 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [ ] **05.5** (product-owner) Error window, with BugSack and !BugGrabber gone or disabled: a test error, a blocked action and a follower's error show in the leader's window with the right counts.
 - [ ] **05.6** (product-owner) Buff watch: the leader sends it; popup, Accept and Undo on a follower.
 - [ ] **05.7** (product-owner) Enemy players: the small window, sized in unlock mode, right-click on a row.
-- [ ] **05.8** (product-owner) Interact glow: colours, dim, flash and grey, the bobber; still glowing after a long session; nothing left changed after switching it off.
-- [ ] **05.9** (product-owner) Gathering tooltips: herbs, ore and beasts show the line in both modes; report a node or beast without one, and whether an ore vein or a beast still gives points when green.
+- [ ] **05.8** (product-owner) Interact glow. Seen working 2026-12-22: herbs, ore and the bobber. Left: a chest and a quest object; dim, flash and grey; a few effects; still glowing after a long session; nothing left changed after switching it off and /reload.
+- [ ] **05.9** (product-owner) Gathering tooltips. Seen working 2026-12-22: the skill information is right. Left: a beast; both display modes; any herb, ore vein or beast without the line; whether an ore vein or a beast still gives points when green.
 - [ ] **05.10** (product-owner) Team frame: a row for a group member outside the team, and each row part's switch.
 - [ ] **05.11** (product-owner) Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
 - [ ] **05.12** (agent) Fix what 05.1 to 05.11 find.
@@ -22,3 +22,4 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-22, 1: 05.8 and 05.9 in part. Owner in game: "node/herb/bobber glow works great. tooltips show proper profession info."

@@ -6,7 +6,6 @@ The roadmap's look ideas and the tracker's comfort work, scoped by the owner and
 ## Integration analysis
 - **Already built 2026-12-17:** the settings window's left menu of twelve destinations and its search (roadmap change log). Not built from the 2026-12-12 idea: tabs across the top of a part.
 - **Existing:** Options.lua (pages from each part's settings), Profiles.lua, Unlock.lua (windows, places), Skins.lua and Style.lua (one border and colour source), QuestTracker.lua.
-- **Study:** docs/settings-study.html, the clickable sample the menu came from, not committed.
 - **Licence:** EllesmereUI is reference for ideas only.
 - **Order:** starts after subject 06, so new look work does not hide old faults. Pre-mortem before 07.2: every setting stays reachable and keeps its value.
 

@@ -74,5 +74,5 @@ Every item that was open on 2026-12-22 and where it went. Box numbers on the lef
 | Bear page after the bear macro, borders after a swap in combat, flight times, cursor jump: fixed, never confirmed | 01.9 |
 | Cost in a busy city (2026-12-19) | 01.10, 01.11 |
 | Gem socketing and dual spec (2026-12-14), vehicle bar (2026-12-06) | 06.2 |
-| Settings study and review files, never committed | 10.7 |
+| Settings study and review files | 10.7: study deleted, review kept in docs/reviews/ |
 | A blessing per class; Classic Era | Parked |
