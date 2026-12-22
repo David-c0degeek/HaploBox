@@ -15,6 +15,9 @@ CreateFrame = function(kind, name, parent, template)
 	elseif template == "CamelotBankItemButtonTemplate" then
 		f.Init = function(self, t, tab, slot) self.init = { t, tab, slot } end
 		f.Refresh = function(self) self.refreshed = (self.refreshed or 0) + 1 end
+	elseif template == "BankPanelPurchaseButtonScriptTemplate" then
+		f.scripts = f.scripts or {}
+		f.scripts.OnClick = function(self) W.bankAsked = self:GetAttribute("overrideBankType") end
 	end
 	made[#made + 1] = f
 	return f
@@ -194,9 +197,8 @@ local function bankSlotsGame(bought, cost, afford)
 	C_Bank.BankBagTypeAndIDToInvSlot = function(_, slot) return 60 + slot end
 	GetInventoryItemTexture = function(_, inv) return "bag" .. inv end
 	C_Container.PickupContainerItem = function(bag, slot) W.picked = bag .. ":" .. slot end
-	W.picked, W.dialog = nil, nil
-	StaticPopup_Show = function(which, _, _, data) W.dialog = { which = which, data = data } end
-	StaticPopup_Hide = function(which) if W.dialog and W.dialog.which == which then W.dialog = nil end end
+	W.picked, W.bankAsked = nil, nil
+	StaticPopup_Show = function() error("a question opened by addon code can not buy the slot") end
 end
 
 test("the bank window shows the bank's bag slots; a bought one picks its bag up, a locked one does nothing", function()
@@ -225,7 +227,7 @@ test("the bank window shows the bank's bag slots; a bought one picks its bag up,
 	eq(w.strip:IsShown(), false, "no slot row for another character")
 end)
 
-test("the next bank bag slot is bought with the game's own question, closed with the visit", function()
+test("the next bank bag slot is bought by the game's own button", function()
 	W.sizes = { [0] = 1, [6] = 1 }
 	forever()
 	bankSlotsGame(1, 10000, false)
@@ -236,10 +238,8 @@ test("the next bank bag slot is bought with the game's own question, closed with
 	assert(w.info:GetText():find("bag slot"), "its cost in the footer")
 	eq(w.info.textColor[2], 0.3, "red when it can not be paid")
 	w.buySlot.scripts.OnClick(w.buySlot)
-	eq(W.dialog.which, "CONFIRM_BUY_BANK_TAB", "the game's question, which buys")
-	eq(W.dialog.data.bankType, Enum.BankType.Character, "for the character's bank")
+	eq(W.bankAsked, Enum.BankType.Character, "the game's click asks, for the character's bank")
 	fire("BANKFRAME_CLOSED")
-	eq(W.dialog, nil, "the question ends with the visit")
 	bankSlotsGame(9, 10000, true)
 	fire("BANKFRAME_OPENED")
 	advance(0)

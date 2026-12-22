@@ -1160,13 +1160,17 @@
    ]
   },
   "bank-bag-slots": {
-   "why": "The bank window shows the bank's bag slots and buys the next one the way the game's bank does: slot 1 is the bank, a bought slot's bag is picked up from Characterbanktab, the purchase goes through the game's CONFIRM_BUY_BANK_TAB question (BankFrameMixin:RefreshBagButtons, BankItemButtonBagMixin, BankFramePurchaseButtonMixin).",
+   "why": "The bank window shows the bank's bag slots and buys the next one the way the game's bank does: slot 1 is the bank, a bought slot's bag is picked up from Characterbanktab, the purchase goes through the game's BankPanelPurchaseButtonScriptTemplate, whose own click opens the question for the bank type in its overrideBankType attribute, and the game closes that question with the bank (BankFrameMixin:RefreshBagButtons, BankItemButtonBagMixin, BankPanelPurchaseTabButtonMixin, BankPanelMixin:OnHide).",
    "symbols": [
     "BankFrameMixin:RefreshBagButtons",
     "BankItemButtonBagMixin:BagInventorySlot",
     "BankItemButtonBagMixin:GetBagAndSlot",
     "BankItemButtonBagMixin:OnClickInternal",
-    "BankFramePurchaseButtonMixin:OnClick"
+    "BankPanelPurchaseButtonScriptTemplate",
+    "BankPanelPurchaseTabButtonMixin:OnClick",
+    "BankPanelPurchaseTabButtonMixin:GetBankTypeForTabPurchase",
+    "BankPanelMixin:OnHide",
+    "BankPanelMixin:CloseAllBankPopups"
    ]
   },
   "bags-bar-park": {

@@ -302,6 +302,7 @@
   "UnitInParty",
   "UnitInRaid",
   "UnitInRange",
+  "UnitInVehicle",
   "UnitIsConnected",
   "UnitIsDead",
   "UnitIsDeadOrGhost",
@@ -617,12 +618,6 @@
    ],
    "hash": "6735595260ba"
   },
-  "BankFramePurchaseButtonMixin:OnClick": {
-   "files": [
-    "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
-   ],
-   "hash": "3e0e72d85804"
-  },
   "BankItemButtonBagMixin:BagInventorySlot": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
@@ -640,6 +635,36 @@
     "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua"
    ],
    "hash": "062cf0091358"
+  },
+  "BankPanelMixin:CloseAllBankPopups": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua"
+   ],
+   "hash": "492f444935bb"
+  },
+  "BankPanelMixin:OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua"
+   ],
+   "hash": "f25447d9436d"
+  },
+  "BankPanelPurchaseButtonScriptTemplate": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.xml"
+   ],
+   "hash": "a9a6348a3a4a"
+  },
+  "BankPanelPurchaseTabButtonMixin:GetBankTypeForTabPurchase": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua"
+   ],
+   "hash": "7aa12182f5ae"
+  },
+  "BankPanelPurchaseTabButtonMixin:OnClick": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua"
+   ],
+   "hash": "39014c8cf7c7"
   },
   "BasicFrameTemplate": {
    "files": [
@@ -6251,6 +6276,12 @@
    ],
    "hash": "1f65ad269dab"
   },
+  "UnitInVehicle": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "1c82ddc5a448"
+  },
   "UnitIsConnected": {
    "files": [
     "API documentation"
@@ -6779,6 +6810,12 @@
     "API documentation"
    ],
    "hash": "11e901336214"
+  },
+  "event LOADING_SCREEN_DISABLED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9bac7a9c0ed2"
   },
   "event LOOT_BIND_CONFIRM": {
    "files": [

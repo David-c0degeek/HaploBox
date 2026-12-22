@@ -887,12 +887,11 @@ local function newWindow(id, label, posKey, defaultPoint)
 		w.sortAccount:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
 		w.sortAccount:SetScript("OnClick", function() askSortBank(Enum.BankType.Account, "the account bank") end)
 		w.sortAccount:Hide()
-		-- the game's own question, which buys the slot (BankFramePurchaseButtonMixin)
+		-- The template's own click asks the game's question: buying is protected, so a
+		-- question opened from addon code is refused at its Yes.
 		-- blizzard: bank-bag-slots
-		w.buySlot = HB.UI.Button(w, "Buy slot", 64, 20)
-		w.buySlot:SetScript("OnClick", function()
-			if StaticPopup_Show then StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Enum.BankType.Character }) end
-		end)
+		w.buySlot = HB.UI.Button(w, "Buy slot", 64, 20, nil, "BankPanelPurchaseButtonScriptTemplate")
+		w.buySlot:SetAttribute("overrideBankType", Enum.BankType.Character)
 		w.buySlot:Hide()
 	else
 		w.sortButton:SetScript("OnClick", sortBags)
@@ -988,7 +987,6 @@ end
 local function onBankClosed()
 	bankOpen = false
 	HB.UI.HideAsk("bankSort")   -- a question from this visit ends with it
-	if StaticPopup_Hide then StaticPopup_Hide("CONFIRM_BUY_BANK_TAB") end  -- blizzard: bank-bag-slots
 	if BankFrame and tiny and BankFrame:GetParent() == tiny then BankFrame:SetParent(UIParent) end
 	local w = windows.Bank
 	if w and w:IsShown() then w.closing = true w:Hide() w.closing = nil end

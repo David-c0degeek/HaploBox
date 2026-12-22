@@ -2893,12 +2893,6 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 
-=== BankFramePurchaseButtonMixin:OnClick ===
--- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
-function BankFramePurchaseButtonMixin:OnClick()
-	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION);
-	StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = self:GetParent():GetActiveBankType() });
-end
 === BankItemButtonBagMixin:BagInventorySlot ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
 function BankItemButtonBagMixin:BagInventorySlot()
@@ -2920,6 +2914,55 @@ function BankItemButtonBagMixin:OnClickInternal()
 	if bagID then
 		C_Container.PickupContainerItem(bagID, slotID);
 	end
+end
+=== BankPanelMixin:CloseAllBankPopups ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua
+function BankPanelMixin:CloseAllBankPopups()
+	StaticPopup_Hide("ACCOUNT_BANK_DEPOSIT_ALL_NO_REFUND_CONFIRM");
+	StaticPopup_Hide("ACCOUNT_BANK_DEPOSIT_NO_REFUND_CONFIRM");
+	StaticPopup_Hide("BANK_MONEY_DEPOSIT");
+	StaticPopup_Hide("BANK_MONEY_WITHDRAW");
+	StaticPopup_Hide("CONFIRM_BUY_BANK_TAB");
+	StaticPopupSpecial_Hide(BankCleanUpConfirmationPopup);
+end
+=== BankPanelMixin:OnHide ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua
+function BankPanelMixin:OnHide()
+	CallbackRegistrantMixin.OnHide(self);
+	FrameUtil.UnregisterFrameForEvents(self, BankPanelEvents);
+
+	self.TabSettingsMenu:Hide();
+	self.selectedTabID = nil;
+
+	self:CloseAllBankPopups();
+	ItemButtonUtil.TriggerEvent(ItemButtonUtil.Event.ItemContextChanged);
+end
+=== BankPanelPurchaseButtonScriptTemplate ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BankPanelPurchaseButtonScriptTemplate" mixin="BankPanelPurchaseTabButtonMixin" virtual="true">
+		<ns0:Scripts>
+			<ns0:OnClick method="OnClick" />
+		</ns0:Scripts>
+	</ns0:Button>
+
+
+=== BankPanelPurchaseTabButtonMixin:GetBankTypeForTabPurchase ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua
+function BankPanelPurchaseTabButtonMixin:GetBankTypeForTabPurchase()
+	local overrideBankType = self:GetAttribute("overrideBankType");
+
+	if overrideBankType ~= nil then
+		return overrideBankType;
+	end
+
+	return self:GetActiveBankType();
+end
+=== BankPanelPurchaseTabButtonMixin:OnClick ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua
+function BankPanelPurchaseTabButtonMixin:OnClick()
+	PlaySound(SOUNDKIT.IG_MAINMENU_OPTION);
+	local textArg1, textArg2 = nil, nil;
+	StaticPopup_Show("CONFIRM_BUY_BANK_TAB", textArg1, textArg2, { bankType = self:GetBankTypeForTabPurchase() });
 end
 === BasicFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
@@ -39781,6 +39824,8 @@ end
 {Arguments={1={Name="unit",Nilable=true,Type="UnitToken"},2={Name="partyIndex",Nilable=true,Type="luaIndex"}},Name="UnitInRaid",Returns={1={Name="result",Nilable=true,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",SecretWhenUnitIdentityRestricted=true,Type="Function"}
 === UnitInRange ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitInRange",Returns={1={Name="inRange",Nilable=false,Type="bool"},2={Name="checkedRange",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretReturns=true,Type="Function"}
+=== UnitInVehicle ===
+{Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitInVehicle",Returns={1={Name="result",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsConnected ===
 {Arguments={1={Name="unit",Nilable=false,Type="UnitToken"}},Name="UnitIsConnected",Returns={1={Name="isConnected",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === UnitIsDead ===
@@ -41022,6 +41067,8 @@ end
 {LiteralName="ITEM_LOCK_CHANGED",Name="ItemLockChanged",Payload={1={Name="bagOrSlotIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=true,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event ITEM_TEXT_BEGIN ===
 {LiteralName="ITEM_TEXT_BEGIN",Name="ItemTextBegin",SynchronousEvent=true,Type="Event"}
+=== event LOADING_SCREEN_DISABLED ===
+{LiteralName="LOADING_SCREEN_DISABLED",Name="LoadingScreenDisabled",SynchronousEvent=true,Type="Event"}
 === event LOOT_BIND_CONFIRM ===
 {LiteralName="LOOT_BIND_CONFIRM",Name="LootBindConfirm",Payload={1={Name="lootSlot",Nilable=false,Type="luaIndex"}},SynchronousEvent=true,Type="Event"}
 === event LOOT_CLOSED ===

@@ -41,8 +41,8 @@ end
 -- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
 -- name: an optional global frame name. A caller that wants a tooltip hooks OnEnter and
 -- OnLeave, so the hover paint stays.
-function UI.Button(parent, text, w, h, name)
-	local b = CreateFrame("Button", name, parent)
+function UI.Button(parent, text, w, h, name, template)
+	local b = CreateFrame("Button", name, parent, template)
 	b:SetSize(w or 120, h or 22)
 	S.Border(b, "control", "unknown")
 	b.label = label(b)

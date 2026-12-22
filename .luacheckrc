@@ -115,7 +115,7 @@ read_globals = {
 	"SetPortraitTexture",
 	"SetRaidTargetIconTexture", "Settings", "SetUnitCursorTexture", "SettingsPanel", "SharedTooltip_SetBackdropStyle",
 	"ShowUIPanel", "SlashCmdList", "SOUNDKIT", "SpellIsTargeting", "SpellStopTargeting",
-	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_ForEachShownDialog", "StaticPopup_Hide", "StaticPopup_Show", "BANK_BAG", "BANK_BAG_PURCHASE",
+	"STANDARD_TEXT_FONT", "StaticPopup_FindVisible", "StaticPopup_ForEachShownDialog", "StaticPopup_Hide", "BANK_BAG", "BANK_BAG_PURCHASE",
 	"StaticPopup_Visible", "StatusTrackingBarManager", "StaticPopupSpecial_Hide", "strsplit", "TakeTaxiNode", "TargetFrame",
 	"TAXI_CANCEL", "TAXI_CANCEL_DESCRIPTION", "TaxiGetNodeSlot", "TaxiNodeGetType", "TaxiNodeName",
 	"TaxiRequestEarlyLanding", "time", "ToggleAllBags", "ToggleBag",

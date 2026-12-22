@@ -51,6 +51,7 @@ local function coldLoad(offId)
 
 	WOW_PROJECT_CAMELOT, WOW_PROJECT_ID = 5, 5
 	Enum.BagIndex = { Keyring = -1, Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = 5 }
+	Enum.BankType = { Character = 0, Account = 2 }
 	clearEvents()
 	W.timers = {}
 	for _, name in ipairs(ADDON_FILES) do
