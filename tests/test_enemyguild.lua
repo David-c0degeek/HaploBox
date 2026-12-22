@@ -134,7 +134,6 @@ test("a list and changes from the guild merge; a member on another version is co
 	from("Bob Stone", { op = "DELTA", v = 3, add = { name = "Late", added = now } })
 	eq(db.enemyKos.late, nil, "another version is not read")
 	local win = select(1, HB.Test.Enemies())
-	SlashCmdList.HAPLOBOX("enemies")
 	win.scripts.OnShow(win)
 	for _, b in ipairs(win.tabs) do if b.id == "kos" then b.scripts.OnClick(b) end end
 	eq(win.guildNote:GetText(), "Guild messages: 1 from another Spy Guild KOS Sync version ignored", "and counted in the window")
@@ -417,7 +416,6 @@ end)
 test("an ignore that takes a player off the kill-on-sight list tells the guild, and a list shows it off", function()
 	local now = NOW()
 	local db = start({ modules = { enemies = true }, enemyKos = { gank = E("Gank", now - 100) } })
-	SlashCmdList.HAPLOBOX("enemies")
 	local win = HB.Test.Enemies()
 	win.scripts.OnShow(win)
 	for _, b in ipairs(win.tabs) do if b.id == "kos" then b.scripts.OnClick(b) end end
@@ -482,7 +480,6 @@ test("a stream of empty pieces is dropped and counted", function()
 	table.insert(parts, 2, "\002")
 	for _, p in ipairs(parts) do fire("CHAT_MSG_ADDON", "SpyGuildKOS", p, "GUILD", "Bob Stone") end
 	eq(db.enemyKos.foeaa, nil, "a good message with an empty piece in it")
-	SlashCmdList.HAPLOBOX("enemies")
 	local win = HB.Test.Enemies()
 	win.scripts.OnShow(win)
 	for _, b in ipairs(win.tabs) do if b.id == "kos" then b.scripts.OnClick(b) end end

@@ -537,11 +537,11 @@ end)
 test("the header's view button fits the narrowest Mini Heal, simple and main frames", function()
 	party("Elya", "Nyra")
 	for _, case in ipairs({ { "mini", "teamMiniW" }, { "simple", "teamSimpleW" }, { "main", "teamW" } }) do
-		start({ teamFrame = "show", teamFrameView = case[1] })
+		start({ teamFrame = "show", teamFrameView = case[1], modules = { enemies = true } })
 		HB.layout[case[2]] = 10   -- below the smallest: the frame takes its smallest size
 		HB.LayoutPartyFrame()
 		local c, b, send = HaploBoxPartyFrame, HaploBoxPartyFrame.viewButton, HaploBoxPartyFrame.sendButton
-		local used = 24 + b.width + (send:IsShown() and send.width + 4 or 0)
+		local used = 24 + 20 + b.width + (send:IsShown() and send.width + 4 or 0)
 		assert(used <= c.width, case[1] .. ": the strip fits " .. used .. " in " .. tostring(c.width))
 		eq(b:IsShown() ~= false, true, case[1] .. ": the view button stays")
 	end

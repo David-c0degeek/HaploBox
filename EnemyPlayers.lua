@@ -15,7 +15,7 @@ local S = HB.Style
 
 local M = HB.NewModule("enemies", {
 	title = "Enemy players",
-	help = "Lists the enemy players the team sees, nearby and in the last hour, with an ignore list and a kill-on-sight list (alert, sound, nameplate mark, tooltip line, a button by the target frame); /hb enemies.",
+	help = "Lists the enemy players the team sees, nearby and in the last hour, with an ignore list and a kill-on-sight list (alert, sound, nameplate mark, tooltip line, a button by the target frame). The window shows by itself in the Main view; the skull above the team frame or /hb enemies shows or hides it.",
 	default = false,
 	defaults = {
 		enemyGuildSync = false,   -- share the kill-on-sight list with the guild
@@ -876,7 +876,7 @@ local function build()
 	compact = HB.db.enemiesCompact == true
 	local bounds = compact and HB.Profiles.ENEMIES_SMALL or HB.Profiles.ENEMIES
 	win = HB.Unlock.Window("HaploBoxEnemyWindow", { id = "enemies", title = "Enemy players",
-		posKey = "enemiesPos", defaultPoint = { "CENTER", 260, 80 }, onShow = function() if ticking then redraw() else tick() end end,
+		stays = true, posKey = "enemiesPos", defaultPoint = { "CENTER", 260, 80 }, onShow = function() if ticking then redraw() else tick() end end,
 		sizeKey = compact and "enemiesSmallSize" or "enemiesSize", size = compact and { SMALL_W, 160 } or { W, 360 },
 		minSize = bounds.min, maxSize = bounds.max, onSize = fitWidth })
 	win.rows, win.tabs = {}, {}
@@ -911,9 +911,27 @@ local function build()
 	win.guildNote:SetWordWrap(false)   -- cut short at the window's edge
 end
 
-local function toggle()
-	if win:IsShown() then win:Hide() else win:Show() end
+-- shown in the Main view and hidden in a Follower view, until the layout holds a choice
+local function wanted()
+	local choice = HB.layout.enemiesShown
+	if choice == nil then return HB.Profiles.LayoutKind() == "main" end
+	return choice
 end
+
+-- the window as the layout in use wants it; unlock mode shows it either way
+local function apply()
+	HB.Unlock.PlaceWindow(win)
+	local on, unlocked = wanted(), HB.Unlock.IsActive() == true
+	win.previewing = unlocked and not on
+	win:SetShown(on or unlocked)
+	HB.Notify("EnemyWindowChanged")
+end
+
+local function choose(on)
+	HB.layout.enemiesShown = on
+	apply()
+end
+local function toggle() choose(not wanted()) end
 
 HB.Test.Enemies = function() return win, seen, marks, button, stats, function(id, key) return live(listOf(id), key) end end
 
@@ -965,16 +983,19 @@ function M:OnEnable()
 	self:RegisterEvent("PLAYER_DEAD", function() C_Timer.After(1, onDeath) end)   -- the recap is built after the event
 	self:RegisterSlash("enemies", toggle, "- show or hide the enemy players seen")
 	build()
+	win.close:SetScript("OnClick", function() choose(false) end)
+	HB.EnemyWindow = { Toggle = toggle, Shown = wanted }
 	buildButton()
 	local types = Enum and Enum.TooltipDataType
 	if types and types.Unit and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
 		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
 	end
-	self:RegisterCallback("ProfileChanged", function() HB.Unlock.PlaceWindow(win) end)
+	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterCallback("SettingChanged", function(key, value)
 		if key ~= "enemyGuildSync" then return end
 		if value then HB.EnemyGuild.StartSync(self, guildList) else HB.EnemyGuild.StopSync() end
 	end)
 	if HB.db.enemyGuildSync then HB.EnemyGuild.StartSync(self, guildList) end
 	C_Timer.NewTicker(REREAD, readAll)
+	apply()
 end

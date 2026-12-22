@@ -42,8 +42,8 @@ local function plate(u, name, extra)
 end
 
 local function openWin()
-	SlashCmdList.HAPLOBOX("enemies")
 	local win = HB.Test.Enemies()
+	if not win:IsShown() then SlashCmdList.HAPLOBOX("enemies") end
 	win.scripts.OnShow(win)
 	return win
 end
@@ -957,4 +957,58 @@ test("the small window is switched by a /reload; switched off the full window co
 	start({ enemiesCompact = true, layouts = { main = { enemiesSize = { 500, 300 }, enemiesSmallSize = { 200, 80 } } } })
 	win = openWin()
 	eq(win.width .. "x" .. win.height, "200x80", "the small window's saved size")
+end)
+
+test("the window shows by itself in the Main view, not in a Follower view; each view keeps its own choice", function()
+	start()
+	local win = HB.Test.Enemies()
+	eq(win:IsShown(), true, "the Main view: shown")
+	for _, n in ipairs(UISpecialFrames) do assert(n ~= "HaploBoxEnemyWindow", "Esc leaves it open") end
+	win.close.scripts.OnClick(win.close)
+	eq(win:IsShown(), false, "its X")
+	eq(HB.layout.enemiesShown, false, "kept")
+	setMainView(false)
+	eq(win:IsShown(), false, "a Follower view: hidden")
+	SlashCmdList.HAPLOBOX("enemies")
+	eq(win:IsShown(), true, "opened there")
+	setMainView(true)
+	eq(win:IsShown(), false, "the Main view: still hidden")
+	setMainView(false)
+	eq(win:IsShown(), true, "the Follower view: still shown")
+	eq(HB.Profiles.CheckLayout("enemiesShown", false), false, "a saved choice is kept")
+	eq(HB.Profiles.CheckLayout("enemiesShown", 1), nil, "anything else is refused")
+end)
+
+test("unlock mode shows the hidden window, also after a layout change, and hides it again", function()
+	start()
+	local win = HB.Test.Enemies()
+	SlashCmdList.HAPLOBOX("enemies")
+	eq(win:IsShown(), false, "hidden")
+	HB.Unlock.Open()
+	eq(win:IsShown(), true, "shown to be placed")
+	HB.Profiles.SetPreviewLayout("tank")
+	eq(win:IsShown(), true, "still, in another layout")
+	HB.Unlock.Close()
+	eq(win:IsShown(), false, "hidden again")
+end)
+
+test("the button above the team frame shows and hides the window, in combat too; no button without the part", function()
+	party("Elya", "Nyra")
+	start()
+	local win, b = HB.Test.Enemies(), HaploBoxPartyFrame.enemiesButton
+	eq(b:IsShown(), true, "the button")
+	eq(b.icon.desaturated, false, "lit while the window shows")
+	W.combat = true
+	b.scripts.OnClick(b)
+	eq(win:IsShown(), false, "hidden")
+	eq(b.icon.desaturated, true, "dimmed")
+	b.scripts.OnClick(b)
+	eq(win:IsShown(), true, "shown again")
+	eq(b.icon.desaturated, false, "lit")
+end)
+
+test("without the Enemy players part the strip has no button for it", function()
+	party("Elya", "Nyra")
+	start({ modules = { enemies = false } })
+	eq(HaploBoxPartyFrame.enemiesButton:IsShown(), false, "no button")
 end)

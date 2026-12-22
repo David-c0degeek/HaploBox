@@ -108,6 +108,7 @@ local MEDIA = "Interface\\AddOns\\HaploBox\\Media\\"
 local C = HB.Style.COLORS  -- colours from the style kit (Style.lua)
 local BAG_ICON = "Interface\\Buttons\\Button-Backpack-Up"
 local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
+local SKULL_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local FOOT_H = 22
 local XP_H = 9                 -- XP bar height (with the percentage inside)
 local BUFF_SIZE, BUFF_STEP = 20, 22
@@ -999,6 +1000,17 @@ local function updateStrip()
 	send:SetText(HB.IAmLeader() and "Send team" or "Lead team")
 	-- the room left of the gear (16 wide, 2 from the right edge, 4 apart, 2 spare)
 	local room = (container:GetWidth() or 0) - 24
+	-- the enemy window's button, only while that part runs; dimmed while the window is hidden
+	local enemies, last = container.enemiesButton, container.gearButton
+	enemies:SetShown(HB.EnemyWindow ~= nil)
+	if HB.EnemyWindow then
+		local on = HB.EnemyWindow.Shown()
+		enemies.icon:SetDesaturated(not on)
+		enemies:SetAlpha(on and 1 or 0.5)
+		room, last = room - 20, enemies
+	end
+	send:ClearAllPoints()
+	send:SetPoint("RIGHT", last, "LEFT", -4, 0)
 	-- Mini Heal, or a frame too narrow for both: no Send team. The team action stays
 	-- in the full settings and /hb team.
 	local withSend = not mini() and room >= STRIP_BUTTON_W + 4 + VIEW_MIN_W
@@ -1008,44 +1020,50 @@ local function updateStrip()
 	view:SetText(full and (main and "Main view" or "Follower view") or (main and "Main" or "Follow"))
 	view:SetWidth(math.max(VIEW_MIN_W, math.min(STRIP_BUTTON_W, room)))
 	view:ClearAllPoints()
-	view:SetPoint("RIGHT", withSend and send or container.gearButton, "LEFT", -4, 0)
+	view:SetPoint("RIGHT", withSend and send or last, "LEFT", -4, 0)
 end
 
--- A small gear button that opens the quick settings. Never on the secure rows.
-local function gearButton(parent, size)
+-- A small icon button with a tooltip on the strip. Never on the secure rows.
+local function iconButton(parent, texture, title, text, click)
 	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(size, size)
+	b:SetSize(16, 16)
 	local icon = b:CreateTexture(nil, "ARTWORK")
 	icon:SetAllPoints()
-	icon:SetTexture(GEAR_ICON)
+	icon:SetTexture(texture)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	b:SetHighlightTexture(GEAR_ICON)
-	b:SetScript("OnClick", function(self) if HB.ToggleQuickSettings then HB.ToggleQuickSettings(self) end end)
+	b.icon = icon
+	b:SetHighlightTexture(texture)
+	b:SetScript("OnClick", click)
 	b:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Team frame settings")
-		GameTooltip:AddLine("Quick settings for this WoW account (not sent to the team). Right-click the TEAM line or type /hb quick too.", 1, 1, 1, true)
+		GameTooltip:SetText(title)
+		GameTooltip:AddLine(text, 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	return b
 end
 
--- A slim strip above the frame with Send team and the gear. Moving and resizing are
--- in unlock mode (/hb unlock).
+-- A slim strip above the frame with the view, Send team, the enemy window's button and
+-- the gear. Moving and resizing are in unlock mode (/hb unlock).
 local function createChrome()
 	local h = CreateFrame("Frame", nil, container)
 	h:SetPoint("BOTTOMLEFT", container, "TOPLEFT", 0, 2)
 	h:SetPoint("BOTTOMRIGHT", container, "TOPRIGHT", 0, 2)
 	h:SetHeight(18)
-	local gear = gearButton(h, 16)
+	local gear = iconButton(h, GEAR_ICON, "Team frame settings",
+		"Quick settings for this WoW account (not sent to the team). Right-click the TEAM line or type /hb quick too.",
+		function(self) if HB.ToggleQuickSettings then HB.ToggleQuickSettings(self) end end)
 	gear:SetPoint("RIGHT", -2, 0)
 	container.gearButton = gear
+	container.enemiesButton = iconButton(h, SKULL_ICON, "Enemy players",
+		"Shows or hides the window with the enemy players seen. Each view keeps its own choice. /hb enemies too.",
+		function() HB.EnemyWindow.Toggle() end)
+	container.enemiesButton:SetPoint("RIGHT", gear, "LEFT", -4, 0)
 	-- Send team: the same as "Make this toon the leader" (and /hb team in a party)
 	local send = HB.UI.Button(h, "", STRIP_BUTTON_W, 16)
 	send.label:SetFontObject("HaploBoxGameFontHighlightSmall")
-	send:SetPoint("RIGHT", gear, "LEFT", -4, 0)
 	send:SetScript("OnClick", function() HB.MakeMeLeader() end)
 	send:HookScript("OnEnter", function(self)
 		if not GameTooltip then return end
@@ -1717,6 +1735,7 @@ function M:OnEnable()
 		if FRAME_KEYS[key] and not switching then HB.LayoutPartyFrame() end
 	end)
 	self:RegisterCallback("StyleChanged", function() refreshPartyFrame() end)
+	self:RegisterCallback("EnemyWindowChanged", function() if container then updateStrip() end end)
 	self:RegisterCallback("ProfileChanged", function() HB.LayoutPartyFrame() end)  -- the view can follow the role
 	self:RegisterCallback("MainViewChanged", function() HB.LayoutPartyFrame() end)
 	self:RegisterCallback("StatsChanged", function(name) onStats(HB.Norm(name)) end)

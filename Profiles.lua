@@ -347,6 +347,7 @@ local LAYOUT = {
 	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, chatCopyPos = corner, errorsPos = corner, errorsCounterPos = corner, flightBarPos = corner, wmPos = corner, nodeCompassPos = corner, nodeArrowPos = corner,
 	teamBuffsPos = corner, teamDebuffsPos = corner, bagBarPos = corner, questTrackerPos = corner, guideWindowPos = corner, guideArrowPos = corner,
 	enemiesPos = corner, enemiesSize = sizeIn(P.ENEMIES), enemiesSmallSize = sizeIn(P.ENEMIES_SMALL),
+	enemiesShown = function(v) if type(v) == "boolean" then return v end end,
 	meterW1 = meterW, meterW2 = meterW, meterW3 = meterW,
 	meterRows1 = meterRows, meterRows2 = meterRows, meterRows3 = meterRows,
 	meterDock1 = meterDock(1), meterDock2 = meterDock(2), meterDock3 = meterDock(3),

@@ -15,7 +15,9 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [ ] **05.9** (product-owner) Gathering tooltips. Seen working 2026-12-22: the skill information is right. Left: a beast; both display modes; any herb, ore vein or beast without the line; whether an ore vein or a beast still gives points when green.
 - [ ] **05.10** (product-owner) Team frame: a row for a group member outside the team, and each row part's switch.
 - [ ] **05.11** (product-owner) Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
-- [ ] **05.12** (agent) Fix what 05.1 to 05.11 find.
+- [ ] **05.12** (agent) Fix what 05.1 to 05.11 and 05.14 find.
+- [x] **05.13** (agent) The enemy players window shows by default in the Main view, with a button above the team frame that shows or hides it.
+- [ ] **05.14** (product-owner) The enemy window shows after `/reload` in the Main view; the skull above the team frame hides and shows it, in and out of combat; the choice holds over `/reload`.
 
 ## Hindsight checkpoint
 - [ ] Sweep of the touched files: dead code, duplicates, stale comments
@@ -23,3 +25,4 @@ Everything already built is seen working in game once, and what fails is fixed.
 
 ## Progress log
 - 2026-12-22, 1: 05.8 and 05.9 in part. Owner in game: "node/herb/bobber glow works great. tooltips show proper profession info."
+- 2026-12-22, 2: 05.13. Owner: "enemies should display by default, and have a toggle button above the party frame". Followers start with the window hidden, as the meters and the quest tracker do. Each view keeps its own choice, and Esc leaves the window open.

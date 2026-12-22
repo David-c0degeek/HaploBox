@@ -121,7 +121,8 @@ end
 -- A HaploBox window (the bag, bank, cheapest items, item search, chat copy and loadout windows): border,
 -- title, close button, at its saved corner on every show, draggable, closed by Esc,
 -- and moved in unlock mode. opts = { id (unlock element id), title, label (the unlock
--- mover's name; default title), posKey, defaultPoint, onShow = fn(w) after placing }.
+-- mover's name; default title), posKey, defaultPoint, onShow = fn(w) after placing, stays (a
+-- window that stays on the screen: Esc leaves it open and the game's windows cover it) }.
 -- The caller adds its content and sets its size.
 -- A window's size in unlock mode (its grip): { width, height } under opts.sizeKey, within
 -- opts.minSize and opts.maxSize, its top-left corner kept (saved at the start while still
@@ -165,7 +166,7 @@ function U.Window(name, opts)
 	local w = CreateFrame("Frame", name, UIParent)
 	w.posKey, w.defaultPoint = opts.posKey, opts.defaultPoint
 	w.sizeKey, w.defaultSize, w.onSize = opts.sizeKey, opts.size, opts.onSize
-	w:SetFrameStrata("HIGH")
+	w:SetFrameStrata(opts.stays and "LOW" or "HIGH")
 	w:SetClampedToScreen(true)
 	w:EnableMouse(true)
 	w:Hide()
@@ -180,7 +181,7 @@ function U.Window(name, opts)
 		U.PlaceWindow(self)
 		if opts.onShow then opts.onShow(self) end
 	end)
-	if UISpecialFrames then table.insert(UISpecialFrames, name) end
+	if UISpecialFrames and not opts.stays then table.insert(UISpecialFrames, name) end
 	U.Register(opts.id, U.CornerElement(opts.label or opts.title, w.posKey, function() return w end,
 		opts.sizeKey and resizable(w, opts) or nil))
 	U.DragBy(w, w, opts.id)
