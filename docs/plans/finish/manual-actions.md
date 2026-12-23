@@ -30,5 +30,5 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 - **08.3** Unlock mode: is it clear which layout you are moving?
 - **11.1** The same views before and after, at Main and at a small follower window. At Main: open bags and bank, a menu and a question, and close them with their button and with Escape in turn. On the follower: the busiest title row, the close button, the end of a scrolled list, an empty and an error state, a tooltip or question over a window.
 - **11.3** Look again at what I changed after 11.1.
-- **12.3** Threat percent on the target in a fight; the sample raid while placing the raid frames.
+- **12.3** Threat percent on the target in a fight (switch it on first: Settings, Unit frames, "Target: your threat as a percent"; it shows as "T 73%" in the middle of the target frame's power bar): readable, in the right place, correct against the threat meter? The sample raid while placing the raid frames (not built yet).
 - **10.5, 10.7** Final play and sign-off.
