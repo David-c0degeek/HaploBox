@@ -160,7 +160,16 @@ local function paintMeter(w, kind, seg)
 					-- text; no numbers when one is missing
 					-- blizzard: short-numbers
 					local okT, total = HB.PCall(AbbreviateNumbers, e.totalAmount)
-					local okP, ps = HB.PCall(AbbreviateNumbers, e.amountPerSecond)
+					-- the client's short form keeps every decimal of a number under a thousand:
+					-- cut to two
+					local rate = e.amountPerSecond
+					if plainNumber(rate) then
+						local hundredths = math.floor(rate * 100)
+						-- an exact hundredth can multiply to just under it (0.29 * 100)
+						if (hundredths + 1) / 100 == rate then hundredths = hundredths + 1 end
+						rate = hundredths / 100
+					end
+					local okP, ps = HB.PCall(AbbreviateNumbers, rate)
 					if okT and okP then put(row.right, "%s (%s)", total, ps) else row.right:SetText("") end
 				end
 				setRow(row, r, g, b)

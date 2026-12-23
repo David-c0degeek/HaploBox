@@ -79,6 +79,22 @@ local function capture(fs)
 	fs.SetFormattedText = function(self, fmt, ...) self.fmt, self.args = fmt, { ... } end
 end
 
+test("a per-second amount is cut to two decimals, rounded down", function()
+	local list = { { name = "Haplo", totalAmount = 1840, amountPerSecond = 83.636363636364, classFilename = "MAGE" },
+		{ name = "Elya", totalAmount = 1500, amountPerSecond = 1836.5, classFilename = "MAGE" },
+		{ name = "Nyra", totalAmount = 900, amountPerSecond = 0.4, classFilename = "MAGE" },
+		{ name = "Ori", totalAmount = 800, amountPerSecond = 999.999, classFilename = "MAGE" } }
+	setup({ meter = { [0] = list, [9] = {} } })
+	eq(row(1).right.text, "1.8k (83.63)", "two decimals, down")
+	eq(row(2).right.text, "1.5k (1.8k)", "a large one still in the client's short form")
+	eq(row(3).right.text, "900 (0.4)", "fewer decimals stay as they are")
+	eq(row(4).right.text, "800 (999.99)", "just under a thousand is not rounded up over it")
+	list[1].amountPerSecond, list[2].amountPerSecond = 0.29, 0.2899
+	HB.Test.PaintMeters()
+	eq(row(1).right.text, "1.8k (0.29)", "an exact hundredth stays")
+	eq(row(2).right.text, "1.5k (0.28)", "just under it goes down")
+end)
+
 test("in combat the hidden values go to the bar and the text as they are", function()
 	local list = {}
 	setup({ meter = { [0] = list, [9] = {} } })
