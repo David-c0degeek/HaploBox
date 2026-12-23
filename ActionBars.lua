@@ -259,7 +259,15 @@ end
 
 local function paintAction(b)
 	local slot = slotOf(b)
-	if not C_ActionBar.HasAction(slot) then
+	local shows = C_ActionBar.HasAction(slot) and slot or 0   -- 0: an empty slot
+	-- not what was last painted here (another slot, emptied, or filled again): the tint
+	-- and check of before go, since hidden values of the new action would leave them standing
+	if b.paintedSlot and b.paintedSlot ~= shows then
+		b.icon:SetVertexColor(1, 1, 1)
+		if shows ~= 0 then b:SetChecked(false) end   -- an empty slot is unchecked below
+	end
+	b.paintedSlot = shows
+	if shows == 0 then
 		b.icon:Hide()
 		b.count:SetText("")
 		if b.name then b.name:SetText("") end

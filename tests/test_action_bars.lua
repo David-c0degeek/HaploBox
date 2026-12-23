@@ -339,6 +339,56 @@ test("values the game hides in combat are passed on, never tested", function()
 	W.secrets = nil
 end)
 
+-- usable, in range and current of a slot hidden, as the game hides them in combat
+local function hideValues(slot)
+	local a = W.actions[slot]
+	a.usable, a.inRange, a.current = {}, {}, {}
+	W.secrets = { [a.usable] = true, [a.inRange] = true, [a.current] = true }
+end
+
+test("another slot on a button while the game hides its values: nothing of the action before stays", function()
+	W.actions = { [1] = { texture = "caster", inRange = false, current = true }, [73] = { texture = "cat" } }
+	start(nil, "DRUID")
+	local b = btn("main", 1)
+	eq(b.icon.vertex[2] < 0.5 and b.checked, true, "page 1: out of range (red) and active")
+	hideValues(73)
+	W.bonusbar = 1
+	evalStates()
+	eq(b.icon.texture, "cat", "page 7's action")
+	eq(table.concat(b.icon.vertex, " "), "1 1 1", "the old action's red is gone")
+	eq(b.checked, false, "and its check")
+	W.secrets = nil
+end)
+
+test("the same slot painted again while its values are hidden keeps what it shows", function()
+	W.actions = { [61] = { texture = "frost", inRange = false, current = true } }
+	start()
+	local b = btn("bottomleft", 1)
+	eq(b.icon.vertex[2] < 0.5 and b.checked, true, "out of range and active")
+	hideValues(61)
+	fire("ACTIONBAR_SLOT_CHANGED", 61)
+	eq(b.icon.vertex[2] < 0.5 and b.checked, true, "still shown: the last the game told")
+	W.secrets = nil
+end)
+
+test("a slot emptied and filled again starts plain", function()
+	W.actions = { [61] = { texture = "frost", usable = false, current = true } }
+	start()
+	local b = btn("bottomleft", 1)
+	eq(b.icon.vertex[1] < 0.5 and b.checked, true, "unusable (grey) and active")
+	W.actions[61] = nil
+	fire("ACTIONBAR_SLOT_CHANGED", 61)
+	eq(b.icon.shown, false, "empty")
+	fire("ACTIONBAR_UPDATE_USABLE")   -- every slot's tint is painted again, the empty one's too
+	W.actions[61] = { texture = "fire" }
+	hideValues(61)
+	fire("ACTIONBAR_SLOT_CHANGED", 61)
+	eq(b.icon.texture, "fire", "the new action")
+	eq(table.concat(b.icon.vertex, " "), "1 1 1", "no grey of the old one")
+	eq(b.checked, false, "no check of the old one")
+	W.secrets = nil
+end)
+
 test("dragging: locked needs Shift, never in combat", function()
 	W.actions = { [1] = { texture = "x" } }
 	start()
