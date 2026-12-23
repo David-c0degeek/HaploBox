@@ -18273,6 +18273,31 @@ end
 			<ns0:OnLeave method="OnLeave" />
 		</ns0:Scripts>
 	</ns0:Button>
+=== ManagedFrameContainerMixin:RemoveManagedFrame ===
+-- Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua
+function ManagedFrameContainerMixin:RemoveManagedFrame(frame)
+	if not self.showingFrames[frame] then
+		return;
+	end
+	self.showingFrames[frame] = nil;
+
+	if not frame.IsInDefaultPosition then
+		frame:ClearAllPoints();
+	end
+
+	if ObjectiveTrackerFrame then
+		ObjectiveTrackerFrame:UpdateHeight();
+	end
+
+	local isActionBarOverriden = IsActionBarOverriden();
+	if isActionBarOverriden then
+		local isActionBarOverridenForFrame = false;
+		UpdateFrameAlphaState(frame, isActionBarOverridenForFrame);
+	end
+
+	self:Layout();
+	self.BottomManagedLayoutContainer:Layout();
+end
 === ManagedFrameContainerMixin:UpdateFrame ===
 -- Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua
 function ManagedFrameContainerMixin:UpdateFrame(frame)
@@ -32139,6 +32164,9 @@ end
 
 === RetrieveCorpse ===
 {Name="RetrieveCorpse",Type="Function"}
+=== RightManagedFrameContainer ===
+-- Interface/AddOns/Blizzard_ManagedFrameSystem/Mainline/ManagedFrameSystem.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RightManagedFrameContainer" frameStrata="LOW" inherits="ManagedFrameContainer" />
 === RightSideTabTemplate ===
 -- Interface/AddOns/Blizzard_SharedXML/Shared/Tabs/RightSideTab.xml
 <ns0:CheckButton xmlns:ns0="http://www.blizzard.com/wow/ui/" name="RightSideTabTemplate" mixin="RightSideTabMixin" virtual="true">

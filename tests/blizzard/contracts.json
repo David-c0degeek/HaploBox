@@ -1188,9 +1188,10 @@
    ]
   },
   "settings-panel": {
-   "why": "Opening HaploBox's settings closes the game's settings panel.",
+   "why": "Opening HaploBox's settings closes the game's settings panel, out of combat only: HideUIPanel refuses an addon's call in combat with the blocked-action message, after its check that the panel is shown. The quest window's hide after an accepted shared quest follows the same rule.",
    "symbols": [
-    "SettingsPanel"
+    "SettingsPanel",
+    "HideUIPanel"
    ]
   },
   "backdrop": {
@@ -1395,7 +1396,7 @@
    ]
   },
   "taint-reading": {
-   "why": "The /hb taint reading asks issecurevariable (an engine function the UI source does not define) which keys of a few game tables an addon wrote last; it reads no value and writes nothing. The tables: BankFrame.BankPanel, whose bankType BankPanelMixin:SetBankType writes and every bag item click reads; CVarCallbackRegistry.cvarValueCache, where CVarCallbackRegistry:GetCVarValue keeps a cachable setting only while execution is secure; UIPanelWindows, the panel manager's list of windows; the windows HaploBox hands to the panel manager (GameMenuFrame, SettingsPanel, QuestFrame), on which FramePositionDelegate:ShowUIPanel writes uiPanelContextKey; and the windows it opens, hides or skins (the default chat frame's edit box and the box ChatFrameUtil.ChooseBoxForSend gives now, which is where ChatFrameUtil.OpenChat puts a draft unless another edit box holds the focus override, a case the reading does not cover; the quest log, the world map, the quest tracker, the gossip, character, spellbook, professions, mail, vendor, auction house and social windows), each asked only when it is loaded. The bag functions are asked by their global names. FRAME_THAT_OPENED_BAGS and FramePositionDelegate are locals of the game's files and cannot be asked.",
+   "why": "The /hb taint reading asks issecurevariable (an engine function the UI source does not define) which keys of a few game tables an addon wrote last; it reads no value and writes nothing. The tables: BankFrame.BankPanel, whose bankType BankPanelMixin:SetBankType writes and every bag item click reads; CVarCallbackRegistry.cvarValueCache, where CVarCallbackRegistry:GetCVarValue keeps a cachable setting only while execution is secure; UIPanelWindows, the panel manager's list of windows; the windows HaploBox hands to the panel manager (GameMenuFrame, SettingsPanel, QuestFrame), on which FramePositionDelegate:ShowUIPanel writes uiPanelContextKey; and the windows it opens, hides or skins (the default chat frame's edit box and the box ChatFrameUtil.ChooseBoxForSend gives now, which is where ChatFrameUtil.OpenChat puts a draft unless another edit box holds the focus override, a case the reading does not cover; the quest log, the world map, the quest tracker, the gossip, character, spellbook, professions, mail, vendor, auction house and social windows), each asked only when it is loaded; and RightManagedFrameContainer, from whose showingFrames ManagedFrameContainerMixin:RemoveManagedFrame takes the quest tracker when it is hidden: that table is keyed by frame, so the field can be asked and its entries cannot. The bag functions are asked by their global names. FRAME_THAT_OPENED_BAGS and FramePositionDelegate are locals of the game's files and cannot be asked.",
    "symbols": [
     "BankFrame",
     "BankPanelMixin:SetBankType",
@@ -1415,7 +1416,9 @@
     "MailFrame",
     "MerchantFrame",
     "AuctionHouseFrame",
-    "FriendsFrame"
+    "FriendsFrame",
+    "RightManagedFrameContainer",
+    "ManagedFrameContainerMixin:RemoveManagedFrame"
    ],
    "unchecked": [
     "issecurevariable"

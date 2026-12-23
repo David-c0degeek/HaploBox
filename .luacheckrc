@@ -44,7 +44,7 @@ read_globals = {
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GameTooltipTextLeft1", "GetActionInfo",
 	"GetActiveQuestID", "GetActiveTitle", "GetAvailableQuestInfo", "GetBinding", "GetBindingAction",
 	"GetBindingKey", "GetBuildInfo", "GetComboPoints", "GetCorpseRecoveryDelay",
-	"GetCurrentBindingSet", "GetCursorInfo", "GetCursorPosition", "geterrorhandler", "seterrorhandler", "debugstack", "debuglocals", "GetCallstackHeight", "GetErrorCallstackHeight", "GetFramerate", "debugprofilestop", "C_AddOnProfiler", "issecurevariable", "CVarCallbackRegistry", "UIPanelWindows",
+	"GetCurrentBindingSet", "GetCursorInfo", "GetCursorPosition", "geterrorhandler", "seterrorhandler", "debugstack", "debuglocals", "GetCallstackHeight", "GetErrorCallstackHeight", "GetFramerate", "debugprofilestop", "C_AddOnProfiler", "issecurevariable", "CVarCallbackRegistry", "UIPanelWindows", "RightManagedFrameContainer",
 	"GetGuildBankMoney", "GetGuildBankWithdrawMoney", "GetInboxItem", "GetInboxItemLink",
 	"GetInboxNumItems", "GetInstanceInfo", "GetInventoryItemCount", "GetInventoryItemDurability",
 	"GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventorySlotInfo",

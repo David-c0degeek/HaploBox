@@ -225,6 +225,7 @@
   "RepopMe",
   "ReputationFrame",
   "RetrieveCorpse",
+  "RightManagedFrameContainer",
   "RolePollPopup",
   "SELECTED_CHAT_FRAME",
   "SOUNDKIT",
@@ -3697,6 +3698,12 @@
    ],
    "hash": "e3ce5330c219"
   },
+  "ManagedFrameContainerMixin:RemoveManagedFrame": {
+   "files": [
+    "Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua"
+   ],
+   "hash": "6962d85ab194"
+  },
   "ManagedFrameContainerMixin:UpdateFrame": {
    "files": [
     "Interface/AddOns/Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua"
@@ -5152,6 +5159,12 @@
     "API documentation"
    ],
    "hash": "2bc26bf299e3"
+  },
+  "RightManagedFrameContainer": {
+   "files": [
+    "Interface/AddOns/Blizzard_ManagedFrameSystem/Mainline/ManagedFrameSystem.xml"
+   ],
+   "hash": "079085d356a8"
   },
   "RightSideTabTemplate": {
    "files": [

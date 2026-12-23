@@ -348,6 +348,9 @@ local function taintGroups()
 		{ "bag functions (the opener's own state cannot be asked)", keys = BAG_FUNCTIONS },
 		{ "cached settings", table = CVarCallbackRegistry and CVarCallbackRegistry.cvarValueCache },
 		{ "panel list (the panel manager's own slots cannot be asked)", table = UIPanelWindows },
+		-- hiding the quest tracker removes it from this container's showingFrames, which is
+		-- keyed by frame: the field can be asked, its entries cannot
+		{ "right-side container (the entries of its showingFrames cannot be asked)", table = RightManagedFrameContainer },
 	}
 end
 
