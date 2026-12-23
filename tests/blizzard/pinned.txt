@@ -37727,6 +37727,17 @@ function TargetFrameMixin:CreateTargetofTarget(unit)
 
 	SecureUnitButton_OnLoad(frame, unit);
 end
+=== TargetFrameMixin:UpdateRaidTargetIcon ===
+-- Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua
+function TargetFrameMixin:UpdateRaidTargetIcon()
+	local index = GetRaidTargetIndex(self.unit);
+	if (index) then
+		SetRaidTargetIconTexture(self.TargetFrameContent.TargetFrameContentContextual.RaidTargetIcon, index);
+		self.TargetFrameContent.TargetFrameContentContextual.RaidTargetIcon:Show();
+	else
+		self.TargetFrameContent.TargetFrameContentContextual.RaidTargetIcon:Hide();
+	end
+end
 === TaxiButtonTypes ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua
 TaxiButtonTypes = { }

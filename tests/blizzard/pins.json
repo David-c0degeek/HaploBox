@@ -6037,6 +6037,12 @@
    ],
    "hash": "453142b0846d"
   },
+  "TargetFrameMixin:UpdateRaidTargetIcon": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua"
+   ],
+   "hash": "f361aa5800cc"
+  },
   "TaxiButtonTypes": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.lua"

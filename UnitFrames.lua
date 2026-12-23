@@ -204,13 +204,10 @@ local function paint(f)
 		if lv then Kit.PaintValue(f.levelText, u, "power", true, lv) else f.levelText:SetText("") end
 		Kit.PaintValue(f.powerText, u, "power", false)
 	end
+	-- the game may hide the index from addons; its setter takes it as it is
 	local icon = GetRaidTargetIndex and GetRaidTargetIndex(u)
-	if type(icon) == "number" and not secret(icon) and SetRaidTargetIconTexture then
-		SetRaidTargetIconTexture(f.raidIcon, icon)
-		f.raidIcon:Show()
-	else
-		f.raidIcon:Hide()
-	end
+	f.raidIcon:SetShown((secret(icon) or type(icon) == "number")
+		and HB.PCall(SetRaidTargetIconTexture, f.raidIcon, icon) or false)  -- blizzard: raid-target-icon
 	local ok, lead = pcall(UnitIsGroupLeader, u)
 	f.leader:SetShown(ok and not secret(lead) and lead == true)
 	if f.state then

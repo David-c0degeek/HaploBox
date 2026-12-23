@@ -89,6 +89,28 @@ test("a new target repaints; level, elite mark and raid icon", function()
 	W.levels, W.classification, W.raidIcons = nil, nil, nil
 end)
 
+test("a raid mark the game hides from addons still shows: the index goes to the game's setter as it is", function()
+	start(nil, { target = "Boar" })
+	local icon = HaploBoxTargetFrame.raidIcon
+	local index = W.secret()
+	W.raidIcons = { target = index }
+	fire("RAID_TARGET_UPDATE")
+	eq(icon:IsShown(), true, "shown")
+	eq(rawequal(icon.raidIcon, index), true, "the hidden index itself, untouched")
+	W.raidIcons = nil
+	fire("RAID_TARGET_UPDATE")
+	eq(icon:IsShown(), false, "no mark: hidden")
+	-- a setter that refuses the value leaves no mark standing
+	W.raidIcons = { target = W.secret() }
+	local real = SetRaidTargetIconTexture
+	SetRaidTargetIconTexture = function() error("refused") end
+	fire("RAID_TARGET_UPDATE")
+	SetRaidTargetIconTexture = real
+	eq(icon:IsShown(), false, "refused: hidden")
+	eq(#W.reported, 0, "and no error")
+	W.raidIcons, W.secrets = nil, nil
+end)
+
 test("in combat the target's health is secret: the bar and the game's number formatting take it", function()
 	start(nil, { target = "Boar" })
 	W.health = { target = 37 }

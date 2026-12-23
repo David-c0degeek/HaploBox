@@ -1240,6 +1240,13 @@
     "ATTACK_BUTTON_FLASH_TIME"
    ]
   },
+  "raid-target-icon": {
+   "why": "The unit frames show a unit's raid mark. GetRaidTargetIndex is documented with SecretReturns (RaidMarkersDocumentation.lua), so an addon may get a hidden index; the game's SetRaidTargetIconTexture hands it to Texture:SetSpriteSheetCell, which takes a hidden cell from addon code (SecretArguments AllowedWhenTainted) on a 4 by 4 sheet. HaploBox passes the index through unread and shows the mark when the setter took it. A setter that reads the index, or another sheet layout, breaks the mark.",
+   "symbols": [
+    "SetRaidTargetIconTexture",
+    "TargetFrameMixin:UpdateRaidTargetIcon"
+   ]
+  },
   "aura-templates": {
    "why": "Aura and decurse buttons use the game's aura container and cooldown templates.",
    "symbols": [
