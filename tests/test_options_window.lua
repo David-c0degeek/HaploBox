@@ -156,6 +156,22 @@ test("the entry under Esc > Options opens the window", function()
 	eq(HB.Test.SettingsPage(), "team", "first page")
 end)
 
+test("the entry under Esc > Options closes the game's settings, and in combat leaves them open", function()
+	login({}, standardTeam("Haplo"))
+	SettingsPanel = CreateFrame("Frame")
+	SettingsPanel:Show()
+	W.panelRefused = 0
+	HaploBoxOptions.open.scripts.OnClick(HaploBoxOptions.open)
+	eq(SettingsPanel:IsShown(), false, "closed out of combat")
+	HB.Test.SettingsWindow():Hide()
+	SettingsPanel:Show()
+	W.combat = true
+	HaploBoxOptions.open.scripts.OnClick(HaploBoxOptions.open)
+	eq(W.panelRefused, 0, "no hide the game would refuse")
+	assert(HB.Test.SettingsWindow():IsShown(), "HaploBox's window still opens")
+	W.combat, SettingsPanel, W.panelRefused = false, nil, nil
+end)
+
 test("a text setting saves once when it loses focus and keeps its own focus painting", function()
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions("teamframe")

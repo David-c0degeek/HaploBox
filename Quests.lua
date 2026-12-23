@@ -312,7 +312,9 @@ local function takeOffer(id, hide, npc)
 	take = take and judged(id)
 	if take then
 		AcceptQuest()
-		if hide then HideUIPanel(QuestFrame) end
+		-- in combat the game refuses an addon's hide of a panel
+		-- blizzard: settings-panel
+		if hide and not InCombatLockdown() then HideUIPanel(QuestFrame) end
 		return
 	end
 	local key = id or 0

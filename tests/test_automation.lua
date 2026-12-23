@@ -80,6 +80,20 @@ local function sharedByLeader()
 	return W.questAccepted, said
 end
 
+test("an accepted shared quest closes the quest window, and in combat leaves it to the game", function()
+	QuestFrame = CreateFrame("Frame")
+	QuestFrame:Show()
+	W.panelRefused = 0
+	eq(select(1, sharedByLeader()), 1, "accepted")
+	eq(QuestFrame:IsShown(), false, "closed out of combat")
+	QuestFrame:Show()
+	W.combat = true
+	eq(select(1, sharedByLeader()), 1, "accepted in combat too")
+	eq(W.panelRefused, 0, "no hide the game would refuse")
+	eq(QuestFrame:IsShown(), true, "the window is the game's to close")
+	W.combat, QuestFrame, W.panelRefused = false, nil, nil
+end)
+
 test("a shared quest that starts for the whole group (an escort) is left to the player", function()
 	questieDB({ [42] = 2 + 8 })   -- party-accept
 	local n, said = sharedByLeader()

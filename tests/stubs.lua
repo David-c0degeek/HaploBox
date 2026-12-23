@@ -1667,7 +1667,13 @@ end })
 -- automations
 function AcceptGroup() W.accepted = W.accepted + 1 end
 function AcceptQuest() W.questAccepted = W.questAccepted + 1 end
-function HideUIPanel() end
+-- As the game's: nothing for a panel that is not shown; in combat an addon's call is
+-- refused with the blocked-action message (counted in W.panelRefused).
+function HideUIPanel(frame)
+	if not frame or not frame:IsShown() then return end
+	if InCombatLockdown() then W.panelRefused = (W.panelRefused or 0) + 1 return end
+	frame:Hide()
+end
 function GetQuestID() return W.questID or 42 end
 -- a quest greeting panel: W.greeting lists the offered quest IDs; W.greetPicks the
 -- indexes picked
