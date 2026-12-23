@@ -346,6 +346,7 @@ function UnitPowerType(u)
 end
 function GetComboPoints() return W.combo or 0 end
 AnchorUtil = { FlowDirection = { Left = 1, Right = 2, Up = 3, Down = 4 } }
+AuraContainerItemEnchantmentSlot = { MainHand = 0, OffHand = 1, Ranged = 2 }
 -- The game's number formatting takes hidden values too. A hidden value that is no number
 -- here (a test's stand-in) gives a new hidden text, with the value it came from in
 -- W.abbreviated[text]. The text of a plain number is this file's guess, not the client's.
@@ -728,6 +729,23 @@ local frameMethods = {
 		end
 		self.groups[key] = g
 	end,
+	-- the player's weapon enchants as fixed slots (0 main hand, 1 off hand, 2 ranged), made
+	-- enabled. W.failEnchantSlot: a slot the game refuses; W.failEnchantToggle: it refuses
+	-- to switch one. Switching one in combat is an error here so a test notices the attempt.
+	AddItemEnchantment = function(self, slot, opts)
+		if W.failEnchantSlot == slot then error("item enchantment refused") end
+		self.enchants = self.enchants or {}
+		local ab = setmetatable({}, getmetatable(self))
+		self.enchants[slot] = { button = ab, enabled = true, opts = opts }
+		if opts.initializeFrame then opts.initializeFrame(ab) end
+		return ab
+	end,
+	SetItemEnchantmentEnabled = function(self, slot, on)
+		if W.combat then error("item enchantment switched in combat") end
+		if W.failEnchantToggle then error("refused") end
+		self.enchants[slot].enabled = on
+	end,
+	SetItemEnchantmentLayout = function(self, layout) self.enchantLayout = layout end,
 	SetAuraGroupFilterString = function(self, key, f)
 		if W.combat then error("aura group filter changed in combat") end
 		self.groups[key].filter = f

@@ -32,7 +32,7 @@ test("on: your buff and debuff windows replace the game's", function()
 	eq(count.fontSize, 12, "stacks at half the 24 pixel icon, as big as the game's")
 	eq(count.fontFlags, "OUTLINE", "outlined, readable on any icon")
 	eq(HaploBoxBuffs.width, 16 * 24 + 15 * 4, "16 to a line")
-	eq(HaploBoxBuffs.height, 2 * 36 + 4, "two lines for 32")
+	eq(HaploBoxBuffs.height, 3 * 36 + 2 * 4, "three lines for 32 buffs and 3 weapon enchants")
 	eq(HaploBoxBuffs.point[1], "TOPRIGHT", "without the minimap part: by the screen's top right")
 	eq(HaploBoxBuffs.point[4], -220, "its own default place")
 	eq(HaploBoxDebuffs.point[2], HaploBoxBuffs, "the debuff window under the buff window")
@@ -232,4 +232,96 @@ test("first placement already fits both windows: a low map with room beside it",
 		eq(l >= 0 and l + ww <= 1920 and b >= 0 and b + hh <= 1080, true, "low beside the map: " .. w:GetName() .. " y " .. b .. " to " .. (b + hh))
 	end
 	UIParent.width, UIParent.height = width, height
+end)
+
+-- the buff window's weapon enchant slots, as { enabled, ... } by slot 0, 1, 2
+local function enchants(w)
+	local out = {}
+	for slot = 0, 2 do
+		local e = w.container.enchants and w.container.enchants[slot]
+		out[#out + 1] = e == nil and "none" or (e.enabled and "on" or "off")
+	end
+	return table.concat(out, " ")
+end
+local TWO, THREE = 2 * 36 + 4, 3 * 36 + 2 * 4   -- the holder's height for two and three lines
+
+test("weapon enchants lead the buff window: three slots the game fills, with the HaploBox look and the cancel click", function()
+	start()
+	eq(enchants(HaploBoxBuffs), "on on on", "main hand, off hand and ranged")
+	eq(HaploBoxDebuffs.container.enchants, nil, "none in the debuff window")
+	local ab = HaploBoxBuffs.container.enchants[0].button
+	eq(ab.width .. "x" .. ab.height, "24x36", "sized as a buff icon")
+	assert(ab.hbFace and ab.hbFace.hbBorder, "the HaploBox edge")
+	eq(ab.cancelButtons, "RightButtonUp", "right click cancels it, as a buff")
+	eq(HaploBoxBuffs.container.enchants[0].opts.hidePermanent, nil, "one without a time is shown too")
+	local l = HaploBoxBuffs.container.enchantLayout
+	eq(l.elementWidth .. " " .. l.elementHeight .. " " .. l.elementSpacing, "24 36 4", "laid out as the buffs are")
+	eq(l.placement, nil, "the game's default place: before the buffs")
+	eq(l.forceNewLine, nil, "on the buffs' first line")
+	eq(HaploBoxBuffs.height, THREE, "the window spans 35 icons at 16 a line")
+end)
+
+test("the weapon enchant switch works without /reload, waits for combat, and the unsaved debuff window follows", function()
+	start({ buffsEnchants = false })
+	eq(enchants(HaploBoxBuffs), "off off off", "started switched off")
+	eq(HaploBoxBuffs.height, TWO, "two lines")
+	eq(HaploBoxDebuffs.point[2], HaploBoxBuffs, "the debuff window under the buff window")
+	HB.SetOption("buffsEnchants", true)
+	eq(enchants(HaploBoxBuffs), "on on on", "on at once")
+	eq(HaploBoxBuffs.height, THREE, "a line more, and the debuff window hangs under it")
+	local c, asked = HaploBoxBuffs.container, 0
+	local switch = c.SetItemEnchantmentEnabled
+	c.SetItemEnchantmentEnabled = function(...) asked = asked + 1 return switch(...) end
+	W.combat = true
+	HB.SetOption("buffsEnchants", false)
+	eq(enchants(HaploBoxBuffs), "on on on", "in combat: not yet")
+	eq(asked, 0, "and the game is not asked")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(asked, 3, "after combat: each slot once")
+	eq(enchants(HaploBoxBuffs), "off off off", "all off")
+	eq(HaploBoxBuffs.height, TWO, "two lines again")
+end)
+
+test("a place saved for the debuff window stays when the weapon enchants change the buff window's height", function()
+	UIParent:SetSize(1600, 900)
+	start({ debuffsPos = { 300, 500 } })
+	local p = HaploBoxDebuffs.point
+	eq(p[2] == UIParent and p[4] == 300 and p[5] == 500, true, "the saved corner")
+	HB.SetOption("buffsEnchants", false)
+	p = HaploBoxDebuffs.point
+	eq(p[2] == UIParent and p[4] == 300 and p[5] == 500, true, "unchanged")
+	UIParent.width, UIParent.height = nil, nil
+end)
+
+test("the game refuses a weapon enchant slot: the buff window keeps its buffs and counts only the slots it has", function()
+	W.failEnchantSlot = 1
+	start()
+	eq(enchants(HaploBoxBuffs), "on none on", "the off hand refused, the others taken")
+	eq(group(HaploBoxBuffs).filter, "HELPFUL", "the buffs are there")
+	eq(HaploBoxBuffs.height, THREE, "34 icons: still three lines")
+	eq(hidden(BuffFrame), true, "the window still replaces the game's")
+	W.failEnchantSlot = nil
+end)
+
+test("the game refuses to switch the weapon enchants off: they stay counted in the window's size", function()
+	start()
+	W.failEnchantToggle = true
+	HB.SetOption("buffsEnchants", false)
+	eq(enchants(HaploBoxBuffs), "on on on", "still on in the game")
+	eq(HaploBoxBuffs.height, THREE, "so the window still spans them")
+	W.failEnchantToggle = nil
+	HB.SetOption("buffsEnchants", true)
+	HB.SetOption("buffsEnchants", false)
+	eq(enchants(HaploBoxBuffs), "off off off", "taken the next time")
+	eq(HaploBoxBuffs.height, TWO, "and the size follows")
+end)
+
+test("a client without weapon enchant slots: the buff window as before", function()
+	local slots = AuraContainerItemEnchantmentSlot
+	AuraContainerItemEnchantmentSlot = nil
+	start()
+	eq(HaploBoxBuffs.container.enchants, nil, "none asked for")
+	eq(HaploBoxBuffs.height, TWO, "two lines")
+	AuraContainerItemEnchantmentSlot = slots
 end)

@@ -16,6 +16,7 @@ local M = HB.NewModule("buffs", {
 	defaults = {
 		buffsSize = "24",
 		buffsShadow = true,
+		buffsEnchants = true,
 	},
 	options = {
 		screen = {
@@ -23,6 +24,8 @@ local M = HB.NewModule("buffs", {
 				help = "Your buff and debuff windows. Takes effect after /reload." },
 			{ "buffsShadow", "toggle", "Buff text shadow",
 				help = "A dark shadow under each buff and debuff icon's time and stacks." },
+			{ "buffsEnchants", "toggle", "Weapon enchants in the buff window",
+				help = "A poison, sharpening stone, oil or imbue on your weapons shows before your buffs with its time left, as on the game's buff frame. Right-click cancels it." },
 		},
 	},
 })
@@ -32,7 +35,8 @@ local GAP = 4   -- between the minimap and the buff window, and between the two 
 -- blizzard: buffs-hide
 local WINDOWS = {
 	{ id = "buffs", posKey = "buffsPos", title = "Your buffs", name = "HaploBoxBuffs", blizzard = "BuffFrame",
-		point = { "TOPRIGHT", -220, -20 }, group = { key = "buffs", filter = "HELPFUL", max = 32, cancel = true } },
+		point = { "TOPRIGHT", -220, -20 }, group = { key = "buffs", filter = "HELPFUL", max = 32, cancel = true },
+		enchants = true },
 	{ id = "debuffs", posKey = "debuffsPos", title = "Your debuffs", name = "HaploBoxDebuffs", blizzard = "DebuffFrame",
 		point = { "TOPRIGHT", -220, -80 }, group = { key = "debuffs", filter = "HARMFUL", max = 16, debuff = true } },
 }
@@ -52,7 +56,7 @@ local function build(def)
 	local w = Kit.AuraRow(UIParent, "player", {
 		name = def.name, size = iconSize(), perLine = PER_LINE,
 		groups = { { key = def.group.key, filter = def.group.filter, max = def.group.max, debuff = def.group.debuff, cancel = def.group.cancel } },
-		textShadow = HB.db.buffsShadow,
+		textShadow = HB.db.buffsShadow, enchants = def.enchants,
 	})
 	if not w then failed[def.id] = true return nil end
 	w.posKey, w.defaultPoint = def.posKey, def.point
@@ -138,9 +142,11 @@ end
 -- Out of combat, Edit Mode closed: builds, places and shows the windows and hides the
 -- game's frame each working window replaces.
 local function apply()
-	-- both built first: the buff window's place counts the debuff window's height
+	-- both built and sized first: the buff window's place counts the debuff window's height,
+	-- and its own height its weapon enchants
 	for _, def in ipairs(WINDOWS) do
 		if not windows[def.id] and not failed[def.id] then build(def) end
+		if windows[def.id] and def.enchants then Kit.SetAuraRowEnchants(windows[def.id], HB.db.buffsEnchants) end
 	end
 	for _, def in ipairs(WINDOWS) do
 		local w = windows[def.id]

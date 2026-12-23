@@ -239,7 +239,8 @@ end
 -- or the game refused the setup, so a caller keeps whatever it would replace.
 -- opts: name, size, perLine, groups = { { key, filter ("HELPFUL", "HARMFUL", "HARMFUL|PLAYER"),
 -- max, debuff (dispel border), cancel (right click cancels the aura, as on the game's buff
--- frame; the game does it, on that exact aura) }, ... }
+-- frame; the game does it, on that exact aura) }, ... }, enchants (the player's weapon
+-- enchants before the first group's icons, looking and cancelling as that group's)
 -- the game lays the buttons out but never sizes them: each is sized here. As on the game's
 -- buff frame: the icon on top, the time left under it in small yellow text.
 local TIME_H = 12   -- the line under each icon for its time
@@ -308,12 +309,38 @@ end
 -- and every group's lines high; without wrapping, each group is one long line.
 local function fit(holder)
 	local size, lines, widest = holder.size, 0, 0
-	for _, g in ipairs(holder.groups) do
-		local per = holder.wraps and holder.perLine or g.max
-		lines = lines + math.ceil(g.max / per)
-		widest = math.max(widest, math.min(per, g.max))
+	local lead = 0   -- the weapon enchant icons that are on: they come before the first group's
+	for _, e in ipairs(holder.enchants) do if e.on then lead = lead + 1 end end
+	for i, g in ipairs(holder.groups) do
+		local n = g.max + (i == 1 and lead or 0)
+		local per = holder.wraps and holder.perLine or n
+		lines = lines + math.ceil(n / per)
+		widest = math.max(widest, math.min(per, n))
 	end
 	holder:SetSize(span(size, widest), high(size, lines))
+end
+
+-- The player's weapon enchants as icons before the first group's: fixed slots of the
+-- container, which the game fills, times and cancels itself. Each slot the game takes is
+-- kept in holder.enchants with whether it is on, so the holder's size counts exactly the
+-- icons that can show; a slot the game refuses is left out.
+local ENCHANT_SLOTS = { "MainHand", "OffHand", "Ranged" }
+local function addEnchants(holder, style)
+	local c = holder.container
+	local slots = rawget(_G, "AuraContainerItemEnchantmentSlot")  -- blizzard: aura-enchants
+	if type(slots) ~= "table" then return end
+	local options = { initializeFrame = function(ab) auraButton(ab, style) end }
+	for _, key in ipairs(ENCHANT_SLOTS) do
+		local slot = slots[key]
+		if slot ~= nil and HB.PCall(c.AddItemEnchantment, c, slot, options) then
+			holder.enchants[#holder.enchants + 1] = { slot = slot, on = true }   -- the game makes a slot enabled
+		else
+			HB.debug("weapon enchant slot refused: " .. key)
+		end
+	end
+	if #holder.enchants > 0 and not HB.PCall(c.SetItemEnchantmentLayout, c, auraLayout(holder.size)) then
+		HB.debug("weapon enchant layout refused")
+	end
 end
 
 function K.AuraRow(parent, unit, opts)
@@ -324,6 +351,7 @@ function K.AuraRow(parent, unit, opts)
 	c:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 	c:SetPoint("TOPRIGHT", holder, "TOPRIGHT", 0, 0)
 	holder.container, holder.size, holder.perLine, holder.groups = c, opts.size, opts.perLine, opts.groups
+	holder.enchants = {}
 	holder.look = { textShadow = opts.textShadow ~= false, buttons = {} }
 	for i, g in ipairs(opts.groups) do
 		local style = { debuff = g.debuff, cancel = g.cancel, size = opts.size, look = holder.look }
@@ -334,6 +362,11 @@ function K.AuraRow(parent, unit, opts)
 		})
 		-- the game makes the first buttons at once: one it would not give an icon fails the block
 		if not okGroup or style.broken then holder:Hide() return nil end
+	end
+	if opts.enchants then
+		local style = { cancel = opts.groups[1].cancel, size = opts.size, look = holder.look }
+		addEnchants(holder, style)
+		if style.broken then holder:Hide() return nil end
 	end
 	if not pcall(c.SetUnit, c, unit) then holder:Hide() return nil end
 	holder.wraps = c.SetFlowLayoutMaximumLineSize ~= nil
@@ -348,6 +381,16 @@ end
 function K.SetAuraRow(holder, filters)
 	local c = holder.container
 	for key, filter in pairs(filters) do pcall(c.SetAuraGroupFilterString, c, key, filter) end
+end
+
+-- Out of combat: a block's weapon enchant icons on or off. Its size follows the slots that
+-- are on in the game: one the game would not switch keeps its state.
+function K.SetAuraRowEnchants(holder, on)
+	local c = holder.container
+	for _, e in ipairs(holder.enchants) do
+		if e.on ~= on and HB.PCall(c.SetItemEnchantmentEnabled, c, e.slot, on) then e.on = on end
+	end
+	fit(holder)
 end
 
 -- Out of combat: icons start at the right edge and grow left (a block on the right of the

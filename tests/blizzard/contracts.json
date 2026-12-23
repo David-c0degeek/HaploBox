@@ -1230,6 +1230,16 @@
     "CooldownFrameTemplate"
    ]
   },
+  "aura-enchants": {
+   "why": "The buff window shows the player's weapon enchants as the game's buff frame does (BuffFrameMixin:UpdateTemporaryEnchantmentBuffs), through the aura container's fixed item-enchantment slots: AddItemEnchantment(slot, options) with initializeFrame makes a slot, enabled, for a slot of AuraContainerItemEnchantmentSlot (MainHand, OffHand, Ranged); SetItemEnchantmentEnabled(slot, bool) switches it; SetItemEnchantmentLayout(layout) takes a group's layout fields and places the icons before the aura groups by default. The game fills, times and cancels them itself.",
+   "symbols": [
+    "CustomAuraContainerSharedMixin:AddItemEnchantment",
+    "CustomAuraContainerSharedMixin:SetItemEnchantmentEnabled",
+    "CustomAuraContainerSharedMixin:SetItemEnchantmentLayout",
+    "AuraContainerItemEnchantmentSlot",
+    "BuffFrameMixin:UpdateTemporaryEnchantmentBuffs"
+   ]
+  },
   "unit-visible": {
    "why": "UnitIsVisible(unit) tells whether the client has the unit in sight; a party member out of sight gives an empty aura list, so the buff watch reads a member's buffs only while it is visible and shows the rest as unknown, never missing. An unreadable answer counts as not visible.",
    "symbols": [

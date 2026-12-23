@@ -557,6 +557,12 @@
    ],
    "hash": "3149c34c35c2"
   },
+  "AuraContainerItemEnchantmentSlot": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuraContainer/Blizzard_AuraContainerShared.lua"
+   ],
+   "hash": "64ae6b4227c1"
+  },
   "AvailableServicesText": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/GuildRegistrarFrame.xml"
@@ -688,6 +694,12 @@
     "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.xml"
    ],
    "hash": "8c70945032b8"
+  },
+  "BuffFrameMixin:UpdateTemporaryEnchantmentBuffs": {
+   "files": [
+    "Interface/AddOns/Blizzard_BuffFrame/BuffFrame.lua"
+   ],
+   "hash": "74f594a155cd"
   },
   "ButtonFrameTemplate": {
    "files": [
@@ -2341,6 +2353,24 @@
     "Interface/AddOns/Blizzard_SharedXMLBase/CurveConstants.lua"
    ],
    "hash": "e196898e119a"
+  },
+  "CustomAuraContainerSharedMixin:AddItemEnchantment": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuraContainer/Blizzard_CustomAuraContainer.lua"
+   ],
+   "hash": "217ea987947c"
+  },
+  "CustomAuraContainerSharedMixin:SetItemEnchantmentEnabled": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuraContainer/Blizzard_CustomAuraContainer.lua"
+   ],
+   "hash": "09a84d317437"
+  },
+  "CustomAuraContainerSharedMixin:SetItemEnchantmentLayout": {
+   "files": [
+    "Interface/AddOns/Blizzard_AuraContainer/Blizzard_CustomAuraContainer.lua"
+   ],
+   "hash": "df6c9df70ea9"
   },
   "CustomAuraContainerTemplate": {
    "files": [
