@@ -58,6 +58,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | docs/roadmap.md, docs/code-rules.md, docs/design-notes.md, docs/compliance.md | Program rules, code rules, Forever API and policy rules |
 | D:/repos/HaploBox-refs/clones/wow-ui-source-forever | The Forever client's UI source: the contract for every game touch point |
 | D:/repos/DaylightUI | Read for ideas only; all rights reserved. No code, art, text or layout of it enters HaploBox |
+| docs/plans/finish/pre-mortem.md | The predictions made before risky work (subject 06), with the box that owns each guardrail |
 
 ### Verification commands
 
@@ -110,7 +111,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [ ] | 03 | Test fidelity | 03.1 to 03.4 and 03.6 done 2026-12-23; 03.5 WAITS on the owner's one-line reading; the close-out review is open | agent and owner |
 | [ ] | 04 | Cost | 04.1 done 2026-12-23; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | 05.1 to 05.3 done 2026-12-23; 05.4 pending on reading 05.10; 05.5 to 05.7 wait on Roundoff 01.9, 05.11, 04.6; 05.8 done 2026-12-23 | agent and owner |
-| [ ] | 06 | Action buttons | TODO (B10 is a yes; 02.2 first) | agent and owner |
+| [ ] | 06 | Action buttons | 06.1 (baseline and pre-mortem, four predictions) done 2026-12-23; 06.2 waits on 02.2's outcome | agent and owner |
 | [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, tile mark waits on the owner (manual action 07.5); 07.6: every row recorded, two questions wait on the owner (manual action 07.6); 07.7 (two look rules as checks) done 2026-12-23 | agent and owner |
 | [ ] | 08 | Search and layout | 08.1 (ranking and the destination mark) and 08.2 (navigation tests; one stale highlight fixed) done 2026-12-23; WAITS on the owner's look at unlock mode (08.3) | agent and owner |
 | [x] | 09 | The owner's menu | DONE 2026-12-23 (D009; the three rows answered "not now" go to the roadmap at 10.6; Captain Hindsight: CLOSE) | owner and agent |
