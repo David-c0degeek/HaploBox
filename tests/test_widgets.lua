@@ -329,3 +329,18 @@ test("close buttons: 20 in a window, 16 on a slim title bar; the settings' one k
 	local win = HB.Unlock.Window("HaploBoxTestCloseWindow", { id = "testclose", title = "t", posKey = "testClosePos", defaultPoint = { "CENTER", 0, 0 } })
 	eq(win.close.width .. "x" .. win.close.height, "20x20", "a window")
 end)
+
+test("buttons are 22 high in a window by default; the settings' lower ones keep their click area", function()
+	login({}, standardTeam("Haplo"))
+	eq(HB.UI.BUTTON_H .. "," .. HB.UI.SLIM_H, "22,16", "the two heights")
+	eq(HB.UI.Button(UIParent, "x", 50).height, 22, "the default")
+	HB.OpenOptions("frame")
+	for _, b in ipairs(HB.Test.SettingControls.partyScale) do eq(b.height, 22, "a scale's " .. b:GetText()) end
+	local reload = HB.Test.SettingsWindow().reload
+	eq(reload.height, 22, "Reload UI")
+	eq(table.concat(reload.hitInsets, ","), "0,0,-1,-1", "takes clicks on the 24 it had")
+	local open = HaploBoxOptions.open
+	eq(open.height, 22, "the entry in the game's settings")
+	eq(open.point[5], -13, "centred where the 24 one was")
+	eq(table.concat(open.hitInsets, ","), "0,0,-1,-1", "takes clicks on the 24 it had")
+end)

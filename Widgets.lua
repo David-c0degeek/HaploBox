@@ -38,12 +38,15 @@ local function label(frame, template)
 	return fs
 end
 
+-- Button heights: in a window, and on a slim title bar or in a row of a list.
+UI.BUTTON_H, UI.SLIM_H = 22, 16
+
 -- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
 -- name: an optional global frame name. A caller that wants a tooltip hooks OnEnter and
 -- OnLeave, so the hover paint stays.
 function UI.Button(parent, text, w, h, name, template)
 	local b = CreateFrame("Button", name, parent, template)
-	b:SetSize(w or 120, h or 22)
+	b:SetSize(w or 120, h or UI.BUTTON_H)
 	S.Border(b, "control", "unknown")
 	b.label = label(b)
 	b.label:SetJustifyH("CENTER")
@@ -121,9 +124,9 @@ function UI.StateSample(parent, y, width)
 	return y - 66, nil, list
 end
 
--- slim: for a slim title bar (16); else the window size (20)
+-- slim: for a slim title bar; else the window size (20)
 function UI.CloseButton(parent, slim)
-	local size = slim and 16 or 20
+	local size = slim and UI.SLIM_H or 20
 	local b = UI.Button(parent, "", size, size)
 	UI.Glyph(b, "x")
 	return b
