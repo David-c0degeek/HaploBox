@@ -233,6 +233,21 @@ test("the team frame shows hunter happiness and missing pets, not on Mini Heal",
 	end
 end)
 
+test("a Simple row holds the pet mark and the follow warning side by side", function()
+	W.classOf = { Elya = "HUNTER" }
+	party("Elya", "Nyra")
+	login({ teamFrameView = "simple" }, standardTeam("Haplo"))
+	addon("Elya", S("2"))
+	HB.followState.elya = "X"
+	HB.OnFollowStateChanged()
+	local r = row("Elya")
+	eq(r.petIcon:IsShown() and r.followMark:IsShown(), true, "both shown")
+	eq(r.petIcon.point[2] == r.pctText and r.followMark.point[2] == r.pctText, true, "both hang on the health text")
+	eq(r.petIcon.point[4] .. " " .. r.petIcon.width, "-3 12", "the pet mark next to the text")
+	eq(r.followMark.point[4] .. " " .. r.followMark.width, "-18 12", "the warning one mark further left")
+	HB.followState.elya = nil
+end)
+
 test("with class colours off a missing demon still shows the warlock's pet icon", function()
 	W.classOf = { Elya = "HUNTER", Nyra = "WARLOCK" }
 	party("Elya", "Nyra")

@@ -76,7 +76,8 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
 				help = "Shown after the bag slots. Amber at the low mark, red when out." },
 			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
-			{ "teamShowFollow", "toggle", "Follow box: the leader, and whom each one follows" },
+			{ "teamShowFollow", "toggle", "Follow box: the leader, and whom each one follows",
+				help = "Mini Heal and Simple have no box: a small mark beside the health text warns of a member who is paused or not following. No mark is no warning, not a confirmed follow." },
 			{ "teamShowFocus", "toggle", "Focus target above the health bar" },
 			{ "teamShowHealthText", "toggle", "Health percent in the health bar" },
 			{ "teamShowPower", "toggle", "Power bar" },
@@ -399,6 +400,9 @@ local function sizeRow(r)
 	r.box:SetPoint("TOPLEFT", r, "TOPLEFT", W + GAP, 0)
 	r.box:SetSize(BOX_W, FH)
 	r.box.label:SetShown(FH >= 32)
+	r.followMark:ClearAllPoints()
+	-- a Simple row keeps the first place beside the text for the pet mark
+	r.followMark:SetPoint("RIGHT", r.pctText, "LEFT", simple() and -18 or -3, 0)
 	runHooks("size", r)
 end
 
@@ -437,6 +441,14 @@ local function createRow(i, existing, plain)
 	r.pctText:SetPoint("RIGHT", r.health, "RIGHT", -3, 0)
 	r.pctText:SetJustifyH("RIGHT")
 	r.pctText:SetShadowOffset(1, -1)
+	-- tile views have no follow box: a small one beside the health text, for a warning only
+	r.followMark = solid(r.health, "OVERLAY", C.unknown)
+	r.followMark:SetSize(12, 12)
+	r.followMark:Hide()
+	r.followMark.icon = r.health:CreateTexture(nil, "OVERLAY", nil, 1)
+	r.followMark.icon:SetSize(10, 10)
+	r.followMark.icon:SetPoint("CENTER", r.followMark)
+	r.followMark.icon:Hide()
 
 	r.power = bar(r, C.power, C.powerBg)
 	r.power:SetPoint("TOPLEFT", r.health, "BOTTOMLEFT", 0, -3)
@@ -492,6 +504,15 @@ local function setBox(r, c, icon, label)
 	b.bg:SetColorTexture(c[1], c[2], c[3], c[4])
 	if icon then b.icon:SetTexture(MEDIA .. icon) b.icon:Show() else b.icon:Hide() end
 	b.label:SetText(label)
+	-- not on raid tiles: the raid takes the tile layout in every view
+	local warn = (c == C.paused or c == C.broken) and mini() and not raidActive and HB.db.teamShowFollow and true or false
+	local m = r.followMark
+	m:SetShown(warn)
+	m.icon:SetShown(warn)
+	if warn then
+		m:SetColorTexture(c[1], c[2], c[3])
+		m.icon:SetTexture(MEDIA .. icon)
+	end
 end
 
 -- Walks the follow chain from a toon: true when it ends at the leader (or at

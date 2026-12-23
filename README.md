@@ -41,7 +41,7 @@ Each row is one character:
 - **Focus** (crosshair, top right): the target that character has on focus. A dash means no focus.
 - **Status box** (right side): who that character is following.
 
-Each part of a row has its own switch under **Team frame > Main view** (level and XP, gold, bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar and the game's party leader crown; `/hb frame xp|gold|bags|ammo|buffs|follow|focus|health|power|crown` flips one). Without the follow box the rows are narrower.
+Each part of a row has its own switch under **Team frame > Main view** (level and XP, gold, bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar and the game's party leader crown; `/hb frame xp|gold|bags|ammo|buffs|follow|focus|health|power|crown` flips one). Without the follow box the rows are narrower. Mini Heal and Simple have no follow box: with the switch on, a small mark beside the health text warns of a team member who is paused (the one it follows stopped) or not following. No mark means no warning, not a confirmed follow: an away or unknown member has none either.
 
 A group member who is not in the team gets a row too, below the team: name and level, class colour, health, power, range, casts and buffs, all from the game. It has no team data: no XP, bag slots, ammo, supplies, gold, pet, focus or follow box, and the **TEAM** line leaves it out. Someone outside the team who joins during a fight gets the row when the fight ends.
 

@@ -2,6 +2,7 @@
 -- unit-event error channel.
 
 local function row(i) return _G["HaploBoxPartyRow" .. i] end
+local function rowOf(name) for _, r in ipairs(HB.ShownRows()) do if r.name == name then return r end end end
 
 test("a roster change in combat marks moved rows stale until combat ends", function()
 	party("Elya", "Nyra")
@@ -66,6 +67,63 @@ test("each part of a row has its own switch; without the follow box rows and fra
 	eq(r.box.shown, true, "follow box back")
 end)
 
+test("a tile view marks a member who is paused or not following, only with the follow box on", function()
+	W.groupRoles = { Nyra = "HEALER" }
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local function mark(name)
+		local m = rowOf(name).followMark
+		eq(m.icon:IsShown(), m:IsShown(), name .. ": the glyph shows with its square")
+		return m:IsShown() and (m.icon.texture or ""):match("([%w-]+)$") or nil
+	end
+	local function follow(elya, nyra)
+		HB.followState.elya, HB.followTarget.elya = elya, elya and "Nyra" or nil
+		HB.followState.nyra, HB.followTarget.nyra = nyra, nyra and "Haplo" or nil
+		HB.OnFollowStateChanged()
+	end
+	for view, away in pairs({ mini = -3, simple = -18 }) do
+		HB.SetOption("teamFrameView", view)
+		follow("S", "S")
+		eq(mark("Elya"), nil, view .. ": following, no mark")
+		eq(mark("Haplo"), nil, view .. ": the leader, no mark")
+		follow("S", "X")
+		local elya = rowOf("Elya")
+		eq(mark("Elya"), "pause", view .. ": the healer it follows stopped")
+		eq(mark("Nyra"), "link-broken", view .. ": not following")
+		local box, m = elya.box.bg.color, elya.followMark
+		eq(table.concat({ m.color[1], m.color[2], m.color[3] }, " "), table.concat({ box[1], box[2], box[3] }, " "), view .. ": the follow box's colour")
+		eq(m.color[4], nil, view .. ": solid, so the glyph reads on any bar colour")
+		eq(m.point[1] .. " " .. m.point[3] .. " " .. m.point[4], "RIGHT LEFT " .. away, view .. ": left of the health text")
+		eq(m.point[2] == elya.pctText, true, view .. ": anchored to the health text")
+		HB.SetOption("teamShowFollow", false)
+		eq(mark("Elya") or mark("Nyra"), nil, view .. ": follow box off, no mark")
+		HB.SetOption("teamShowFollow", true)
+		eq(mark("Elya"), "pause", view .. ": back with the setting")
+		follow(nil, nil)
+		eq(mark("Elya") or mark("Nyra"), nil, view .. ": unknown is no warning")
+	end
+	follow("S", "X")
+	HB.SetOption("teamFrameView", "main")
+	eq(mark("Elya") or mark("Nyra"), nil, "the main view has the follow box itself")
+	follow(nil, nil)
+end)
+
+test("no follow warning on an away row or a stale row", function()
+	party("Nyra")
+	login({ teamFrameView = "mini" }, standardTeam("Haplo"))
+	HB.followState.elya, HB.followState.nyra = "X", "X"
+	HB.OnFollowStateChanged()
+	eq(HaploBoxAwayRow1.name, "Elya", "Elya is away")
+	eq(HaploBoxAwayRow1.followMark:IsShown(), false, "away: nothing known, no mark")
+	eq(row(2).followMark:IsShown(), true, "Nyra, here and not following: marked")
+	W.combat = true
+	W.units = { party1 = "Elya" }
+	fire("GROUP_ROSTER_UPDATE")
+	eq(row(2).stale, true, "the row's unit is someone else now")
+	eq(row(2).followMark:IsShown(), false, "stale: no mark")
+	HB.followState.elya, HB.followState.nyra = nil, nil
+end)
+
 test("the counts keep their line under the bars when bags, gold and buffs are off", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
@@ -125,7 +183,6 @@ test("plain rows: a member who moved to another unit shows stale until the next 
 	W.header = false
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
-	local function rowOf(name) for _, r in ipairs(HB.ShownRows()) do if r.name == name then return r end end end
 	eq(rowOf("Elya").unit, "party1", "Elya on party1")
 	party("Nyra", "Elya")
 	fire("GROUP_ROSTER_UPDATE")

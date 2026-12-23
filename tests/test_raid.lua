@@ -263,6 +263,19 @@ test("while Edit Mode is open nothing moves; on leaving it the raid frames park"
 	EditModeManagerFrame = nil
 end)
 
+test("a team member's raid tile carries no follow warning", function()
+	setup(5, { teamFrameView = "mini" })
+	W.units.raid2 = "Elya"
+	fire("GROUP_ROSTER_UPDATE")
+	HB.followState.elya = "X"
+	HB.OnFollowStateChanged()
+	local elya
+	for _, c in ipairs(shown()) do if c.name == "Elya" then elya = c end end
+	assert(elya, "Elya has a raid tile")
+	eq(elya.followMark:IsShown() or elya.followMark.icon:IsShown(), false, "the raid's tiles are not the team's tile views")
+	HB.followState.elya = nil
+end)
+
 -- ---------------------------------------------------------------- the sample raid
 -- a team of three in a party, no raid
 local function teamSetup(db)
@@ -306,6 +319,7 @@ test("the sample raid: only in unlock mode with its switch on; ten plain tiles; 
 		colours[table.concat(t.health.barColor or {}, ",")] = true
 		eq(t.width, HB.layout.teamRaidW or 90, "the raid tile's width")
 		eq(t.nameText:IsShown(), true, "named, as raid tiles are")
+		eq(t.followMark:IsShown() or t.followMark.icon:IsShown(), false, "no follow warning on a sample tile")
 	end
 	eq(dead .. " " .. offline, "1 1", "one dead, one offline")
 	-- health as real raid tiles write it: what is missing by default
