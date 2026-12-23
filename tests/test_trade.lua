@@ -397,6 +397,44 @@ test("conjure buttons: best rank for the partner, disarmed in combat until check
 	eq(b1.attrs.type, nil, "cleared when the trade closes")
 end)
 
+test("the conjure buttons wear the look Give has, and stay the secure buttons they were", function()
+	setup({ level = 40 })
+	openTrade("Elya")
+	local S = HB.Style
+	local p = HaploBoxTradePanel
+	local b1, b2 = HaploBoxConjure1, HaploBoxConjure2
+	for i, b in ipairs({ b1, b2 }) do
+		eq(b.protected, true, "button " .. i .. ": the secure template")
+		eq(b.scripts.OnClick, nil, "no click script of ours: the template's cast is the only one")
+		eq(b.label.text, i == 1 and "Conjure water" or "Conjure food", "its text")
+		eq(b.height, p.give.height, "as high as Give")
+		assert(sameColor(b.hbBorder.bg.color, S.Color("control")), "the button fill")
+		assert(sameColor(b.hbBorder.top.color, S.Color("unknown")), "the button edge")
+	end
+	eq(b1.point[4] + b1.width < b2.point[4], true, "side by side, a gap between")
+	eq(b2.point[4] + b2.width + b1.point[4], p.width, "the same margin on both sides of the panel")
+	eq(p.status.width, p.width - 2 * b1.point[4], "the status line as wide as the row")
+	b1.scripts.OnEnter(b1)
+	assert(sameColor(b1.hbBorder.bg.color, S.Color("hover")), "hover: the lighter fill")
+	assert(sameColor(b1.hbBorder.top.color, S.Color("accent")), "and the accent edge")
+	assert(sameColor(b1.label.textColor, S.Color("accent")), "and text")
+	b1.scripts.OnLeave(b1)
+	assert(sameColor(b1.hbBorder.bg.color, S.Color("control")), "the mouse left: as before")
+	eq(b1.attrs.spell, 6127, "armed all the while")
+	-- combat begins with the mouse on it: the game's snippet clears and hides it; our paint must ask nothing refused
+	b1.scripts.OnEnter(b1)
+	W.combat = true
+	evalStates()
+	eq(tostring(b1.attrs.type) .. " " .. tostring(b1.attrs.spell), "nil nil", "both attributes cleared")
+	eq(b1.shown, false, "hidden")
+	b1.scripts.OnHide(b1)   -- the game runs it for a hide by its own code too, as addon code under the lock
+	assert(sameColor(b1.hbBorder.bg.color, S.Color("control")), "and cold for its next showing")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(b1.attrs.spell, 6127, "armed again after combat")
+	assert(sameColor(b1.hbBorder.top.color, S.Color("unknown")), "still cold")
+end)
+
 test("a warlock gives one healthstone; the conjure button makes stones", function()
 	setup({ class = "WARLOCK", known = { [11730] = true }, bags = { [0] = { [1] = { id = STONE, count = 1 } } } })
 	openTrade("Elya")
@@ -404,6 +442,8 @@ test("a warlock gives one healthstone; the conjure button makes stones", functio
 	eq(W.trade[1].id, STONE, "a healthstone")
 	eq(W.trade[1].qty, 1, "one")
 	eq(HaploBoxConjure1.attrs.spell, 11730, "Create Healthstone")
+	eq(HaploBoxConjure1.label.text, "Healthstone", "its text")
+	eq(HaploBoxConjure2, nil, "one button only")
 end)
 
 test("a failed bag read never releases a placed stack's wait", function()

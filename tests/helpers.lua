@@ -48,6 +48,8 @@ end
 
 -- numbers equal but for float rounding
 function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
+-- a stored colour ({ r, g, b, ... }) against r, g, b
+function sameColor(c, r, g, b) return c and math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6 end
 
 HB = HaploBox
 

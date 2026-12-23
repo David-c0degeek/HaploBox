@@ -1,7 +1,6 @@
 -- HaploBox's own widgets in the settings window: switches, dropdowns, inputs, the
 -- sidebar state and the Reload UI button.
 
-local function sameColor(c, r, g, b) return c and math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6 end
 
 test("a switch shows its state in the accent colour and saves through the setter", function()
 	login({ autoFFA = true }, standardTeam("Haplo"))

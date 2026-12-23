@@ -589,7 +589,7 @@ local function createPanel()
 	if panel then return end
 	local UI = HB.UI
 	panel = CreateFrame("Frame", "HaploBoxTradePanel", TradeFrame or UIParent)
-	panel:SetSize(170, 96)
+	panel:SetSize(200, 96)
 	if TradeFrame then panel:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20) end
 	HB.Style.Border(panel, "bg", "border")
 	panel.give = UI.Button(panel, "Give", 70)
@@ -597,20 +597,18 @@ local function createPanel()
 	panel.give:SetScript("OnClick", function() TradeGive() end)
 	panel.status = panel:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	panel.status:SetPoint("TOPLEFT", 8, -62)
-	panel.status:SetWidth(154)
+	panel.status:SetWidth(184)
 	panel.status:SetJustifyH("LEFT")
 	-- secure conjure buttons, disarmed by the game itself on entering combat
 	conjureHandler = CreateFrame("Frame", nil, panel, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	local kinds = MAKES[myClass() or ""] or {}
 	for i, kind in ipairs(kinds) do
-		local b = CreateFrame("Button", "HaploBoxConjure" .. i, conjureHandler, "SecureActionButtonTemplate")  -- blizzard: secure-templates
-		b:SetSize(70, 22)
-		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 8 + (i - 1) * 76, -34)
+		local b = UI.Button(conjureHandler, kind == "stones" and "Healthstone" or ("Conjure " .. kind), 88, nil,
+			"HaploBoxConjure" .. i, "SecureActionButtonTemplate")  -- blizzard: secure-templates
+		b.label:SetFontObject("HaploBoxGameFontHighlightSmall")   -- the longest text fits the button
+		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 8 + (i - 1) * 96, -34)
 		b:RegisterForClicks("AnyUp", "AnyDown")
 		b.kind = kind
-		b.label = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
-		b.label:SetPoint("CENTER")
-		b.label:SetText(kind == "stones" and "Healthstone" or ("Conjure " .. kind))
 		b:Hide()
 		conjureButtons[i] = b
 		SecureHandlerSetFrameRef(conjureHandler, "conjure" .. i, b)
