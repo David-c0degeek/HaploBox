@@ -18,7 +18,7 @@ A search in settings leads to the right row and shows it; unlock mode shows whos
 3. Layout identity: verify first. Main: switch to a follower layout, nudge, undo, return. Follower: tank, healer and damage labels fit, and only the intended layout changes. Check Escape and reopening. Change only on a demonstrated gap, extending tests/test_unlock.lua if touched.
 
 ## Boxes
-- [ ] **08.1** (agent) Only if selected in 07.1: tests first, then ranking and the destination mark as in item 1.
+- [ ] **08.1** (agent) Selected by the owner on 2026-12-23 (D008): tests first, then ranking and the destination mark as in item 1.
 - [ ] **08.2** (agent) The checks of item 2 that the harness can drive, as tests: no setting changes from navigation, no stale mark, the no-match text and clearing; a rejected profile import shows its error (Options.lua:631, 771).
 - [ ] **08.3** (product-owner) Unlock mode on Main and on a follower: is it clear at a glance which layout you are moving? Do the role labels fit? If yes, nothing changes.
 - [ ] **08.4** (agent) Only on a gap from 08.3: the smallest change, with a test.

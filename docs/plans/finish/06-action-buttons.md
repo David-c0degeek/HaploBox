@@ -1,6 +1,6 @@
 # 06 - Finish: Action, Stance, Pet And Vehicle Buttons
 
-Lead: Codex. Styling-list B10: the most visible gap in the look. Built only if the owner marks B10 with yes (07.1, or Roundoff 08.2 if the styling pass stayed there); on a no, the subject is abandoned by a decision row and no box below is worked.
+Lead: Codex. Styling-list B10: the most visible gap in the look. The owner marked B10 with yes on 2026-12-23 (D008): one sample row first, the owner's check in combat, then the other bars. Proc glow and attack flash are selected too (D009, 06.5).
 
 ## Goal
 The buttons of the action, stance, pet and vehicle bars wear HaploBox's flat style around the spell icon, and every state reads at a glance at Main and at follower size. Secure behaviour, hit areas, keys and paging do not change.

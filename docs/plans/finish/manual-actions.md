@@ -2,18 +2,9 @@
 
 Everything in the Finish plan that needs you, in the order that unblocks the most. Answer by number; a screenshot is fine. Before any check in the game I tell you which checkout and commit the game must be loading.
 
-## First: two answers
+Answered on 2026-12-23: 00.1 and 00.2 (start now, Roundoff's checks first, the styling pass lives here), 07.1 (part A all nine, part B follows part A, action buttons yes, search yes) and 09.1 (proc glow, weapon enchants, threat percent and a sample raid yes; nameplates, swing timers and fade rules after this plan).
 
-- **00.1** May the Finish plan start now, beside Roundoff? In what order with Roundoff's open checks?
-- **00.2** The styling pass: move it from Roundoff 08 into this plan, or leave it in Roundoff? Either way you mark once and check once.
-
-## Then: the list to mark
-
-- **07.1** Mark [styling-list.md](../roundoff/styling-list.md): yes, no or a remark per row, part A first. Row B10 decides whether the action buttons are restyled at all. Screenshots of what bothers you most. And: do you want search results in settings ranked, with the destination row marked? (Not asked again if the styling pass stays in Roundoff: your marks there count.)
-
-## At any time: the menu
-
-- **09.1** [09-menu.md](09-menu.md): yes, no or later per row. A row without an answer is simply not built.
+Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the checks below are slotted into them where they fit.
 
 ## When I ask
 
@@ -31,4 +22,5 @@ Everything in the Finish plan that needs you, in the order that unblocks the mos
 - **08.3** Unlock mode: is it clear which layout you are moving?
 - **11.1** The same views before and after, at Main and at a small follower window.
 - **11.3** Look again at what I changed after 11.1.
+- **12.3** Threat percent on the target in a fight; the sample raid while placing the raid frames.
 - **10.5, 10.7** Final play and sign-off.

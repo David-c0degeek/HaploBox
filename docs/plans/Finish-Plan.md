@@ -1,6 +1,6 @@
 # Finish Plan
 
-Proposed on 2026-12-23; it starts when the owner answers 00.1. It turns the comparison with DaylightUI (docs/reviews/daylightui-comparison-2026-12-23.md) into work: tools that give a reading where today we wait for play, the places in our code that are worth a check, and the finish of HaploBox's look inside today's style.
+Started on 2026-12-23 on the owner's word (D006). It turns the comparison with DaylightUI (docs/reviews/daylightui-comparison-2026-12-23.md) into work: tools that give a reading where today we wait for play, the places in our code that are worth a check, and the finish of HaploBox's look inside today's style.
 
 The owner's words that bound it, all of 2026-12-23:
 
@@ -83,7 +83,8 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | 08 | `docs/plans/finish/08-search-and-layout.md` | Finish: settings search feedback, layout identity | Codex | 07.1 |
 | 09 | `docs/plans/finish/09-menu.md` | The owner's menu: a record of decisions | owner | 00 |
 | 11 | `docs/plans/finish/11-acceptance.md` | The look's acceptance at Main and follower size | Codex | 06, 07, 08 as far as selected |
-| 10 | `docs/plans/finish/10-close.md` | Clean-up, gate, sign-off | Claude | 01 to 09, 11 |
+| 12 | `docs/plans/finish/12-small-extras.md` | Threat percent on the target; a sample raid | Claude | 00 |
+| 10 | `docs/plans/finish/10-close.md` | Clean-up, gate, sign-off | Claude | 01 to 09, 11, 12 |
 
 ## 4. Decision log
 
@@ -94,21 +95,26 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | D003 | 2026-12-23 | A further style is an addition | Not scheduled. If one comes, it is a table of values in Style.lua beside today's, selected by the owner, never automatic | Owner: "its as ADDITION, not removing the current style"; Codex: wait for a need shown by the Main and follower checks | report §6 |
 | D004 | 2026-12-23 | Short plan shape | The template's sections without its long default texts, as Roundoff D002. Subject 00 does no new stack research: stack, sources and tools are settled | Same project, same day's test run | — |
 | D005 | 2026-12-23 | No rebuilds | No game window is rebuilt and no feature of the report's menu is built by this plan without a later decision row | The report: their rebuilt windows cost about 67,000 lines against our 1,100 of skins | 09 |
+| D006 | 2026-12-23 | Start and order | Finish runs beside Roundoff from today. Roundoff's in-game checks come first; Finish's readings are slotted into the same sessions where they fit | Owner: "Start now"; "Roundoff first" | 00.1; docs/roadmap.md |
+| D007 | 2026-12-23 | The styling pass lives here | Roundoff 08 closes as moved: 08.2 is 07.1, 08.3 is built as 06.2, 06.4, 07.2 to 07.6, 08.1 and 08.4, and 08.4 is 11.1 and 11.3 | Owner: "Move to Finish" | 00.2; Roundoff D006 |
+| D008 | 2026-12-23 | The marks | Part A of styling-list.md: all nine proposals accepted as written. Part B: a frame changes only where an accepted part A rule applies; anything beyond is asked per frame when reached. B10: the action, stance, pet and vehicle buttons are restyled, one sample row first, then the owner's check in combat, then the other bars. Settings search: ranking and the destination mark are wanted | Owner: "Accept all nine"; "Follow part A"; "Yes, restyle"; "Yes" | 07.1; 06; 08.1 |
+| D009 | 2026-12-23 | The menu | Selected for building, each with a switch: proc glow and attack flash (06.5), weapon enchants in the buff window (05.8), threat percent on the target and a sample raid (subject 12). Own nameplates, swing timers and fade rules: not now, a separate decision after this plan | Owner: all four small extras; "None now, seperate decision after finish" | 09.1 |
 
 ## 5. Master progress tracker
 
 | Done | # | Subject | Status | Boxes |
 |---|---|---|---|---|
-| [ ] | 00 | Readiness | WAITS on the owner (00.1, 00.2) | agent and owner |
+| [ ] | 00 | Readiness | Boxes done 2026-12-23; the close-out review is open | agent and owner |
 | [ ] | 01 | Check tools | TODO | agent and owner |
 | [ ] | 02 | Candidates | TODO | agent and owner |
 | [ ] | 03 | Test fidelity | TODO (03.1 decides whether 03.2 to 03.4 are built) | agent |
 | [ ] | 04 | Cost | 04.1 TODO; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | TODO, each box on its own condition | agent and owner |
-| [ ] | 06 | Action buttons | WAITS on 07.1 (built only on a yes for B10) | agent and owner |
-| [ ] | 07 | Controls, rows, windows | WAITS on the marked list (07.1) | agent and owner |
-| [ ] | 08 | Search and layout | WAITS on 07.1 | agent and owner |
-| [ ] | 09 | The owner's menu | Open for an answer at any time; blocks nothing | owner and agent |
+| [ ] | 06 | Action buttons | TODO (B10 is a yes; 02.2 first) | agent and owner |
+| [ ] | 07 | Controls, rows, windows | TODO (07.1 answered) | agent and owner |
+| [ ] | 08 | Search and layout | TODO (search is a yes) | agent and owner |
+| [ ] | 09 | The owner's menu | Boxes done 2026-12-23 (D009), the three large rows "not now"; the close-out review is open | owner and agent |
+| [ ] | 12 | Small extras | TODO | agent and owner |
 | [ ] | 11 | The look's acceptance | WAITS on 06 to 08 | owner and agent |
 | [ ] | 10 | Close | TODO | agent and owner |
 

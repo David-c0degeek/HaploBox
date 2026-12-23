@@ -9,9 +9,9 @@ One pass over the look of every HaploBox frame, at the end, as the owner asked o
 
 ## Boxes
 - [x] **08.1** (agent) A list of every HaploBox frame with what is uneven today, for the owner to mark.
-- [ ] **08.2** (product-owner) Mark in styling-list.md what to change; add screenshots of what you like.
-- [ ] **08.3** (agent) Build it, shared style first.
-- [ ] **08.4** (product-owner) Check on the main window and on a small follower window.
+- [x] **08.2** (product-owner) Mark in styling-list.md what to change; add screenshots of what you like. Answered 2026-12-23 and moved: Finish 07.1.
+- [x] **08.3** (agent) Build it, shared style first. Moved 2026-12-23: Finish 06.2, 06.4, 07.2 to 07.6, 08.1, 08.4.
+- [x] **08.4** (product-owner) Check on the main window and on a small follower window. Moved 2026-12-23: Finish 11.1 and 11.3.
 
 ## Hindsight checkpoint
 - [ ] Sweep of the touched files: dead code, duplicates, stale comments
@@ -19,3 +19,4 @@ One pass over the look of every HaploBox frame, at the end, as the owner asked o
 
 ## Progress log
 - 2026-12-23, slice 1: 08.1. The list is in styling-list.md, read from the code, not from the screen; nothing is restyled.
+- 2026-12-23, slice 2: the owner moved the styling pass to the Finish plan (Roundoff D006, Finish D007). 08.2 to 08.4 are worked there; this subject is closed as moved.

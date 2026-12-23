@@ -21,12 +21,12 @@ The same state looks the same in every HaploBox window, like rows line up, and w
 One acceptance record covers 06, 07 and 08 together, with matching before and after views at the real Main and small follower sizes. It is subject 11, so that no subject waits on itself.
 
 ## Boxes
-- [ ] **07.1** (product-owner) Mark docs/plans/roundoff/styling-list.md: yes, no or a remark per row, part A first; screenshots of what bothers you most. Also: do you want search ranking and a destination mark in settings (08.1)? This is Roundoff 08.2.
+- [x] **07.1** (product-owner) Mark docs/plans/roundoff/styling-list.md: yes, no or a remark per row, part A first; screenshots of what bothers you most. Also: do you want search ranking and a destination mark in settings (08.1)? This is Roundoff 08.2. **Answer 2026-12-23 (D008): part A, all nine as proposed; part B follows part A, anything beyond is asked per frame when reached; B10 yes; search ranking and destination mark yes.**
 - [ ] **07.2** (agent) The marks mapped: each accepted row to a shared rule in Style, Widgets or Skins, or to a named local exception. Recorded once in styling-list.md.
-- [ ] **07.3** (agent) Control states: hover, pressed, selected, disabled and focus distinct on our widgets and on skinned controls; a selected tab stays marked while another is hovered. Tests in test_widgets.lua and test_skins.lua.
+- [ ] **07.3** (agent) Control states: hover, pressed, selected, disabled and focus distinct on our widgets and on skinned controls; a selected tab stays marked while another is hovered. Tests in test_widgets.lua and test_skins.lua. Approved as far as A1 to A9 cover it; a state look that none of them covers is shown to the owner on one control first.
 - [ ] **07.4** (agent) The shared rules of part A that were accepted: titles, outline rule, one set of text colours, insets, close buttons, button heights, backgrounds, icon edge, layers.
-- [ ] **07.5** (agent) Team tile and like rows: alignment of name, glyph, value and icon edge; following, paused and broken differ by glyph or text as well as tint.
-- [ ] **07.6** (agent) The selected windows of item 3, each row recorded once.
+- [ ] **07.5** (agent) Team tile and like rows: alignment of name, glyph, value and icon edge; following, paused and broken differ by glyph or text as well as tint. Only what A2, A3, A7 and A8 cover is approved. A new status glyph, a moved or resized row part, or any other change beyond part A is asked per frame before it is built.
+- [ ] **07.6** (agent) The selected windows of item 3, each row recorded once. Each window changes only where an accepted part A rule applies; anything beyond is asked per frame.
 - [ ] **07.7** (agent) One or two look rules as tests (no typed-in text colours outside Style; no control built outside the kit), with a list of allowed exceptions.
 
 ## Hindsight checkpoint
@@ -34,3 +34,4 @@ One acceptance record covers 06, 07 and 08 together, with matching before and af
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-23, slice 1: 07.1. The owner's marks are in styling-list.md (A1 to A9 and B10: yes).

@@ -16,7 +16,7 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
 - [ ] **05.5** (agent) B8: bar page by form for stealth and Shadowform. Only if Roundoff 01.9 still shows the wrong page.
 - [ ] **05.6** (agent) B5: incoming heals through the client's calculator, capped at missing health. Only if Roundoff 05.11 fails.
 - [ ] **05.7** (agent) B6: a recipe's skill-up chance between yellow and grey, shown only when our table and the client's colour agree. Only with Roundoff 04.6's notes.
-- [ ] **05.8** (agent) B7: weapon enchants (poisons, stones, oils) in the buff window, with a switch. Only on a yes for that row in 09.1.
+- [ ] **05.8** (agent) B7: weapon enchants (poisons, stones, oils) in the buff window, with a switch. Selected by the owner on 2026-12-23 (D009).
 - [ ] **05.9** (product-owner) Look at 05.1 to 05.4 in play: frames keep sharp edges after a move, meter numbers read well in combat, a quest grey stays in the bag, range dims a far team member.
 
 ## Hindsight checkpoint

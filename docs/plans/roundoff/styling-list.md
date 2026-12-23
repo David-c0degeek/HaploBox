@@ -2,21 +2,23 @@
 
 Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23, not from the screen. Sizes are in UI units. "Uneven" means different from the other HaploBox frames; some differences may be wanted.
 
+**Marked on 2026-12-23:** the owner accepted all nine proposals of part A, and B10 (the action buttons are restyled). Part B follows part A: a frame changes only where an accepted part A rule applies; anything beyond is asked per frame when it is reached. The work is in the Finish plan (docs/plans/Finish-Plan.md, subjects 06 to 08 and 11).
+
 **How to use it:** write **yes**, **no** or a remark in the Mark column. Add screenshots of what you like. Part A changes many frames at once, so start there.
 
 ## A. Differences that run through many frames
 
 | # | What differs | Where | Proposal | Mark |
 |---|---|---|---|---|
-| A1 | Window titles come in four looks: accent colour at normal size, accent large, accent small, yellow outlined | Normal: most windows. Large: settings, unlock bar. Small: meters, team buffs and debuffs. Yellow outlined: quest tracker, spellbook pages | Accent colour everywhere: large for settings and the unlock bar, normal for windows, small for the slim title bars. Yellow stays for quest names only | |
-| A2 | Text is outlined in some frames and plain in others | Outlined: guide window, quest tracker, quest log page, flight timer, training page. Plain: bags, bank, errors, item search, cheapest, enemy players, meters, team frame, settings | Outline only where text sits on the game world, the map or a bar; plain on a dark background | |
-| A3 | Yellow, grey, green and light blue text colours are written out again in five files; the shared style has its own gold and dim grey, a little different | Quest tracker, quest log page, guide window, training page, spellbook pages, arrows | One shared set of text colours | |
-| A4 | The space between a window's edge and its content is 6, 8, 10, 12, 14 or 16 | 6: quest tracker. 8: most windows. 10: bars, keys and macros; quick settings. 12: question, unlock bar, spellbook pages. 14: errors, copy chat. 16: settings | 8 for windows, 16 for settings | |
-| A5 | Close buttons are 16, 18, 20 or 24 | 16: quest tracker. 18: quick settings. 20: windows. 24: settings | 20 for windows, 16 on slim title bars | |
-| A6 | Buttons are 14 to 24 high, most of them 20 or 22 | 14: Skip and the meters' Clear. 18: "KOS +". 20: bags, enemy players, click-casting. 21: release and rezz. 22: errors, questions, settings. 23: spell macros | 22 in windows, 16 on slim title bars and rows | |
-| A7 | Four backgrounds: near-black, solid, row grey, and see-through without an edge | Near-black: windows, team frame, meters. Solid: settings, quest log page. Row grey: unit frames, cast bars, minimap. See-through: team buffs and debuffs | Keep near-black, solid and row grey; give team buffs and debuffs the near-black with an edge | |
-| A8 | The line round an icon is black, light grey or a darker grey | Black: buffs and debuffs, unit frame auras. Light grey: bag slots, item buttons. Darker grey: icons in the team frame and team buffs. The decurse squares have their own grey | One edge colour for icons; quality and class colours stay on top of it | |
-| A9 | Windows open on different layers, so one can cover another | Lowest: gatherer map, interact glow. Low: minimap, experience bars, enemy players (it stays on screen, so the game's windows cover it; on purpose). Middle: quest tracker, compass, arrows, flight timer, bag bar. High: most windows, error counter, world map button. Dialog: settings, quick settings, errors, copy chat, click-casting, addon button panel. Top: questions, menus and unlock mode, above settings on purpose | Errors and copy chat on the same layer as the other windows; the rest stays | |
+| A1 | Window titles come in four looks: accent colour at normal size, accent large, accent small, yellow outlined | Normal: most windows. Large: settings, unlock bar. Small: meters, team buffs and debuffs. Yellow outlined: quest tracker, spellbook pages | Accent colour everywhere: large for settings and the unlock bar, normal for windows, small for the slim title bars. Yellow stays for quest names only | yes (owner, 2026-12-23) |
+| A2 | Text is outlined in some frames and plain in others | Outlined: guide window, quest tracker, quest log page, flight timer, training page. Plain: bags, bank, errors, item search, cheapest, enemy players, meters, team frame, settings | Outline only where text sits on the game world, the map or a bar; plain on a dark background | yes (owner, 2026-12-23) |
+| A3 | Yellow, grey, green and light blue text colours are written out again in five files; the shared style has its own gold and dim grey, a little different | Quest tracker, quest log page, guide window, training page, spellbook pages, arrows | One shared set of text colours | yes (owner, 2026-12-23) |
+| A4 | The space between a window's edge and its content is 6, 8, 10, 12, 14 or 16 | 6: quest tracker. 8: most windows. 10: bars, keys and macros; quick settings. 12: question, unlock bar, spellbook pages. 14: errors, copy chat. 16: settings | 8 for windows, 16 for settings | yes (owner, 2026-12-23) |
+| A5 | Close buttons are 16, 18, 20 or 24 | 16: quest tracker. 18: quick settings. 20: windows. 24: settings | 20 for windows, 16 on slim title bars | yes (owner, 2026-12-23) |
+| A6 | Buttons are 14 to 24 high, most of them 20 or 22 | 14: Skip and the meters' Clear. 18: "KOS +". 20: bags, enemy players, click-casting. 21: release and rezz. 22: errors, questions, settings. 23: spell macros | 22 in windows, 16 on slim title bars and rows | yes (owner, 2026-12-23) |
+| A7 | Four backgrounds: near-black, solid, row grey, and see-through without an edge | Near-black: windows, team frame, meters. Solid: settings, quest log page. Row grey: unit frames, cast bars, minimap. See-through: team buffs and debuffs | Keep near-black, solid and row grey; give team buffs and debuffs the near-black with an edge | yes (owner, 2026-12-23) |
+| A8 | The line round an icon is black, light grey or a darker grey | Black: buffs and debuffs, unit frame auras. Light grey: bag slots, item buttons. Darker grey: icons in the team frame and team buffs. The decurse squares have their own grey | One edge colour for icons; quality and class colours stay on top of it | yes (owner, 2026-12-23) |
+| A9 | Windows open on different layers, so one can cover another | Lowest: gatherer map, interact glow. Low: minimap, experience bars, enemy players (it stays on screen, so the game's windows cover it; on purpose). Middle: quest tracker, compass, arrows, flight timer, bag bar. High: most windows, error counter, world map button. Dialog: settings, quick settings, errors, copy chat, click-casting, addon button panel. Top: questions, menus and unlock mode, above settings on purpose | Errors and copy chat on the same layer as the other windows; the rest stays | yes (owner, 2026-12-23) |
 
 ## B. Frame by frame
 
@@ -33,7 +35,7 @@ Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23,
 | B7 | Combo points and druid mana | Same shadow as the unit frames | |
 | B8 | Cast bars | Even | |
 | B9 | Your buffs and debuffs | Black icon edge (A8) | |
-| B10 | Action bars, stance, pet, vehicle | The game's own button art; only the numbers and key texts are HaploBox's. The most visible difference from the flat frames around them | |
+| B10 | Action bars, stance, pet, vehicle | The game's own button art; only the numbers and key texts are HaploBox's. The most visible difference from the flat frames around them | yes (owner, 2026-12-23) |
 | B11 | Experience and reputation bars | Even; the glow at the bar's end is the game's | |
 | B12 | Minimap | Clock 14, zone and coordinates 12, row under the map 11. The gatherer map on a follower is a variant of its own: see-through, large, in the middle of the screen, without HaploBox's frame, clock and row | |
 | B13 | Addon button bag | Its icon is dimmed; its panel has no title | |

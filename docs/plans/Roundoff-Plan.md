@@ -1,6 +1,6 @@
 # Roundoff Plan
 
-The one plan that is open. It holds everything HaploBox still needs: unfinished work, open checks, known bugs, and ideas discussed but never planned. The ten earlier plans are closed and kept in docs/plans/archive/.
+Open beside the Finish plan since 2026-12-23 (D006). It holds everything HaploBox still needs: unfinished work, open checks, known bugs, and ideas discussed but never planned. The ten earlier plans are closed and kept in docs/plans/archive/.
 
 Your list of things to do is `docs/plans/roundoff/manual-actions.md`, in the order that unblocks the most.
 
@@ -96,6 +96,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | D003 | 2026-12-22 | One guide trial, proposed | The guide trials of the Questing plan and the Guides plan are the same play, so they run as one trial here. The owner confirms at 02.13 that it replaces the older ones; if not, those return as boxes | The Guides plan left this decision to the owner | 02.11-02.13 |
 | D004 | 2026-12-22 | Checks that no longer apply | Dropped: the follower window-size check (the size detection was removed, roadmap P029), the error catcher beside BugSack (the owner deleted BugSack on 2026-12-17) and Combat's merge to main (merged since) | Nothing left to check | carried-over.md |
 | D005 | 2026-12-22 | No look options | Subject 07 is dropped: settings tabs, look preset, wheel scaling, flat-colour skin and planned tracker work. What bothers the owner in play is reported as it comes up and becomes a box in the subject it belongs to | Owner: "none of these. ill keep remarking as we play if things need changing" | 07 |
+| D006 | 2026-12-23 | The styling pass moved | Subject 08 closes as moved to the Finish plan (docs/plans/Finish-Plan.md, its D007): 08.2 is its 07.1, 08.3 is built in its subjects 06 to 08, 08.4 is its 11.1 and 11.3. This plan's in-game checks still come first | Owner: "Move to Finish"; "Roundoff first" | 08 |
 
 ## 5. Master progress tracker
 
@@ -109,7 +110,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 05 | Built parts | WAITS on checks | mostly owner |
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
 | [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |
-| [ ] | 08 | Styling pass | WAITS on the marked list (08.2) | agent and owner |
+| [ ] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); the close-out review of 08.1 is open | agent |
 | [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
 
