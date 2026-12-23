@@ -130,6 +130,23 @@ function HB.ContainerSlots(bag)
 	return ok and HB.Finite(n, 0, 1000) or nil
 end
 
+HB.QUEST_CLASS = 12   -- the item class of quest items
+
+-- Whether a bag slot's item is left alone by anything that sells or deletes it: a quest
+-- item, an item that starts a quest, or one in an equipment set. True also when the game
+-- does not say. An item of the quest class is the caller's to ask (HB.QUEST_CLASS): that
+-- is the item's data, not the slot's.
+-- blizzard: slot-protected
+function HB.SlotProtected(bag, slot)
+	local okQ, quest = HB.PCall(CC().GetContainerItemQuestInfo, bag, slot)
+	if not okQ or HB.Readable(quest, "table") == nil then return true end
+	if HB.Readable(quest.isQuestItem, "boolean") ~= false then return true end
+	local id = quest.questID
+	if HB.secret(id) or (id ~= nil and id ~= 0) then return true end
+	local okS, inSet = HB.PCall(CC().GetContainerItemEquipmentSetInfo, bag, slot)
+	return not okS or HB.Readable(inSet, "boolean") ~= false
+end
+
 -- one container's entries by slot, or nil when any of it cannot be read
 local function readContainer(bag)
 	local n = HB.ContainerSlots(bag)

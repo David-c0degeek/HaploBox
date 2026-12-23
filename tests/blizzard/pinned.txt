@@ -3317,8 +3317,14 @@ end
 {Name="GetProfileInfo",Returns={1={InnerType="ClickBindingInfo",Name="infoVec",Nilable=false,Type="table"}},Type="Function"}
 === C_Container.ContainerIDToInventoryID ===
 {Arguments={1={Name="containerID",Nilable=false,Type="BagIndex"}},MayReturnNothing=true,Name="ContainerIDToInventoryID",Returns={1={Name="inventoryID",Nilable=false,Type="luaIndex"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Container.GetContainerItemEquipmentSetInfo ===
+-- API documentation
+{Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="GetContainerItemEquipmentSetInfo",Returns={1={Name="inSet",Nilable=false,Type="bool"},2={Name="setList",Nilable=false,Type="string"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.GetContainerItemInfo ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},MayReturnNothing=true,Name="GetContainerItemInfo",Returns={1={Name="containerInfo",Nilable=false,Type="ContainerItemInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_Container.GetContainerItemQuestInfo ===
+-- API documentation
+{Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="GetContainerItemQuestInfo",Returns={1={Name="questInfo",Nilable=false,Type="ItemQuestInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.PickupContainerItem ===
 {Arguments={1={Name="containerIndex",Nilable=false,Type="BagIndex"},2={Name="slotIndex",Nilable=false,Type="luaIndex"}},Name="PickupContainerItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_Container.SortBags ===

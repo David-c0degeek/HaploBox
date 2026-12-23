@@ -1249,6 +1249,13 @@
     "AbbreviateNumbers"
    ]
   },
+  "slot-protected": {
+   "why": "Before a bag item is sold at a vendor or offered for deletion, the game is asked about its slot: C_Container.GetContainerItemQuestInfo(bag, slot) gives a table whose isQuestItem says a quest item and whose questID (absent or 0 for none) says an item that starts a quest; C_Container.GetContainerItemEquipmentSetInfo(bag, slot) gives first whether the item is in an equipment set. Any other answer leaves the item alone.",
+   "symbols": [
+    "C_Container.GetContainerItemQuestInfo",
+    "C_Container.GetContainerItemEquipmentSetInfo"
+   ]
+  },
   "quest-rewards": {
    "why": "A pin's Shift details show what a quest in the log rewards, as the game answers for it: experience and money, the money written by the game's own formatter.",
    "symbols": [

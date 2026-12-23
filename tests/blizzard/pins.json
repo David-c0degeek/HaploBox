@@ -948,11 +948,23 @@
    ],
    "hash": "3d4e70024994"
   },
+  "C_Container.GetContainerItemEquipmentSetInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "19202576a5be"
+  },
   "C_Container.GetContainerItemInfo": {
    "files": [
     "API documentation"
    ],
    "hash": "f4389edb5a54"
+  },
+  "C_Container.GetContainerItemQuestInfo": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "b83eba059c59"
   },
   "C_Container.PickupContainerItem": {
    "files": [

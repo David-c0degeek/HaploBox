@@ -32,7 +32,6 @@ local M = HB.NewModule("cheapest", {
 
 local HEARTHSTONE = 6948
 local MAX_QUALITY = 2    -- Uncommon
-local QUEST_CLASS = 12   -- item class of quest items
 local TRADE_SLOTS = 6    -- slot 7 is "will not be traded"
 local MAX_ROWS = 100
 local W, ROW, PAD = 330, 34, 8
@@ -67,16 +66,12 @@ local function listable(it)
 	local quality = HB.Readable(it.quality, "number")
 	if not quality or quality > MAX_QUALITY then return false end
 	if HB.Readable(it.bound, "boolean") ~= false or HB.Readable(it.locked, "boolean") ~= false then return false end
-	local okQ, quest = pcall(CC().GetContainerItemQuestInfo, it.bag, it.slot)
-	if not okQ or type(quest) ~= "table" or HB.Readable(quest.isQuestItem, "boolean") ~= false
-		or (quest.questID ~= nil and HB.Readable(quest.questID, "number") ~= 0) then return false end
-	local okS, inSet = pcall(CC().GetContainerItemEquipmentSetInfo, it.bag, it.slot)
-	if not okS or HB.Readable(inSet, "boolean") ~= false then return false end
+	if HB.SlotProtected(it.bag, it.slot) then return false end
 	-- read again at every list and click; unreadable name, price or class: not listed
 	-- (the game is asked to load it)
 	local name, _, _, _, price, classID = HB.ItemInfo(it.id)
 	if not (name and price and classID) then return false end
-	if classID == QUEST_CLASS then return false end
+	if classID == HB.QUEST_CLASS then return false end
 	it.name = name
 	it.value = (it.noValue == true) and 0 or price * it.count
 	return true

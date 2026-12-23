@@ -69,6 +69,7 @@ checks the ones a tool can check; the review checks the rest.
 | Read an item entry (saved or received), with its bounds | `HB.ParseItemEntry(e)` -> id, count, item string | Items.lua |
 | Who has an item and where; every known item id | `HB.ItemOwners(id)`, `HB.KnownItemIds()`, `HB.ItemPlaces` | Items.lua |
 | This character's item data key; which bags, bank tabs and account bank tabs exist and their usable slots (keyring: `GetKeyRingSize`); can it see the account bank | `HB.CharKey()`, `HB.BagContainers()`, `HB.BankContainers()`, `HB.AccountBankContainers()`, `HB.ContainerSlots(bag)`, `HB.AccountBankShown()` | Items.lua |
+| Must a bag slot's item be left alone by anything that sells or deletes it (a quest item, one that starts a quest, one in an equipment set, or no answer); the item class of quest items, for the item's own data | `HB.SlotProtected(bag, slot)`, `HB.QUEST_CLASS` | Items.lua |
 | A name without its realm | `HB.ShortName(name)` | Core.lua |
 | A text without its leading and trailing spaces; seconds as minutes:seconds | `HB.Trim(s)`, `HB.MinSec(seconds)` | Core.lua, Auras.lua, Nodes.lua, ProfileShare.lua, Profiles.lua, Meters.lua, Flights.lua |
 | A buff's family by spell ID (every rank, group version, exclusive set; nil for others or a secret); the spell this toon casts for a family; the families it can cast as bits (the team's stats field "buffs") | `HB.BuffFamily(id)`, `HB.BuffCast(family)`, `HB.BuffCasts()`, `HB.BuffFamilies` | BuffFamilies.lua; Core, Auras |

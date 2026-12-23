@@ -6,9 +6,18 @@ local function start(db, opts)
 	W.money = opts.money or 1000000
 	W.slots = opts.slots or {}
 	W.used, W.repaired, W.summoned, W.bought = {}, {}, 0, {}
+	-- W.quest["0:1"]: the slot's quest answer; W.sets["0:1"]: in an equipment set;
+	-- W.classes[id]: an item's class (false: not readable)
+	W.quest, W.sets, W.classes = {}, {}, {}
 	C_Container = {
 		GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end,
 		GetContainerItemInfo = function(bag, slot) return W.slots[bag .. ":" .. slot] end,
+		GetContainerItemQuestInfo = function(bag, slot)
+			local q = W.quest[bag .. ":" .. slot]
+			if q == nil then return { isQuestItem = false, isActive = false } end
+			return q
+		end,
+		GetContainerItemEquipmentSetInfo = function(bag, slot) return W.sets[bag .. ":" .. slot] == true, "" end,
 		UseContainerItem = function(bag, slot)
 			table.insert(W.used, bag .. ":" .. slot)
 			if not W.refuse then W.slots[bag .. ":" .. slot] = nil end   -- the vendor takes it
@@ -16,7 +25,11 @@ local function start(db, opts)
 	}
 	Enum.BagIndex = { Backpack = 0 }
 	C_Item = C_Item or {}
-	C_Item.GetItemInfo = function(id) return "item" .. id, nil, 0, 1, 1, nil, nil, 1, nil, 1, 25 * id, 15 end
+	C_Item.GetItemInfo = function(id)
+		local class = W.classes[id]
+		if class == nil then class = 15 end
+		return "item" .. id, nil, 0, 1, 1, nil, nil, 1, nil, 1, 25 * id, class or nil
+	end
 	CanMerchantRepair = function() return opts.repairs ~= false end
 	GetRepairAllCost = function() return opts.cost or 500, (opts.cost or 500) > 0 end
 	RepairAllItems = function(guild) table.insert(W.repaired, guild and "guild" or "own") end
@@ -261,4 +274,45 @@ test("selling switched off while selling stops before the next item", function()
 	HB.SetOption("vendorSell", false)
 	advance(1)
 	eq(table.concat(W.used, " "), "0:1", "stopped")
+end)
+
+test("a grey that is a quest item, starts a quest or is in an equipment set is never sold", function()
+	local slots = {}
+	for i = 1, 9 do slots["0:" .. i] = grey(10 + i) end
+	start(nil, { slots = slots })
+	W.quest["0:1"] = { isQuestItem = true, isActive = false }
+	W.quest["0:2"] = { isQuestItem = false, isActive = false, questID = 77 }
+	W.sets["0:3"] = true
+	W.classes[14] = 12                                   -- the quest class, its flags clean
+	W.classes[15] = false                                -- its class cannot be read
+	W.quest["0:6"] = W.secret()                          -- the answer is hidden
+	W.quest["0:7"] = { isQuestItem = W.secret(), isActive = false }
+	W.quest["0:8"] = { isQuestItem = false, isActive = false, questID = W.secret() }
+	fire("MERCHANT_SHOW")
+	advance(3)
+	eq(table.concat(W.used, " "), "0:9", "only the plain grey one")
+	eq(#W.reported, 0, "nothing hidden was read")
+	assert(W.printed[#W.printed]:find("sold 1 grey item for"), W.printed[#W.printed])
+	W.secrets = nil
+end)
+
+test("a grey whose quest or set answer the game does not give is not sold", function()
+	start(nil, { slots = { ["0:1"] = grey(11) } })
+	C_Container.GetContainerItemEquipmentSetInfo = nil
+	fire("MERCHANT_SHOW")
+	advance(1)
+	eq(#W.used, 0, "no set answer: left alone")
+	start(nil, { slots = { ["0:1"] = grey(11) } })
+	C_Container.GetContainerItemQuestInfo = function() error("no answer") end
+	fire("MERCHANT_SHOW")
+	advance(1)
+	eq(#W.used, 0, "no quest answer: left alone")
+end)
+
+test("a queued grey that joins an equipment set before its turn is left alone", function()
+	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12), ["0:3"] = grey(13) } })
+	fire("MERCHANT_SHOW")
+	W.sets["0:2"] = true
+	advance(1)
+	eq(table.concat(W.used, " "), "0:1 0:3", "the one now in a set stays, the next still sells")
 end)

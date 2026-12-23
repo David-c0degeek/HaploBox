@@ -26,11 +26,12 @@ local M = HB.NewModule("vendor", {
 local TICK = 0.2   -- one item sold per tick, as the game's own vendor clicks would
 local queue, session, pending, sold, earned = {}, 0, nil, 0, 0
 
--- the slot's item when it is a grey item worth selling now (not kept, not locked), else nil
+-- the slot's item when it is a grey item worth selling now (not kept, not locked, no
+-- quest item and in no equipment set), else nil
 local function sellable(bag, slot, keep)
 	local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
 	if ok and type(info) == "table" and info.quality == 0 and not info.hasNoValue and not info.isLocked
-		and type(info.itemID) == "number" and not keep[info.itemID] then
+		and type(info.itemID) == "number" and not keep[info.itemID] and not HB.SlotProtected(bag, slot) then
 		return info
 	end
 end
@@ -84,11 +85,14 @@ local function sellNext(mine)
 		local info = sellable(item[1], item[2], keep)
 		-- the slot still holds the same grey item: anything moved in its place is left alone
 		if info and info.itemID == item[3] then
-			local price = select(5, HB.ItemInfo(info.itemID)) or 0
-			pending = { bag = item[1], slot = item[2], id = info.itemID, value = price * (info.stackCount or 1) }
-			pcall(C_Container.UseContainerItem, item[1], item[2])
-			C_Timer.After(TICK, function() sellNext(mine) end)
-			return
+			-- an item of the quest class stays, and one whose price or class cannot be read
+			local _, _, _, _, price, classID = HB.ItemInfo(info.itemID)
+			if price and classID and classID ~= HB.QUEST_CLASS then
+				pending = { bag = item[1], slot = item[2], id = info.itemID, value = price * (info.stackCount or 1) }
+				pcall(C_Container.UseContainerItem, item[1], item[2])
+				C_Timer.After(TICK, function() sellNext(mine) end)
+				return
+			end
 		end
 	end
 	stopSelling()
