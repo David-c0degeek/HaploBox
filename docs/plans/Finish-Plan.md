@@ -1,0 +1,149 @@
+# Finish Plan
+
+Proposed on 2026-12-23; it starts when the owner answers 00.1. It turns the comparison with DaylightUI (docs/reviews/daylightui-comparison-2026-12-23.md) into work: tools that give a reading where today we wait for play, the places in our code that are worth a check, and the finish of HaploBox's look inside today's style.
+
+The owner's words that bound it, all of 2026-12-23:
+
+- "not asking for its visuals, nor its code. but code is code, game api is game api, and all those can be created by us as well."
+- "I like our simple style - the black/gray and the teal colors suit me just fine. the general look is great. its the finishing touches and the lack of completion etc that bother me most."
+- "If you want a new / more styles, its as ADDITION, not removing the current \"style\""
+
+Your list of things to do is `docs/plans/finish/manual-actions.md`.
+
+## Collaboration model
+
+| Field | Value |
+|---|---|
+| Mode | `coordinated` |
+| Primary owner | Claude Code (driver, holds the pen), paired with Codex (navigator, review snapshot on) |
+| Leads | Claude: code, tests, tools (subjects 00 to 05, 09, 10). Codex: look and UX (subjects 06 to 08): its acceptance criteria are in those files and its verdict on look decides |
+| Resume safety | required |
+| Parallel branches | `no` |
+| Notes | Worktree D:/repos/HaploBox-dev, branch `all-in-one`; every write stays there. Which checkout the game's AddOns junction points at has changed before (docs/roadmap.md), so before any in-game capture or reading its target and the commit it holds are checked and written into the log. Commit and push on `all-in-one` are granted; a merge to main needs the owner's word. The owner is product-owner for in-game checks, scope answers and merges. |
+
+### Checkpoint gate
+
+Before a box is done:
+
+- The box, the subject's Progress log, the tracker (§5) and manual-actions.md are up to date.
+- `python tests/run.py` passes with 0 lint warnings, or the blocker and its command are recorded.
+- A box that changes behaviour records what was observed against what was expected. A green test run alone does not close it.
+- Docs that depend on the change are updated in the same checkpoint, or the log says why none are.
+- Reuse and orphan searches are stated in the log and in the review request (docs/code-rules.md).
+- The navigator agreed on the exact bytes; the checkpoint is committed and pushed. Pushed history is never rewritten.
+- Code, commit messages and branch names carry no plan, box or decision IDs, and no name of another addon.
+
+## 1. Subject
+
+In scope: the check tools, the thirteen candidates, the cost and behaviour items of the report where their own condition is met, and the finish of the look: action buttons, control states, team rows and bars, window edges, settings search feedback.
+
+Out of scope: a new palette or visual language; replacing or removing today's style; rebuilding game windows; an own chat box, tooltip card, mail, auction or profession window; a plugin API, translations, packaging; saved-data migration; and every feature of the report's menu (section 7) until a decision row in §4 brings one in. Roundoff's own boxes stay in Roundoff, except 08 if the owner agrees (00.2). Look work the owner does not select (a no on a styling-list row, a no on the action buttons) is not built: its boxes are abandoned by a decision row.
+
+### Risks and rollback
+
+| Risk | Impact | Mitigation / rollback |
+|---|---|---|
+| A candidate is "fixed" that was never a fault, and the fix breaks what worked | Regression in a part the owner uses daily | Subject 02: contract first, then a reading or a test that shows the fault; no change without one. Each change is its own commit |
+| Restyled action buttons taint or block in combat | Keys or clicks fail in a fight | Pre-mortem first (06.1); secure handlers, hit areas, keys and paging untouched; the owner's combat check before roll-out to stance, pet and vehicle |
+| The finish drifts into a restyle | The look the owner likes is lost | Subject 07 changes only what the owner marked; before and after captures at Main and follower size; today's values stay the default |
+| Tools grow into a second test framework | Cost without use | Each tool box names the Roundoff box or candidate it serves; T3 starts only after one real misuse is shown that today's suite misses |
+| Two open plans confuse what is next | Work asked twice, answers lost | 00.1 settles the order; boxes moved from Roundoff are cross-linked once; owner answers go into the plan the same day |
+
+## 2. Authoritative inputs
+
+| Source | Contribution |
+|---|---|
+| docs/reviews/daylightui-comparison-2026-12-23.md and its directory | Findings, evidence kinds, the candidates S1 to S11, tools T1 to T9, cost P1 to P6, behaviour B1 to B8, Codex's look and UX sections |
+| docs/plans/roundoff/styling-list.md | Every frame and what is uneven; the owner's marks |
+| docs/roadmap.md, docs/code-rules.md, docs/design-notes.md, docs/compliance.md | Program rules, code rules, Forever API and policy rules |
+| D:/repos/HaploBox-refs/clones/wow-ui-source-forever | The Forever client's UI source: the contract for every game touch point |
+| D:/repos/DaylightUI | Read for ideas only; all rights reserved. No code, art, text or layout of it enters HaploBox |
+
+### Verification commands
+
+| Purpose | Command | Notes |
+|---|---|---|
+| Build | n/a | The game loads the Lua files |
+| Test and lint | `python tests/run.py` | luacheck, ruff, syntax, bindings, behaviour; 2318 tests passed on 2026-12-23 |
+| Game touch points | `python tests/blizzard/check.py --ui D:/repos/HaploBox-refs/clones/wow-ui-source-forever` | After a client update, after a new touch point, and at the gate |
+| Desk | `desk/test.ps1` | Only if desk/ is touched |
+
+## 3. Subject file index
+
+| # | File | Subject | Lead | Depends on |
+|---|---|---|---|---|
+| 00 | `docs/plans/finish/00-readiness.md` | Readiness and the owner's scope answers | Claude | — |
+| 01 | `docs/plans/finish/01-check-tools.md` | Tools that give a reading | Claude | 00 |
+| 02 | `docs/plans/finish/02-candidates.md` | The places in our code to check | Claude | 01.1, 01.2 |
+| 03 | `docs/plans/finish/03-test-fidelity.md` | Tests that catch secret misuse | Claude | 00 |
+| 04 | `docs/plans/finish/04-cost.md` | Cost | Claude | 00; from 04.2 on: Roundoff 01.10; 04.5 after 06 when 06 is built |
+| 05 | `docs/plans/finish/05-behaviour.md` | Small behaviour gains | Claude | 00 |
+| 06 | `docs/plans/finish/06-action-buttons.md` | Finish: action, stance, pet and vehicle buttons | Codex | 07.1 (a yes on B10), 02.2 |
+| 07 | `docs/plans/finish/07-controls-rows-windows.md` | Finish: control states, team rows and bars, window edges | Codex | 00.2 |
+| 08 | `docs/plans/finish/08-search-and-layout.md` | Finish: settings search feedback, layout identity | Codex | 07.1 |
+| 09 | `docs/plans/finish/09-menu.md` | The owner's menu: a record of decisions | owner | 00 |
+| 11 | `docs/plans/finish/11-acceptance.md` | The look's acceptance at Main and follower size | Codex | 06, 07, 08 as far as selected |
+| 10 | `docs/plans/finish/10-close.md` | Clean-up, gate, sign-off | Claude | 01 to 09, 11 |
+
+## 4. Decision log
+
+| ID | Date | Title | Decision | Rationale | Refs |
+|---|---|---|---|---|---|
+| D001 | 2026-12-23 | Ideas only | DaylightUI is read for behaviour and technique; nothing of its code, art, text or layouts is taken. Each thing built is written from the Forever client's contracts | Its licence; roadmap rule on all-rights-reserved code; owner: "code is code, game api is game api, and all those can be created by us as well" | report §1 |
+| D002 | 2026-12-23 | The look stays | Today's black, grey and teal style, fonts and accent choices stay and stay the default. Look work is finish and completeness | Owner: "the general look is great. its the finishing touches and the lack of completion etc that bother me most" | 06 to 08 |
+| D003 | 2026-12-23 | A further style is an addition | Not scheduled. If one comes, it is a table of values in Style.lua beside today's, selected by the owner, never automatic | Owner: "its as ADDITION, not removing the current style"; Codex: wait for a need shown by the Main and follower checks | report §6 |
+| D004 | 2026-12-23 | Short plan shape | The template's sections without its long default texts, as Roundoff D002. Subject 00 does no new stack research: stack, sources and tools are settled | Same project, same day's test run | — |
+| D005 | 2026-12-23 | No rebuilds | No game window is rebuilt and no feature of the report's menu is built by this plan without a later decision row | The report: their rebuilt windows cost about 67,000 lines against our 1,100 of skins | 09 |
+
+## 5. Master progress tracker
+
+| Done | # | Subject | Status | Boxes |
+|---|---|---|---|---|
+| [ ] | 00 | Readiness | WAITS on the owner (00.1, 00.2) | agent and owner |
+| [ ] | 01 | Check tools | TODO | agent and owner |
+| [ ] | 02 | Candidates | TODO | agent and owner |
+| [ ] | 03 | Test fidelity | TODO (03.1 decides whether 03.2 to 03.4 are built) | agent |
+| [ ] | 04 | Cost | 04.1 TODO; the rest WAITS on Roundoff 01.10 | agent and owner |
+| [ ] | 05 | Behaviour gains | TODO, each box on its own condition | agent and owner |
+| [ ] | 06 | Action buttons | WAITS on 07.1 (built only on a yes for B10) | agent and owner |
+| [ ] | 07 | Controls, rows, windows | WAITS on the marked list (07.1) | agent and owner |
+| [ ] | 08 | Search and layout | WAITS on 07.1 | agent and owner |
+| [ ] | 09 | The owner's menu | Open for an answer at any time; blocks nothing | owner and agent |
+| [ ] | 11 | The look's acceptance | WAITS on 06 to 08 | owner and agent |
+| [ ] | 10 | Close | TODO | agent and owner |
+
+## 6. Cross-cutting principles
+
+1. KISS, YAGNI, DRY. docs/code-rules.md binds every change. A thing of theirs that is heavier than we need is not built.
+2. Every box has an owner and a stable ID. Owner boxes are mirrored in manual-actions.md.
+3. Evidence before change: a candidate is changed only after a shown contract violation, a failing reproduction or a reading from the client names it. "They do it differently", "the contract would allow another way" and "it would be cleaner" are not faults. A check that shows nothing ends as "no change"; a check that cannot decide stays pending.
+4. Every new part can be switched off and is off by default in code; on the owner's PC new parts are switched on. A tool command is not a part: it registers nothing until it is typed.
+5. WoW Forever only. Every game API is checked on the Forever UI source or in game; every new touch point gets its contract and pin.
+6. Secure frames, bindings and attributes change only out of combat. One click or key is one action across toons.
+7. HaploBox stays MIT. DaylightUI gives ideas only (D001). Code comments never name another addon.
+8. Fight information never waits: no easing on health, casts, cooldowns, threat or follow state.
+9. The look is finished, not replaced (D002). Shared style first: Style, Widgets, Skins, then single frames.
+10. Work with real risk gets a pre-mortem first (02, 06). Findings are fixed in the unit that finds them. Lessons go to lessons.md as they happen.
+11. A subject closes with a sweep of the touched files and a Captain Hindsight verdict `CLOSE` (the `captain-hindsight` skill).
+
+## 7. Gate review
+
+- [ ] Every subject is DONE, or abandoned with a decision.
+- [ ] The verification commands pass.
+- [ ] Every candidate S1 to S11 (with S5b and S7b) has an outcome: fixed with its evidence, no change with its evidence, or pending with what is still needed and who gives it.
+- [ ] Every changed behaviour was exercised and recorded; every subject that was not abandoned has a `CLOSE` verdict.
+- [ ] The risks table was read again; each rollback step still works as written.
+- [ ] Every owner box is answered, or deferred by the owner with a reason and a place it lives on. The menu is the exception: rows of 09.1 without an answer are recorded as unselected.
+- [ ] New parts: switch, cold-load test, no undisclosed unused surface. New touch points: contract and pin.
+- [ ] If a pre-mortem file exists, every prediction has a final resolution and its calibration.
+- [ ] The look, as far as selected: the owner's record at Main and follower size (11.1, 11.3) is in; every marked row of styling-list.md has an outcome. If the styling pass stayed in Roundoff (00.2), Roundoff 08.4 is that record.
+- [ ] Shipped code and commit messages carry no plan references and no other addon's name.
+- [ ] README and the living docs match what ships.
+- [ ] The cleanup audit ran and every finding has an outcome.
+- [ ] Lasting decisions and lessons moved to docs/roadmap.md.
+
+## 8. Acceptance / sign-off
+
+| Date | Reviewer | Result | Notes |
+|---|---|---|---|
+| | | | |

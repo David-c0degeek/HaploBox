@@ -1,0 +1,36 @@
+# 07 - Finish: Control States, Team Rows And Bars, Window Edges
+
+Lead: Codex. Carries the styling pass of Roundoff 08 if the owner agrees (00.2); if not, 07.1 is not asked here and Roundoff 08.2 is read instead. Only rows the owner marked with yes are built; the others are recorded as kept.
+
+## Goal
+The same state looks the same in every HaploBox window, like rows line up, and window edges, titles and close buttons follow one rule per window family, in today's style. Complete when nothing essential disappears at follower size.
+
+## Integration analysis
+- **Existing:** all colours, fonts and borders come from Style.lua, Widgets.lua and Skins.lua. docs/plans/roundoff/styling-list.md lists every frame and what is uneven (A1 to A9 across frames, B rows per frame), read from the code on 2026-12-23 and waiting for the owner's marks. A first round on settings, follower tiles, guide rows, meters, scroll arrows and unit frame edges was done on 2026-12-17 and 2026-12-18.
+- **Found beyond the list (Codex):** Widgets.lua:53-66 dims disabled buttons but gives hover and highlight the same treatment; Skins.lua:79-105 paints hover and selection alike on skinned controls; SpellbookPages.lua:114-118 uses the game's tab edge and hover art beside Skins/Spells.lua:1-5, which keeps the surrounding page on purpose.
+- **Preserve:** status, class, quality, quest and warning colours; font and accent choices; hit areas; deliberate slim headers; secure handling on trade and bank buttons.
+- **Reuse:** the existing selected markers and disabled treatment; HB.Style.Text; S.Border and S.Thick. No new widget kit, no theme setting.
+- **Three cached references** to the colour table (UnitFrames.lua:15, DataBars.lua:28, Party.lua:108): values change in place, the table is never swapped.
+
+## Acceptance and order (Codex)
+
+1. The owner's marks come first (07.1). Map A1 to A9 and the selected frame rows to shared fixes or deliberate local exceptions. Apply Style, Widgets and Skins first. Use tests/test_widgets.lua and tests/test_skins.lua for transitions. On Main: select one tab and hover another, press, disable, re-enable, leave and reopen. Selection stays distinct, disabled controls are legible and inactive, and the trade conjure and Give buttons look related without changing secure behaviour.
+2. Check B1 to B9 on one team tile, then on like rows. Show following, paused and broken, long names, cast progress, dispel and aura timers. On the follower, state is identified without colour alone, and labels, values and icon edges read together. No delayed bar updates.
+3. Sweep the selected windows, especially B15, B19 to B21, B25 to B27, B37 and B38. Main: open bags and bank, a menu and a prompt; exercise close and Escape in order. Follower: inspect the busiest title, the close target, the scroll end, empty and error states, tooltip and prompt overlap. Preserve deliberate slim headers. Record each row once.
+
+One acceptance record covers 06, 07 and 08 together, with matching before and after views at the real Main and small follower sizes. It is subject 11, so that no subject waits on itself.
+
+## Boxes
+- [ ] **07.1** (product-owner) Mark docs/plans/roundoff/styling-list.md: yes, no or a remark per row, part A first; screenshots of what bothers you most. Also: do you want search ranking and a destination mark in settings (08.1)? This is Roundoff 08.2.
+- [ ] **07.2** (agent) The marks mapped: each accepted row to a shared rule in Style, Widgets or Skins, or to a named local exception. Recorded once in styling-list.md.
+- [ ] **07.3** (agent) Control states: hover, pressed, selected, disabled and focus distinct on our widgets and on skinned controls; a selected tab stays marked while another is hovered. Tests in test_widgets.lua and test_skins.lua.
+- [ ] **07.4** (agent) The shared rules of part A that were accepted: titles, outline rule, one set of text colours, insets, close buttons, button heights, backgrounds, icon edge, layers.
+- [ ] **07.5** (agent) Team tile and like rows: alignment of name, glyph, value and icon edge; following, paused and broken differ by glyph or text as well as tint.
+- [ ] **07.6** (agent) The selected windows of item 3, each row recorded once.
+- [ ] **07.7** (agent) One or two look rules as tests (no typed-in text colours outside Style; no control built outside the kit), with a list of allowed exceptions.
+
+## Hindsight checkpoint
+- [ ] Sweep of the touched files: dead code, duplicates, stale comments
+- [ ] Captain Hindsight review recorded, verdict `CLOSE`
+
+## Progress log
