@@ -940,6 +940,29 @@ test("dragging a docked meter window by its title moves its whole unit and keeps
 	UIParent.width, UIParent.height = nil, nil
 end)
 
+test("on a screen where a unit is not a pixel, a title drag saves whole pixels and a docked unit keeps its links", function()
+	W.screenH = 1080
+	UIParent.width, UIParent.height = 1600, 900
+	setup({ db = { meterWindows = "2", meterPos1 = { 400, 600 }, meterDock2 = { to = 1, side = "right", off = 0 } } })
+	local px = HB.Style.Pixel()
+	local function offPixel(v) return math.abs(v / px - math.floor(v / px + 0.5)) end
+	local root, child = win(1), win(2)
+	local l0, gap = child:GetLeft(), child:GetLeft() - root:GetLeft()
+	local t = child.titleButton
+	t.scripts.OnDragStart(t)
+	child:ClearAllPoints()
+	child:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l0 + 110.3, 590.2)
+	t.scripts.OnDragStop(t)
+	assert(offPixel(child:GetLeft()) < 1e-6 and offPixel(child:GetTop()) < 1e-6,
+		"the dragged window's corner is on a pixel: " .. child:GetLeft() .. ", " .. child:GetTop())
+	assert(math.abs(child:GetLeft() - (l0 + 110.3)) <= px / 2 + 1e-9, "the nearest one")
+	near(child:GetLeft() - root:GetLeft(), gap, "the root moved with it")
+	near(HB.layout.meterPos1[1] - 400, child:GetLeft() - l0, "by the same amount")
+	eq(HB.layout.meterDock2 and HB.layout.meterDock2.to, 1, "still docked")
+	W.screenH = nil
+	UIParent.width, UIParent.height = nil, nil
+end)
+
 test("Clear fits its label after a font change and the empty meter is quieter", function()
 	W.textWidth = function() return 41 end
 	setup({ meter = {} })

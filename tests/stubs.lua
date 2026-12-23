@@ -1401,7 +1401,9 @@ function anchorY(f, point)
 end
 UIParent = newFrame()
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
-function GetPhysicalScreenSize() return W.screenW or 1920, W.screenH or 1080 end
+-- 768 lines: at UI scale 1 one unit is one screen pixel, so a place a test gives in whole
+-- units is on a pixel; a test of pixel sizes sets W.screenH
+function GetPhysicalScreenSize() return W.screenW or 1366, W.screenH or 768 end
 function CreateFont(name) return newFrame(name) end
 -- the game's shared font objects; W.gameFontChanged counts SetFont calls on them
 for _, n in ipairs({ "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalSmall",

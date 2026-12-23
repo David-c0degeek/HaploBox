@@ -176,6 +176,7 @@ test("a window size change sizes every border and inset again; a guarded border 
 end)
 
 test("the team frame has the kit's background behind its rows, so the gaps between rows are dark", function()
+	W.screenH = 1080
 	party("Elya", "Nyra")
 	login({ teamFrame = "show" }, standardTeam("Haplo"))
 	local b = HaploBoxPartyFrame.hbBorder
@@ -184,6 +185,7 @@ test("the team frame has the kit's background behind its rows, so the gaps betwe
 	near(b.top.height, 768 / 1080, "one pixel at scale 1")
 	HB.SetOption("partyScale", 1.5)
 	near(b.top.height, 768 / 1080 / 1.5, "still one screen pixel at scale 1.5")
+	W.screenH = nil
 end)
 
 test("Liberation Sans (like Arial) and Atkinson Hyperlegible are fonts to pick, normal and bold", function()

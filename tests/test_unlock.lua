@@ -645,3 +645,54 @@ test("one change at a time: a resize ends a held key first and blocks keys; Undo
 	HB.Unlock.snap = true
 	done()
 end)
+
+-- how far v is from a whole number of screen pixels, in pixels
+local function offPixel(v)
+	local n = v / HB.Style.Pixel()
+	return math.abs(n - math.floor(n + 0.5))
+end
+local function snap(on)
+	local s = HB.Test.UnlockBanner().snapSwitch
+	s:SetChecked(on)
+	s.scripts.OnClick(s)
+end
+
+test("a drop and a nudge land on whole screen pixels at two UI scales, for a scaled frame too", function()
+	W.screenH = 1080
+	for _, scale in ipairs({ 1, 0.64 }) do
+		screen()
+		UIParent.scale = scale
+		party("Elya", "Nyra")
+		login({ partyScale = 1.25 }, standardTeam("Haplo"))
+		local px = HB.Style.Pixel()
+		assert(math.abs(px - 768 / 1080 / scale) < 1e-9, "a pixel is not a unit here: " .. px)
+		HB.Unlock.Open()
+		local m = HB.Test.UnlockMover("teamframe")
+		snap(false)
+		drop(m, 203.3, 597.4)
+		local x, y = HB.layout.partyPos[3], HB.layout.partyPos[4]
+		assert(offPixel(x) < 1e-6 and offPixel(y) < 1e-6, "Snap off, scale " .. scale .. ": " .. x .. ", " .. y)
+		assert(math.abs(x - 203.3) <= px / 2 + 1e-9 and math.abs(y - 597.4) <= px / 2 + 1e-9, "the nearest pixel, no further")
+		snap(true)
+		drop(m, 203.3, 597.4)
+		assert(offPixel(HB.layout.partyPos[3]) < 1e-6 and offPixel(HB.layout.partyPos[4]) < 1e-6, "the grid point is put on a pixel too")
+		assert(math.abs(HB.layout.partyPos[3] - 200) <= px / 2 + 1e-9, "still the grid point, within half a pixel")
+		-- five presses: five pixels along, none across
+		x, y = HB.layout.partyPos[3], HB.layout.partyPos[4]
+		m.scripts.OnClick(m, "LeftButton")
+		for _ = 1, 5 do
+			m.scripts.OnKeyDown(m, "RIGHT")
+			m.scripts.OnKeyUp(m, "RIGHT")
+		end
+		assert(math.abs(HB.layout.partyPos[3] - (x + 5 * px)) < 1e-6, "5 pixels right at scale " .. scale .. ": " .. HB.layout.partyPos[3] - x)
+		eq(HB.layout.partyPos[4], y, "no drift across")
+		W.shift = true
+		m.scripts.OnKeyDown(m, "UP")
+		m.scripts.OnKeyUp(m, "UP")
+		W.shift = nil
+		assert(math.abs(HB.layout.partyPos[4] - (y + 10 * px)) < 1e-6, "Shift: 10 pixels up")
+		done()
+		UIParent.scale = nil
+	end
+	W.screenH = nil
+end)

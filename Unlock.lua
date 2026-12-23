@@ -83,6 +83,13 @@ function U.CornerElement(title, posKey, get, extra)
 	return el
 end
 
+-- A corner on whole screen pixels, so one-pixel edges of frames that share a line meet.
+-- A place saved before is on a pixel from its next move on.
+local function onPixels(left, top)
+	local px = S.Pixel()
+	return math.floor(left / px + 0.5) * px, math.floor(top / px + 0.5) * px
+end
+
 -- a drag of DragBy's frame ends as a drop; nothing when none is held (ended by a layout
 -- change or a hide)
 local function endDrag(frame)
@@ -94,7 +101,10 @@ local function endDrag(frame)
 	local l, b, _, h = U.RectOf(frame)
 	-- back to its saved place first: place() measures a unit's move from there
 	el.apply()
-	if same and l then el.place(l, b + h, "drop") end
+	if same and l then
+		local left, top = onPixels(l, b + h)
+		el.place(left, top, "drop")
+	end
 end
 
 -- Drag frame by handle (the frame itself, or its title) outside unlock mode too; the drop
@@ -381,6 +391,7 @@ HB.Test.UnlockGuides = function() return guides and guides.lines end
 
 -- the element takes the new corner; the movers follow their frames
 local function commit(m, l, t, how)
+	l, t = onPixels(l, t)
 	m.el.place(l, t, how)
 	layAll()
 end
@@ -414,11 +425,11 @@ end
 -- ---------------------------------------------------------------- movers
 local NUDGE = { UP = { 0, 1 }, DOWN = { 0, -1 }, LEFT = { -1, 0 }, RIGHT = { 1, 0 } }
 local REPEAT_DELAY, REPEAT_STEP = 0.35, 0.04  -- a held arrow key: first repeat, then every step
-local FAST_AFTER, FAST_STEP = 2, 3  -- held this many seconds: plain steps grow to FAST_STEP
+local FAST_AFTER, FAST_STEP = 2, 3  -- held this many seconds: plain steps grow to FAST_STEP pixels
 
--- one step (Shift: ten) in direction d; fast: a key held for a while
+-- one screen pixel (Shift: ten) in direction d; fast: a key held for a while
 local function nudge(m, d, fast)
-	local step = IsShiftKeyDown() and 10 or (fast and FAST_STEP or 1)
+	local step = (IsShiftKeyDown() and 10 or (fast and FAST_STEP or 1)) * S.Pixel()
 	local l, t = m:GetLeft(), m:GetTop()
 	if l and t then commit(m, l + d[1] * step, t + d[2] * step, "nudge") end
 end
