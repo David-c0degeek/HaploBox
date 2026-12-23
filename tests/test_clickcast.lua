@@ -356,6 +356,23 @@ test("Menu: Shift+Right opens the row's unit menu while plain right casts Renew"
 	UnitPopup_OpenMenu = nil
 end)
 
+test("Menu on a unit whose comparison the game hides: never the player's own menu", function()
+	local r = setup()
+	local opened = {}
+	UnitPopup_OpenMenu = function(which, ctx) opened[#opened + 1] = { which = which, unit = ctx.unit } end
+	HB.AddClickBinding(2, "shift", "menu")
+	W.units.targettarget, W.restrictedMap = "Elya", true
+	r.hbmenu(r, "targettarget", "RightButton")
+	eq(#opened, 1, "a player still gets a menu")
+	eq(opened[1].which, "PARTY", "by what can be read of it, not SELF")
+	local isPlayer = UnitIsPlayer
+	UnitIsPlayer = function() return false end
+	r.hbmenu(r, "targettarget", "RightButton")
+	eq(#opened, 1, "no kind for a unit that matches nothing readable, and no error")
+	eq(#W.reported, 0, "nothing reported")
+	UnitIsPlayer, UnitPopup_OpenMenu, W.restrictedMap, W.secrets, W.units.targettarget = isPlayer, nil, nil, nil, nil
+end)
+
 test("Menu by slash and from the spellbook panel", function()
 	setup()
 	SlashCmdList.HAPLOBOX("click add 2 shift- menu")

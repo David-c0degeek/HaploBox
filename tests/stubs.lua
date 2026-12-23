@@ -8,7 +8,10 @@
 --   UnitIsConnected (true) answer constants unless a test replaces them.
 -- - Secrets: a secret is a plain value listed in W.secrets, so a secret number still
 --   takes arithmetic, comparison and concatenation, which the game refuses; a test that
---   needs the refusal uses a table as the secret.
+--   needs the refusal uses W.secret(). Even that one passes a truth test and an == against
+--   a plain value, which Lua 5.1 cannot refuse: the source scan in tests/run.py
+--   (secret_misuse) looks for those. Only UnitIsUnit answers a secret by the client's own
+--   rule (W.restrictedMap, a compound token); every other secret is one a test hands in.
 -- - Widget methods: a frame has the methods stubbed here, the tooltip methods in
 --   tooltipModel and GAME_METHODS (the game's methods HaploBox calls, from the pins; most
 --   do nothing); any other name is nil, also a real game method HaploBox never calls.
@@ -41,6 +44,17 @@ function debugprofilestop() if W.clock then return W.clock() end return os.clock
 function GetRealmName() return W.realm end
 -- W.secrets: values the client would mark secret (tests pick odd numbers for them)
 function issecretvalue(v) return W.secrets ~= nil and v ~= nil and W.secrets[v] == true end
+-- a new secret that raises on arithmetic, ordering, concatenation, indexing and calling
+local function refuse() error("a secret value was used", 2) end
+local SECRET = { __add = refuse, __sub = refuse, __mul = refuse, __div = refuse, __mod = refuse, __pow = refuse,
+	__unm = refuse, __concat = refuse, __lt = refuse, __le = refuse, __index = refuse, __newindex = refuse,
+	__call = refuse }
+function W.secret()
+	local s = setmetatable({}, SECRET)
+	W.secrets = W.secrets or {}
+	W.secrets[s] = true
+	return s
+end
 -- the client's error handler: by default it keeps each error in W.reported, and a test
 -- that leaves one there fails (runTest, tests/helpers.lua); W.errorStack and
 -- W.errorLocals: what debugstack and debuglocals give at the error
@@ -221,8 +235,11 @@ function IsInGuild() return W.guildRoster ~= nil end
 function GetNumGuildMembers() return W.guildRoster and #W.guildRoster or 0 end
 function GetGuildRosterInfo(i) return W.guildRoster and W.guildRoster[i] end
 function GetZoneText() return W.zone or "Duskwood" end
--- the soft-interact target: W.softInteract names its token; W.softSecret makes the answer secret
+-- the soft-interact target: W.softInteract names its token; W.softSecret makes the answer secret.
+-- W.restrictedMap: on a map that restricts addons, a comparison with a compound token
+-- ("targettarget") is secret.
 function UnitIsUnit(a, b)
+	if W.restrictedMap and (a:find(".target$") or b:find(".target$")) then return W.secret() end
 	if b == "softinteract" then
 		if W.softSecret then return W.softSecret end
 		return W.softInteract ~= nil and a == W.softInteract

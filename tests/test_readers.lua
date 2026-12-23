@@ -141,6 +141,15 @@ test("from my group, my class and the server clock", function()
 	W.secrets = nil
 	eq(HB.FromGroup(nil), false, "no source")
 	eq(HB.FromGroup("player"), true, "me")
+	local inParty, inRaid = UnitInParty, UnitInRaid
+	UnitInParty = function() return false end
+	W.units.target, W.units.targettarget, W.restrictedMap = "Mob", "Haplo", true
+	eq(HB.FromGroup("targettarget"), false, "a comparison the game hides is not a yes")
+	UnitInRaid = function() return 3 end
+	eq(HB.FromGroup("targettarget"), true, "the raid's answer still counts, as a plain true")
+	UnitInParty, UnitInRaid = function() error("no") end, function() error("no") end
+	eq(HB.FromGroup("target"), false, "calls that fail: false, not an error")
+	UnitInParty, UnitInRaid, W.restrictedMap, W.secrets, W.units.target, W.units.targettarget = inParty, inRaid, nil, nil, nil, nil
 	local uc = UnitClass
 	UnitClass = function() error("no") end
 	eq(HB.MyClass(), nil, "unreadable class")

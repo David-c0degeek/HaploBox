@@ -120,23 +120,25 @@ end
 -- The unit's menu, chosen the way the game does for unit frames. Our own click type:
 -- the game drops its "menu"/"togglemenu" types on clicks without one of its own
 -- interaction bindings (Shift+Right has none), but runs a frame function by type name.
+-- The game hides some unit comparisons and group answers (a compound token such as
+-- "targettarget" on a map that restricts addons): a hidden answer counts as "not that one".
 local function menuKind(unit)
 	if unit:match("^party%d$") then return "PARTY" end
-	if UnitIsUnit(unit, "player") then return "SELF" end
-	if UnitIsUnit(unit, "pet") then return "PET" end
+	if HB.Call(UnitIsUnit, unit, "player") then return "SELF" end
+	if HB.Call(UnitIsUnit, unit, "pet") then return "PET" end
 	if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(unit) then return "OTHERPET" end
 	if UnitIsPlayer(unit) then
-		if UnitInRaid(unit) then return "RAID_PLAYER" end
+		if HB.Call(UnitInRaid, unit) then return "RAID_PLAYER" end
 		if UnitInParty(unit) then return "PARTY" end
 		return "PLAYER"
 	end
-	if UnitIsUnit(unit, "target") then return "TARGET" end
+	if HB.Call(UnitIsUnit, unit, "target") then return "TARGET" end
 end
 local function openMenu(self, unit)
 	if type(unit) ~= "string" or not UnitExists(unit) or not UnitPopup_OpenMenu then return end
 	if SpellIsTargeting and SpellIsTargeting() then SpellStopTargeting() return end
-	local ok, which = pcall(menuKind, unit:lower())
-	if ok and which then pcall(UnitPopup_OpenMenu, which, { ownerFrame = self, unit = unit }) end
+	local which = menuKind(unit:lower())
+	if which then pcall(UnitPopup_OpenMenu, which, { ownerFrame = self, unit = unit }) end
 end
 
 -- The keys and values for a list of bindings, in order, and whether Menu is used.

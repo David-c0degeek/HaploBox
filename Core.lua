@@ -1064,10 +1064,8 @@ end
 -- it cannot be read.
 function HB.FromGroup(src)
 	if secret(src) or not src then return false end
-	local ok, v = pcall(function()
-		return UnitIsUnit(src, "player") or UnitInParty(src) or UnitInRaid(src) ~= nil
-	end)
-	return ok and v == true
+	return HB.Call(UnitIsUnit, src, "player") == true or HB.Call(UnitInParty, src) == true
+		or HB.Call(UnitInRaid, src) ~= nil
 end
 
 -- This character's class file ("MAGE"), nil when unreadable.
