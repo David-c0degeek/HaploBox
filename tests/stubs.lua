@@ -472,7 +472,13 @@ C_Item = {
 	GetItemSpell = function(id) local s = (W.itemSpell or {})[id] if s then return s, 1 end end,
 }
 -- the food types the pet eats: W.petFood = { names }
-C_PetInfo = { GetPetFoodTypes = function() return W.petFood or {} end }
+-- W.happy: the pet's happiness, 1 (unhappy) to 3 (happy)
+C_PetInfo = {
+	GetPetFoodTypes = function() return W.petFood or {} end,
+	GetPetHappiness = function() return W.happy end,
+}
+-- whether there is a pet bar, and whether the pet is a hunter's
+function HasPetUI() return W.units.pet ~= nil, W.units.pet ~= nil and W.class == "HUNTER" end
 -- W.skills[skillLineID] = { name, rank, modifier }: the toon's skill lines (none: nil)
 C_SkillInfo = { GetSkillLineInfoByID = function(id) return W.skills and W.skills[id] end }
 QuestDifficultyColors = {

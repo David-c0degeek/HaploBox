@@ -20,7 +20,7 @@ local M = HB.NewModule("unitframes", {
 	default = false,
 	defaults = {
 		ufPlayer = true,
-		ufPet = true,
+		ufPet = true, ufPetHappiness = true,
 		ufTarget = true,
 		ufTargetTarget = true,
 		ufFocus = true,
@@ -42,6 +42,8 @@ local M = HB.NewModule("unitframes", {
 				help = "Replaces the game's player frame, and with it the game's pet frame. Switched off, the game's come back after /reload." },
 			{ "ufPet", "toggle", "Pet frame",
 				help = "Your pet or demon, above the player frame. Needs the Player frame: with the Player frame on and this off there is no pet frame (the game's goes with its player frame)." },
+			{ "ufPetHappiness", "toggle", "Pet happiness (hunter)",
+				help = "The game's face for your pet's mood on the pet frame: unhappy, content or happy." },
 			{ "ufTarget", "toggle", "Target frame",
 				help = "Replaces the game's target frame, and with it the game's target of target. Switched off, the game's come back after /reload." },
 			{ "ufTargetTarget", "toggle", "Target of target frame",
@@ -172,9 +174,21 @@ local function paintThreat(f)
 	t:SetText("")
 end
 
+-- the pet frame's face: a hunter pet's happiness (the game's own test for "a hunter's pet")
+local function paintHappiness(f)
+	local mood
+	if HB.db.ufPetHappiness then
+		local ok, _, hunters = HB.PCall(HasPetUI)
+		mood = ok and not secret(hunters) and hunters and Kit.PetHappiness()
+	end
+	if mood then Kit.PetFace(f.happy, mood) end
+	f.happy:SetShown(mood and true or false)
+end
+
 local function paint(f)
 	local u = f.unit
 	if f.threatText then paintThreat(f) end
+	if f.happy then paintHappiness(f) end
 	if not UnitExists(u) then
 		f.nameText:SetText(previewing and f.def.title or "")
 		f.healthText:SetText("")
@@ -323,6 +337,12 @@ local function build(def)
 		f.state:SetPoint("CENTER", pf, "BOTTOM" .. side, 0, 0)
 		f.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
 		f.state:Hide()
+	end
+	if def.id == "pet" then
+		f.happy = marks:CreateTexture(nil, "OVERLAY")
+		f.happy:SetSize(14, 14)
+		f.happy:SetPoint("CENTER", pf, "BOTTOM" .. side, 0, 0)
+		f.happy:Hide()
 	end
 	f.texts = { f.nameText, f.healthText, f.levelText, f.powerText, f.threatText }
 	-- the game shows a watched frame (a new target) after the event that announced it:
@@ -634,6 +654,7 @@ function M:OnEnable()
 	self:RegisterEvent("UNIT_PET", function(unit)
 		if unit == "player" then paintUnit("pet") faceUnit("pet") end
 	end)
+	self:RegisterEvent("UNIT_HAPPINESS", paintUnit)
 	self:RegisterEvent("PLAYER_FOCUS_CHANGED", function() paintUnit("focus") faceUnit("focus") refreshRows("focus") end)
 	self:RegisterEvent("RAID_TARGET_UPDATE", paintAll)
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", paintAll)

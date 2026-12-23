@@ -1,7 +1,6 @@
 -- Pets: each hunter and warlock reports its pet state as the twelfth stats field; the
 -- team frame shows hunter pet happiness and missing pets, and the leader is told.
 
-C_PetInfo = { GetPetHappiness = function() return W.happy end }
 function UnitIsDead(u) return u == "pet" and W.petDead or false end
 -- W.classOf[name]: a member's class (else the stub's)
 local baseUnitClass = UnitClass

@@ -59,7 +59,7 @@ read_globals = {
 	"GetStringFromModifiers", "GetTaxiMapID", "GetTime", "GetTradePlayerItemInfo",
 	"GetTradePlayerItemLink", "GetTradeTargetItemInfo", "GetTrainerServiceCost",
 	"GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "GetTrainerServiceTypeFilter",
-	"GetUnitName", "GetXPExhaustion", "HaploBoxPartyFrame", "HaploBoxSettings", "HasNoReleaseAura",
+	"GetUnitName", "GetXPExhaustion", "HaploBoxPartyFrame", "HaploBoxSettings", "HasNoReleaseAura", "HasPetUI",
 	"HideUIPanel", "hooksecurefunc", "InCombatLockdown",
 	"INTERRUPTED", "IsAltKeyDown", "IsControlKeyDown", "IsEncounterSuppressingRelease",
 	"IsFalling", "IsFlying", "IsIndoors", "IsInGroup", "IsInInstance", "IsInRaid", "IsModifiedClick",

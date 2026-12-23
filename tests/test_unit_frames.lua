@@ -158,6 +158,52 @@ test("player and pet frames on: a pet shows above the player frame; it follows t
 	W.units.pet = nil
 end)
 
+test("a hunter's pet frame shows the pet's happiness, and only that", function()
+	W.happy = 3
+	startAs("HUNTER", nil, nil, { pet = "Wolf" })
+	local face = HaploBoxPetFrame.happy
+	eq(face:IsShown() and face.atlas, "UI-PetHappiness", "happy")
+	W.happy = 2
+	fire("UNIT_HAPPINESS", "pet")
+	eq(face:IsShown() and face.atlas, "UI-PetNeutral", "content, on the game's event")
+	W.happy = 1
+	fire("UNIT_HAPPINESS", "pet")
+	eq(face:IsShown() and face.atlas, "UI-PetMad", "unhappy")
+	for _, bad in ipairs({ 0, 4, 2.5, "3", W.secret() }) do
+		W.happy = bad
+		fire("UNIT_HAPPINESS", "pet")
+		eq(face:IsShown(), false, "a value that is not 1 to 3, or hidden: no face")
+	end
+	W.happy = nil
+	fire("UNIT_HAPPINESS", "pet")
+	eq(face:IsShown(), false, "the game gives none: no face")
+	-- the pet dismissed after a face showed
+	W.happy = 3
+	fire("UNIT_HAPPINESS", "pet")
+	eq(face:IsShown(), true, "showing again")
+	W.units.pet = nil
+	fire("UNIT_PET", "player")
+	eq(face:IsShown(), false, "the pet gone: no face left")
+	W.happy, W.class, W.secrets = nil, nil, nil
+end)
+
+test("no happiness on a demon's frame, nor with the setting off; the Pets part is not needed", function()
+	W.happy = 3
+	startAs("WARLOCK", nil, { modules = { unitframes = true, pets = false } }, { pet = "Imp" })
+	eq(HaploBoxPetFrame.happy:IsShown(), false, "a warlock's demon: none")
+	W.class = "HUNTER"
+	fire("UNIT_HAPPINESS", "pet")
+	eq(HB.IsModuleOn("pets"), false, "the Pets part is off in this test")
+	eq(HaploBoxPetFrame.happy:IsShown(), true, "a hunter's pet: shown without it")
+	HB.SetOption("ufPetHappiness", false)
+	eq(HaploBoxPetFrame.happy:IsShown(), false, "switched off: gone at once")
+	fire("UNIT_HAPPINESS", "pet")
+	eq(HaploBoxPetFrame.happy:IsShown(), false, "and it stays off")
+	HB.SetOption("ufPetHappiness", true)
+	eq(HaploBoxPetFrame.happy:IsShown(), true, "switched on: back")
+	W.happy, W.class = nil, nil
+end)
+
 test("no pet: the pet frame stays hidden", function()
 	start(nil, {})
 	eq(HaploBoxPetFrame == nil or not HaploBoxPetFrame:IsShown(), true, "nothing without a pet")

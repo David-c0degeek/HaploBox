@@ -240,6 +240,30 @@ function K.Buttons()
 	return out
 end
 
+-- ---------------------------------------------------------------- pet happiness
+-- A hunter pet's happiness, 1 (unhappy) to 3 (happy); nil while the game gives none or
+-- hides it.
+function K.PetHappiness()
+	local h = HB.Call(C_PetInfo and C_PetInfo.GetPetHappiness)
+	if type(h) == "number" and h >= 1 and h <= 3 and h == math.floor(h) then return h end
+end
+
+local FACE_ATLAS = { "UI-PetMad", "UI-PetNeutral", "UI-PetHappiness" }
+-- the older texture, in case an atlas is missing: unhappy, content, happy
+local FACE_TEXTURE = "Interface\\PetPaperDollFrame\\UI-PetHappiness"
+local FACE_COORDS = { { 0.375, 0.5625, 0, 0.359375 }, { 0.1875, 0.375, 0, 0.359375 }, { 0, 0.1875, 0, 0.359375 } }
+-- the game's face for a happiness of 1 to 3, on this texture
+function K.PetFace(ic, v)
+	if ic.SetDesaturated then ic:SetDesaturated(false) end
+	ic:SetVertexColor(1, 1, 1)
+	ic:SetTexCoord(0, 1, 0, 1)
+	local ok, res = HB.PCall(ic.SetAtlas, ic, FACE_ATLAS[v])
+	if not ok or res == false then
+		ic:SetTexture(FACE_TEXTURE)
+		ic:SetTexCoord(unpack(FACE_COORDS[v]))
+	end
+end
+
 -- ---------------------------------------------------------------- aura rows
 -- A block of aura icons the game itself fills and paints (an aura container): icon, time
 -- left, stacks and, on debuffs, the dispel colour, so it keeps working in combat while

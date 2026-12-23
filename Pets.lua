@@ -63,12 +63,6 @@ local function sacrificed()
 	return nil
 end
 
-local function happiness()
-	local get = C_PetInfo and C_PetInfo.GetPetHappiness
-	local h = HB.Call(get)
-	if type(h) == "number" and h >= 1 and h <= 3 and h == math.floor(h) then return h end
-end
-
 local myClass = HB.MyClass
 
 local function petState()
@@ -87,7 +81,7 @@ local function petState()
 		return NONE
 	end
 	if HB.Call(UnitIsDead or UnitIsDeadOrGhost, "pet") == true then return DEAD end
-	if class == "HUNTER" then return happiness() or OUT end
+	if class == "HUNTER" then return HB.Kit.PetHappiness() or OUT end
 	return OUT
 end
 HB.PetState = nil  -- set while the module runs; Core leaves the field empty without it
@@ -105,26 +99,10 @@ local function recheck()
 end
 
 -- ---------------------------------------------------------------- team frame
-local ATLAS = { "UI-PetMad", "UI-PetNeutral", "UI-PetHappiness" }
--- the older texture, in case an atlas is missing: unhappy, content, happy
-local FACE_TEXTURE = "Interface\\PetPaperDollFrame\\UI-PetHappiness"
-local FACE_COORDS = { { 0.375, 0.5625, 0, 0.359375 }, { 0.1875, 0.375, 0, 0.359375 }, { 0, 0.1875, 0, 0.359375 } }
 local PET_ICON = {
 	HUNTER = "Interface\\Icons\\Ability_Hunter_BeastCall",
 	WARLOCK = "Interface\\Icons\\Spell_Shadow_SummonImp",
 }
-
-local function setFace(ic, v)
-	if ic.SetDesaturated then ic:SetDesaturated(false) end
-	ic:SetVertexColor(1, 1, 1)
-	ic:SetTexCoord(0, 1, 0, 1)
-	local ok, res = false, nil
-	if ic.SetAtlas then ok, res = pcall(ic.SetAtlas, ic, ATLAS[v]) end
-	if not ok or res == false then
-		ic:SetTexture(FACE_TEXTURE)
-		ic:SetTexCoord(unpack(FACE_COORDS[v]))
-	end
-end
 
 local function setMissing(ic, class)
 	ic:SetTexture(PET_ICON[class] or PET_ICON.HUNTER)
@@ -143,7 +121,7 @@ local function update(r)
 		ic:Hide()
 		return
 	end
-	if v >= 1 and v <= 3 then setFace(ic, v) else setMissing(ic, HB.ClassOf(r.name, r.unit)) end
+	if v >= 1 and v <= 3 then HB.Kit.PetFace(ic, v) else setMissing(ic, HB.ClassOf(r.name, r.unit)) end
 	r.petShown = v
 	ic:Show()
 end
