@@ -19,7 +19,7 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 - **02.14** When the chance comes: join or leave a raid in combat. Do the raid tiles and the decurse bar follow?
 - **02.16** A dungeon with every part on, then the reading command; send its lines and any blocked action.
 - **04.7** `/hb cpu` again in the same busy place.
-- **05.9** In play: sharp edges after moving a frame, meter numbers in combat, a quest grey stays in the bag, range dims a far team member.
+- **05.9** In play: sharp edges after moving a frame, meter numbers in combat, a quest grey stays in the bag, range dims a far team member. When a guild with a repair limit is at hand: one repair that costs more than the limit, and the chat lines it gives (does the guild call take the rest from your money itself, or does HaploBox's look half a second later pay it).
 - **06.3** One finished action row, at Main and on a follower, in and out of combat, mouse and keys. What reads wrong?
 - **06.6** All bars after roll-out: mouse and key, page change, cooldown and range in combat, stance, pet and vehicle, no blocked action.
 - **08.3** Unlock mode: is it clear which layout you are moving?
