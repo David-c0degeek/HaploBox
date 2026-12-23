@@ -105,7 +105,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | Done | # | Subject | Status | Boxes |
 |---|---|---|---|---|
 | [ ] | 00 | Readiness | Boxes done 2026-12-23; the close-out review is open | agent and owner |
-| [ ] | 01 | Check tools | TODO | agent and owner |
+| [ ] | 01 | Check tools | Agent boxes done 2026-12-23; WAITS on the owner's reading (01.2) | agent and owner |
 | [ ] | 02 | Candidates | TODO | agent and owner |
 | [ ] | 03 | Test fidelity | TODO (03.1 decides whether 03.2 to 03.4 are built) | agent |
 | [ ] | 04 | Cost | 04.1 TODO; the rest WAITS on Roundoff 01.10 | agent and owner |

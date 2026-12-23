@@ -572,3 +572,70 @@ test("the game's own error window on at start: said once, its setting left as it
 	eq(#said, 0, "off: nothing said")
 	HB.print, W.cvars = print, nil
 end)
+
+local function taintLines()
+	local out = {}
+	for _, l in ipairs(W.printed) do
+		l = l:gsub("^|c%x+HaploBox|r ", "")
+		if l:find("^taint: ") then out[#out + 1] = l end
+	end
+	return out
+end
+
+test("/hb taint names the one key an addon wrote last, with its writer, and nothing else", function()
+	start()
+	BankFrame = { BankPanel = { bankType = 0, shown = true, [1] = "not a name" } }
+	CVarCallbackRegistry = { cvarValueCache = { SoftTargetIconInteract = "0" } }
+	UIPanelWindows, GameMenuFrame, SettingsPanel, QuestFrame = { QuestFrame = {} }, {}, { a = 1 }, nil
+	W.marked = { [BankFrame.BankPanel] = { bankType = "HaploBox" } }
+	SlashCmdList.HAPLOBOX("taint")
+	local lines = taintLines()
+	eq(lines[1], "taint: bank panel: bankType (HaploBox)", "the marked key and its writer")
+	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): clean (9 asked)", "global names")
+	eq(lines[3], "taint: cached settings: clean (1 asked)", "every string key of the cache")
+	eq(lines[4], "taint: panel list (the panel manager's own slots cannot be asked): clean (1 asked)", "the panel list")
+	eq(lines[5], "taint: game menu: clean (0 asked)", "a table without keys")
+	eq(lines[6], "taint: settings panel: clean (1 asked)", "a window")
+	eq(lines[7], "taint: quest window: not there", "a missing table is not called clean")
+	eq(#lines, 7, "one line a group")
+end)
+
+test("/hb taint keeps a hit beside a call that failed, tells another addon's write, and waits out combat", function()
+	start()
+	BankFrame, CVarCallbackRegistry, UIPanelWindows = nil, { cvarValueCache = { a = "1", b = "1", c = "1" } }, nil
+	W.marked = { [_G] = { OpenAllBags = "" }, [CVarCallbackRegistry.cvarValueCache] = { a = "Other", c = "HaploBox" } }
+	W.askFails = { b = true, ToggleBag = true }
+	SlashCmdList.HAPLOBOX("taint")
+	local lines = taintLines()
+	eq(lines[1], "taint: bank panel: not there", "no bank frame")
+	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): OpenAllBags (unknown); 1 could not be asked", "a writer the client does not name")
+	eq(lines[3], "taint: cached settings: a (Other), c (HaploBox); 1 could not be asked", "hits kept beside the failure")
+	W.printed, W.combat = {}, true
+	SlashCmdList.HAPLOBOX("taint")
+	eq(taintLines()[1], "taint: not in combat", "nothing asked in combat")
+	eq(#taintLines(), 1, "one line")
+end)
+
+test("/hb taint works with the catcher standing down for BugGrabber", function()
+	C_AddOns.IsAddOnLoaded = function(name) return name == "!BugGrabber" end
+	start()
+	W.printed = {}
+	SlashCmdList.HAPLOBOX("taint")
+	eq(#taintLines(), 7, "the reading does not need the catcher")
+end)
+
+test("/hb taint never calls a group clean when none of its keys could be asked", function()
+	start()
+	BankFrame = { BankPanel = { bankType = 0 } }
+	CVarCallbackRegistry, UIPanelWindows = { cvarValueCache = { a = "1", b = "1" } }, {}
+	W.askFails = { a = true, b = true }
+	SlashCmdList.HAPLOBOX("taint")
+	eq(taintLines()[3], "taint: cached settings: none of 2 could be asked", "every ask failed")
+	eq(taintLines()[1], "taint: bank panel: clean (1 asked)", "another group still reads")
+	W.printed, issecurevariable = {}, nil
+	SlashCmdList.HAPLOBOX("taint")
+	local lines = taintLines()
+	eq(lines[1], "taint: bank panel: none of 1 could be asked", "a client without the function")
+	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): none of 9 could be asked", "global names too")
+	eq(lines[4], "taint: panel list (the panel manager's own slots cannot be asked): clean (0 asked)", "an empty table has nothing to ask")
+end)

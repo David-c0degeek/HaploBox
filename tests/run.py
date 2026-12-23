@@ -1,6 +1,10 @@
 """Run the HaploBox checks outside the game.
 
-Usage: python tests/run.py
+Usage: python tests/run.py [name] [--gate]
+  name    run only the behaviour tests of the files whose name contains it (a partial run:
+          no lint, no other stage)
+  --gate  the full run, failing also while a temporary probe (PROBES) is still in the code;
+          not with a name
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
 dialect WoW clients run. Six stages; behaviour runs only when the first five pass:
   0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
@@ -12,6 +16,8 @@ dialect WoW clients run. Six stages; behaviour runs only when the first five pas
      key binding in Bindings.xml must compile, call an existing function and
      have a name for the keybinding menu. Shipped files may only define test
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
+  1b. Media and probes: every path into the addon's own folder that a Lua file names exists;
+     the temporary probes still in the code are listed (--gate fails on them).
   2. Blizzard touch points: each is tagged with a contract (tests/blizzard/check.py,
      whose own self-test runs first); the patch check against a new UI source is run by
      hand (docs/code-rules.md, "Blizzard touch points").
@@ -253,11 +259,11 @@ def fresh(test_file):
     return lua
 
 
-def behaviour():
+def behaviour(name=""):
     failed = total = 0
-    files = sorted(TESTS.glob("test_*.lua"))
+    files = sorted(p for p in TESTS.glob("test_*.lua") if name in p.stem)
     if not files:
-        print("FAIL behaviour: no tests/test_*.lua")
+        print("FAIL behaviour: no tests/test_*.lua" + (" with %s in its name" % name if name else ""))
         return 1
     for test_file in files:
         names = list(fresh(test_file).eval("TEST_NAMES").values())
@@ -301,6 +307,65 @@ def wire():
     return bad
 
 
+# Temporary diagnostic code that must be gone before a release: what it is, the file, and a
+# line of it. A normal run lists the ones still present; --gate fails on them.
+PROBES = [
+    ("the bag click probe", "Bags.lua", "local function probeSlot("),
+    ("/hb cpu", "Core.lua", "local function cpuStart("),
+    ("/hb recorder probe", "GuideRecorder.lua", 'rest == "probe"'),
+    ("/hb rares probe", "Rares.lua", "/hb rares probe"),
+]
+
+
+def probes(gate):
+    present = [what for what, name, text in PROBES
+               if (ROOT / name).exists() and text in (ROOT / name).read_text(encoding="utf-8")]
+    if not present:
+        print("ok   probes: none left")
+        return 0
+    print(("FAIL" if gate else "note") + " probes still in the code: " + ", ".join(present))
+    return len(present) if gate else 0
+
+
+OWN = r'Interface\\\\AddOns\\\\HaploBox\\\\'
+MEDIA_PATH = re.compile(r'"' + OWN + r'([^"]*)"(\s*\.\.)?')
+MEDIA_DIR = re.compile(r'^local (\w+) = "' + OWN + r'([^"]*\\\\)"', re.M)
+
+
+def media():
+    """Every path into the addon's own folder that a Lua file names as text exists. A whole
+    name is a file, with or without a texture's extension; a folder is a text that ends in a
+    separator; a text the code goes on joining (..) only has to start a file's name. A text
+    joined to a local that holds a folder is checked the same way. Names built from values
+    are checked as far as their text goes."""
+    real = {p.relative_to(ROOT).as_posix() for d in ("Media", "Sounds") for p in (ROOT / d).rglob("*") if p.is_file()}
+
+    def exists(want, joined):
+        if joined or want.endswith("/"):
+            return any(r.startswith(want) for r in real)
+        return any(want + ext in real for ext in ("", ".tga", ".blp"))
+
+    bad = n = 0
+    for path in addon_files():
+        text = path.read_text(encoding="utf-8")
+        dirs = {m.group(1): m.group(2) for m in MEDIA_DIR.finditer(text)}
+        joins = re.compile(r'\b(%s) \.\. "([^"]*)"(\s*\.\.)?' % "|".join(dirs)) if dirs else None
+        for i, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("--"):
+                continue
+            found = [(m.group(1), m.group(2)) for m in MEDIA_PATH.finditer(line)]
+            if joins:
+                found += [(dirs[m.group(1)] + m.group(2), m.group(3)) for m in joins.finditer(line)]
+            for want, joined in found:
+                n += 1
+                want = want.replace("\\\\", "/")
+                if not exists(want, joined):
+                    print("FAIL media %s:%d: nothing at %s" % (rel(path), i, want))
+                    bad += 1
+    print(("ok   " if not bad else "FAIL ") + "media: %d paths named" % n)
+    return bad
+
+
 def blizzard():
     sys.path.insert(0, str(TESTS / "blizzard"))
     import check
@@ -316,7 +381,15 @@ def tools():
 
 
 if __name__ == "__main__":
-    bad = lint() + python_lint() + syntax() + blizzard() + wire() + tools()
+    args = sys.argv[1:]
+    gate = "--gate" in args
+    names = [a for a in args if a != "--gate"]
+    if len(names) > 1 or any(a.startswith("-") for a in names) or (names and gate):
+        sys.exit("\n".join(__doc__.splitlines()[2:7]))
+    if names:
+        print("partial run: only the behaviour tests of files named *%s*" % names[0])
+        sys.exit(1 if behaviour(names[0]) else 0)
+    bad = lint() + python_lint() + syntax() + media() + probes(gate) + blizzard() + wire() + tools()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)

@@ -32,6 +32,7 @@ W = {
 	sendResults = {},    -- queued return values for SendAddonMessage (default: success)
 	accepted = 0, questAccepted = 0, left = 0, lfgRoles = nil, questnpc = nil,
 	header = false,      -- true: SecureGroupHeaderTemplate exists (test_header.lua)
+	frames = {},         -- every frame made, in order
 }
 
 function GetTime() return W.now end
@@ -49,6 +50,14 @@ W.errorHandler = W.recordError
 function geterrorhandler() return W.errorHandler end
 function seterrorhandler(fn) W.errorHandler = fn end
 function GetCallstackHeight() return 5 end
+-- W.marked[table or _G][key] = the addon that wrote it last; W.askFails[key]: the call raises
+function issecurevariable(t, k)
+	if k == nil then t, k = _G, t end
+	if W.askFails and W.askFails[k] then error("cannot ask " .. k) end
+	local who = W.marked and W.marked[t] and W.marked[t][k]
+	if who then return false, who end
+	return true
+end
 function date(fmt, t) return os.date(fmt, t) end
 function GetErrorCallstackHeight() return 2 end
 function debugstack(level) W.stackLevel = level return W.errorStack or "Interface/AddOns/Some/File.lua:1: in function" end
@@ -888,6 +897,7 @@ local frameMeta = { __index = function(_, k)
 end }
 function newFrame(name)
 	local fr = setmetatable({}, frameMeta)
+	W.frames[#W.frames + 1] = fr
 	if name then _G[name] = fr end
 	return fr
 end

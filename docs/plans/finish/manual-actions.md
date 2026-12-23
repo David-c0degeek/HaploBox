@@ -8,7 +8,7 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 
 ## When I ask
 
-- **01.2** Type the reading command after login and after a bank visit; send the lines.
+- **01.2** Ready once the command is committed (I say when). With the Error catcher part on and out of combat: `/reload`, type `/hb taint`, send the seven lines. Then visit a bank, close it, type `/hb taint` again and send those lines. The game loads D:\repos\HaploBox-dev through its junction, so `/reload` is enough.
 - **02.10** Six single actions, each after a fresh `/reload` and out of combat, each followed by the reading command; send the lines per action. (a) The HaploBox game-menu button under the minimap, open and close. (b) In the game's own settings: the HaploBox category, its "Open HaploBox settings" button. (c) On a follower with "accept shared quests" on: share an eligible quest from the leader; the follower takes it and its quest window closes; type the reading on that follower. (d) As leader: click the name in a current forwarded whisper so the reply draft opens; no need to send. (e) Right-click a tracker row so the quest log opens. (f) With the world map open, a guide step that sets a waypoint. If one cannot be done exactly like this, say so: it stays open.
 - **02.11** After a fresh `/reload`: open and use each skinned window once, then the reading command. Once more after accepting a quest.
 - **02.12** Drag a HaploBox window by its title outside unlock mode, `/reload`: is it where you left it? Once more after a full game restart.

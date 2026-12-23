@@ -1393,6 +1393,21 @@
     "GetNumLootItems",
     "GetLootSlotInfo"
    ]
+  },
+  "taint-reading": {
+   "why": "The /hb taint reading asks issecurevariable (an engine function the UI source does not define) which keys of a few game tables an addon wrote last; it reads no value and writes nothing. The tables: BankFrame.BankPanel, whose bankType BankPanelMixin:SetBankType writes and every bag item click reads; CVarCallbackRegistry.cvarValueCache, where CVarCallbackRegistry:GetCVarValue keeps a cachable setting only while execution is secure; UIPanelWindows, the panel manager's list of windows; and the windows HaploBox hands to the panel manager (GameMenuFrame, SettingsPanel, QuestFrame), on which FramePositionDelegate:ShowUIPanel writes uiPanelContextKey. The bag functions are asked by their global names. FRAME_THAT_OPENED_BAGS and FramePositionDelegate are locals of the game's files and cannot be asked.",
+   "symbols": [
+    "BankFrame",
+    "BankPanelMixin:SetBankType",
+    "CVarCallbackRegistry:GetCVarValue",
+    "UIPanelWindows",
+    "GameMenuFrame",
+    "SettingsPanel",
+    "QuestFrame"
+   ],
+   "unchecked": [
+    "issecurevariable"
+   ]
   }
  }
 }

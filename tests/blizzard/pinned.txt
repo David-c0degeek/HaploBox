@@ -2937,6 +2937,16 @@ function BankPanelMixin:OnHide()
 	self:CloseAllBankPopups();
 	ItemButtonUtil.TriggerEvent(ItemButtonUtil.Event.ItemContextChanged);
 end
+=== BankPanelMixin:SetBankType ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua
+function BankPanelMixin:SetBankType(bankType)
+	self.bankType = bankType;
+	self:InitializePurchaseTab();
+	if self:IsShown() then
+		self:CloseAllBankPopups();
+		self:Reset();
+	end
+end
 === BankPanelPurchaseButtonScriptTemplate ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BankPanelPurchaseButtonScriptTemplate" mixin="BankPanelPurchaseTabButtonMixin" virtual="true">
@@ -3214,6 +3224,27 @@ CLASS_ICON_TCOORDS = {
 	["EVOKER"] 		= {0, 0.25, 0.75, 1},
 	["TRAVELER"]	= {0, 0.25, 0, 0.25},
 }
+=== CVarCallbackRegistry ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua
+CVarCallbackRegistry = CreateFromMixins(CallbackRegistryMixin);
+-- Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua
+CVarCallbackRegistry = Mixin(CreateFrame("Frame"), CVarCallbackRegistry);
+=== CVarCallbackRegistry:GetCVarValue ===
+-- Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua
+function CVarCallbackRegistry:GetCVarValue(cvar)
+	local value = self.cvarValueCache[cvar];
+	if value == nil then
+		value = GetCVar(cvar);
+
+		-- Only cache values if execution isn't tainted, as otherwise all
+		-- future reads of this cached value (until evicted by a CVAR_UPDATE)
+		-- will taint execution.
+		if self.cachable[cvar] and issecure() then
+			self.cvarValueCache[cvar] = value;
+		end
+	end
+	return value;
+end
 === C_ActionBar.EnableActionRangeCheck ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Documentation={1="True if changes in range for the action should dispatch ActionRangeCheckUpdate. False if the action no longer needs the event."},Name="enable",Nilable=false,Type="bool"}},Documentation={1="Used in conjunction with ActionRangeCheckUpdate to inform the UI when an action goes in or out of range with its current target."},Name="EnableActionRangeCheck",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.GetActionCooldownDuration ===
@@ -39810,6 +39841,9 @@ end
 		</ns0:Scripts>
 	</ns0:Button>
 
+=== UIPanelWindows ===
+-- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
+UIPanelWindows = {}
 === UISpecialFrames ===
 -- Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua
 UISpecialFrames = {

@@ -13,6 +13,7 @@
   "CHAT_FRAMES",
   "CHAT_FRAME_TEXTURES",
   "CLASS_ICON_TCOORDS",
+  "CVarCallbackRegistry",
   "C_ActionBar",
   "C_AddOns",
   "C_ClickBindings",
@@ -274,6 +275,7 @@
   "TradeFrameTradeButton",
   "TransmogFrame",
   "UIErrorsFrame",
+  "UIPanelWindows",
   "UIParent",
   "UISpecialFrames",
   "UiMapPoint",
@@ -644,6 +646,12 @@
    ],
    "hash": "f25447d9436d"
   },
+  "BankPanelMixin:SetBankType": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.lua"
+   ],
+   "hash": "7c780767eb5a"
+  },
   "BankPanelPurchaseButtonScriptTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/BankFrameTemplates.xml"
@@ -709,6 +717,19 @@
     "Interface/AddOns/Blizzard_SharedXML/SharedConstants.lua"
    ],
    "hash": "5ece382dde87"
+  },
+  "CVarCallbackRegistry": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua",
+    "Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua"
+   ],
+   "hash": "853a8c868b30"
+  },
+  "CVarCallbackRegistry:GetCVarValue": {
+   "files": [
+    "Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua"
+   ],
+   "hash": "92399c9ae3a8"
   },
   "C_ActionBar.EnableActionRangeCheck": {
    "files": [
@@ -6157,6 +6178,12 @@
     "Interface/AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml"
    ],
    "hash": "ae7e4d13db7a"
+  },
+  "UIPanelWindows": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua"
+   ],
+   "hash": "c57bf5fad9c6"
   },
   "UISpecialFrames": {
    "files": [

@@ -333,10 +333,61 @@ local function onLink(_, link)
 	if link == LINK then toggle() end
 end
 
+-- /hb taint: which of a few game values an addon wrote last, by asking issecurevariable
+-- per key. No value is read and nothing is written. A group is a table and the keys to ask
+-- (all its string keys unless listed); a group without a table asks global names. The bag
+-- opener's and the panel manager's own state are locals of the game's files, so the
+-- nearest values an addon can reach are asked instead.
+local BAG_FUNCTIONS = { "ToggleAllBags", "ToggleBackpack", "ToggleBag", "ToggleBackpack_Combined", "OpenAllBags",
+	"CloseAllBags", "OpenBackpack", "OpenBag", "OpenAllBagsMatchingContext" }
+
+-- blizzard: taint-reading
+local function taintGroups()
+	return {
+		{ "bank panel", table = BankFrame and BankFrame.BankPanel },
+		{ "bag functions (the opener's own state cannot be asked)", keys = BAG_FUNCTIONS },
+		{ "cached settings", table = CVarCallbackRegistry and CVarCallbackRegistry.cvarValueCache },
+		{ "panel list (the panel manager's own slots cannot be asked)", table = UIPanelWindows },
+		{ "game menu", table = GameMenuFrame },
+		{ "settings panel", table = SettingsPanel },
+		{ "quest window", table = QuestFrame },
+	}
+end
+
+local function taintLine(group)
+	local keys = group.keys
+	if not keys then
+		if type(group.table) ~= "table" then return "not there" end
+		keys = {}
+		if not HB.PCall(function() for k in pairs(group.table) do if type(k) == "string" then keys[#keys + 1] = k end end end) then
+			return "could not be read"
+		end
+		table.sort(keys)
+	end
+	local marked, failed = {}, 0
+	for _, key in ipairs(keys) do
+		local ok, secure, who
+		if group.table then ok, secure, who = HB.PCall(issecurevariable, group.table, key)
+		else ok, secure, who = HB.PCall(issecurevariable, key) end
+		if not ok then failed = failed + 1
+		elseif not secure then marked[#marked + 1] = key .. " (" .. (type(who) == "string" and who ~= "" and who or "unknown") .. ")" end
+	end
+	-- a group in which no ask succeeded is not called clean
+	if failed > 0 and failed == #keys then return "none of " .. failed .. " could be asked" end
+	local line = marked[1] and table.concat(marked, ", ") or ("clean (" .. (#keys - failed) .. " asked)")
+	return failed > 0 and (line .. "; " .. failed .. " could not be asked") or line
+end
+
+local function taintReport()
+	if InCombatLockdown() then HB.print("taint: not in combat") return end
+	for _, group in ipairs(taintGroups()) do HB.print("taint: " .. group[1] .. ": " .. taintLine(group)) end
+end
+
 function HB.Test.ErrorWindow() return win, counter end
 function HB.Test.ErrorSession() return thisSession() end
 
 function M:OnEnable()
+	self:RegisterSlash("taint", taintReport, "- which of a few game values (bank, bags, cached settings, panels) an addon wrote last")
 	if C_AddOns.IsAddOnLoaded("!BugGrabber") then
 		HB.print("Error catcher: BugGrabber is loaded, so HaploBox's catcher stays off until BugGrabber is disabled.")
 		return
