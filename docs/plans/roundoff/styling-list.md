@@ -26,13 +26,13 @@ Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23,
 
 | # | Frame | What stands out | Mark |
 |---|---|---|---|
-| B1 | Team frame | Names at normal size, everything else small. Its footer has a gold line and gold "TEAM", the only gold line in HaploBox | |
-| B2 | Team frame, status boxes | Label size fixed at 9, experience text at 8; both stay that size when a row grows | |
-| B3 | Raid tiles | Name and percent at 9, outlined; the team rows are plain | |
+| B1 | Team frame | Names at normal size, everything else small. Its footer has a gold line and gold "TEAM", the only gold line in HaploBox | kept (look lead, 2026-12-23): the gold line is the team frame's own mark |
+| B2 | Team frame, status boxes | Label size fixed at 9, experience text at 8; both stay that size when a row grows | kept (look lead, 2026-12-23): fixed sizes |
+| B3 | Raid tiles | Pet tiles: name and percent fixed at 9, outlined (on a bar). Raid member tiles take their text from the tile's size, outlined on taller tiles | kept (look lead, 2026-12-23): existing sizing |
 | B4 | Decurse bar | Plain squares with their own grey edge (A8) | |
-| B5 | Team buffs, Team debuffs | See-through, no edge (A7); small title (A1); time text at 8 | |
-| B6 | Player, pet, target, target's target, focus | The player and target names are normal size, the others small. A soft shadow round the frames, which no other HaploBox frame has | |
-| B7 | Combo points and druid mana | Same shadow as the unit frames | |
+| B5 | Team buffs, Team debuffs | See-through, no edge (A7); small title (A1); time text at 8 | A7 and A1 built (Finish 07.4); the time text stays at 8 (look lead, 2026-12-23) |
+| B6 | Player, pet, target, target's target, focus | The player and target names are normal size, the others small. A soft shadow round the frames, which no other HaploBox frame has | kept (look lead, 2026-12-23): the shadow is a setting of the unit frames |
+| B7 | Combo points and druid mana | Same shadow as the unit frames | kept (look lead, 2026-12-23): as B6 |
 | B8 | Cast bars | Even | |
 | B9 | Your buffs and debuffs | Black icon edge (A8) | |
 | B10 | Action bars, stance, pet, vehicle | The game's own button art; only the numbers and key texts are HaploBox's. The most visible difference from the flat frames around them | yes (owner, 2026-12-23) |
