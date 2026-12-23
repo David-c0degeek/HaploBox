@@ -231,7 +231,7 @@ Patch day, for a new client build:
 
 1. `python tests/run.py` passes (the full run, with no argument; `python tests/run.py <name>` runs only the test
    files whose name contains it, for work in progress): lint (luacheck, settings in `.luacheckrc`; ruff over the Python tooling), syntax,
-   bindings, test hooks, the addon's own media paths, Blizzard touch points, the build scripts' self-tests (tests/tools/) and behaviour tests. The lint checks globals: a game name read for
+   bindings, test hooks, the addon's own media paths, calls that may answer secrets used as conditions, the raw pcall count per file (tests/raw-pcall.json: a game call goes through `HB.Call`, `HB.Read` or `HB.PCall`, and a file's number is lowered in the change that lowers its count), Blizzard touch points, the build scripts' self-tests (tests/tools/) and behaviour tests. The lint checks globals: a game name read for
    the first time goes in `read_globals`; a global write is allowed only in the file that
    owns it (`files[...]`): a SavedVariable, a binding or slash name, or a contract another
    addon or a template reads. The tests are linted too, with every check but the global

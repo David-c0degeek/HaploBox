@@ -18,7 +18,8 @@ dialect WoW clients run. Six stages; behaviour runs only when the first five pas
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
   1b. Media, secrets and probes: every path into the addon's own folder that a Lua file names
      exists; no call the pinned client documentation flags as answering secret values is
-     itself a condition (secret_misuse says what that covers); the temporary probes still
+     itself a condition (secret_misuse says what that covers); no file has more or fewer
+     raw pcall calls than its number in tests/raw-pcall.json; the temporary probes still
      in the code are listed (--gate fails on them).
   2. Blizzard touch points: each is tagged with a contract (tests/blizzard/check.py,
      whose own self-test runs first); the patch check against a new UI source is run by
@@ -469,6 +470,34 @@ def secrets():
     return len(wrong) + len(bad) + (0 if flagged else 1)
 
 
+RAW_PCALL = TESTS / "raw-pcall.json"
+
+
+def raw_pcalls():
+    """Each TOC file's count of pcall and xpcall calls against its number in
+    tests/raw-pcall.json (a file not listed: 0). More fails: a game call goes through
+    HB.Call, HB.Read or HB.PCall. Fewer fails too, so the number is lowered in the change
+    that lowered the count and a later one cannot climb back to it."""
+    allowed, tokens, counts = json.loads(RAW_PCALL.read_text(encoding="utf-8")), blizzard_check().tokens, {}
+    for path in addon_files():
+        code = [t for t in tokens(path.read_text(encoding="utf-8")) if t.kind != "comment"]
+        counts[rel(path)] = sum(
+            1 for i, t in enumerate(code[:-1])
+            if t.kind == "name" and t.text in ("pcall", "xpcall") and code[i + 1].text == "(" and code[i + 1].kind == "op"
+            and not (i and code[i - 1].kind == "op" and code[i - 1].text in (".", ":")))
+    bad = 0
+    for name in sorted(set(counts) | set(allowed)):
+        have, may = counts.get(name, 0), allowed.get(name, 0)
+        if have > may:
+            print("FAIL raw pcall %s: %d calls, %d allowed; use HB.Call, HB.Read or HB.PCall" % (name, have, may))
+        elif have < may:
+            print("FAIL raw pcall %s: %d calls, its number is still %d; lower it in tests/%s" % (name, have, may, RAW_PCALL.name))
+        bad += have != may
+    if not bad:
+        print("ok   raw pcall: %d calls in %d files, none off its number" % (sum(counts.values()), sum(1 for n in counts.values() if n)))
+    return bad
+
+
 def blizzard():
     check = blizzard_check()
     import test_check
@@ -491,7 +520,7 @@ if __name__ == "__main__":
     if names:
         print("partial run: only the behaviour tests of files named *%s*" % names[0])
         sys.exit(1 if behaviour(names[0]) else 0)
-    bad = lint() + python_lint() + syntax() + media() + secrets() + probes(gate) + blizzard() + wire() + tools()
+    bad = lint() + python_lint() + syntax() + media() + secrets() + raw_pcalls() + probes(gate) + blizzard() + wire() + tools()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)
