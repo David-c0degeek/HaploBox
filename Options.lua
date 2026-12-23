@@ -1164,7 +1164,9 @@ local function showResults(query)
 				row.hl:SetAllPoints()
 				row.hl:SetColorTexture(1, 1, 1, 0)
 				row:SetScript("OnEnter", function(self) local r, g, b = HB.Style.Color("accent") self.hl:SetColorTexture(r, g, b, 0.12) end)
-				row:SetScript("OnLeave", function(self) self.hl:SetColorTexture(1, 1, 1, 0) end)
+				local function clear(self) self.hl:SetColorTexture(1, 1, 1, 0) end
+				row:SetScript("OnLeave", clear)
+				row:SetScript("OnHide", clear)  -- hidden under the pointer: no OnLeave before its next showing
 				row:SetScript("OnClick", function(self)
 					searchBox:ClearFocus()
 					showPage(self.pageId, self.key)

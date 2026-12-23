@@ -401,6 +401,66 @@ test("search reaches the team, profile and sound rows it names, and presses noth
 	marked(pane, "sound:shareError", offset, "a sound's row")
 end)
 
+test("opening every result of a broad search changes no setting", function()
+	login({}, standardTeam("Haplo"))
+	local function scalars(t, into, prefix)
+		for k, v in pairs(t) do
+			if type(v) ~= "table" then into[prefix .. tostring(k)] = v end
+		end
+		return into
+	end
+	local function saved() return scalars(HB.db.sounds, scalars(HB.db, {}, ""), "sounds.") end
+	local before, leader, profiles = saved(), HB.Leader(), #HB.Profiles.List()
+	HB.OpenOptions("look")
+	local hits = HB.Test.SearchSettings("e")
+	for i = 1, #hits do
+		HB.Test.ShowSettingsSearch("e")
+		local row = HB.Test.SettingsResults().rows[i]
+		row.scripts.OnEnter(row)
+		row.scripts.OnClick(row)
+		eq(HB.Test.SettingsPage(), hits[i].page.id, "opened: " .. hits[i].item[3])
+	end
+	local after = saved()
+	for k, v in pairs(before) do eq(after[k], v, "unchanged: " .. k) end
+	for k in pairs(after) do assert(before[k] ~= nil, "nothing new saved: " .. k) end
+	eq(HB.Leader() .. " " .. #HB.Profiles.List(), leader .. " " .. profiles, "leader and profiles as they were")
+end)
+
+test("a result row clicked under the pointer is not highlighted when the list returns", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	HB.Test.ShowSettingsSearch("free-for-all")
+	local row = HB.Test.SettingsResults().rows[1]
+	row.scripts.OnEnter(row)
+	eq(row.hl.color[4] > 0, true, "highlighted under the pointer")
+	row.scripts.OnClick(row)
+	-- the list hides with the pointer still on the row; the game's hide runs the row's OnHide
+	row.scripts.OnHide(row)
+	HB.Test.ShowSettingsSearch("e")
+	eq(row:IsShown() and row.hl.color[4], 0, "the reused row is clear")
+end)
+
+test("a search with no match says so, shows no row and no page; clearing it returns to the page unmarked", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	HB.Test.ShowSettingsSearch("free-for-all")
+	local row = HB.Test.SettingsResults().rows[1]
+	row.scripts.OnClick(row)
+	local pane = HB.Test.SettingsPane()
+	assert(pane.mark:IsShown(), "a result's rows marked")
+	local page = HB.Test.SettingsPage()
+	HB.Test.ShowSettingsSearch("zzz no such thing")
+	local results = HB.Test.SettingsResults()
+	eq(results.head.text, "Nothing found", "says so")
+	for i, r in ipairs(results.rows) do eq(r:IsShown(), false, "no row " .. i) end
+	eq(HB.Test.SettingsPage(), nil, "no page")
+	eq(pane:IsShown(), false, "the page is hidden")
+	HB.Test.ShowSettingsSearch("")
+	eq(HB.Test.SettingsPage(), page, "cleared: the last page again")
+	eq(results:IsShown(), false, "the list is gone")
+	eq(pane.mark:IsShown(), false, "and nothing is marked")
+end)
+
 test("a part's own page: shown with its settings while the part runs, a note while it is off", function()
 	login({}, standardTeam("Haplo"))
 	local page
