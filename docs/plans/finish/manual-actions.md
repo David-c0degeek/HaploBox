@@ -20,6 +20,8 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 - **02.16** A dungeon with every part on, then the reading command; send its lines and any blocked action.
 - **04.7** `/hb cpu` again in the same busy place.
 - **05.9** In play: sharp edges after moving a frame, meter numbers in combat, a quest grey stays in the bag, range dims a far team member. When a guild with a repair limit is at hand: one repair that costs more than the limit, and the chat lines it gives (does the guild call take the rest from your money itself, or does HaploBox's look half a second later pay it).
+- **05.10** On a character with a heal it has learned and casts on a friendly target, out of combat, in a party of just that character and one team member (so the member is "party1"). Walk away from the member until its row in the team frame has just faded and wait a second. There, paste this line with the name of your heal in place of Flash Heal, and send the two lines it prints. Then take one step back toward the member, wait a second until the row is full again, and send the two lines once more.
+  `/run local u,s="party1","Flash Heal" print("general",UnitInRange(u)) print("spell",C_Spell.IsSpellInRange(s,u))`
 - **06.3** One finished action row, at Main and on a follower, in and out of combat, mouse and keys. What reads wrong?
 - **06.6** All bars after roll-out: mouse and key, page change, cooldown and range in combat, stance, pet and vehicle, no blocked action.
 - **08.3** Unlock mode: is it clear which layout you are moving?
