@@ -105,7 +105,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 01 | Open bugs | WAITS on owner answers (01.1, 01.5, 01.7, 01.9, 01.10, 01.13, 01.15) | agent and owner |
 | [ ] | 02 | Guides | WAITS on session 1 | agent and owner |
 | [ ] | 03 | Rares | WAITS on the probe (03.1) | agent and owner |
-| [ ] | 04 | Profession guides | WAITS on the profession records (04.1) | agent and owner |
+| [ ] | 04 | Profession guides | WAITS on owner checks (04.1, 04.6, 04.8); the guide itself is built | agent and owner |
 | [ ] | 05 | Built parts | WAITS on checks | mostly owner |
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
 | [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |

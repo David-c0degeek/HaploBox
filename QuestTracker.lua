@@ -153,7 +153,7 @@ local function draw()
 	for i = 1, math.min(#guide, 1 + GUIDE_NEXT) do
 		local s = guide[i]
 		local inLog = s.kind ~= "accept" and s.questID or nil
-		local skippable = i == 1 and not s.leader   -- the leader's step is not this toon's to skip
+		local skippable = i == 1 and HB.Guide.CanSkip(s)
 		local b = add(HB.Guide.Text(s), i == 1 and YELLOW or GREY, inLog, i > 1, skippable)
 		local waiting = i == 1 and HB.Guide.WaitingText()
 		if waiting then add(waiting, GREY, nil, true) end

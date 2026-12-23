@@ -1436,6 +1436,12 @@
    ],
    "hash": "3109cc7ff63e"
   },
+  "C_SpellBook.IsSpellKnown": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ec695b478bb5"
+  },
   "C_SpellBook.PickupSpellBookItem": {
    "files": [
     "API documentation"
@@ -1501,6 +1507,12 @@
     "API documentation"
    ],
    "hash": "4cb650cd5dc3"
+  },
+  "C_TradeSkillUI.GetRecipeSchematic": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "607222df6c16"
   },
   "C_TradeSkillUI.IsNPCCrafting": {
    "files": [
@@ -7154,6 +7166,12 @@
     "API documentation"
    ],
    "hash": "fec03c640275"
+  },
+  "event SKILL_LINES_CHANGED": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f4028d164870"
   },
   "event SPELLS_CHANGED": {
    "files": [

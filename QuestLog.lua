@@ -201,16 +201,20 @@ local function drawPage()
 	local zoneText = { [0] = "Current zone" }   -- a dungeon's value is its id negated
 	for _, z in ipairs(page.zones) do zoneText[z.map] = z.name end
 	for _, d in ipairs(page.dungeons or {}) do zoneText[-d.id] = d.name end
+	-- a profession's value is "p" and its skill line, 0 for all of the toon's
+	page.professions = on("professionguide") and HB.ProfessionGuide.Mine() or {}
+	zoneText.p0 = "My professions"
+	if pick.profession and pick.profession ~= 0 then zoneText["p" .. pick.profession] = HB.ProfessionGuide.Name(pick.profession) end
 	page.zone.choiceText = zoneText
 	-- a picked dungeon the quest facts do not know shows as the zone the guide then uses
-	page.zone:SetValue(pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
+	page.zone:SetValue(pick.profession and "p" .. pick.profession or pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
 	page.levels:SetValue(pick.any and ANY or pick.min or 0)
 	page.off:SetText(HB.Guide.Off() and "On" or "Off")
 	page.skip:Hide()
 	add("Guide", BLUE)
 	if #steps == 0 then add(HB.Guide.Off() and "Guide off" or "No guide steps", GREY) end
 	for i = 1, math.min(#steps, 1 + NEXT) do
-		local skippable = i == 1 and not steps[1].leader   -- the leader's step is not this toon's to skip
+		local skippable = i == 1 and HB.Guide.CanSkip(steps[1])
 		local top = add(HB.Guide.Text(steps[i]), i == 1 and YELLOW or GREY, i > 1, skippable)
 		if skippable then
 			page.skip.step = steps[1]
@@ -275,7 +279,10 @@ local function buildGuide()
 	local function pickWith(field)
 		return function(v)
 			local p = HB.Guide.Pick() or {}
-			if field == "map" then   -- a zone, a dungeon (its id negated) or the current zone
+			p.profession = nil   -- a zone or a level range: the quest guide again
+			if type(v) == "string" then
+				p = { profession = tonumber(v:sub(2)) }
+			elseif field == "map" then   -- a zone, a dungeon (its id negated) or the current zone
 				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
 			else
 				p.any = v == ANY or nil
@@ -309,6 +316,11 @@ local function buildGuide()
 				or "Dungeons: QuestieDB's dungeon list not found", disabled = true }
 		else
 			items[#items + 1] = { text = "Dungeons", submenu = dungeons }
+		end
+		if #page.professions > 0 then
+			local mine = { item("p0", "My professions") }
+			for _, p in ipairs(page.professions) do mine[#mine + 1] = item("p" .. p.line, p.name) end
+			items[#items + 1] = { text = "Professions", submenu = mine }
 		end
 		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
 	end)

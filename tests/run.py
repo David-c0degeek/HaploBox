@@ -311,7 +311,8 @@ def blizzard():
 def tools():
     sys.path.insert(0, str(TESTS / "tools"))
     import test_guide_facts
-    return test_guide_facts.main()
+    import test_profession_recipes
+    return test_guide_facts.main() + test_profession_recipes.main()
 
 
 if __name__ == "__main__":

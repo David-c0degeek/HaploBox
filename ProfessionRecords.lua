@@ -18,6 +18,8 @@ local COLOURS = { [0] = "orange", [1] = "yellow", [2] = "green", [3] = "grey" }
 local session = 0   -- grows when a profession window opens or closes
 local open = false
 
+local function number(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
+
 local function records()
 	if type(HaploBoxCharDB.profRecords) ~= "table" then HaploBoxCharDB.profRecords = {} end
 	return HaploBoxCharDB.profRecords
@@ -72,6 +74,17 @@ local function record(asked, profession)
 		if seen then r.recipes[id] = seen end
 	end
 	all[p.id] = r
+	HB.Notify("ProfessionRecordsChanged")
+end
+
+-- What this character's profession window last showed of a recipe, damaged fields left out:
+-- { d (0-3, 3 grey), skill (the toon's then), grey, ups }; nil when never seen
+function HB.ProfessionRecord(line, spell)
+	local all = HaploBoxCharDB.profRecords
+	local list = type(all) == "table" and type(all[line]) == "table" and all[line].recipes
+	local c = type(list) == "table" and list[spell]
+	if not (type(c) == "table" and number(c.skill)) then return nil end
+	return { d = c.d, skill = c.skill, grey = number(c.grey) and c.grey > 0 and c.grey or nil, ups = number(c.ups) and c.ups or nil }
 end
 
 -- one read a frame, bound to this window and the profession of its latest change (read
@@ -90,8 +103,6 @@ local function changed()
 		record(asked, wanted)
 	end)
 end
-
-local function number(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
 
 -- a recorded profession as one line, nil when the record is damaged. Each recipe counts as
 -- last seen, maybe at another skill (a filter shows some recipes only now and then).

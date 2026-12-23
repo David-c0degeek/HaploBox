@@ -1307,6 +1307,17 @@
    "C_TradeSkillUI.GetFilteredRecipeIDs"
   ]
  },
+ "profession-guide": {
+  "why": "The profession guide lists this toon's professions as the game's professions book does (Blizzard_Professions Camelot ProfessionsMixin:RefreshRightTabs: two primary and up to five others): GetProfessions gives an index each, nil for none; GetProfessionInfo(index) gives name, icon, rank, max rank, number of spells, spell offset, skill line. C_TradeSkillUI.GetRecipeSchematic(recipe, false) gives a CraftingRecipeSchematic whose reagentSlotSchematics each have reagents (the first's itemID), quantityRequired and required. C_SpellBook.IsSpellKnown(recipe spell, Enum.SpellBookSpellBank.Player) tells whether the character knows a recipe.",
+  "symbols": [
+   "C_TradeSkillUI.GetRecipeSchematic",
+   "C_SpellBook.IsSpellKnown"
+  ],
+  "unchecked": [
+   "GetProfessions",
+   "GetProfessionInfo"
+  ]
+ },
  "guide-zones": {
    "why": "The guide picker lists the zones of the toon's continent: MapUtil.GetMapParentInfo walks C_Map.GetMapInfo parents to the first map of Enum.UIMapType.Continent; C_Map.GetMapChildrenInfo(continent, Enum.UIMapType.Zone, true) returns UiMapDetails (mapID, name) for its zones.",
    "symbols": [

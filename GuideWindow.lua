@@ -32,7 +32,7 @@ local function whom(s)
 		local name = HB.QuestDB.Name("dungeon", s.dungeon)
 		return name and "Inside " .. name
 	end
-	if s.kind == "do" or not (place and place.id) then return nil end
+	if s.kind == "do" or s.kind == "gather" or not (place and place.id) then return nil end
 	local name = HB.QuestDB.Name(place.kind, place.id)
 	if not name then return nil end
 	return (place.kind == "object" and "Use " or "Talk to ") .. name
@@ -82,6 +82,10 @@ local function directions(s)
 	local function add(text, colour, indent) out[#out + 1] = { text, colour, indent } end
 	local talk = whom(s)
 	if talk then add(talk, WHITE) end
+	if s.profession then
+		add(HB.Guide.Text(s), WHITE)
+		for _, line in ipairs(HB.ProfessionGuide.Lines(s)) do add(line, GREY, true) end
+	end
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then
 			add(HB.Guide.QuestTitle(s, i), WHITE)
@@ -242,12 +246,12 @@ local function draw()
 	local s = steps[1]
 	win.nav:SetText(navText(steps))
 	win.back:SetEnabled(HB.Guide.CanUndo())
-	win.forward:SetEnabled(s ~= nil and not s.leader)   -- the leader's step is not this toon's to skip
+	win.forward:SetEnabled(s ~= nil and HB.Guide.CanSkip(s))
 	win.where, win.move = nil, nil
 	win.band:Hide()
 	win.icon:Hide()
 	win.bar:Hide()
-	if HB.QuestDB.Native() then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
+	if HB.QuestDB.Native() and not (s and s.profession) then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
 	if not s then
 		add(HB.Guide.Off() and "Guide off: /hb guide on" or "No guide steps", GREY, 0)
 	else
@@ -259,7 +263,7 @@ local function draw()
 		local dirs = directions(s)
 		for _, d in ipairs(dirs) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
 		if not where and #dirs == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
-		win.icon:SetAtlas(ICON[s.kind])
+		win.icon:SetAtlas(ICON[s.kind] or ICON["do"])   -- a profession's step has no icon of its own
 		win.icon:Show()
 		win.band:SetColorTexture(HB.Style.Color("accent"))   -- the accent can change: set on each draw
 		win.band:SetHeight(text.y + 2)

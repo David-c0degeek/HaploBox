@@ -88,6 +88,8 @@ QuestLog.lua
 QuestTips.lua
 QuestPins.lua
 QuestPins.xml
+ProfessionRecipes.lua
+ProfessionGuide.lua
 Guide.lua
 GuideTips.lua
 GuideWindow.lua

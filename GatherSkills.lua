@@ -6,8 +6,23 @@ local HB = HaploBox
 local NODES = {}
 HB.GatherSkills = {
 	LINE = { h = 182, o = 186 },   -- the Herbalism and Mining skill lines
+	SKINNING = 393,                -- the Skinning skill line
 	NODES = NODES,
 }
+
+-- The skill steps of a beast of a level, in the same order. Skinning needs 1 up to level 10,
+-- (level - 10) x 10 up to 20, level x 5 above; the steps come 25, 50 and 100 after it (counted
+-- from 0 when it is 1).
+function HB.GatherSkills.SkinSteps(level)
+	local need = level <= 10 and 1 or level <= 20 and (level - 10) * 10 or level * 5
+	local from = need == 1 and 0 or need
+	return { need, from + 25, from + 50, from + 100 }
+end
+
+-- the highest beast level a Skinning skill takes
+function HB.GatherSkills.SkinLevel(skill)
+	return skill < 100 and 10 + math.floor(skill / 10) or math.floor(skill / 5)
+end
 
 local function add(kind, rows)
 	for _, r in ipairs(rows) do NODES[r[1]] = { kind = kind, select(2, unpack(r)) } end

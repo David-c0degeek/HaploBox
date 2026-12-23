@@ -71,7 +71,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 
 - **02.7** Yes or no to removing the arrow's old saved walks, once my facts build has read them. The learned zone crossings stay.
 - **03.6** Rare alert, button, pins and sharing; then uninstall RareScanner.
-- **04.6, 04.8** Play a profession path; check the others.
+- **04.6, 04.8** Switch the Profession guide part on, `/reload`. Quest log, Guide page, zone list, Professions: pick one. Play along its path and note each poor step. Look whether the guide window lists the reagents while the profession window is closed. Then check the others and "My professions".
 - **06.2** A socketed item, dual spec, a vehicle.
 - **08.2, 08.4** Mark what to restyle; check it in a big and a small window.
 - **09.2** Dungeon arrow: build or drop.

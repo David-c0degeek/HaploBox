@@ -608,6 +608,34 @@ test("the Guide page's picker: a dungeon from the Dungeons menu, back to a zone"
 	eq(HB.Guide.Pick().map .. " " .. tostring(HB.Guide.Pick().dungeon), "1431 nil", "a zone again")
 end)
 
+test("the Guide page's picker: a profession from the Professions menu, its step on the page, back to a zone", function()
+	GetProfessions = function() return 1 end
+	GetProfessionInfo = function() return "Skinning", 1, 20, 75, 1, 0, 393 end
+	local page, tabs = guideLog({ db = { modules = { questlog = true, guides = true, professionguide = true } }, steps = {
+		{ kind = "wait", profession = "Skinning", titles = { "Reach level 20" }, title = "Reach level 20", quests = {} } } })
+	HB.Guide.Zones = function() return { { map = 1431, name = "Duskwood" } } end
+	click(tabs.guide)
+	eq(pageText(page), "Guide|Skinning: Reach level 20", "the step as one line")
+	eq(page.skip:IsShown(), false, "nothing to skip to")
+	page.zone.scripts.OnClick(page.zone)
+	local menu
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do if r:IsShown() and r.item and r.item.text == "Professions" then menu = r.item.submenu end end
+	assert(menu, "a Professions menu")
+	eq(menu[1].text .. "," .. menu[2].text, "My professions,Skinning", "the toon's own")
+	menu[2].pick(menu[2].value)
+	eq(HB.Guide.Pick().profession, 393, "picked")
+	eq(page.zone.label.text, "Skinning", "shown")
+	menu[1].pick(menu[1].value)
+	eq(HB.Guide.Pick().profession, 0, "all of them")
+	eq(page.zone.label.text, "My professions", "shown")
+	page.zone.scripts.OnClick(page.zone)
+	if not HB.UI.OpenMenu() then page.zone.scripts.OnClick(page.zone) end
+	for _, r in ipairs(HB.UI.OpenMenu().rows) do
+		if r:IsShown() and r.value == 1431 then r.scripts.OnClick(r) end
+	end
+	eq(HB.Guide.Pick().map .. " " .. tostring(HB.Guide.Pick().profession), "1431 nil", "a zone again")
+end)
+
 test("the Guide page's picker says why it offers no dungeon: no list from QuestieDB, or an empty one", function()
 	local page, tabs = guideLog()
 	HB.Guide.Zones = function() return {} end

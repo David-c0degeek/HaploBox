@@ -320,7 +320,8 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 -- ---------------------------------------------------------------- the pick
 -- The player's choice of zone or dungeon and level range, per character: { map, min, max,
 -- any (true: every quest the toon can take, no min or max), dungeon (the id of a dungeon or
--- wing the quest facts list; then no map) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
+-- wing the quest facts list; then no map), profession (a skill line, or 0 for all of the
+-- toon's professions; then nothing else) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -340,6 +341,7 @@ end
 
 local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
+	if p.profession ~= nil and HB.ProfessionGuide.Valid(p.profession) then return { profession = p.profession } end
 	local known = knownDungeon(p.dungeon)
 	local dungeon = known and known.id
 	local map, min, max = not dungeon and clientMap(p.map) or nil, whole(p.min) and p.min, whole(p.max) and p.max
@@ -481,6 +483,7 @@ local function workOut(team, pause)
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
 	local pick = G.Pick() or {}
+	if pick.profession then return HB.ProfessionGuide.Steps(pick.profession, skips(), pause) end
 	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
 	local from = map == here and x and { map = here, x = x, y = y } or nil   -- where the toon stands, when on map
@@ -633,7 +636,7 @@ local function point(s)
 	if p and p.kind == "dungeon" and inInstance() then clear() return end
 	if not free() then return end
 	if not p then clear() return end
-	if s.kind ~= "accept" and p.kind ~= "dungeon" and HB.QuestTargets.InLog(s.questID) then
+	if s.questID and s.kind ~= "accept" and p.kind ~= "dungeon" and HB.QuestTargets.InLog(s.questID) then
 		HB.Call(C_SuperTrack.SetSuperTrackedQuestID, s.questID)
 		track(s.questID)
 		return
@@ -699,8 +702,14 @@ local waiting        -- the names the head waits for, or nil while the team is b
 local waitingGroup   -- the group (HB.LeadingKey) those names were for
 local rebuild, askTeam, job
 
+-- a profession picked: each toon follows its own, with no team queue and no leader's step
+local function alone()
+	local pick = G.Pick()
+	return pick ~= nil and pick.profession ~= nil
+end
+
 local function teamMode()
-	return HB.db.guideTeam and not off() and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
+	return HB.db.guideTeam and not off() and not alone() and HB.IAmLeader() and #HB.TeamMembersInGroup("any") > 0
 end
 
 local asker = HB.TeamAsk("V", {
@@ -999,7 +1008,7 @@ local function publish(list)
 		steps = queue
 	else
 		queue, waiting, restored = {}, nil, nil
-		steps = withLeader(list)
+		steps = alone() and list or withLeader(list)
 	end
 	sendStep()
 	keepSending()
@@ -1076,7 +1085,10 @@ end
 -- titles (one per quest), places (one per quest, on this toon's own steps), questID, title
 -- and place (the first's; place { map, x, y } in 0-1 units, nil: none), level, escort (a quest that starts for the whole group), dungeon (on a
 -- step done in a dungeon: its id, as Dungeons gives it), wingUnknown (in a dungeon's wing: a set of the quests
--- whose wing is not known) }. Callback "GuideChanged" after they are worked out.
+-- whose wing is not known) }. A profession's step (ProfessionGuide.lua) has no quests and no
+-- questID; its kind is train, buy, craft, gather or wait, and it carries profession (the
+-- name) and skip (the key that skips it, nil when it cannot be skipped). Callback
+-- "GuideChanged" after they are worked out.
 function G.Steps() return steps end
 
 -- With the team mode on: the names the current step waits for ({} when none), or
@@ -1096,6 +1108,7 @@ end
 
 -- a step as one line: "Take: A, B (escort)"
 function G.Text(s)
+	if s.profession then return s.profession .. ": " .. s.title end
 	local titles = {}
 	for i in ipairs(s.titles) do titles[i] = G.QuestTitle(s, i) end
 	return STEP_TEXT[s.kind] .. ": " .. table.concat(titles, ", ") .. (s.escort and " (escort)" or "")
@@ -1138,12 +1151,17 @@ end
 -- its own, so undoing it cannot bring back an earlier skip)
 local undo = {}
 
--- skip a step for this character: each of its quests, for this kind of step
+-- whether this toon can skip a step: not the leader's (only the leader moves it on), nor a
+-- profession's step nothing can take the place of
+function G.CanSkip(s) return not s.leader and (s.profession == nil or s.skip ~= nil) end
+
+-- skip a step for this character: each of its quests, for this kind of step; a profession's
+-- recipe is left out from then on
 function G.Skip(s)
-	if s.leader then return end   -- the leader's step: only the leader moves it on
-	local added = {}
-	for _, id in ipairs(s.quests) do
-		local key = s.kind .. ":" .. id
+	if not G.CanSkip(s) then return end
+	local added, keys = {}, { s.skip }   -- a profession's step has one key, or none when it cannot be skipped
+	for _, id in ipairs(s.quests) do keys[#keys + 1] = s.kind .. ":" .. id end
+	for _, key in ipairs(keys) do
 		if not skips()[key] then
 			skips()[key] = true
 			added[#added + 1] = key
@@ -1181,6 +1199,7 @@ function M:OnEnable()
 	self:RegisterCallback("TeamChanged", groupChanged)   -- a HaploBox handover comes without a game event
 	self:RegisterComm("O", onStep)
 	self:RegisterCallback("TeamQuestsChanged", function() if not job then askTeam() end end)
+	self:RegisterCallback("ProfessionPathChanged", function() if alone() then rebuild() end end)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
 		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again

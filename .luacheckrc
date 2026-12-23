@@ -53,7 +53,7 @@ read_globals = {
 	"GetMouseFoci", "GetNetStats", "GetNormalizedRealmName", "GetNumActiveQuests",
 	"GetNumAvailableQuests", "GetNumBindings", "GetNumGroupMembers", "GetNumLootItems",
 	"GetNumMacros", "GetNumQuestChoices", "GetNumRoutes", "GetNumShapeshiftForms",
-	"GetNumTrainerServices", "GetPetActionCooldown", "GetPhysicalScreenSize", "GetPlayerFacing", "GetQuestDifficultyColor", "QuestDifficultyColors",
+	"GetNumTrainerServices", "GetPetActionCooldown", "GetPhysicalScreenSize", "GetPlayerFacing", "GetProfessionInfo", "GetProfessions", "GetQuestDifficultyColor", "QuestDifficultyColors",
 	"GetQuestID", "GetQuestMoneyToGet", "GetQuestReward", "GetRaidTargetIndex", "GetRealmName",
 	"GetRepairAllCost", "GetServerTime", "GetShapeshiftFormCooldown", "GetShapeshiftFormInfo",
 	"GetStringFromModifiers", "GetTaxiMapID", "GetTime", "GetTradePlayerItemInfo",

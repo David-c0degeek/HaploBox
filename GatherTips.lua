@@ -20,18 +20,10 @@ local M = HB.NewModule("gathertips", {
 	} },
 })
 
-local SKINNING, BEAST = 393, 1   -- the Skinning skill line; UnitCreatureType's id for a beast
+local BEAST = 1   -- UnitCreatureType's id for a beast
 local KIND = { h = { "gatherTipHerbs", "Herbalism", GS.LINE.h }, o = { "gatherTipOre", "Mining", GS.LINE.o },
-	s = { "gatherTipSkin", "Skinning", SKINNING } }
+	s = { "gatherTipSkin", "Skinning", GS.SKINNING } }
 local STEP = { "verydifficult", "difficult", "standard", "trivial" }   -- each step's colour, from its number on
-
--- Skinning needs 1 up to level 10, (level - 10) x 10 up to 20, level x 5 above; the steps
--- come 25, 50 and 100 after it (counted from 0 when it is 1)
-local function skinSteps(level)
-	local need = level <= 10 and 1 or level <= 20 and (level - 10) * 10 or level * 5
-	local from = need == 1 and 0 or need
-	return { need, from + 25, from + 50, from + 100 }
-end
 
 local function paint(key, text)
 	if not key then return text end
@@ -89,7 +81,7 @@ local function onUnit(tip, data)
 	local okType, _, typeID = pcall(UnitCreatureType, unit)   -- blizzard: node-skill
 	if not okType or HB.secret(typeID) or typeID ~= BEAST then return end
 	local level = HB.Read("number", UnitLevel, unit)
-	if level and level > 0 then tip:AddLine(text("s", skinSteps(level)), 1, 1, 1) end
+	if level and level > 0 then tip:AddLine(text("s", GS.SkinSteps(level)), 1, 1, 1) end
 end
 
 function M:OnEnable()

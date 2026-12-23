@@ -3459,6 +3459,8 @@ CLASS_ICON_TCOORDS = {
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns true if the spell can be cast on the player or other friendly targets"},Name="IsSpellHelpful",Returns={1={Name="isHelpful",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.PickupSpell ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellBook.IsSpellKnown ===
+{Arguments={1={Name="spellID",Nilable=false,Type="number"},2={Default="Player",Name="spellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if a player knows a spell. This function can also return true for spells that aren't in the spellbook, such as temporarily-granted abilities"},Name="IsSpellKnown",Returns={1={Name="isKnown",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
@@ -3482,6 +3484,8 @@ CLASS_ICON_TCOORDS = {
 {Name="GetBaseProfessionInfo",Returns={1={Name="info",Nilable=false,Type="ProfessionInfo"}},Type="Function"}
 === C_TradeSkillUI.GetRecipeInfo ===
 {Arguments={1={Name="recipeSpellID",Nilable=false,Type="number"},2={Name="recipeLevel",Nilable=true,Type="luaIndex"}},Name="GetRecipeInfo",Returns={1={Name="recipeInfo",Nilable=true,Type="TradeSkillRecipeInfo"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_TradeSkillUI.GetRecipeSchematic ===
+{Arguments={1={Name="recipeSpellID",Nilable=false,Type="number"},2={Name="isRecraft",Nilable=false,Type="bool"},3={Name="recipeLevel",Nilable=true,Type="luaIndex"}},Name="GetRecipeSchematic",Returns={1={Name="schematic",Nilable=false,Type="CraftingRecipeSchematic"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_TradeSkillUI.IsNPCCrafting ===
 {Name="IsNPCCrafting",Returns={1={Name="result",Nilable=false,Type="bool"}},Type="Function"}
 === C_Trainer.GetTrainerType ===
@@ -41227,6 +41231,8 @@ end
 {LiteralName="QUEST_WATCH_LIST_CHANGED",Name="QuestWatchListChanged",Payload={1={Name="questID",Nilable=true,Type="number"},2={Name="added",Nilable=true,Type="bool"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event RAID_TARGET_UPDATE ===
 {LiteralName="RAID_TARGET_UPDATE",Name="RaidTargetUpdate",SynchronousEvent=true,Type="Event"}
+=== event SKILL_LINES_CHANGED ===
+{LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
 === event SPELL_UPDATE_CHARGES ===
