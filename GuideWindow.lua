@@ -342,7 +342,7 @@ local function build()
 		if s then HB.Guide.Skip(s) end
 	end)
 	win.forward:SetPoint("TOPRIGHT", -PAD, -28)
-	win.nav = HB.Style.Text(win, 11)
+	win.nav = HB.Style.Text(win, 11, nil, true)
 	win.nav:SetPoint("LEFT", win.back, "RIGHT", 6, 0)
 	win.nav:SetPoint("RIGHT", win.forward, "LEFT", -6, 0)
 	win.nav:SetJustifyH("CENTER")

@@ -418,7 +418,7 @@ function UI.Input(parent, w, placeholder)
 end
 
 -- ---------------------------------------------------------------- scroll area
--- Lines of text laid out top down in parent from a pool of font strings of size: t:Start()
+-- Plain lines of text (for a HaploBox background) laid out top down in parent from a pool of font strings of size: t:Start()
 -- before each layout, t:Add(text, colour, x, width) puts one at x under the last and returns
 -- it and its top, t.y is the height so far (a caller may add a gap to it), t:End() hides
 -- the lines this layout did not use and returns the height. t.lines is the pool.
@@ -429,7 +429,7 @@ function UI.TextLines(parent, size, minHeight)
 		self.n = self.n + 1
 		local fs = self.lines[self.n]
 		if not fs then
-			fs = S.Text(parent, size)
+			fs = S.Text(parent, size, nil, true)
 			fs:SetJustifyH("LEFT")
 			self.lines[self.n] = fs
 		end

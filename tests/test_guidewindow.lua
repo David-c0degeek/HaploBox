@@ -37,6 +37,8 @@ test("an accept step: whom to talk to, each quest to take, where with the distan
 	eq(texts(win), "Map 1429 53.0, 54.0  (120 yd)|Talk to Marshal Dughan|Accept: Kobold Camp|Accept: Wolves"
 		.. "|Then:|Do: Bear Hides|Hand in: The Letter", "the directions")
 	eq(win.nav.text, "Map 1429  (3 steps)", "the step's zone and the steps left")
+	eq(win.nav.fontFlags, "", "plain on the window's own background")
+	eq(win.lines[1].fontFlags, "", "its lines too")
 	eq(win.icon.atlas, "QuestNormal", "the accept icon")
 	eq(win.bar:IsShown(), false, "no bar on an accept step")
 	local skipped

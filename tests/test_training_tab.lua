@@ -64,6 +64,10 @@ test("the tab opens the page: what to train now with its cost, the next levels, 
 	eq(title.fontFlags, nil, "and plain")
 	eq(rowWith("^Available now: %d").label.textColor[2], HB.Style.COLORS.good[2], "the now heading in the style's green")
 	eq(HaploBoxTrainingPage.hint.textColor[1], HB.Style.COLORS.textDim[1], "the hint in the style's dim grey")
+	local row = rowWith("^Available now: %d")
+	for what, fs in pairs({ label = row.label, cost = row.right, total = HaploBoxTrainingPage.total, hint = HaploBoxTrainingPage.hint }) do
+		eq(fs.fontFlags, "", what .. ": plain on the page's own background")
+	end
 	assert(rowFor(122), "Frost Nova to train now")
 	assert(rowWith("^Level 12: "), "the coming level")
 	assert(rowWith("^Needs an earlier rank first: "), "missing ranks")

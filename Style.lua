@@ -257,10 +257,12 @@ function S.SetFont(fs, size, flags, kind)
 	setFace(fs, S.Font(kind), size, flags)
 end
 
--- an outlined text on parent (white unless a colour { r, g, b } is given)
-function S.Text(parent, size, colour)
+-- a text on parent (white unless a colour token or { r, g, b } is given): outlined, to read
+-- on the game world, the map, a bar or an icon; plain = true for a text on a HaploBox
+-- background
+function S.Text(parent, size, colour, plain)
 	local fs = parent:CreateFontString(nil, "OVERLAY")
-	S.SetFont(fs, size, "OUTLINE")
+	S.SetFont(fs, size, not plain and "OUTLINE" or nil)
 	colour = type(colour) == "string" and S.COLORS[colour] or colour or { 1, 1, 1 }
 	fs:SetTextColor(colour[1], colour[2], colour[3])
 	return fs

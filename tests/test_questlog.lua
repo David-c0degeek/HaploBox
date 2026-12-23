@@ -456,6 +456,7 @@ test("the Guide tab shows the guide's steps over the list; the Quests tab brings
 	eq(page.points.TOPLEFT[2], QuestMapFrame.QuestsFrame.ScrollFrame, "under the list's search row")
 	eq(page.points.BOTTOMRIGHT[2], QuestMapFrame.ContentsAnchor, "over the list's scrollbar strip too")
 	eq(pageText(page), "Guide|Take: Kobold Camp, Wolves|Waiting for: Elya, Nyra|Do: Bear Hides|Hand in: The Letter (escort)", "the steps")
+	eq(page.lines[1].fontFlags, "", "plain on the page's own background")
 	assert(page.skip:IsShown(), "Skip on the current step")
 	local skipped
 	HB.Guide.Skip = function(st) skipped = st end
