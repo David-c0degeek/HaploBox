@@ -262,3 +262,158 @@ test("while Edit Mode is open nothing moves; on leaving it the raid frames park"
 	eq(CompactRaidFrameContainer:GetParent() ~= UIParent, true, "parked once it closes")
 	EditModeManagerFrame = nil
 end)
+
+-- ---------------------------------------------------------------- the sample raid
+-- a team of three in a party, no raid
+local function teamSetup(db)
+	W.header = true
+	W.raid = nil
+	blizzard()
+	party("Elya", "Nyra")
+	db = db or {}
+	db.teamFrame = db.teamFrame or "show"
+	login(db, standardTeam("Haplo"))
+end
+
+-- what a sample must leave alone on the team frame
+local function placeOf(f)
+	return table.concat({ f.scale or 1, f.width, f.height, f.point[1], f.point[4], f.point[5] }, " ")
+end
+
+test("the sample raid: only in unlock mode with its switch on; ten plain tiles; nothing left after", function()
+	teamSetup()
+	local f = HaploBoxPartyFrame
+	local before = placeOf(f)
+	eq(HB.db.teamRaidSample, false, "off by default")
+	HB.Unlock.Open()
+	eq(HaploBoxRaidSample, nil, "switched off: nothing made")
+	HB.Unlock.Close()
+	HB.SetOption("teamRaidSample", true)
+	eq(HaploBoxRaidSample, nil, "outside unlock mode: nothing made")
+	HB.Unlock.Open()
+	local s = HaploBoxRaidSample
+	eq(s:IsShown(), true, "shown in unlock mode")
+	eq(f.alpha, 0, "the team's rows are out of sight under it")
+	eq(#s.tiles, 10, "ten tiles")
+	local names, dead, offline, colours = {}, 0, 0, {}
+	for i, t in ipairs(s.tiles) do
+		eq(t.protected or t.protectedTree or false, false, "tile " .. i .. " is no secure frame")
+		eq(t.attrs and t.attrs.unit, nil, "and has no unit")
+		eq(t.unit == nil and t.name == nil, true, "nor a member's name")
+		names[#names + 1] = t.nameText.text
+		if t.pctText.text == HB.Kit.DEAD then dead = dead + 1 eq(t.health.value, 0, "a dead one's bar is empty") end
+		if t.pctText.text == HB.Kit.OFFLINE then offline = offline + 1 end
+		colours[table.concat(t.health.barColor or {}, ",")] = true
+		eq(t.width, HB.layout.teamRaidW or 90, "the raid tile's width")
+		eq(t.nameText:IsShown(), true, "named, as raid tiles are")
+	end
+	eq(dead .. " " .. offline, "1 1", "one dead, one offline")
+	-- health as real raid tiles write it: what is missing by default
+	eq(s.tiles[1].pctText.text .. "|" .. s.tiles[2].pctText.text .. "|" .. s.tiles[7].pctText.text, "|-800|-1600", "full: nothing; hurt: what is missing")
+	eq(s.tiles[2].health.value .. " of " .. s.tiles[2].health.max, "3200 of 4000", "the bar to match")
+	local shield = s.shield
+	eq(shield:IsShown() and shield.mouse, true, "a plain frame takes the mouse over the team frame's own place")
+	eq(shield.allPoints == f, true, "wherever the sample is moved to")
+	eq(shield.protected or shield.protectedTree or false, false, "and it is not protected")
+	HB.SetOption("teamMiniDeficit", false)
+	eq(s.tiles[1].pctText.text .. "|" .. s.tiles[2].pctText.text .. "|" .. s.tiles[7].pctText.text, "100%|80%|60%", "as a percent when that is the setting, at once")
+	eq(s.tiles[9].pctText.text, HB.Kit.DEAD, "the dead one stays dead")
+	HB.SetOption("teamMiniDeficit", true)
+	HB.SetOption("teamRaidSample", false)
+	eq(s:IsShown() or shield:IsShown(), false, "switched off in unlock mode: gone at once")
+	eq(f.alpha, 1, "and the team's rows are in sight")
+	HB.SetOption("teamRaidSample", true)
+	eq(s:IsShown() and shield:IsShown() and f.alpha, 0, "switched on again: back")
+	local kinds = 0
+	for _ in pairs(colours) do kinds = kinds + 1 end
+	eq(kinds, 3, "class colours: the two classes this test client colours, the health colour for the rest")
+	local all = table.concat(names, " ")
+	assert(all:find("Tank") and all:find("Healer") and all:find("Mage"), "roles in the names: " .. all)
+	eq(s.width .. " " .. s.height, (2 * 93 - 3) .. " " .. (5 * 39 - 3), "two columns of five")
+	eq(HaploBoxRaidHeader, nil, "no raid header made for it")
+	eq(s.protectedTree or false, false, "the sample frame is not protected")
+	eq(placeOf(f), before, "the team frame's scale, size and place untouched")
+	HB.Unlock.Close()
+	eq(s:IsShown() or shield:IsShown(), false, "closed: gone, the shield too")
+	eq(f.alpha, 1, "the team's rows are back")
+	eq(placeOf(f), before, "as they were")
+	local shownKids = 0
+	for _, c in ipairs(HaploBoxHeader.kids) do if c.shown ~= false and c.attrs.unit then shownKids = shownKids + 1 end end
+	eq(shownKids, 3, "three team rows shown")
+end)
+
+test("the sample raid is never shown in a raid", function()
+	setup(10, { teamRaidSample = true })
+	HB.Unlock.Open()
+	eq(HaploBoxRaidSample == nil or not HaploBoxRaidSample:IsShown(), true, "the real raid frames instead")
+	eq(HaploBoxPartyFrame.alpha or 1, 1, "in sight")
+	HB.Unlock.Close()
+end)
+
+test("resizing with the sample up changes the raid tile size only, on the sample only", function()
+	teamSetup({ teamRaidSample = true })
+	local f = HaploBoxPartyFrame
+	local before = placeOf(f)
+	HB.Unlock.Open()
+	HB.Unlock.snap = false
+	local s = HaploBoxRaidSample
+	local g = HB.Test.UnlockMover("teamframe").grip
+	W.cursorX, W.cursorY = 0, 0
+	g.scripts.OnMouseDown(g)
+	W.cursorX = 40
+	g.scripts.OnUpdate(g)
+	g.scripts.OnMouseUp(g)
+	eq(HB.layout.teamRaidW, 110, "two columns: each tile takes half the drag")
+	eq(HB.layout.teamW == nil and HB.layout.teamMiniW == nil and HB.layout.teamSimpleW == nil, true, "the team's own sizes untouched")
+	eq(s.width, 2 * 113 - 3, "the sample grew")
+	eq(s.tiles[1].width, 110, "its tiles too")
+	eq(placeOf(f), before, "the team frame did not")
+	HB.Unlock.Close()
+	eq(placeOf(f), before, "nor after closing")
+end)
+
+test("combat with the sample up: it goes at once and the team frame is as it was, with nothing protected touched", function()
+	local width, height = UIParent.width, UIParent.height
+	UIParent.width, UIParent.height = 1024, 768
+	teamSetup({ teamRaidSample = true, partyScale = 2, teamRaidW = 300, teamRaidH = 120,
+		partyPos = { "TOPLEFT", "BOTTOMLEFT", 900, 700 } })
+	local f = HaploBoxPartyFrame
+	local before = placeOf(f)
+	HB.Unlock.Open()
+	local s = HaploBoxRaidSample
+	eq(s:IsShown(), true, "the sample is up")
+	assert(s.scale < 2, "the sample shrinks as the full raid would: " .. tostring(s.scale))
+	eq((8 * 303 - 3) * s.scale <= 1024 + 0.001, true, "to fit the full raid's width")
+	eq((s.point[4] + 8 * 303 - 3) * s.scale <= 1024 + 0.5, true, "and moved in from the edge")
+	eq(placeOf(f), before, "the team frame keeps its scale and place")
+	W.combat = true   -- the lockdown is already on when the event arrives
+	fire("PLAYER_REGEN_DISABLED")
+	eq(HB.Unlock.IsActive(), false, "unlock mode closed")
+	eq(s:IsShown() or s.shield:IsShown(), false, "the sample and its shield are gone")
+	eq(f.alpha, 1, "the team's rows are in sight")
+	eq(placeOf(f), before, "at their own scale and place")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(placeOf(f), before, "after combat too")
+	eq(s:IsShown(), false, "and no sample")
+	UIParent.width, UIParent.height = width, height
+end)
+
+test("an error while the sample is sized is not swallowed and leaves the team rows painting as team rows", function()
+	teamSetup({ teamRaidSample = true })
+	HB.Unlock.Open()
+	HB.Unlock.Close()
+	local s = HaploBoxRaidSample
+	local row = HaploBoxHeader.kids[1]
+	local colour = table.concat(row.health.barColor, ",")
+	s.tiles[3].ClearAllPoints = function() error("no") end
+	eq(pcall(HB.LayoutPartyFrame), true, "outside unlock mode the sample is not sized")
+	local ok = pcall(HB.Unlock.Open)
+	eq(ok, false, "the error comes out")
+	s.tiles[3].ClearAllPoints = nil
+	fire("UNIT_CONNECTION", row.unit)
+	eq(table.concat(row.health.barColor, ","), colour, "the raid layout's state was put back: a team row, not a tile")
+	HB.Unlock.Close()
+	eq(s:IsShown(), false, "closed: no sample")
+	eq(HaploBoxPartyFrame.alpha or 1, 1, "the team frame in sight")
+end)

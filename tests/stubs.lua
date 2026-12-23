@@ -625,7 +625,8 @@ local frameMethods = {
 		self.points = self.points or {}
 		self.points[(...)] = self.point
 	end,
-	ClearAllPoints = function(self) self.point = nil self.points = nil self.anchors = nil end,
+	ClearAllPoints = function(self) self.point = nil self.points = nil self.anchors = nil self.allPoints = nil end,
+	SetAllPoints = function(self, to) self.allPoints = to or true end,   -- allPoints: the frame filled, true for the parent
 	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
 	-- a font file the client cannot load: W.badFonts[path] = true
 	SetFont = function(self, path, size, flags)

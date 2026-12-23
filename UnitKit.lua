@@ -39,6 +39,16 @@ local noText = { SetText = function() end, SetFormattedText = function() end }
 
 -- Health into a bar and, when given, its text: "offline", "dead", the percent, or with
 -- deficit the missing health ("-1234"); the game's own numbers when the values are secret.
+-- what a health text says for a unit that is dead or not connected
+K.DEAD, K.OFFLINE = "|cffff5555dead|r", "|cff999999offline|r"
+
+-- A readable health h of max m as a health text shows it: what is missing (nothing at full
+-- health) when deficit, else the percent.
+function K.HealthText(h, m, deficit)
+	if deficit then return m - h > 0 and ("-" .. (m - h)) or "" end
+	return m > 0 and (math.floor(h / m * 100 + 0.5) .. "%") or ""
+end
+
 function K.PaintHealth(bar, text, u, deficit)
 	text = text or noText
 	if not u or not UnitExists(u) then
@@ -46,8 +56,8 @@ function K.PaintHealth(bar, text, u, deficit)
 		text:SetText("")
 		return
 	end
-	if HB.Call(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") bar:SetValue(0) return end
-	if HB.Call(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") bar:SetValue(0) return end
+	if HB.Call(UnitIsConnected, u) == false then text:SetText(K.OFFLINE) bar:SetValue(0) return end
+	if HB.Call(UnitIsDeadOrGhost, u) then text:SetText(K.DEAD) bar:SetValue(0) return end
 	local h, m = UnitHealth(u), UnitHealthMax(u)
 	bar:SetMinMaxValues(0, m)
 	bar:SetValue(h)
@@ -55,7 +65,7 @@ function K.PaintHealth(bar, text, u, deficit)
 		-- missing health: plain numbers out of combat, the game's own number (display
 		-- only) when they are secret; else the percent below
 		if not secret(h) and not secret(m) then
-			text:SetText(m - h > 0 and ("-" .. (m - h)) or "")
+			text:SetText(K.HealthText(h, m, true))
 			return
 		elseif UnitHealthMissing and pcall(function()
 			local missing = UnitHealthMissing(u, true)
@@ -71,7 +81,7 @@ function K.PaintHealth(bar, text, u, deficit)
 		end
 	end
 	if not secret(h) and not secret(m) then
-		text:SetText(m > 0 and (math.floor(h / m * 100 + 0.5) .. "%") or "")
+		text:SetText(K.HealthText(h, m))
 	elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
 		local ok = pcall(function()
 			text:SetFormattedText("%.0f%%", UnitHealthPercent(u, true, CurveConstants.ScaleTo100))
@@ -128,8 +138,8 @@ end
 function K.PaintValue(text, u, kind, withPercent, prefix)
 	if not u or not UnitExists(u) then text:SetText("") return end
 	if kind == "health" then
-		if HB.Call(UnitIsConnected, u) == false then text:SetText("|cff999999offline|r") return end
-		if HB.Call(UnitIsDeadOrGhost, u) then text:SetText("|cffff5555dead|r") return end
+		if HB.Call(UnitIsConnected, u) == false then text:SetText(K.OFFLINE) return end
+		if HB.Call(UnitIsDeadOrGhost, u) then text:SetText(K.DEAD) return end
 	end
 	local s, hasValue
 	if prefix then s, hasValue = prefix, true

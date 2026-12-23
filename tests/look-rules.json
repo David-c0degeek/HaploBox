@@ -33,7 +33,7 @@
   "Team.lua": 5,
   "TeamQuests.lua": 1,
   "UnitFrames.lua": 1,
-  "UnitKit.lua": 4,
+  "UnitKit.lua": 2,
   "Whispers.lua": 9
  },
  "own controls": {
@@ -52,7 +52,7 @@
   "Meters.lua": 1,
   "Minimap.lua": 3,
   "Options.lua": 2,
-  "Party.lua": 2,
+  "Party.lua": 3,
   "QuestTracker.lua": 1,
   "SpellMacros.lua": 1,
   "SpellbookPages.lua": 1,

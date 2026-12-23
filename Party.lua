@@ -35,6 +35,7 @@ local M = HB.NewModule("teamframe", {
 		teamMiniNames       = false,  -- Mini Heal: names on the tiles (off: health only)
 		teamHideBlizzard    = true,   -- hide Blizzard's party and raid frames while the team frame shows them
 		teamRaid            = true,   -- in a raid: the whole raid, five to a column by group (off: the team's rows)
+		teamRaidSample      = false,  -- unlock mode outside a raid: ten sample raid tiles to place and size
 		teamShowHots        = true,   -- team frame: heal-over-time icons on the health bars
 		teamHotNames        = "",     -- HoT names, comma separated; empty = the built-in list
 		teamBuffOverview    = true,   -- separate window: the buff watch
@@ -63,6 +64,8 @@ local M = HB.NewModule("teamframe", {
 				help = "The raid manager (markers, ready check, leader tools) always stays." },
 			{ "teamRaid", "toggle", "Raid frames",
 				help = "In a raid the team frame shows the whole raid, five to a column in group order, as Mini Heal tiles. Off: only the team's rows, as in a party." },
+			{ "teamRaidSample", "toggle", "Unlock mode: show a sample raid",
+				help = "Needs Raid frames. While unlock mode is open and you are in no raid, the team frame shows ten sample raid tiles, so the raid frames can be placed and sized without a raid. It shrinks and moves in from the screen's edge as a full raid of forty would." },
 			{ "partyScale", "scale", "Scale", range = { 0.5, 2 },
 				help = "Kept with the frame's place in this view's layout: the Main view and each role's Follower view can each have their own." },
 			{ "partyFrameSolo", "toggle", "Also show it when not in a group" },
@@ -1393,47 +1396,146 @@ function HB.Test.TeamHeaderActive() return header and header:IsShown() and HB.db
 
 -- Position is stored as the top-left corner in UIParent units (so it fits another
 -- screen like every other frame's), so resizing grows right and down.
-local function toOwn() return (UIParent:GetEffectiveScale() or 1) / (container:GetEffectiveScale() or 1) end
+-- f: the frame placed (the team frame's container unless given)
+local function toOwn(f) return (UIParent:GetEffectiveScale() or 1) / ((f or container):GetEffectiveScale() or 1) end
 -- the full eight by five raid at the current raid tile size, in the frame's own units
 local function raidFootprint() return 8 * (rowW() + GAP) - GAP, 5 * (fullH() + GAP) - GAP end
 
 -- In the raid layout the whole eight by five raid must stay on the screen from the frame's
 -- place, also when the raid fills up in combat (all 40 rows exist already): the applied
 -- place moves in from the edges; the saved one stays.
-local function keepRaidOnScreen()
-	local l, t = container:GetLeft(), container:GetTop()
+local function keepRaidOnScreen(f)
+	local l, t = f:GetLeft(), f:GetTop()
 	local uw, uh = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
 	if not l or not t or uw <= 0 or uh <= 0 then return end
-	local k = toOwn()   -- UIParent units to the frame's own
+	local k = toOwn(f)   -- UIParent units to the frame's own
 	local fw, fh = raidFootprint()
 	local nl = math.max(0, math.min(l, uw * k - fw))
 	local nt = math.min(uh * k, math.max(t, fh))
 	if nl == l and nt == t then return end
-	container:ClearAllPoints()
-	container:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", nl, nt)
+	f:ClearAllPoints()
+	f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", nl, nt)
 end
 
-local function applyPosition()
+local function applyPosition(f)
+	f = f or container
 	local p = HB.layout.partyPos
-	container:ClearAllPoints()
-	if p then container:SetPoint(p[1], UIParent, p[2], p[3] * toOwn(), p[4] * toOwn())
-	else container:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -200) end
-	if raidActive then keepRaidOnScreen() end
+	f:ClearAllPoints()
+	if p then f:SetPoint(p[1], UIParent, p[2], p[3] * toOwn(f), p[4] * toOwn(f))
+	else f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -200) end
+	if raidActive then keepRaidOnScreen(f) end
 end
 
 -- A whole raid can be wider or taller than the screen at the frame's scale or a big saved
 -- tile size: the frame then shrinks for the raid (the saved scale and size stay).
-fitRaid = function()
+fitRaid = function(f)
+	f = f or container
 	local s = HB.Option("partyScale") or 1
 	local fw, fh = raidFootprint()
 	local uw, uh = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
 	if uw > 0 then s = math.min(s, uw / fw) end
 	if uh > 0 then s = math.min(s, uh / fh) end
-	container:SetScale(s)
-	applyPosition()
+	f:SetScale(s)
+	applyPosition(f)
 end
 
-function HB.LayoutPartyFrame()
+-- ---------------------------------------------------------------- sample raid
+-- Unlock mode outside a raid (the "sample raid" setting): ten raid tiles to place and size
+-- the raid frames by. A plain frame of its own with plain tiles: no header, no unit, and
+-- the team frame's container keeps its scale, place and size (it is only out of sight
+-- under the sample), so combat can remove the sample at any moment.
+local SAMPLE_MAX = 4000   -- every sample member's full health
+local SAMPLE = {   -- name (the role, as a raid tile has no role mark), class, share of health left
+	{ "Tank", "WARRIOR", 1 }, { "Offtank", "DRUID", 0.8 }, { "Healer", "PRIEST", 1 }, { "Healer", "PALADIN", 1 },
+	{ "Healer", "SHAMAN", 0.45, text = Kit.OFFLINE }, { "Mage", "MAGE", 1 }, { "Warlock", "WARLOCK", 0.6 },
+	{ "Hunter", "HUNTER", 1 }, { "Rogue", "ROGUE", 0, text = Kit.DEAD }, { "Warrior", "WARRIOR", 1 },
+}
+local SAMPLE_COLS = math.ceil(#SAMPLE / 5)
+local sample           -- the sample's frame, once made; its tiles in sample.tiles
+local sampleShown = false
+
+-- fn(...) with the raid layout's state (tile view, raid tile sizes), which is put back
+-- whether fn returns or raises
+local function asRaid(fn, ...)
+	local view, raid = appliedView, raidActive
+	appliedView, raidActive = "mini", true
+	local ok, err = HB.PCall(fn, ...)
+	appliedView, raidActive = view, raid
+	if not ok then error(err, 0) end
+end
+
+-- the tiles at the raid tile size in columns of five, and the frame fitted and placed as a
+-- full raid's would be
+local function sizeSample()
+	asRaid(function()
+		local W, H = rowW(), fullH()
+		sample:SetSize(SAMPLE_COLS * (W + GAP) - GAP, 5 * (H + GAP) - GAP)
+		for i, r in ipairs(sample.tiles) do
+			sizeRow(r)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", sample, "TOPLEFT", math.floor((i - 1) / 5) * (W + GAP), -((i - 1) % 5) * (H + GAP))
+		end
+		fitRaid(sample)
+	end)
+end
+
+local function showSample()
+	if not sample then
+		sample = CreateFrame("Frame", "HaploBoxRaidSample", UIParent)
+		-- the team's rows are out of sight, not gone: nothing reaches them through the sample
+		-- or anywhere else on their frame meanwhile
+		sample.shield = CreateFrame("Frame", nil, UIParent)
+		sample.shield:EnableMouse(true)
+		sample.tiles = {}
+		asRaid(function()
+			for i, def in ipairs(SAMPLE) do
+				local r = createRow(i, CreateFrame("Button", nil, sample), true)
+				r.nameText:SetText(def[1])
+				r.nameText:SetTextColor(HB.Style.Color("text"))
+				r.health:SetMinMaxValues(0, SAMPLE_MAX)
+				sample.tiles[i] = r
+			end
+		end)
+	end
+	-- by the settings of now: class colours, and health as what is missing or as a percent
+	for i, r in ipairs(sample.tiles) do
+		local def = SAMPLE[i]
+		local cr, cg, cb = classColor(def[2])
+		if not (cr and HB.db.teamClassColors) then cr, cg, cb = C.health[1], C.health[2], C.health[3] end
+		paintTile(r.health, cr, cg, cb)
+		local left = math.floor(def[3] * SAMPLE_MAX)
+		r.health:SetValue(def.text and 0 or left)
+		r.pctText:SetText(def.text or Kit.HealthText(left, SAMPLE_MAX, HB.db.teamMiniDeficit))
+	end
+	local strata, level = container:GetFrameStrata(), container:GetFrameLevel()
+	sample.shield:SetAllPoints(container)
+	sample.shield:SetFrameStrata(strata)
+	sample.shield:SetFrameLevel(level + 15)
+	sample.shield:Show()
+	sample:SetFrameStrata(strata)
+	sample:SetFrameLevel(level + 20)
+	HB.Style.Border(sample, "bg", "border")
+	sampleShown = true
+	sizeSample()
+	container:SetAlpha(0)
+	sample:Show()
+end
+
+-- fn() in the state of the layout on the screen: the raid's while the sample shows
+local function inShownLayout(fn)
+	if sampleShown then asRaid(fn) else fn() end
+end
+
+-- only what combat allows: the sample and its shield are plain, and alpha is free on any frame
+local function hideSample()
+	if not sampleShown then return end
+	sampleShown = false
+	sample:Hide()
+	sample.shield:Hide()
+	container:SetAlpha(1)
+end
+
+local function layoutTeam()
 	if not container then return end
 	if InCombatLockdown() then
 		pendingLayout = true
@@ -1543,6 +1645,15 @@ function HB.LayoutPartyFrame()
 	refreshPartyFrame()
 end
 
+function HB.LayoutPartyFrame()
+	hideSample()
+	layoutTeam()
+	if container and unlockPreview and HB.db.teamRaidSample and HB.db.teamRaid ~= false
+		and not IsInRaid() and not InCombatLockdown() then
+		showSample()
+	end
+end
+
 -- Blizzard's party frames (PartyFrame; the raid-style CompactPartyFrame is its child) and,
 -- in the raid layout, its raid frames (CompactRaidFrameContainer, never the raid manager
 -- with the markers and leader tools) step aside while the team frame shows them, and
@@ -1570,11 +1681,11 @@ end
 local sizing  -- the sizes before a resize drag, to put back when it is cancelled
 M.unlock = {
 	title = "Team frame",
-	frame = function() return container end,
+	frame = function() return sampleShown and sample or container end,
 	place = function(left, top)
 		if not container then return end
 		HB.layout.partyPos = { "TOPLEFT", "BOTTOMLEFT", left, top }
-		applyPosition()
+		if sampleShown then sizeSample() else applyPosition() end
 	end,
 	reset = function() HB.ResetPartyPosition() end,
 	keys = { "partyPos", "teamW", "teamRowH", "teamMiniW", "teamMiniH", "teamSimpleW", "teamSimpleH", "teamRaidW", "teamRaidH" },
@@ -1584,26 +1695,31 @@ M.unlock = {
 	end,
 	preview = function(on)
 		unlockPreview = on
+		if not on then hideSample() end   -- before the layout, which waits while combat lasts
 		HB.LayoutPartyFrame()
 	end,
 	resize = {
 		start = function()
-			local wKey, hKey = sizeKeys()
-			-- the corner moves by every tile along the frame: across a row in a row, down a column
-			local n = math.max(1, shownRows())
-			local nW, nH = horizontal() and n or 1, horizontal() and 1 or n
-			if raidActive then nW, nH = raidGrid() end
-			sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.layout[wKey], oldH = HB.layout[hKey],
-				nW = nW, nH = nH }
+			inShownLayout(function()
+				local wKey, hKey = sizeKeys()
+				-- the corner moves by every tile along the frame: across a row in a row, down a column
+				local n = math.max(1, shownRows())
+				local nW, nH = horizontal() and n or 1, horizontal() and 1 or n
+				if sampleShown then nW, nH = SAMPLE_COLS, 5 elseif raidActive then nW, nH = raidGrid() end
+				sizing = { wKey = wKey, hKey = hKey, w = rowW(), h = rowH(), oldW = HB.layout[wKey], oldH = HB.layout[hKey],
+					nW = nW, nH = nH }
+			end)
 		end,
 		-- dx, dy: how far the corner moved, in UIParent units (y up)
 		drag = function(dx, dy)
 			if InCombatLockdown() or not sizing or not container then return end
-			local k = toOwn()
-			local maxW, maxH = mini() and TILE_MAX_W or MAX_W, mini() and TILE_MAX_H or MAX_H
-			HB.layout[sizing.wKey] = math.floor(math.min(maxW, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k / sizing.nW)) + 0.5)
-			HB.layout[sizing.hKey] = math.floor(math.min(maxH, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.nH)) + 0.5)
-			sizeContainer()
+			inShownLayout(function()
+				local k = toOwn(sampleShown and sample or container)
+				local maxW, maxH = mini() and TILE_MAX_W or MAX_W, mini() and TILE_MAX_H or MAX_H
+				HB.layout[sizing.wKey] = math.floor(math.min(maxW, math.max(mini() and MINI_MIN_W or MIN_W, sizing.w + dx * k / sizing.nW)) + 0.5)
+				HB.layout[sizing.hKey] = math.floor(math.min(maxH, math.max(simple() and SIMPLE_MIN_H or MIN_H, sizing.h - dy * k / sizing.nH)) + 0.5)
+				if sampleShown then sizeSample() else sizeContainer() end
+			end)
 		end,
 		stop = function() sizing = nil end,
 		cancel = function()
@@ -1722,7 +1838,7 @@ local FRAME_KEYS = {
 	teamShowAmmo = true, teamFrameView = true, teamHeader = true, teamHealPrediction = true, teamCastBars = true, teamShowHots = true,
 	teamHotNames = true, teamBuffOverview = true, teamDebuffOverview = true, teamAuraShowOn = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
-	teamShowSupplies = true, teamShowPets = true, teamShowFollow = true, teamShowFocus = true, teamShowHealthText = true,
+	teamRaidSample = true, teamShowSupplies = true, teamShowPets = true, teamShowFollow = true, teamShowFocus = true, teamShowHealthText = true,
 	teamShowPower = true, teamShowPartyLead = true,
 }
 
