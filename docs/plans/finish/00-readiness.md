@@ -13,9 +13,19 @@ The plan's place beside Roundoff is settled and the inputs are confirmed. No sta
 - [x] **00.5** (agent) Record the answers of 00.1 and 00.2 in §4, the tracker, docs/roadmap.md and Roundoff (the cross-link), the same day.
 
 ## Hindsight checkpoint
-- [ ] Sweep of the touched files: dead code, duplicates, stale comments
-- [ ] Captain Hindsight review recorded, verdict `CLOSE`
+- [x] Sweep of the touched files: dead code, duplicates, stale comments
+- [x] Captain Hindsight review recorded, verdict `CLOSE`
+
+### Captain Hindsight, 2026-12-23
+- **Sweep:** the subject touched plan and roadmap texts only (no code, test or tool); read again for stale lines: none.
+- **Keep:** both answers are recorded where each is looked for: the decision rows D006 and D007, the tracker, docs/roadmap.md (rows 14 and 15 and its log), Roundoff 08 (its boxes 08.2 to 08.4 moved here with the cross-link; the close-out review of its own 08.1, the list, is still open in the Roundoff plan and is not closed by this one) and the owner's list. 00.4's claim (no existing tool for the taint reading or the idle census) held: both were built as small own code in 01.
+- **Fix before closing:** none.
+- **Record:** nothing new; the lesson of this subject (ask every open question with its meaning, the choices and a recommendation) is in lessons.md.
+- **Risk:** none of its own. The order of D006 (Roundoff's checks first) depends on the owner's sessions, which the owner's list states.
+- **Verification:** 00.3's command was run again after the last code change of today: `python tests/run.py`, lint 0 warnings, 2380 of 2380. No plan IDs in today's commit subjects or in code (searched).
+- **Verdict:** CLOSE.
 
 ## Progress log
 - 2026-12-23, slice 1: 00.3, 00.4. Plan written; proposed until 00.1.
 - 2026-12-23, slice 2: 00.1, 00.2, 00.5. The owner answered every open question in one sitting; recorded in D006 to D009, the tracker, docs/roadmap.md, Roundoff 08 (closed as moved, cross-linked) and styling-list.md.
+- 2026-12-23, slice 3: hindsight checkpoint: sweep and review recorded, CLOSE.

@@ -12,7 +12,7 @@ Uses what exists: the `cleanup-audit` and `captain-hindsight` skills, the touch-
 - [ ] **10.3** (agent) Whole-repo cleanup audit; every finding fixed, or closed with a reason.
 - [ ] **10.4** (agent) docs/code-rules.md lists every shared helper added or removed; README matches what ships.
 - [ ] **10.5** (product-owner) Play with every part on: open world, dungeon, in and out of combat; no regression, no blocked action.
-- [ ] **10.6** (agent) Lasting decisions and lessons to docs/roadmap.md; the plan row closed.
+- [ ] **10.6** (agent) Lasting decisions and lessons to docs/roadmap.md, with the three menu rows answered "not now" (own nameplates, swing timers, fade rules) as open questions for the owner; the plan row closed.
 - [ ] **10.7** (product-owner) Sign off.
 
 ## Hindsight checkpoint
