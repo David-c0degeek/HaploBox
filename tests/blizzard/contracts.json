@@ -1256,6 +1256,17 @@
     "C_Container.GetContainerItemEquipmentSetInfo"
    ]
   },
+  "guild-repair": {
+   "why": "A repair at a vendor uses guild funds first as the game's own guild repair button reckons them (MerchantGuildBankRepairButton in MerchantFrame.xml): the guild's amount is GetGuildBankMoney() for a withdraw limit (GetGuildBankWithdrawMoney()) of -1, else the smaller of the two; when GetRepairAllCost() is greater, the button's tooltip says personal funds are needed for the difference, and its click is RepairAllItems(true) while CanGuildBankRepair(). Whether that call takes the difference itself is not in the UI source, so what is left is asked again once and paid with RepairAllItems(false).",
+   "unchecked": [
+    "RepairAllItems",
+    "GetRepairAllCost",
+    "CanMerchantRepair",
+    "CanGuildBankRepair",
+    "GetGuildBankWithdrawMoney",
+    "GetGuildBankMoney"
+   ]
+  },
   "quest-rewards": {
    "why": "A pin's Shift details show what a quest in the log rewards, as the game answers for it: experience and money, the money written by the game's own formatter.",
    "symbols": [

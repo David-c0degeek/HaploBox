@@ -16,7 +16,7 @@ local M = HB.NewModule("vendor", {
 			{ "vendorSell", "toggle", "Sell grey items at vendors", help = "Your grey (poor) items with a sell price are sold when you open a vendor; hold Shift to keep them this time." },
 			{ "vendorKeep", "text", "Grey items never sold (item IDs, comma separated)", help = "For example 2589, 4306." },
 			{ "vendorRepair", "toggle", "Repair at vendors", help = "Everything is repaired when you open a vendor that repairs; hold Shift to skip it." },
-			{ "vendorGuildRepair", "toggle", "Repair from guild funds first", help = "When your guild lets you and has the money; else your own money." },
+			{ "vendorGuildRepair", "toggle", "Repair from guild funds first", help = "The guild pays what it lets you take and has; your own money pays the rest, or all of it when the guild pays nothing." },
 			{ "autoSummon", "toggle", "Accept summons", help = "A summon is accepted as soon as you are out of combat and able to teleport, from anyone who summons you." },
 			{ "trainAll", "toggle", "Train all button at trainers", help = "Learns every skill the trainer has for you that you can afford. A new profession is left to the game's own Train button, which asks first; a pet trainer gets no button." },
 		},
@@ -98,6 +98,29 @@ local function sellNext(mine)
 	stopSelling()
 end
 
+local LOOK = 0.5   -- after a repair the guild's funds cover in part: when what is left is looked at
+local visit = 0    -- raised when a vendor opens or closes: a look from before is dropped
+
+-- After a repair from guild funds that cover only part: what is still to repair is paid
+-- from own money, once, and only when it is no more than the share accepted (share, less
+-- than the cost before). Whether the game's guild repair takes that share itself is not
+-- known; then nothing is left here.
+local function payRest(mine, share)
+	if mine ~= visit or not (M.enabled and HB.db.vendorRepair) then return end
+	if not (CanMerchantRepair and CanMerchantRepair()) then return end
+	local left, can = GetRepairAllCost()
+	if not can or not left or left <= 0 then return end
+	if left > share then
+		HB.print(HB.FormatMoney(left) .. " still to repair")
+	elseif GetMoney() >= left then
+		RepairAllItems(false)
+		HB.print("the rest, " .. HB.FormatMoney(left) .. ", from your own money")
+	else
+		HB.print("not enough money to repair (" .. HB.FormatMoney(left) .. ")")
+	end
+end
+
+-- blizzard: guild-repair
 local function repair()
 	if not (CanMerchantRepair and CanMerchantRepair()) then return end
 	local cost, can = GetRepairAllCost()
@@ -105,9 +128,16 @@ local function repair()
 	if HB.db.vendorGuildRepair and CanGuildBankRepair and CanGuildBankRepair() then
 		local allowed = GetGuildBankWithdrawMoney and GetGuildBankWithdrawMoney() or 0
 		local bank = GetGuildBankMoney and GetGuildBankMoney() or 0
-		if (allowed == -1 or allowed >= cost) and bank >= cost then
+		local guild = allowed == -1 and bank or math.min(allowed, bank)   -- what the guild pays
+		if guild >= cost then
 			RepairAllItems(true)
 			HB.print("repaired for " .. HB.FormatMoney(cost) .. " (guild)")
+			return
+		elseif guild > 0 and GetMoney() >= cost - guild then
+			RepairAllItems(true)
+			HB.print("repair: guild funds first (" .. HB.FormatMoney(cost) .. ")")
+			local mine = visit
+			C_Timer.After(LOOK, function() payRest(mine, cost - guild) end)
 			return
 		end
 	end
@@ -120,6 +150,7 @@ local function repair()
 end
 
 local function onMerchantShow()
+	visit = visit + 1
 	if IsShiftKeyDown() then return end
 	if HB.db.vendorRepair then repair() end
 	if HB.db.vendorSell then
@@ -195,7 +226,10 @@ function HB.Test.TrainButton() return trainButton end
 
 function M:OnEnable()
 	self:RegisterEvent("MERCHANT_SHOW", onMerchantShow)
-	self:RegisterEvent("MERCHANT_CLOSED", stopSelling)
+	self:RegisterEvent("MERCHANT_CLOSED", function()
+		visit = visit + 1
+		stopSelling()
+	end)
 	self:RegisterEvent("UI_ERROR_MESSAGE", function() if #queue > 0 or pending then stopSelling() end end)
 	self:RegisterEvent("CONFIRM_SUMMON", acceptSummon)
 	self:RegisterEvent("TRAINER_SHOW", onTrainerShow)

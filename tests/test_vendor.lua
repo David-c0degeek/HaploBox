@@ -31,7 +31,8 @@ local function start(db, opts)
 		return "item" .. id, nil, 0, 1, 1, nil, nil, 1, nil, 1, 25 * id, class or nil
 	end
 	CanMerchantRepair = function() return opts.repairs ~= false end
-	GetRepairAllCost = function() return opts.cost or 500, (opts.cost or 500) > 0 end
+	W.cost = opts.cost or 500   -- what a repair costs now; a test lowers it as the game would
+	GetRepairAllCost = function() return W.cost, W.cost > 0 end
 	RepairAllItems = function(guild) table.insert(W.repaired, guild and "guild" or "own") end
 	CanGuildBankRepair = function() return opts.guild == true end
 	GetGuildBankWithdrawMoney = function() return opts.withdraw or -1 end
@@ -94,9 +95,16 @@ test("repair: guild funds first when allowed and enough, else own money, else a 
 	start(nil, { guild = true, withdraw = 1000 })
 	fire("MERCHANT_SHOW")
 	eq(W.repaired[1], "guild", "guild funds")
-	start(nil, { guild = true, withdraw = 100 })
+	start(nil, { guild = true, withdraw = 0 })
 	fire("MERCHANT_SHOW")
-	eq(W.repaired[1], "own", "not allowed enough: own money")
+	eq(W.repaired[1], "own", "nothing allowed: own money")
+	start(nil, { guild = true, bank = 0 })
+	fire("MERCHANT_SHOW")
+	eq(W.repaired[1], "own", "an empty guild bank: own money")
+	start(nil, { guild = true, withdraw = 300, money = 100 })
+	fire("MERCHANT_SHOW")
+	eq(#W.repaired, 0, "own money short of the difference: nothing, as without a guild")
+	assert(W.printed[#W.printed]:find("not enough money"), W.printed[#W.printed])
 	start({ vendorGuildRepair = false }, { guild = true })
 	fire("MERCHANT_SHOW")
 	eq(W.repaired[1], "own", "guild switched off")
@@ -315,4 +323,72 @@ test("a queued grey that joins an equipment set before its turn is left alone", 
 	W.sets["0:2"] = true
 	advance(1)
 	eq(table.concat(W.used, " "), "0:1 0:3", "the one now in a set stays, the next still sells")
+end)
+
+-- a vendor where the guild may pay 300 of a 500 repair; left: what the repair costs after
+-- the guild call
+local function partRepair(left, db, opts)
+	opts = opts or {}
+	opts.guild, opts.withdraw = true, 300
+	start(db, opts)
+	fire("MERCHANT_SHOW")
+	eq(table.concat(W.repaired, " "), "guild", "the guild's part first")
+	assert(printedMatching("repair: guild funds first") > 0, "said, without claiming who paid what")
+	W.cost = left
+end
+
+test("guild funds that cover part: the guild first, then one look that pays the rest from own money", function()
+	partRepair(200)
+	advance(0.4)
+	eq(#W.repaired, 1, "not before the look")
+	advance(0.2)
+	eq(table.concat(W.repaired, " "), "guild own", "the rest from own money")
+	assert(W.printed[#W.printed]:find("the rest, .+, from your own money"), W.printed[#W.printed])
+	W.cost = 100
+	advance(5)
+	eq(#W.repaired, 2, "one look only")
+end)
+
+test("the look after a part repair pays nothing when nothing is left, the cost is unchanged or more than the own share", function()
+	partRepair(0)
+	advance(1)
+	eq(#W.repaired, 1, "nothing left: the game settled it")
+	partRepair(500)
+	advance(1)
+	eq(#W.repaired, 1, "unchanged cost: no payment")
+	assert(W.printed[#W.printed]:find("still to repair"), W.printed[#W.printed])
+	partRepair(250)
+	advance(1)
+	eq(#W.repaired, 1, "lower, but more than the 200 accepted: no payment")
+	assert(W.printed[#W.printed]:find("still to repair"), W.printed[#W.printed])
+	partRepair(200)
+	W.money = 50
+	advance(1)
+	eq(#W.repaired, 1, "own money gone meanwhile: no payment")
+	assert(W.printed[#W.printed]:find("not enough money"), W.printed[#W.printed])
+end)
+
+test("the look after a part repair belongs to its vendor visit and to the Repair switch", function()
+	partRepair(200)
+	fire("MERCHANT_CLOSED")
+	W.shift = true
+	fire("MERCHANT_SHOW")   -- the next vendor, Shift held: nothing is to be paid there
+	advance(1)
+	eq(#W.repaired, 1, "closed and opened again: the look is dropped")
+	W.shift = nil
+	partRepair(200)
+	HB.SetOption("vendorRepair", false)
+	advance(1)
+	eq(#W.repaired, 1, "Repair switched off before the look: nothing")
+	partRepair(200)
+	CanMerchantRepair = function() return false end
+	advance(1)
+	eq(#W.repaired, 1, "no vendor that repairs any more: nothing")
+end)
+
+test("selling greys at the same vendor does not drop the look", function()
+	partRepair(200, nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
+	advance(1)
+	eq(table.concat(W.repaired, " "), "guild own", "the rest still paid")
+	eq(table.concat(W.used, " "), "0:1 0:2", "and the greys sold")
 end)
