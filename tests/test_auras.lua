@@ -166,6 +166,9 @@ test("the team aura windows show where their choice says: every character, the M
 	advance(1)
 	local o = HB.Test.AuraOverview("buffs")
 	eq(o.shown, true, "the leader in the Main view")
+	local function same(c, r, g, b) return c[1] == r and c[2] == g and c[3] == b end
+	assert(same(o.hbBorder.bg.color, HB.Style.Color("bg")), "the windows' near-black background")
+	assert(same(o.hbBorder.top.color, HB.Style.Color("border")), "with the windows' edge")
 	setMainView(false)
 	advance(1)
 	eq(o.shown, true, "every character by default: the Follower view too")
