@@ -10,7 +10,7 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
 
 ## Boxes
 - [x] **05.1** (agent) **Done.** B1: saved places and nudges on physical pixels (Unlock.lua:383-386). Test: a saved place lands on a pixel at two UI scales.
-- [ ] **05.2** (agent) B3: hidden meter numbers shortened by the client's formatter; our own shortening for hidden numbers removed (Meters.lua:167-172).
+- [x] **05.2** (agent) **Done.** B3: hidden meter numbers shortened by the client's formatter; our own shortening for hidden numbers removed (Meters.lua:167-172).
 - [ ] **05.3** (agent) B4: greys that belong to a set or a quest are never sold; a guild repair that paid only part is looked at again (Vendor.lua:30-36, 97-116).
 - [ ] **05.4** (agent) B2: range by the class's heal spell first, then the general test (UnitKit.lua:180-192). Only for classes with such a spell.
 - [ ] **05.5** (agent) B8: bar page by form for stealth and Shadowform. Only if Roundoff 01.9 still shows the wrong page.
@@ -31,3 +31,11 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
   - Tests' screen: the stub's default screen went from 1080 to 768 lines, where a unit is a pixel at scale 1, so the 28 tests that give and expect places in whole units stay as written; the one style test that expected the 1080 default now sets it. Measured both ways: 28 failures with the default kept, 2 with it changed.
   - Not known: whether the uneven thin edges the owner sees come from this. 05.9 is the owner's look.
   - Checks: reuse: S.Pixel (no new helper outside Unlock.lua). Orphans: none. README's unlock paragraph says pixels.
+- 2026-12-23, slice 2: 05.2.
+  - Before: a plain amount went through our own shortening ("12k (456)"), a hidden one through "%.0f (%.0f)", so in combat a row read like "1234567 (45678)". Failing first: "expected %s (%s), got %.0f (%.0f)".
+  - Contract: AbbreviateNumbers(number) takes a hidden number from addon code (LocalizationDocumentation.lua:26-40, SecretArguments AllowedWhenTainted) and returns its text. In tests/blizzard/contracts.json as short-numbers, tagged at its two users (the meter row and the unit frames' health and power text).
+  - Now: one path. Total and per-second amount each go through the client's formatter and the two texts into the row; our shortening and the plain/hidden split at that spot are removed. An amount the formatter refuses (a missing one) empties the row's numbers; zero is shown.
+  - Choice of formatter: the first design used AbbreviateLargeNumbers, the one the game's own meter calls (Blizzard_DamageMeter/DamageMeterEntry.lua:125-131). The lint then showed the addon already writes health and power with AbbreviateNumbers (UnitKit.lua), so the meter uses that one: one look for a number everywhere. What either writes exactly (K or k, decimals) is not in the UI source; no claim that the two agree.
+  - Behaviour change, stated: out of combat the text also changes, from our "12k (456)" to what the client writes. The stub's text for a plain number is its own guess and says so.
+  - For the owner in 05.9: how the client's text reads at the row's width, in and out of combat.
+  - Checks: reuse: the formatter already in use, HB.PCall, put(). Orphans: short() removed with its only use; one raw pcall fewer in Meters.lua (11 to 10 in tests/raw-pcall.json). README's meters paragraph says it. Not run in the game.
