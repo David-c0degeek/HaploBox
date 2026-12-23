@@ -4,8 +4,8 @@
 A clean tree, a clean plan table, and main up to date.
 
 ## Boxes
-- [ ] **10.1** (agent) Close-out reviews for the carried subjects whose old checkpoint never closed: Questing 02, 08, 10, 11, 12; World 01 to 04; Extras 01 to 05; Guides 01, 02, 04, 05. A subject rebuilt here is covered by its review here.
-- [ ] **10.2** (agent) Calibrate the pre-mortem predictions still Pending in the archive (Questing 42, World 17, Guides 7) against what the checks showed.
+- [ ] **10.1** (agent) Close-out reviews for the carried subjects whose old checkpoint never closed: Questing 02, 08, 10, 11, 12; World 01 to 04; Extras 01 to 05; Guides 01, 02, 04, 05. World 02 is closed. A subject rebuilt here is covered by its review here.
+- [ ] **10.2** (agent) Calibrate the pre-mortem predictions still Pending in the archive (Questing 42, World 17, Guides 7) against what the checks showed. 32 of the 66 are left; the calibration tables name the box each waits for.
 - [ ] **10.3** (agent) No temporary tool left: the bag click probe, `/hb cpu`, `/hb recorder probe`, `/hb rares probe`, with their tests and README lines.
 - [ ] **10.4** (product-owner) Close Desk and leave the desktop idle and unlocked for the full `desk/test.ps1` run.
 - [ ] **10.5** (agent) Run it, and the touch-point check against the current client source.
@@ -22,3 +22,4 @@ A clean tree, a clean plan table, and main up to date.
 
 ## Progress log
 - 2026-12-22, 1: 10.7. Owner: "delete the study, commit the review as a record". The review's local temp paths are shortened to `<scratch>`, because the repository is public.
+- 2026-12-23, 2: 10.1 and 10.2 in part. World 02 closed. The other carried subjects each still have an open in-game check, so they stay open. 29 predictions are settled from tests and the owner's checks (28 prevented, 1 confirmed: the jumping minimap pins); PM-18 to PM-23 of the Questing plan already had their rows. 31 are Inconclusive, with PM-23 32, and wait for a check, an update, guild traffic or an unflagged escort. An accepted box counts only for what the owner said about it.

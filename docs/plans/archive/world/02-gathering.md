@@ -23,7 +23,7 @@ Every NodeSight part (D003) grown into the existing Gathering nodes part (Nodes.
 ## Hindsight checkpoint
 - [x] Sweep of what this subject added or changed (touched files): dead code, duplicates, stale comments; caller searches repo-wide
 - [x] Captain Hindsight review recorded (sections: Keep / Fix before closing / Record / Risk / Verdict)
-- [ ] Verdict is `CLOSE`
+- [x] Verdict is `CLOSE`
 
 ## Progress log
 - 2026-12-15, 1, 02.1: Nodes.lua: the node names carry their Classic Era skill (one table for kind and skill); a line at the end of a node tooltip (world or readable minimap, owners nil/UIParent/Minimap) with the skill each named node needs, from C_SkillInfo.GetSkillLineInfoByID (182, 186; rank plus bonus; no skill reads as 0, an unreadable answer gives no line), in QuestDifficultyColors by the margin (below, +25, +50, +100). It runs on OnShow, SetText and the existing throttled re-read, rewrites its own last line when the title changes in place and blanks it when the title is no node or unreadable, keeping the blank line for the next node (review fix: no growing tooltip); setting nodeSkill (on). HB.Style.ColorText shared with ClassText (code-rules). Contract node-skill. Reuse: knownNames, the tooltip hooks, Style. Orphans: none. The line's font string read by global name is tagged under the tooltip-style contract. Checks: tests/run.py 1879 of 1879 behaviour, lint 0; Blizzard check EXIT 0 after pinning the two symbols; README row. In game: not yet (02.7).
@@ -60,3 +60,11 @@ Every NodeSight part (D003) grown into the existing Gathering nodes part (Nodes.
 - **Verdict:** DO NOT CLOSE. Smallest actions: the owner rules on D009, then 02.4 is built or retired; the owner runs 02.7 with the Nodes part switched on.
 - 2026-12-17, 9, 02.4: D009 ruled "B" (build it; the owner judges it legal in game). Technical check (recorded in D009): C_Minimap.SetTracking has no HasRestrictions (MinimapDocumentation.lua:234-243) and Blizzard's tracking menu calls it (MinimapUtil.lua:40,50). Nodes.lua: setting nodeFinderSwitch (off by default); while on, a 5 s ticker finds Find Herbs (2383) and Find Minerals (2580) in the tracking list (GetNumTrackingTypes, GetTrackingInfo spellID and active) and turns on the one that is off (herbs when neither is on); it waits in combat, indoors, without movement (GetUnitSpeed 0 or unreadable), on a taxi, dead, or with a cast or channel under way (presence only, a secret name counts); the ticker stops when switched off. Contract finder-switch; docs/compliance.md row; README. Tests: tests/test_nodes.lua (+2). Mutations caught: no speed wait, no cast wait, no taxi wait, one finder enough, ticker not stopped. Reviewed by codex-b after the quota outage (AGREE on 5fc4a58, 2026-12-17). In game: 02.7.
 - 2026-12-20, 10, 02.7: owner accepted the box: gathering works ("I see ores / herbs") and NodeSight is uninstalled. A follower sharing places was not reported on its own.
+- 2026-12-23, 11, close-out. Sweep of the files since the first review: every shared Nodes function still has a caller; no sparkle or skill-line code is left in the part. One stale line found and fixed: the Nodes.lua header still named the tooltip skill.
+
+### Captain Hindsight (2026-12-23)
+- **Keep:** one gathering part; places only from the team's own gathers; the finder switch built only after the owner's ruling. The sparkles and the tooltip line moved out into their own parts and left nothing behind.
+- **Fix before closing:** none left.
+- **Record:** nothing new.
+- **Risk:** the owner accepted 02.7 on "I see ores / herbs". A follower's places reaching another toon, the compass bar, the arrow and the finder switch were not reported on their own, so they rest on the tests until a remark in play. The README and the setting's help still say that the followers' reports are not checked in the game.
+- **Verdict:** CLOSE.

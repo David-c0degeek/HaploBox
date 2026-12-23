@@ -56,10 +56,10 @@ PROCEED WITH GUARDRAILS.
 
 | ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| PM-1 | High | Absent fields read as "no"; automation acts | Defaults fill absent fields | QuestDB.lua:127-145; Quests.lua:289-302 | Silent | nil for absent; tests per backend; parity counts | 01.1, 01.3, 01.4 | Pending |
-| PM-2 | High | Observations hide quests | Co-occurrence read as requirement | DATASETS.md quest_prerequisites, quest_scan | Silent | Ordering only; negatives never exclude; fixtures | 01.0, 01.1 | Pending |
-| PM-3 | Medium | Pins at wrong places | Mixed position formats | DATASETS.md positions; QuestDB.lua places() | Before merge (tests) | Map positions only, clustered, format tests | 01.1 | Pending |
-| PM-4 | Medium | Stale caches after a switch | Caches key on LibQuestieDB | QuestDB.lua:66-82; QuestTargets.lua:152-156; TownServices.lua:137-141 | Before merge (switch test) | Source identity key; switch test | 01.3 | Pending |
+| PM-1 | High | Absent fields read as "no"; automation acts | Defaults fill absent fields | QuestDB.lua:127-145; Quests.lua:289-302 | Silent | nil for absent; tests per backend; parity counts | 01.1, 01.3, 01.4 | Prevented |
+| PM-2 | High | Observations hide quests | Co-occurrence read as requirement | DATASETS.md quest_prerequisites, quest_scan | Silent | Ordering only; negatives never exclude; fixtures | 01.0, 01.1 | Pending: 02.5 |
+| PM-3 | Medium | Pins at wrong places | Mixed position formats | DATASETS.md positions; QuestDB.lua places() | Before merge (tests) | Map positions only, clustered, format tests | 01.1 | Pending: 02.5 |
+| PM-4 | Medium | Stale caches after a switch | Caches key on LibQuestieDB | QuestDB.lua:66-82; QuestTargets.lua:152-156; TownServices.lua:137-141 | Before merge (switch test) | Source identity key; switch test | 01.3 | Prevented |
 
 ## Pre-mortem of subject 02 (recorder, 2026-12-21)
 
@@ -99,10 +99,20 @@ PROCEED WITH GUARDRAILS.
 
 | ID | Severity | Failure | Cause | Basis | Predicted detection | Guardrail | Plan refs | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| PM-5 | High | Rides and jumps as walks | No transport flag; jumps as steps | GuideArrow.lua:77-83; research §3 | Silent | Speed and displacement rule; resets; directed neighbour edges; probes | 02.2, 02.7 | Pending |
-| PM-6 | High | Wrong giver or objective place | Tokens and rows read unchecked | research §3 probe 1; HB.NpcIDFromGUID | Silent | Kind-checked GUIDs; turn-in confirmed; progress baseline | 02.1 | Pending |
-| PM-7 | Medium | Order-dependent or inflated merge | No tie rule; summed counters | research §4 | Before merge (tests) | Union, OR, newest with ties; order and repeat tests | 02.3 | Pending |
+| PM-5 | High | Rides and jumps as walks | No transport flag; jumps as steps | GuideArrow.lua:77-83; research §3 | Silent | Speed and displacement rule; resets; directed neighbour edges; probes | 02.2, 02.7 | Pending: 02.3 |
+| PM-6 | High | Wrong giver or objective place | Tokens and rows read unchecked | research §3 probe 1; HB.NpcIDFromGUID | Silent | Kind-checked GUIDs; turn-in confirmed; progress baseline | 02.1 | Pending: 02.3 |
+| PM-7 | Medium | Order-dependent or inflated merge | No tie rule; summed counters | research §4 | Before merge (tests) | Union, OR, newest with ties; order and repeat tests | 02.3 | Prevented |
 | PM-8 | Medium | Size growth; cache churn | No caps; bump per sample | research §4 | Before merge (fixture) | Caps; revision only on facts; coalesced | 02.4, 02.6 | Mitigated: caps with a worst-case fixture under 1 MB (02.4); revision only on a new giver, turn-in, service or place, once a frame (02.6) |
 
 ## Captain Hindsight calibration
-TBD
+Calibrated 2026-12-23. "None reported" means the owner or a test saw no such failure; box numbers after "Waits for" are those of the roundoff plan.
+
+| PM ID | Outcome | Observed impact | Actual detection | Mitigation effectiveness | Severity calibration | Hindsight note / evidence |
+|---|---|---|---|---|---|---|
+| PM-1 | Prevented Prediction | None reported | Before merge (tests) | Effective | Not contradicted | test_questfacts.lua: absent flags say nothing; an NPC quest and a shared quest are left to the player |
+| PM-2 | Inconclusive | None known | Not yet | Not judgeable yet | Not judgeable yet | Waits for: 02.5 |
+| PM-3 | Inconclusive | None known | Not yet | Not judgeable yet | Not judgeable yet | Waits for: 02.5 |
+| PM-4 | Prevented Prediction | None reported | Before merge (tests) | Effective | Not contradicted | test_guide.lua: a switch of the quest facts' source works the steps out from the new source at once |
+| PM-5 | Inconclusive | None known | Not yet | Not judgeable yet | Not judgeable yet | Waits for: 02.3 |
+| PM-6 | Inconclusive | None known | Not yet | Not judgeable yet | Not judgeable yet | Waits for: 02.3 |
+| PM-7 | Prevented Prediction | None reported | Before merge (tests) | Effective | Not contradicted | tests/tools/test_guide_facts.py: records_win_and_merge, repeat_build_same_bytes |

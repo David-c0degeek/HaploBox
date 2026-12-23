@@ -1,5 +1,5 @@
--- Gathering nodes: followers' finds as markers on the leader's minimap, the skill a node
--- needs in its tooltip, remembered gathering places (minimap, world map, shared with the
+-- Gathering nodes: followers' finds as markers on the leader's minimap,
+-- remembered gathering places (minimap, world map, shared with the
 -- team), a compass bar and a next-node arrow.
 -- Not yet checked in the game: the minimap tooltip text is a "verify" item in
 -- docs/design-notes.md. The zoom table and position maths are in MinimapMath.lua.

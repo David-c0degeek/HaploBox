@@ -109,7 +109,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 05 | Built parts | WAITS on checks | mostly owner |
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
 | [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |
-| [ ] | 08 | Styling pass | TODO | agent and owner |
+| [ ] | 08 | Styling pass | WAITS on the marked list (08.2) | agent and owner |
 | [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
 
