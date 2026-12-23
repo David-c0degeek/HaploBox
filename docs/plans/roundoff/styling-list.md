@@ -63,7 +63,7 @@ Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23,
 | B35 | Question window | Accent-coloured edge and the lighter footer grey; the menus have the accent edge on near-black | A4 built (Finish 07.4); its edge and fill kept |
 | B36 | Click-casting panel | "Done" where the other windows have a close button | A6 built (Finish 07.4); "Done" kept: a tool panel |
 | B37 | Spellbook pages (training, spell macros) | Yellow outlined title at 14 (A1) | A1, A2, A4 built (Finish 07.4) |
-| B38 | Trade panel | No title; its conjure buttons are the secure kind with a plain label, "Give" is a HaploBox button, so the two do not match | yes (owner, 2026-12-23, Finish D010): the conjure buttons get the HaploBox button look, their casting unchanged; to build in Finish 07.6 |
+| B38 | Trade panel | No title; its conjure buttons are the secure kind with a plain label, "Give" is a HaploBox button, so the two do not match | built 2026-12-23 (owner's yes, Finish D010): the conjure buttons are the shared button with the secure template, their casting unchanged; the panel is 200 wide so "Conjure water" fits |
 | B39 | Release and Rezz team, Lead, "KOS +" | Bare buttons on the screen: 21, 22 and 18 high (A6) | A6 built (Finish 07.4): all 22 |
 | B40 | World map coordinates, quest log marks, tooltips | Even | unchanged: even |
 | B41 | World map button and its menu | A HaploBox button, 26 square, under the game's round map buttons; the menu is the shared one | kept: a named exception of A6 (an icon button) |
