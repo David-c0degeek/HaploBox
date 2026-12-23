@@ -212,7 +212,7 @@ test("an entry pushed out by the cap is gone for good: the same error again is a
 	eq(list[#list].count, 1, "counted afresh")
 end)
 
-test("the same message from another place, or long messages that differ late, are separate entries", function()
+test("the same message again is one entry with its first place; long messages that differ late stay apart", function()
 	start()
 	local h = geterrorhandler()
 	W.errorStack = "Interface/AddOns/A/a.lua:1: in function\nmore"
@@ -222,7 +222,112 @@ test("the same message from another place, or long messages that differ late, ar
 	W.errorStack = nil
 	h(string.rep("m", 600) .. "1")
 	h(string.rep("m", 600) .. "2")
-	eq(#session(), 4, "four entries")
+	local list = session()
+	eq(#list, 3, "three entries")
+	eq(list[1].count, 2, "the message without a place of its own counts once more")
+	eq(list[1].stack, "Interface/AddOns/A/a.lua:1: in function\nmore", "with the stack of its first time")
+end)
+
+test("a repeat reads neither the stack nor the locals again, and still counts", function()
+	start()
+	local h = geterrorhandler()
+	W.stackReads, W.localsReads = 0, 0
+	for _ = 1, 50 do h("boom") end
+	eq(session()[1].count, 50, "every one counted")
+	eq(W.stackReads, 1, "the stack read for the first only")
+	eq(W.localsReads, 1, "the locals too")
+	h("another")
+	eq(W.stackReads, 2, "a new error is read")
+	W.stackReads, W.localsReads = nil, nil
+end)
+
+test("a repeating error is passed on at its 1st, 10th, 100th and 1000th time; the count takes every one", function()
+	local passed = {}
+	W.errorHandler = function(msg) passed[#passed + 1] = msg end
+	start()
+	local h = geterrorhandler()
+	local at = {}
+	for i = 1, 1001 do
+		h("boom")
+		if #passed > #at then at[#at + 1] = i end
+	end
+	eq(table.concat(at, " "), "1 10 100 1000", "the four times, and not the 1001st")
+	eq(session()[1].count, 1001, "the window's count is exact")
+	h("another")
+	eq(passed[#passed], "another", "another error is passed on at its own first time")
+end)
+
+test("an error HaploBox caught itself: every one counted by the catcher, the game told when due", function()
+	local passed = 0
+	W.errorHandler = function() passed = passed + 1 end
+	start()
+	for _ = 1, 12 do HB.ReportError("test", "caught boom") end
+	eq(session()[1].count, 12, "the catcher took every one")
+	eq(passed, 2, "the handler behind it at the 1st and the 10th")
+	-- another addon puts its own handler in front: HaploBox no longer hands it every repeat
+	local other = 0
+	seterrorhandler(function() other = other + 1 end)
+	for _ = 1, 12 do HB.ReportError("test", "caught later") end
+	eq(other, 2, "the new handler at the 1st and the 10th")
+	eq(#session(), 1, "and the catcher, no longer the handler, sees none of them")
+end)
+
+test("an error that is not text is one entry, never made into text, and passed on as it came", function()
+	local passed = {}
+	W.errorHandler = function(msg) passed[#passed + 1] = msg end
+	start()
+	local read = 0
+	local hostile = setmetatable({}, { __tostring = function() read = read + 1 error("no text") end })
+	W.stackReads = 0
+	for _ = 1, 12 do HB.ReportError("where", hostile) end
+	eq(read, 0, "its own text code never runs")
+	local list = session()
+	eq(#list, 1, "one entry")
+	eq(list[1].msg, "(not text)", "under a fixed text")
+	eq(list[1].count, 12, "every one counted")
+	eq(W.stackReads, 1, "the stack read once")
+	eq(#passed, 2, "passed on at the 1st and the 10th")
+	eq(passed[1], hostile, "as the value that came")
+	for _ = 1, 12 do HB.ReportError("where", {}) end
+	eq(#session(), 1, "another value that is not text counts on the same entry")
+	eq(session()[1].count, 24, "exactly")
+	eq(W.stackReads, 1, "and reads no stack")
+	W.secrets = { [hostile] = true }
+	geterrorhandler()(hostile)
+	eq(session()[2].msg, "(secret)", "a secret message keeps its own placeholder")
+	W.secrets, W.stackReads = nil, nil
+end)
+
+test("with the catcher off, a caught error reaches the handler when due, each text on its own count", function()
+	local seen = {}
+	W.errorHandler = function(msg) seen[#seen + 1] = msg end
+	login({}, standardTeam("Haplo"))
+	local at = {}
+	for i = 1, 1001 do
+		local before = #seen
+		HB.ReportError("test", "boom")
+		if #seen > before then at[#at + 1] = i end
+	end
+	eq(table.concat(at, " "), "1 10 100 1000", "the four times")
+	HB.ReportError("test", "other")
+	eq(seen[#seen], "other", "another text at its own first time")
+	-- no handler, or one that fails: the chat, by the same rule, and never a value that is not text
+	W.errorHandler, W.printed = nil, {}
+	for _ = 1, 10 do HB.ReportError("where", "quiet boom") end
+	eq(printedMatching("where: quiet boom"), 2, "the chat line at the 1st and the 10th")
+	W.errorHandler = function() error("handler broke") end
+	local hidden = W.secret()
+	HB.ReportError("where", hidden)
+	HB.ReportError("where", {})
+	eq(printedMatching("where: %(an error that is not text%)"), 1, "a secret and a table share one count and are never read")
+	-- the counts are bounded: after many different texts an old one starts again
+	W.errorHandler = function(msg) seen[#seen + 1] = msg end
+	local n = #seen
+	for i = 1, 300 do HB.ReportError("test", "text " .. i) end
+	HB.ReportError("test", "boom")
+	eq(seen[#seen], "boom", "told again as new")
+	eq(#seen, n + 301, "each different text once")
+	W.secrets = nil
 end)
 
 test("a replaced handler that raises an error into the catcher is not called again", function()

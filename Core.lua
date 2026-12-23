@@ -195,12 +195,31 @@ local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffHaploBox|r "
 local function debug(msg) if HB.db and HB.db.debug then print_("|cff888888" .. msg .. "|r") end end
 HB.print, HB.debug, HB.secret, HB.Str = print_, debug, secret, str
 
+-- A repeating error is worth telling at its 1st, 10th, 100th and 1000th time.
+function HB.ReportDue(n) return n == 1 or n == 10 or n == 100 or n == 1000 end
+
 -- An error caught where one failing handler must not stop the others: it goes to the
 -- game's error handler (the error window or an error-catching addon), or to the chat
--- when that handler is missing or fails itself.
+-- when that handler is missing or fails itself; a repeat only when due. HaploBox's own
+-- catcher (HB.ErrorCatcher, while it is the installed handler) gets every one: it counts
+-- them and limits what it passes on itself. A handler another addon wraps around it is
+-- not it, so the catcher then counts the due ones only.
+local CAUGHT_MAX = 200   -- different texts counted before the counts start again
+local NOT_TEXT = {}      -- the one count of every error that is not a readable text
+local caught, caughtTexts = {}, 0
 local function reportError(where, err)
 	local h = geterrorhandler and geterrorhandler()
-	if not (h and pcall(h, err)) then print_(where .. ": " .. tostring(err)) end
+	local text = type(err) == "string" and not secret(err)
+	if not (h and h == HB.ErrorCatcher) then
+		local key = text and err or NOT_TEXT
+		if not caught[key] then
+			if caughtTexts >= CAUGHT_MAX then caught, caughtTexts = {}, 0 end
+			caughtTexts = caughtTexts + 1
+		end
+		caught[key] = (caught[key] or 0) + 1
+		if not HB.ReportDue(caught[key]) then return end
+	end
+	if not (h and pcall(h, err)) then print_(where .. ": " .. (text and err or "(an error that is not text)")) end
 end
 HB.ReportError = reportError
 

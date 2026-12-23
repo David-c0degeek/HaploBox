@@ -74,8 +74,15 @@ function issecurevariable(t, k)
 end
 function date(fmt, t) return os.date(fmt, t) end
 function GetErrorCallstackHeight() return 2 end
-function debugstack(level) W.stackLevel = level return W.errorStack or "Interface/AddOns/Some/File.lua:1: in function" end
-function debuglocals(level) W.localsLevel = level return W.errorLocals or "x = 1" end
+-- W.stackReads, W.localsReads: how often each was read
+function debugstack(level)
+	W.stackLevel, W.stackReads = level, (W.stackReads or 0) + 1
+	return W.errorStack or "Interface/AddOns/Some/File.lua:1: in function"
+end
+function debuglocals(level)
+	W.localsLevel, W.localsReads = level, (W.localsReads or 0) + 1
+	return W.errorLocals or "x = 1"
+end
 function strsplit(sep, s)
 	local out, pos = {}, 1
 	while true do

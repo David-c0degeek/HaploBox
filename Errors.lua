@@ -15,7 +15,7 @@ HB.Profiles.AccountKey("errors")   -- this client's history, the same in every p
 
 local SESSIONS, ENTRIES = 10, 200   -- kept in saved data: sessions, and entries over all of them
 local MSG_MAX, TEXT_MAX = 500, 2000 -- characters kept of a message, and of a stack or locals
-local SECRET = "(secret)"
+local SECRET, NOT_TEXT = "(secret)", "(not text)"
 local NOTICE_GAP = 10   -- seconds between chat lines about new errors
 local LINK = "addon:HaploBox:errors"   -- the chat line's link: a click opens the window
 local RELAY_WAITING, RELAY_GAP = 5, 10   -- a follower's reports to the leader: at most waiting, seconds apart
@@ -29,10 +29,13 @@ local fresh, firstFresh, noticeAt, noticeQueued = 0, nil, nil, false   -- new er
 local nested = 0   -- errors raised while one was being recorded: counted, never recorded
 local toLeader
 
+-- A value as text to keep: only a string or a number is read. Anything else could run
+-- code of its own when made into text, and would read differently each time.
 local function plain(v, max)
 	if v == nil then return nil end
 	if HB.secret(v) then return SECRET end
-	v = tostring(v)
+	if type(v) == "number" then v = tostring(v) end
+	if type(v) ~= "string" then return NOT_TEXT end
 	return #v > max and v:sub(1, max) or v
 end
 
@@ -89,30 +92,33 @@ local function queueNotice(msg)
 	C_Timer.After(noticeAt and math.max(0, noticeAt + NOTICE_GAP - GetTime()) or 0, notice)
 end
 
--- One entry per kind, message and the stack line the error came from; the key keeps more
--- of the message than the entry, so long messages that differ late stay apart. A follower's
--- report is keyed by its sender and fields alone (source), apart from this toon's own
--- errors. True for a new entry. from: the follower's name to show.
-local function record(kind, msg, stack, locals, from, source)
-	stack = plain(stack, TEXT_MAX)
-	local key = source and ("R\0" .. kind .. "\0" .. source)
-		or ("L\0" .. kind .. "\0" .. (plain(msg, TEXT_MAX) or "?") .. "\0" .. (stack and stack:match("^[^\n]*") or ""))
+-- One entry per kind and message, so a repeat is known before its stack is read; the key
+-- keeps more of the message than the entry, so long messages that differ late stay apart.
+-- The same message raised from another place counts on the one entry, which keeps the
+-- stack of its first time. A follower's report is keyed by its sender and fields alone
+-- (source), apart from this toon's own errors. origin: gives a new entry its stack and
+-- locals; an entry is kept without them when it fails. from: the follower's name to show.
+-- Returns whether the entry is new, and the entry.
+local function record(kind, msg, origin, from, source)
+	local key = source and ("R\0" .. kind .. "\0" .. source) or ("L\0" .. kind .. "\0" .. (plain(msg, TEXT_MAX) or "?"))
 	msg = plain(msg, MSG_MAX) or "?"
 	local now = time()
 	local e = byKey[key]
 	if e then
 		e.count, e.last = e.count + 1, now
 		queueRedraw()
-		return false
+		return false, e
 	end
-	e = { kind = kind, msg = msg, stack = stack, locals = plain(locals, TEXT_MAX),
+	local ok, stack, locals = HB.PCall(origin)
+	if not ok then stack, locals = nil, nil end
+	e = { kind = kind, msg = msg, stack = plain(stack, TEXT_MAX), locals = plain(locals, TEXT_MAX),
 		count = 1, first = now, last = now, session = db.session, from = from }
 	byKey[key], keyOf[e] = e, key
 	db.list[#db.list + 1] = e
 	if #db.list > ENTRIES then evict() end
 	queueRedraw()
 	queueNotice(msg)
-	return true
+	return true, e
 end
 
 -- ---------------------------------------------------------------- team
@@ -149,7 +155,7 @@ local function onReport(sender, msg)
 	local kind, addon, place = msg:match("^Er|(%a+)|([%w_%-%.:?]+)|([%w_%-%.:?]+)$")
 	if not KINDS[kind] then return end
 	local who = HB.ShortName(sender)
-	record(kind, who .. ": " .. (addon == "?" and "unknown addon" or addon .. " " .. place), nil, nil, who,
+	record(kind, who .. ": " .. (addon == "?" and "unknown addon" or addon .. " " .. place), nil, who,
 		HB.Norm(sender) .. "\0" .. addon .. "\0" .. place)
 end
 
@@ -162,11 +168,11 @@ local function origin()
 	return debugstack(level), locals
 end
 
--- the error itself is kept even when its stack and locals cannot be read
+-- the error's entry
 local function luaError(msg)
-	local ok, stack, locals = pcall(origin)
-	if not ok then stack, locals = nil, nil end
-	if record("error", msg, stack, locals) then relay("error", placeOf(stack)) end
+	local new, e = record("error", msg, origin)
+	if new then relay("error", placeOf(e.stack)) end
+	return e
 end
 
 local function onBlocked(kind)
@@ -453,23 +459,26 @@ function M:OnEnable()
 		HB.Unlock.PlaceWindow(counter)
 	end)
 	EventRegistry:RegisterCallback("SetItemRef", onLink, M)   -- blizzard: error-chat-link
-	-- last: the handler passes every error on to the one it replaced, so the game still
-	-- logs and shows it
+	-- last: the handler passes an error on to the one it replaced, so the game still logs
+	-- and shows it: a repeat when due, and always one that could not be recorded here
 	local previous = geterrorhandler()
-	seterrorhandler(function(msg, ...)
+	HB.ErrorCatcher = function(msg, ...)
+		local due = true
 		if busy then
 			nested = nested + 1
 		else
 			busy = true
-			pcall(luaError, msg)
+			local ok, e = pcall(luaError, msg)
 			busy = false
+			if ok then due = HB.ReportDue(e.count) end
 		end
 		-- a handler that raises an error into this one again is not called a second time
-		if previous and not forwarding then
+		if previous and due and not forwarding then
 			forwarding = true
 			local ok, result = pcall(previous, msg, ...)
 			forwarding = false
 			if ok then return result end
 		end
-	end)
+	end
+	seterrorhandler(HB.ErrorCatcher)
 end
