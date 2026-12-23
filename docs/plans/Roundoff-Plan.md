@@ -110,7 +110,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 05 | Built parts | WAITS on checks | mostly owner |
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
 | [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |
-| [ ] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); the close-out review of 08.1 is open | agent |
+| [x] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); 08.1 closed 2026-12-23 (Captain Hindsight: CLOSE) | agent |
 | [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
 

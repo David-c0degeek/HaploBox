@@ -18,7 +18,7 @@ The plan's place beside Roundoff is settled and the inputs are confirmed. No sta
 
 ### Captain Hindsight, 2026-12-23
 - **Sweep:** the subject touched plan and roadmap texts only (no code, test or tool); read again for stale lines: none.
-- **Keep:** both answers are recorded where each is looked for: the decision rows D006 and D007, the tracker, docs/roadmap.md (rows 14 and 15 and its log), Roundoff 08 (its boxes 08.2 to 08.4 moved here with the cross-link; the close-out review of its own 08.1, the list, is still open in the Roundoff plan and is not closed by this one) and the owner's list. 00.4's claim (no existing tool for the taint reading or the idle census) held: both were built as small own code in 01.
+- **Keep:** both answers are recorded where each is looked for: the decision rows D006 and D007, the tracker, docs/roadmap.md (rows 14 and 15 and its log), Roundoff 08 (its boxes 08.2 to 08.4 moved here with the cross-link; the close-out review of its own 08.1, the list, belongs to the Roundoff plan and was closed there the same day) and the owner's list. 00.4's claim (no existing tool for the taint reading or the idle census) held: both were built as small own code in 01.
 - **Fix before closing:** none.
 - **Record:** nothing new; the lesson of this subject (ask every open question with its meaning, the choices and a recommendation) is in lessons.md.
 - **Risk:** none of its own. The order of D006 (Roundoff's checks first) depends on the owner's sessions, which the owner's list states.
