@@ -43,6 +43,7 @@ test("the leader's tracker lists the watched quests, their objectives and each f
 	eq(t[7], "  Elya -", "Elya without it")
 	eq(t[8], "  Nyra |cff4ce64cdone|r", "Nyra's done")
 	eq(HB.Test.QuestTracker():IsShown(), true, "shown")
+	eq(HB.Test.QuestTracker().skip.height, 16, "Skip: the kit's height for a button in a row")
 	local title = HB.Test.QuestTracker().header.title
 	local r, g, b = HB.Style.Color("accent")
 	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
@@ -221,4 +222,28 @@ test("the close button and /hb tracker switch the tracker off and on; the game's
 	eq(HB.Test.QuestTracker():IsShown(), false, "off")
 	eq(ObjectiveTrackerFrame:IsShown(), false, "the game's stays hidden as set")
 	eq(printedMatching("stays hidden"), 1, "and says so")
+end)
+
+local function guideSteps(steps)
+	HB.Guide.Steps = function() return steps end
+	HB.Test.UpdateQuestTracker()
+	advance(0)
+	return HB.Test.QuestTracker(), HB.Test.QuestTrackerLines()
+end
+
+test("Skip has a row of its own height: the row after it starts under it", function()
+	setup({ db = { modules = { guides = true } } })
+	local f, rows = guideSteps({ { kind = "do", titles = { "Bear Hides" }, quests = { 35 } }, { kind = "do", titles = { "The Letter" }, quests = { 36 } } })
+	eq(rows[1].text.text, "Guide", "the heading")
+	assert(f.skip:IsShown(), "Skip on the current step")
+	eq(f.skip.point[5], -rows[2].top, "at the top of its step's row")
+	eq(rows[2].height, 16, "the row as high as the button")
+	eq(rows[3].top, rows[2].top + 16, "the next row under it")
+end)
+
+test("Skip on the last row: the tracker's content is as high as the button reaches", function()
+	setup({ db = { modules = { guides = true } }, watched = {} })
+	local f = guideSteps({ { kind = "do", titles = { "Bear Hides" }, quests = { 35 } } })
+	assert(f.skip:IsShown(), "Skip on the only step")
+	eq(f.content.height >= 16 - f.skip.point[5], true, "the content holds the whole button")
 end)

@@ -1012,3 +1012,11 @@ test("without the Enemy players part the strip has no button for it", function()
 	start({ modules = { enemies = false } })
 	eq(HaploBoxPartyFrame.enemiesButton:IsShown(), false, "no button")
 end)
+
+test("the window's guild button and the KOS button on the target have the kit's button height", function()
+	login({ modules = { enemies = true } }, standardTeam("Haplo"))
+	local win = openWin()
+	eq(win.guild.height, 22, "Sync with the guild")
+	local kos = select(4, HB.Test.Enemies())
+	if kos then eq(kos.height, 22, "KOS +") end
+end)

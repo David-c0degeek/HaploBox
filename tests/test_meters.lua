@@ -268,6 +268,7 @@ test("Clear: a button on each meter window's title clears every fight, out of co
 	local count = clears()
 	local b = win(1).clear
 	eq(b:IsShown(), true, "shown out of combat")
+	eq(b.height, 16, "the kit's height for a slim title bar")
 	local t = win(1).title
 	eq(t.point[1] .. t.point[3], "RIGHTLEFT", "the title ends at the button")
 	eq(t.point[2], b, "at the Clear button")

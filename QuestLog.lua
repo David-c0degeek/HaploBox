@@ -221,6 +221,7 @@ local function drawPage()
 			page.skip:ClearAllPoints()
 			page.skip:SetPoint("TOPRIGHT", page.content, "TOPRIGHT", 0, -top)
 			page.skip:Show()
+			text.y = math.max(text.y, top + HB.UI.SLIM_H)   -- the row is as high as the button
 			local waiting = HB.Guide.WaitingText()
 			if waiting then add(waiting, GREY, true) end
 		end
@@ -333,11 +334,11 @@ local function buildGuide()
 	end
 	page.levels = HB.UI.Dropdown(page, 76, bands, bandText, pickWith("levels"))
 	page.levels:SetPoint("LEFT", page.zone, "RIGHT", 6, 0)
-	page.off = HB.UI.Button(page, "Off", 34, 20)   -- the guide on this character
+	page.off = HB.UI.Button(page, "Off", 34)   -- the guide on this character
 	page.off:SetPoint("LEFT", page.levels, "RIGHT", 6, 0)
 	page.off:SetScript("OnClick", function() HB.Guide.SetOff(not HB.Guide.Off()) end)
 	if HB.IsModuleOn("guidewindow") then   -- enabled after this part (load order)
-		page.window = HB.UI.Button(page, "Window", 58, 20)
+		page.window = HB.UI.Button(page, "Window", 58)
 		page.window:SetPoint("LEFT", page.off, "RIGHT", 6, 0)
 		page.window:SetScript("OnClick", function() HB.GuideWindow.Toggle() end)
 	end
@@ -349,7 +350,7 @@ local function buildGuide()
 	page.scroll:SetScrollChild(page.content)
 	page.text = HB.UI.TextLines(page.content, 11, LINE)
 	page.lines = page.text.lines
-	page.skip = HB.UI.Button(page.content, "Skip", SKIP_W, LINE)
+	page.skip = HB.UI.Button(page.content, "Skip", SKIP_W, HB.UI.SLIM_H)
 	page.skip:SetScript("OnClick", function(self) if self.step then HB.Guide.Skip(self.step) end end)
 	page:Hide()
 	showGuide(false)

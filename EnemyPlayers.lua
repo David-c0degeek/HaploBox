@@ -692,7 +692,7 @@ local function onButton(self)
 end
 
 local function buildButton()
-	button = HB.UI.Button(UIParent, "KOS +", 48, 18)
+	button = HB.UI.Button(UIParent, "KOS +", 48)
 	button:Hide()
 	button:SetScript("OnClick", onButton)
 	button:HookScript("OnEnter", function(self)
@@ -881,7 +881,7 @@ local function build()
 		minSize = bounds.min, maxSize = bounds.max, onSize = fitWidth })
 	win.rows, win.tabs = {}, {}
 	for _, t in ipairs(compact and {} or TABS) do
-		local b = HB.UI.Button(win, t[2], 90, 22)
+		local b = HB.UI.Button(win, t[2], 90)
 		b.id = t[1]
 		b:SetScript("OnClick", function() tab = t[1] redraw() end)
 		win.tabs[#win.tabs + 1] = b
@@ -899,7 +899,7 @@ local function build()
 	win.empty:SetPoint("RIGHT", -PAD, 0)
 	win.empty:SetJustifyH("LEFT")   -- wraps in a narrow window
 	win.empty:SetText(compact and "Nobody nearby." or "Nobody listed. Right-click a player to ignore them or mark them kill on sight.")
-	win.guild = HB.UI.Button(win, "Sync with the guild", 140, 20)
+	win.guild = HB.UI.Button(win, "Sync with the guild", 140)
 	win.guild:SetPoint("BOTTOMLEFT", PAD, PAD)
 	win.guild:SetScript("OnClick", function()
 		if not HB.EnemyGuild.SyncNow() then HB.print("Enemy players: no guild member with guild sync heard from yet") end

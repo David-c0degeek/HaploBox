@@ -218,7 +218,8 @@ local function fill(f)
 	local c = f.content
 	modesUI = {}
 	for _, choice in ipairs(modes) do
-		local button = HB.UI.Button(c, choice.label, 104, 23)
+		local button = HB.UI.Button(c, choice.label, 104)
+		button:SetHitRectInsets(0, 0, 0, -1)   -- the row under it still takes the click
 		button:SetScript("OnClick", function()
 			mode = choice
 			refreshModes()
@@ -267,8 +268,9 @@ local function fill(f)
 
 	pageText = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	pageText:SetPoint("TOP", 0, -350)
-	prev = HB.UI.Button(c, "Previous", 83, 23)
-	nextPage = HB.UI.Button(c, "Next", 83, 23)
+	prev = HB.UI.Button(c, "Previous", 83)
+	nextPage = HB.UI.Button(c, "Next", 83)
+	for _, b in ipairs({ prev, nextPage }) do b:SetHitRectInsets(0, 0, 0, -1) end   -- the row under them still takes the click
 	prev:SetScript("OnClick", function() page = page - 1 render() end)
 	nextPage:SetScript("OnClick", function() page = page + 1 render() end)
 	status = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")

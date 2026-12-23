@@ -3,6 +3,7 @@ test("Blizzard popup team buttons work with the HaploBox frame hidden", function
 	login({ teamFrame = "hide" }, standardTeam("Haplo"))
 	local controls = HaploBoxDeathControls
 	eq(controls:IsShown(), false, "no popup")
+	eq(controls.height, HB.UI.BUTTON_H, "as high as its buttons: the kit's height")
 	eq(HaploBoxPartyFrame:IsShown(), false)
 	StaticPopup1 = CreateFrame("Frame")
 	StaticPopup1.which = "DEATH"

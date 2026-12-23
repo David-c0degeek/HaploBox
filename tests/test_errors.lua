@@ -414,6 +414,7 @@ test("the counter shows the session's errors from the next frame, and a click op
 	start()
 	local w, counter = HB.Test.ErrorWindow()
 	eq(counter:IsShown(), false, "none yet: hidden")
+	eq(counter.height, 22, "the kit's button height")
 	local h = geterrorhandler()
 	h("a")
 	eq(counter:IsShown(), false, "not inside the handler")

@@ -75,14 +75,14 @@ end
 
 local function createControls()
 	controls = CreateFrame("Frame", "HaploBoxDeathControls", UIParent)
-	controls:SetSize(204, 21)
+	controls:SetSize(204, HB.UI.BUTTON_H)
 	controls:Hide()
 	for i, entry in ipairs({
 		{ "release", "Release team", "Release dead team members to the graveyard" },
 		{ "resurrect", "Rezz team", "Accept available resurrections or reclaim corpses in range once the timer expires" },
 	}) do
 		local action, label, tooltip = unpack(entry)
-		local button = HB.UI.Button(controls, label, 100, 21)
+		local button = HB.UI.Button(controls, label, 100)
 		button:SetPoint("LEFT", (i - 1) * 104, 0)
 		button:SetScript("OnClick", function() HB.TeamDeathAction(action) end)
 		-- hooked, so the kit's hover paint stays

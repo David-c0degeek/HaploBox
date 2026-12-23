@@ -458,6 +458,9 @@ test("the Guide tab shows the guide's steps over the list; the Quests tab brings
 	eq(pageText(page), "Guide|Take: Kobold Camp, Wolves|Waiting for: Elya, Nyra|Do: Bear Hides|Hand in: The Letter (escort)", "the steps")
 	eq(page.lines[1].fontFlags, "", "plain on the page's own background")
 	assert(page.skip:IsShown(), "Skip on the current step")
+	eq(page.skip.height, 16, "the kit's height for a button in a row")
+	eq(page.skip.point[5], page.lines[2].point[3], "at the top of its step's row")
+	eq(page.lines[3].point[3] <= page.skip.point[5] - 16, true, "the row after it starts under it")
 	local skipped
 	HB.Guide.Skip = function(st) skipped = st end
 	page.skip.scripts.OnClick(page.skip)
@@ -580,6 +583,7 @@ test("the Guide page's picker: a zone and a level band, each back to the default
 	choose(page.levels, 0)
 	eq(HB.Guide.Pick(), nil, "both back to the default")
 	eq(page.off.text, "Off", "the guide on")
+	eq(page.off.height, 22, "the kit's button height")
 	HB.Guide.Steps = function() return {} end   -- as the guide gives them while off
 	page.off.scripts.OnClick(page.off)
 	eq(HB.Guide.Off(), true, "a click switches it off")
@@ -706,4 +710,11 @@ test("the guide's two map tabs use the skin and keep their selection", function(
 	click(tabs.guide)
 	eq(tabs.guide.checked, true, "selection retained")
 	eq(page:IsShown(), true, "guide opens")
+end)
+
+test("Skip on the last row: the page's content is as high as the button reaches", function()
+	local page, tabs = guideLog({ steps = { { kind = "do", titles = { "Bear Hides" }, quests = { 35 } } } })
+	click(tabs.guide)
+	assert(page.skip:IsShown(), "Skip on the only step")
+	eq(page.content.height >= 16 - page.skip.point[5], true, "the content holds the whole button")
 end)
