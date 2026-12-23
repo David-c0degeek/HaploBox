@@ -1505,6 +1505,7 @@ function showTooltip(tip, n, dataType, data)
 	for _, t in ipairs({ "ALL", dataType }) do
 		for _, fn in ipairs((W.tipPostCalls or {})[t] or {}) do fn(tip, data) end
 	end
+	tip:Show()
 end
 function IsShiftKeyDown() return W.shift end
 function IsControlKeyDown() return W.ctrl end

@@ -65,7 +65,7 @@ local function addOwners(tip, data)
 	if o.account > 0 then
 		tip:AddDoubleLine("Account bank", "Bank: " .. o.account, GOLD[1], GOLD[2], GOLD[3], COUNT[1], COUNT[2], COUNT[3])
 	end
-	tip:Show()
+	-- no Show here: the game shows the tooltip itself once the post-calls have run
 end
 
 function Tips:OnEnable()

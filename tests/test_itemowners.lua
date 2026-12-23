@@ -158,3 +158,19 @@ test("the window drags by itself, keeps the place, and closes with Esc", functio
 	HB.ShowItemSearch()
 	checkWindowDrag(HB.Test.ItemSearch(), "itemSearchPos")
 end)
+
+test("the owner lines are in the tooltip when the game shows it, and HaploBox shows it no second time", function()
+	start()
+	for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+		local shows, atShow = 0, nil
+		tip.Show = function(self) shows = shows + 1 atShow = has(lines(self), "Inventory | Total: 107") end
+		showTooltip(tip, 2, 0, { id = 2589 })
+		eq(shows, 1, "one Show, the game's own, after the post-calls")
+		eq(atShow, true, "the lines are there by then")
+	end
+	local compared = 0
+	ShoppingTooltip1.Show = function() compared = compared + 1 end
+	showTooltip(ShoppingTooltip1, 2, 0, { id = 2589 })
+	eq(#lines(ShoppingTooltip1), 0, "a comparison tooltip gets no owner lines")
+	eq(compared, 1, "and is shown once")
+end)
