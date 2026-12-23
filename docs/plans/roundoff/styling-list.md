@@ -54,7 +54,7 @@ Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23,
 | B26 | Guide window | Outlined text (A2); two small "<" and ">" buttons under the title instead of in it | A2 built (Finish 07.4); the step buttons' place kept: beyond part A |
 | B27 | Guide page in the quest log | Three button widths in one row; outlined text (A2) | A2 and A6 built (Finish 07.4); the three widths kept: beyond part A |
 | B28 | Guide arrow and next-node arrow | Even with each other: no background, distance 12, name 10 in grey | A3 built (Finish 07.4): its grey and colours from the style |
-| B29 | Gathering compass | Its half see-through black is drawn on top of the near-black background, so it looks solid. The see-through look was probably meant | asked of the owner (Finish manual action 07.6); answered "both options" on 2026-12-23, asked back, no change until then |
+| B29 | Gathering compass | Its half see-through black is drawn on top of the near-black background, so it looks solid. The see-through look was probably meant | asked of the owner; answered "both options" on 2026-12-23 and confirmed on 2026-12-24 (Finish D011): a setting between see-through and solid, the default as it draws today; to build |
 | B30 | Flight timer | Text 13, larger than any other bar | kept (2026-12-23): beyond part A |
 | B31 | Meters | Title bar 16 high with a coloured strip; the windows from part A have no strip | A6 built (Finish 07.4): Clear 16; the strip kept |
 | B32 | Settings | Large title, 16 edge space, strips at the side and bottom. The only window built this way, which fits its size | kept: settings are the named exception of A4 and A6 |

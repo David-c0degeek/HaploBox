@@ -27,6 +27,10 @@ Known faults diagnosed from evidence, fixed at the cause, each with a test where
 - [ ] **01.13** (product-owner) Buy slot at the bank, then Yes: the slot is bought, no blocked action. Buy slot again and close the bank with the question open: the question closes too.
 - [x] **01.14** (agent) Desk logs, for a focus change of 40 ms or more, the window that had focus and the result and end time of each Windows call. The hover test group no longer depends on the window order or the swap position earlier checks leave behind.
 - [ ] **01.15** (product-owner) Play a normal session with the updated Desk; say when a switch felt stuck and what that client was doing.
+- [ ] **01.17** (agent) Reported 2026-12-24: on a hunter, the pet's happiness is not on the unit frame. Show it on the pet frame.
+- [ ] **01.18** (agent) Reported 2026-12-24: the raid mark (skull, star and the others) is not visible on the target frame.
+- [ ] **01.19** (agent) Reported 2026-12-24: the buff window shows no stack count; the owner: "as you can see Well-Rested has up to 3 stacks", with a screenshot of the buff window without a count.
+- [ ] **01.20** (agent) Reported 2026-12-24: Fast loot seems slower. Find what changed or what waits; fix it or record why not.
 - [ ] **01.16** (agent) Read the "Slow activation" lines from 01.15; fix the step that waits, or record why Desk cannot avoid it.
 
 ## Hindsight checkpoint
@@ -38,3 +42,4 @@ Known faults diagnosed from evidence, fixed at the cause, each with a test where
 - 2026-12-22, slice 2: 01.4. The owner reports the bank of a fresh character opens again, one reading "true"; the second reading was not given, so the cause stays likely, not confirmed. The bag window keeps its own open state and only hooks the game's bag functions; 8 of the changed tests fail on the old code, one of them counting its calls of those functions. After its X the game still counts its hidden bags as open, so the next Esc can be used up closing those. With the bag window part off, the minimap's bag and gold cells take no click. Only the game can show that the taint is gone (01.3, 01.5).
 - 2026-12-22, slice 3: 01.3. The owner ran the check with the fix in: both readings "true", and the Hearthstone casts after the bank visit. The failing state was never read in the game before the fix, so the cause itself stays the likely one; 01.5 watches it in play.
 - 2026-12-23, slice 4: 01.14. The hover group failed for two reasons of its own, on the old Desk as well: its stubbed activation left another window over the new main, and a later part started on the position the last swap was still holding. Both checks pass; the old test still ends on "Stationary after swap". The PC was locked, so the checks that need Windows to give focus or deliver mouse input (end of hover, hooks, live-tracking) did not pass and wait for 10.4. All other groups pass. The new log line was not seen from a slow client.
+- 2026-12-24, slice 5: four reports from play become boxes 01.17 to 01.20 (pet happiness, the raid mark on the target frame, stack counts in the buff window, Fast loot's speed).
