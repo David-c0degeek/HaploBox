@@ -741,3 +741,101 @@ for _, refusal in ipairs({ true, "error" }) do
 		eq(f.portrait.texture:IsShown(), false, "the flat one goes")
 	end)
 end
+
+-- the player's threat on the target: W.threat(unit, mob) answers as the game's call does
+-- (nothing while the player is not on the mob's threat list); W.threatReads counts the calls
+local function threatCalls()
+	UnitDetailedThreatSituation = function(unit, mob)
+		W.threatReads = (W.threatReads or 0) + 1
+		if W.threat then return W.threat(unit, mob) end
+	end
+end
+
+local function watches(event)
+	for _, e in ipairs(registeredEvents()) do if e == event then return true end end
+	return false
+end
+
+test("threat on the target frame: the scaled percent, empty off the threat list and with no target", function()
+	threatCalls()
+	W.threat = function(unit, mob) if unit == "player" and mob == "target" then return false, 1, 73.4, 80, 1200 end end
+	start({ modules = { unitframes = true }, ufThreat = true }, { target = "Boar" })
+	local t = HaploBoxTargetFrame.threatText
+	eq(t.text, "T 73%", "the scaled percent, marked as threat")
+	eq(t.point[2] == HaploBoxTargetFrame.power and t.point[1], "CENTER", "in the middle of the power bar")
+	W.threat = function() return true, 3, 100, 100, 5000 end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "T 100%", "follows the threat list")
+	W.threat = function() return false, 0, 0, 0, 0 end
+	fire("UNIT_THREAT_SITUATION_UPDATE", "player")
+	eq(t.text, "T 0%", "none yet, on the list: shown")
+	W.threat = function() end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "", "off the threat list: empty")
+	W.threat = function() return false, 1, 40 end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "T 40%", "back")
+	W.units.target = nil
+	W.threat = function() end
+	fire("PLAYER_TARGET_CHANGED")
+	eq(t.text, "", "no target: empty")
+	UnitDetailedThreatSituation = nil
+end)
+
+test("a hidden threat value goes to the game's formatter as it is; a refusal empties the text", function()
+	threatCalls()
+	W.threat = function() return false, 1, 40 end
+	start({ modules = { unitframes = true }, ufThreat = true }, { target = "Boar" })
+	local t = HaploBoxTargetFrame.threatText
+	eq(t.text, "T 40%", "readable first")
+	local masked = W.secret()   -- raises on any compare, arithmetic or join
+	local got
+	t.SetFormattedText = function(self, _, v) got = v self.text = "T ??%" end
+	W.threat = function() return masked, masked, masked, masked, masked end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(rawequal(got, masked), true, "handed over untouched")
+	eq(t.text, "T ??%", "what the game made of it")
+	t.SetFormattedText = function() error("refused") end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "", "the formatter refused: no stale text")
+	t.SetFormattedText = nil
+	W.threat = function() return false, 1, 55 end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "T 55%", "readable again")
+	UnitDetailedThreatSituation = function() error("no such call") end
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "", "the read failed: no stale text")
+	W.threat = function() return false, 1, "a lot" end
+	threatCalls()
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(t.text, "", "an answer that is no number: empty")
+	UnitDetailedThreatSituation = nil
+end)
+
+test("the threat text's switch: off registers and reads nothing; on later registers once; off again stops the reads", function()
+	threatCalls()
+	W.threat = function() return false, 1, 40 end
+	start(nil, { target = "Boar" })
+	eq(HB.db.ufThreat, false, "off by default")
+	eq(watches("UNIT_THREAT_LIST_UPDATE"), false, "no threat event")
+	eq(W.threatReads, nil, "no read")
+	eq(HaploBoxTargetFrame.threatText.text or "", "", "no text")
+	HB.SetOption("ufThreat", true)
+	eq(watches("UNIT_THREAT_LIST_UPDATE"), true, "switched on: registered")
+	eq(HaploBoxTargetFrame.threatText.text, "T 40%", "and shown at once")
+	local calls = 0
+	local set = HaploBoxTargetFrame.threatText.SetFormattedText
+	HaploBoxTargetFrame.threatText.SetFormattedText = function(...) calls = calls + 1 return set(...) end
+	HB.SetOption("ufTextShadow", false)
+	HB.SetOption("ufThreat", true)
+	calls = 0
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	eq(calls, 1, "one handler, however often the frames are applied")
+	HB.SetOption("ufThreat", false)
+	eq(HaploBoxTargetFrame.threatText.text, "", "switched off: gone")
+	local reads = W.threatReads
+	fire("UNIT_THREAT_LIST_UPDATE", "target")
+	fire("UNIT_HEALTH", "target")
+	eq(W.threatReads, reads, "and no more reads")
+	UnitDetailedThreatSituation = nil
+end)

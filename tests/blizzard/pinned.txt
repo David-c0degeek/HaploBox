@@ -41508,6 +41508,10 @@ end
 {LiteralName="UNIT_SPELLCAST_SUCCEEDED",Name="UnitSpellcastSucceeded",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"},2={Name="castGUID",Nilable=false,Type="WOWGUID"},3={Name="spellID",Nilable=false,Type="number"},4={Name="castBarID",NeverSecret=true,Nilable=true,Type="UnitCastBarID"}},SecretWhenUnitSpellCastRestricted=true,SynchronousEvent=true,Type="Event"}
 === event UNIT_TARGET ===
 {LiteralName="UNIT_TARGET",Name="UnitTarget",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event"}
+=== event UNIT_THREAT_LIST_UPDATE ===
+{LiteralName="UNIT_THREAT_LIST_UPDATE",Name="UnitThreatListUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
+=== event UNIT_THREAT_SITUATION_UPDATE ===
+{LiteralName="UNIT_THREAT_SITUATION_UPDATE",Name="UnitThreatSituationUpdate",Payload={1={Name="unitTarget",Nilable=false,Type="UnitTokenVariant"}},SynchronousEvent=true,Type="Event",UniqueEvent=true}
 === event UPDATE_BINDINGS ===
 {LiteralName="UPDATE_BINDINGS",Name="UpdateBindings",SynchronousEvent=true,Type="Event"}
 === event UPDATE_BONUS_ACTIONBAR ===
@@ -41852,6 +41856,8 @@ SimpleScriptRegionResizingAPI: {Arguments={1={Name="height",Nilable=false,Type="
 FrameAPICooldown: {Arguments={1={Default=false,Name="hideNumbers",Nilable=false,Type="bool"}},Name="SetHideCountdownNumbers",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetHighlightTexture ===
 SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"},2={Name="blendMode",Nilable=true,Type="BlendMode"}},CheckAllowChangeParent=true,Name="SetHighlightTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetHitRectInsets ===
+SimpleFrameAPI: {Arguments={1={Name="left",Nilable=false,Type="uiUnit"},2={Name="right",Nilable=false,Type="uiUnit"},3={Name="top",Nilable=false,Type="uiUnit"},4={Name="bottom",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetHitRectInsets",SecretArguments="NotAllowed",Type="Function"}
 === method SetID ===
 SimpleFrameAPI: {Arguments={1={Name="id",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetID",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ID},Type="Function"}
 === method SetJustifyH ===

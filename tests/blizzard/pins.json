@@ -7573,6 +7573,18 @@
    ],
    "hash": "551e118e1bc0"
   },
+  "event UNIT_THREAT_LIST_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a610b338922f"
+  },
+  "event UNIT_THREAT_SITUATION_UPDATE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "a46bc66c7813"
+  },
   "event UPDATE_BINDINGS": {
    "files": [
     "API documentation"
@@ -8382,6 +8394,12 @@
     "API documentation"
    ],
    "hash": "bead51d35166"
+  },
+  "method SetHitRectInsets": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7502f0d9be1b"
   },
   "method SetID": {
    "files": [

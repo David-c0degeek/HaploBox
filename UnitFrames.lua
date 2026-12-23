@@ -27,6 +27,7 @@ local M = HB.NewModule("unitframes", {
 		ufPlayerAuras = true,
 		ufTargetAuras = true,
 		ufTargetMine = false,
+		ufThreat = false,
 		ufFocusAuras = true,
 		ufAuraSize = "24",
 		ufCombo = true,
@@ -53,6 +54,8 @@ local M = HB.NewModule("unitframes", {
 				help = "Under the target frame (needs it): its debuffs, then its buffs." },
 			{ "ufTargetMine", "toggle", "Target: only my debuffs",
 				help = "The target's debuff row shows only the debuffs you put on it." },
+			{ "ufThreat", "toggle", "Target: your threat as a percent",
+				help = "On the target frame's power bar, as T 73%. At 100% the target turns to you. Empty while you are not on its threat list." },
 			{ "ufFocusAuras", "toggle", "Focus's debuffs",
 				help = "Under the focus frame (needs it)." },
 			{ "ufAuraSize", "cycle", "Aura icon size", choices = { "20", "24", "28", "32" },
@@ -153,8 +156,25 @@ local function displayName(u)
 	return UnitName(u)
 end
 
+-- The player's threat on the target as the game scales it (100: the target turns to the
+-- player), on the target frame; empty while the game gives none (not on its threat list).
+-- A value the game hides goes to the game's formatter as it is: nothing here compares or
+-- computes with it.
+local function paintThreat(f)
+	local t = f.threatText
+	if HB.db.ufThreat then
+		local ok, _, _, scaled = HB.PCall(UnitDetailedThreatSituation, "player", "target")
+		if ok and (secret(scaled) or type(scaled) == "number")
+			and HB.PCall(t.SetFormattedText, t, "T %.0f%%", scaled) then
+			return
+		end
+	end
+	t:SetText("")
+end
+
 local function paint(f)
 	local u = f.unit
+	if f.threatText then paintThreat(f) end
 	if not UnitExists(u) then
 		f.nameText:SetText(previewing and f.def.title or "")
 		f.healthText:SetText("")
@@ -280,6 +300,7 @@ local function build(def)
 		f.power = Kit.Bar(f, C.power, POWER_BG)
 		f.levelText = text(f.power, small, "LEFT", 4)
 		f.powerText = text(f.power, small, "RIGHT", -4)
+		if def.id == "target" then f.threatText = text(f.power, small, "CENTER", 0) end
 	end
 	f.nameText = text(f.health, def.big and "HaploBoxGameFontHighlight" or small, "LEFT", 4)
 	layParts(f)
@@ -306,7 +327,7 @@ local function build(def)
 		f.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
 		f.state:Hide()
 	end
-	f.texts = { f.nameText, f.healthText, f.levelText, f.powerText }
+	f.texts = { f.nameText, f.healthText, f.levelText, f.powerText, f.threatText }
 	-- the game shows a watched frame (a new target) after the event that announced it:
 	-- paint it whenever it appears
 	f:HookScript("OnShow", function(self) paint(self) Kit.PaintPortrait(self.portrait, UnitExists(self.unit) and self.unit or nil) end)
@@ -508,10 +529,25 @@ local function applyResources()
 	if comboReplaces() then Kit.HideBlizzard(ComboFrame, comboReplaces) end  -- blizzard: unit-frames-hide
 end
 
+-- The threat events, from the first time the threat text is wanted: a session that never
+-- shows it registers none. Switched off later, the handler only empties the text.
+local threatWatched = false
+local function watchThreat()
+	if threatWatched or not (HB.db.ufThreat and wanted(FRAME_OF.target)) then return end
+	threatWatched = true
+	local function onThreat()
+		local f = frames.target
+		if f and f:IsShown() then paintThreat(f) end
+	end
+	M:RegisterEvent("UNIT_THREAT_LIST_UPDATE", onThreat)
+	M:RegisterEvent("UNIT_THREAT_SITUATION_UPDATE", onThreat)
+end
+
 -- Puts every frame where it belongs and shows the wanted ones; hides the game's frames
 -- that ours replace. Out of combat (secure frames).
 local function apply()
 	if InCombatLockdown() then HB.AfterCombat("unitframes", apply) return end
+	watchThreat()
 	for _, def in ipairs(FRAMES) do
 		local on = wanted(def)
 		local f = frames[def.id] or ((on or previewing) and build(def))
