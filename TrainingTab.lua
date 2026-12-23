@@ -8,10 +8,8 @@ local C = S.COLORS
 local GREEN, YELLOW, GREY, ORANGE = C.good, C.gold, C.textDim, C.warn
 local rows = {}
 
-local function dim(text) return S.ColorText(C.textDim[1], C.textDim[2], C.textDim[3], text) end
-
 local function spellLine(s)
-	return s.name .. (s.rank and ("  " .. dim(s.rank)) or "")
+	return s.name .. (s.rank and ("  " .. S.DimText(s.rank)) or "")
 end
 
 local function onEnter(self)
@@ -97,7 +95,7 @@ local function draw(page, mine, recipes)
 	if #recipes.now > 0 then
 		add("Recipes at trainers you have seen: " .. #recipes.now, nil, GREEN, nil, true)
 		for _, r in ipairs(recipes.now) do
-			add((r.skill and (r.skill .. ": ") or "") .. r.name .. "  " .. dim((r.trainer or "a trainer") .. ", "
+			add((r.skill and (r.skill .. ": ") or "") .. r.name .. "  " .. S.DimText((r.trainer or "a trainer") .. ", "
 				.. HB.Training.Ago(r.at)), HB.FormatMoney(r.cost), C.text)
 		end
 	end

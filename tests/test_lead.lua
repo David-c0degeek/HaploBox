@@ -225,6 +225,18 @@ test("the frame and the key use the same healer: Blizzard roles, not stored ones
 	local row
 	for _, r in ipairs(HB.ShownRows()) do if r.name == "Elya" then row = r end end
 	eq(row.box.label.text, "> HEAL", "Elya follows the healer Nyra")
+	local function glyph() return (row.box.icon.texture or ""):match("([%w-]+)$") end
+	eq(glyph(), "cross", "the healer's glyph while the healer moves")
+	local moving = row.box.bg.color[1]
+	HB.followState.nyra = "X"
+	HB.OnFollowStateChanged()
+	eq(row.box.label.text .. " " .. glyph(), "> HEAL pause", "the healer stopped: the same target, the pause glyph")
+	eq(row.box.bg.color[1] ~= moving, true, "and another tint")
+	HB.followState.nyra = nil
+	HB.followState.elya = "X"
+	HB.OnFollowStateChanged()
+	eq(row.box.label.text .. " " .. glyph(), "BROKEN link-broken", "not following: its own text and glyph")
+	HB.followState.elya = nil
 	W.groupRoles = { Nyra = "HEALER", Elya = "HEALER" }
 	eq(HB.TeamHealer(), nil, "two healers: none")
 end)

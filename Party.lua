@@ -418,11 +418,11 @@ local function createRow(i, existing, plain)
 	r.focusText = r:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	r.focusText:SetJustifyH("RIGHT")
 	r.focusText:SetWordWrap(false)
-	r.focusText:SetTextColor(1, 0.82, 0.3)
+	r.focusText:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
 	r.focusIcon = r:CreateTexture(nil, "OVERLAY")
 	r.focusIcon:SetSize(11, 11)
 	r.focusIcon:SetTexture(MEDIA .. "focus")
-	r.focusIcon:SetVertexColor(1, 0.82, 0.3)
+	r.focusIcon:SetVertexColor(C.gold[1], C.gold[2], C.gold[3])
 
 	r.health = tileBar(r, C.health)
 	r.health:SetPoint("TOPLEFT", 6, -19)
@@ -522,7 +522,7 @@ end
 -- else is shown as stale (dim, "?", no bars) until the layout runs after combat.
 -- Every update below leaves a stale row alone, so the warning stays up.
 local function showStale(r)
-	r.nameText:SetText("|cff999999?|r")
+	r.nameText:SetText(HB.Style.DimText("?"))
 	r.health:SetMinMaxValues(0, 1) r.health:SetValue(0)
 	r.pctText:SetText("")
 	r.power:SetMinMaxValues(0, 1) r.power:SetValue(0)
@@ -625,7 +625,7 @@ local function updateFocus(r)
 	local f = HB.focus and HB.focus[HB.Norm(r.name)]
 	-- size the text to its content so the crosshair sits right before the name
 	r.focusText:SetWidth(0)
-	r.focusText:SetText(f and HB.TeamDisplayName(f) or "|cff777777-|r")
+	r.focusText:SetText(f and HB.TeamDisplayName(f) or HB.Style.DimText("-"))
 	local w = r.focusText.GetUnboundedStringWidth and r.focusText:GetUnboundedStringWidth() or r.focusText:GetStringWidth()
 	if type(w) ~= "number" or secret(w) then w = r.focusMaxW or 100 end
 	r.focusText:SetWidth(math.min(math.ceil(w) + 2, r.focusMaxW or 100))
@@ -684,7 +684,7 @@ local function updateStats(r)
 	-- ammo after the bag count, only for a toon that reports some (a bow, gun or crossbow)
 	local ammo = HB.db.teamShowAmmo and s and s.ammo
 	local ammoText = ammo and (AMMO_ICON .. ammoColor(ammo) .. ammo .. "|r") or ""
-	r.moneyText:SetText(s and s.copper and FormatMoney(s.copper, true) or "|cff777777-|r")
+	r.moneyText:SetText(s and s.copper and FormatMoney(s.copper, true) or HB.Style.DimText("-"))
 	local function line(extra)
 		local tail = ammoText .. ((extra ~= "" and ammoText ~= "") and "  " or "") .. extra
 		local some = tail ~= ""
@@ -694,7 +694,7 @@ local function updateStats(r)
 			r.bagText:SetText(bagColor(s.free) .. s.free .. "|r" .. (some and "  " or "") .. tail)
 			r.bagIcon:SetAlpha(1)
 		else
-			r.bagText:SetText("|cff777777-|r" .. (some and "  " or "") .. tail)
+			r.bagText:SetText(HB.Style.DimText("-") .. (some and "  " or "") .. tail)
 			r.bagIcon:SetAlpha(0.35)
 		end
 	end
@@ -854,10 +854,10 @@ local function updateFooter()
 	end
 	ft.bagIcon:SetShown(HB.db.teamShowBags and true or false)
 	ft.bagText:SetShown(HB.db.teamShowBags and true or false)
-	ft.bagText:SetText(bagColor(free) .. free .. "|r|cff888888 / " .. slots .. " free|r")
+	ft.bagText:SetText(bagColor(free) .. free .. "|r" .. HB.Style.DimText(" / " .. slots .. " free"))
 	ft.moneyText:SetShown(HB.db.teamShowGold and true or false)
 	ft.moneyText:SetText(FormatMoney(copper, false))
-	ft.known:SetText(known < total and ("|cff777777" .. known .. " of " .. total .. "|r") or "")
+	ft.known:SetText(known < total and HB.Style.DimText(known .. " of " .. total) or "")
 end
 
 local function updateRow(r)

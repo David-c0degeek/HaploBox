@@ -76,6 +76,12 @@ function S.ColorText(r, g, b, text)
 	return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, text)
 end
 
+-- text in the dim grey of ordinary text: a placeholder, a unit, a side note
+function S.DimText(text)
+	local c = S.COLORS.textDim
+	return S.ColorText(c[1], c[2], c[3], text)
+end
+
 -- the class colour of a class file name ("MAGE"), or nil: the game's own colour,
 -- then a class-colour addon's table, then the built-in one
 function S.ClassColor(classFile)

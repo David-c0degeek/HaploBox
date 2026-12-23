@@ -62,6 +62,7 @@ test("a row outside the team shows no team data, and the TEAM line leaves it out
 	local ft = HaploBoxPartyFrame.footer
 	eq(ft.bagText.text:find("/ 30 free", 1, true) ~= nil, true, "bag slots of the team only: " .. ft.bagText.text)
 	eq(ft.known.text, "", "every team member known: no 'of' count")
+	eq(ft.bagText.text:find("|cffa0a5af / 30 free|r", 1, true) ~= nil, true, "the slots in the style's dim grey: " .. ft.bagText.text)
 	local elya = kidNamed("Elya")
 	eq(elya.moneyText.text ~= "", true, "a team row keeps its gold")
 end)

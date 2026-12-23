@@ -19,7 +19,7 @@ test("a roster change in combat marks moved rows stale until combat ends", funct
 	HB.Test.PartyStatsChanged("elya")
 	HB.OnFollowStateChanged()
 	eq(row(2).alpha, 0.35, "still dim")
-	eq(row(2).nameText.text, "|cff999999?|r", "still ?")
+	eq(row(2).nameText.text, HB.Style.DimText("?"), "still ?")
 	eq(row(2).attrs.unit, "party1", "secure binding untouched in combat")
 	W.combat = false
 	fire("PLAYER_REGEN_ENABLED")
