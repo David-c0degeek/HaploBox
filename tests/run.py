@@ -19,8 +19,9 @@ dialect WoW clients run. Six stages; behaviour runs only when the first five pas
   1b. Media, secrets and probes: every path into the addon's own folder that a Lua file names
      exists; no call the pinned client documentation flags as answering secret values is
      itself a condition (secret_misuse says what that covers); no file has more or fewer
-     raw pcall calls than its number in tests/raw-pcall.json; the temporary probes still
-     in the code are listed (--gate fails on them).
+     raw pcall calls than its number in tests/raw-pcall.json, nor more or fewer typed
+     colours or controls of its own than its numbers in tests/look-rules.json (look_rules says
+     what is counted); the temporary probes still in the code are listed (--gate fails on them).
   2. Blizzard touch points: each is tagged with a contract (tests/blizzard/check.py,
      whose own self-test runs first); the patch check against a new UI source is run by
      hand (docs/code-rules.md, "Blizzard touch points").
@@ -471,13 +472,28 @@ def secrets():
 
 
 RAW_PCALL = TESTS / "raw-pcall.json"
+LOOK_RULES = TESTS / "look-rules.json"
+
+
+def off_number(label, counts, allowed, listed_in, unit, hint):
+    """How many files have another count than their listed number (a file not listed: 0; a
+    listed file with nothing counted: 0), each printed. More fails with the hint. Fewer fails
+    too, so the number is lowered in the change that lowered the count and a later one cannot
+    climb back to it."""
+    bad = 0
+    for name in sorted(set(counts) | set(allowed)):
+        have, may = counts.get(name, 0), allowed.get(name, 0)
+        if have > may:
+            print("FAIL %s %s: %d %s, %d allowed; %s" % (label, name, have, unit, may, hint))
+        elif have < may:
+            print("FAIL %s %s: %d %s, its number is still %d; lower it in tests/%s" % (label, name, have, unit, may, listed_in))
+        bad += have != may
+    return bad
 
 
 def raw_pcalls():
     """Each TOC file's count of pcall and xpcall calls against its number in
-    tests/raw-pcall.json (a file not listed: 0). More fails: a game call goes through
-    HB.Call, HB.Read or HB.PCall. Fewer fails too, so the number is lowered in the change
-    that lowered the count and a later one cannot climb back to it."""
+    tests/raw-pcall.json: a game call goes through HB.Call, HB.Read or HB.PCall."""
     allowed, tokens, counts = json.loads(RAW_PCALL.read_text(encoding="utf-8")), blizzard_check().tokens, {}
     for path in addon_files():
         code = [t for t in tokens(path.read_text(encoding="utf-8")) if t.kind != "comment"]
@@ -485,16 +501,85 @@ def raw_pcalls():
             1 for i, t in enumerate(code[:-1])
             if t.kind == "name" and t.text in ("pcall", "xpcall") and code[i + 1].text == "(" and code[i + 1].kind == "op"
             and not (i and code[i - 1].kind == "op" and code[i - 1].text in (".", ":")))
-    bad = 0
-    for name in sorted(set(counts) | set(allowed)):
-        have, may = counts.get(name, 0), allowed.get(name, 0)
-        if have > may:
-            print("FAIL raw pcall %s: %d calls, %d allowed; use HB.Call, HB.Read or HB.PCall" % (name, have, may))
-        elif have < may:
-            print("FAIL raw pcall %s: %d calls, its number is still %d; lower it in tests/%s" % (name, have, may, RAW_PCALL.name))
-        bad += have != may
+    bad = off_number("raw pcall", counts, allowed, RAW_PCALL.name, "calls", "use HB.Call, HB.Read or HB.PCall")
     if not bad:
         print("ok   raw pcall: %d calls in %d files, none off its number" % (sum(counts.values()), sum(1 for n in counts.values() if n)))
+    return bad
+
+
+COLOUR_CODE = re.compile(r"\|c[0-9a-f]{8}", re.I)
+CONTROLS = ("Button", "CheckButton", "EditBox", "Slider")
+
+
+def calls(text, name, counts):
+    """How many calls of name in a Lua source have a first argument token that counts(token)
+    accepts; comments and strings are no calls."""
+    code = [t for t in blizzard_check().tokens(text) if t.kind != "comment"]
+    return sum(1 for i, t in enumerate(code[:-2])
+               if t.kind == "name" and t.text == name and code[i + 1].kind == "op" and code[i + 1].text == "(" and counts(code[i + 2]))
+
+
+def typed_colours(text):
+    """Colours typed into a Lua source: every colour code in a string (|c and eight hex
+    digits, either case; two codes in one string count twice) and every SetTextColor call
+    whose first argument is a typed number."""
+    strings = [t.text for t in blizzard_check().tokens(text) if t.kind == "string"]
+    return sum(len(COLOUR_CODE.findall(s)) for s in strings) + calls(text, "SetTextColor", lambda t: t.kind == "number")
+
+
+def own_controls(text):
+    """Controls a Lua source builds itself: CreateFrame calls whose first argument is the
+    string "Button", "CheckButton", "EditBox" or "Slider"."""
+    return calls(text, "CreateFrame", lambda t: blizzard_check().string_value(t) in CONTROLS)
+
+
+LOOK = (
+    ("typed colours", "Style.lua", typed_colours, "colours",
+     "take the colour from HB.Style (S.COLORS, S.ColorText, S.DimText), or raise the number and give the reason in the change"),
+    ("own controls", "Widgets.lua", own_controls, "controls",
+     "build it with HB.UI (Widgets.lua), or raise the number and give the reason in the change"),
+)
+
+
+def look_rules():
+    """Two look rules, each a count per TOC file against its number in tests/look-rules.json.
+    Typed colours (typed_colours; Style.lua is exempt, it holds the colours): a colour comes
+    from HB.Style. The listed numbers are the accepted ones: chat and tooltip lines, colours
+    that carry a meaning (bag and ammo warnings, quality, class, dispel type), the game's own
+    yellow on the map. Own controls (own_controls; Widgets.lua is exempt, it is the kit): a
+    control comes from HB.UI. The listed numbers are the accepted ones: list rows, icon and
+    item buttons, secure buttons (the trade panel's conjure buttons among them), drag handles,
+    multi-line edit boxes. A count cannot tell one use from another: replacing a listed use by
+    a new one in the same file passes, so a review still reads the diff."""
+    import contextlib
+    import io
+    wrong = ["%s for: %s" % (count.__name__, src) for count, src, want in (
+        (typed_colours, 'fs:SetText("|cff999999?|r")', 1), (typed_colours, 'x = "|cFFff0000a|r |c80ffffffb|r"', 2),
+        (typed_colours, "fs:SetTextColor(1, 0.82, 0)", 1), (typed_colours, "fs:SetTextColor(S.Color(token))", 0),
+        (typed_colours, "fs:SetTextColor(r, 1, 1)", 0), (typed_colours, "-- fs:SetTextColor(1, 1, 1) |cff999999", 0),
+        (typed_colours, 'local s = "fs:SetTextColor(1, 1, 1)"', 0), (typed_colours, 'x = "|cff%02x%02x%02x%s|r"', 0),
+        (typed_colours, "x = [[|cff00ff00ok|r]]", 1),
+        (own_controls, 'CreateFrame("Button", nil, parent)', 1), (own_controls, "CreateFrame('EditBox', name)", 1),
+        (own_controls, 'CreateFrame("Frame", nil, parent)', 0), (own_controls, 'CreateFrame(kind, "Button")', 0),
+        (own_controls, '-- CreateFrame("Button")', 0), (own_controls, 'local s = "CreateFrame(\\"Button\\")"', 0),
+        (own_controls, 'CreateFrame("CheckButton") CreateFrame("Slider")', 2), (own_controls, 'HB.UI.Button(parent, "x")', 0),
+    ) if count(src) != want]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        differ = off_number("probe", {"more.lua": 2, "new.lua": 1, "same.lua": 3, "less.lua": 1},
+                            {"more.lua": 1, "same.lua": 3, "less.lua": 2, "gone.lua": 1}, "x.json", "things", "the hint")
+    said = out.getvalue()
+    if differ != 4 or said.count("the hint") != 2 or said.count("lower it in tests/x.json") != 2 or "same.lua" in said:
+        wrong.append("off_number: %d differ, said:\n%s" % (differ, said))
+    for w in wrong:
+        print("FAIL look rules: wrong answer, " + w)
+    listed, bad = json.loads(LOOK_RULES.read_text(encoding="utf-8")), len(wrong)
+    for label, exempt, count, unit, hint in LOOK:
+        counts = {rel(p): count(p.read_text(encoding="utf-8")) for p in addon_files() if rel(p) != exempt}
+        off = off_number(label, counts, listed.get(label, {}), LOOK_RULES.name, unit, hint)
+        if not off:
+            print("ok   %s: %d %s in %d files, none off its number" % (label, sum(counts.values()), unit, sum(1 for n in counts.values() if n)))
+        bad += off
     return bad
 
 
@@ -521,7 +606,7 @@ if __name__ == "__main__":
     if names:
         print("partial run: only the behaviour tests of files named *%s*" % names[0])
         sys.exit(1 if behaviour(names[0]) else 0)
-    bad = lint() + python_lint() + syntax() + media() + secrets() + raw_pcalls() + probes(gate) + blizzard() + wire() + tools()
+    bad = lint() + python_lint() + syntax() + media() + secrets() + raw_pcalls() + look_rules() + probes(gate) + blizzard() + wire() + tools()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)
