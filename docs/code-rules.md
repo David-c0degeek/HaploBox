@@ -156,7 +156,9 @@ Add a row when a new helper is shared by two or more files.
 - Secure attributes change only out of combat (`HB.AfterCombat` for the rest).
 - Values the game hides in combat (secrets) only reach StatusBar values,
   `SetFormattedText` and `SetText` (a hidden name shown as it is); no Lua
-  compare, sort, sum or join on them.
+  compare, truth test, sort, sum or join on them. A call the client documents as
+  answering secrets is asked through `HB.Call` or `HB.Read` before its answer is
+  tested; `python tests/run.py` fails on such a call used directly as a condition.
 - Every module can be switched off, and a module that is off registers nothing.
 - One hardware click or key press is one action across the team (docs/compliance.md).
 

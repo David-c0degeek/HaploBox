@@ -16,8 +16,10 @@ dialect WoW clients run. Six stages; behaviour runs only when the first five pas
      key binding in Bindings.xml must compile, call an existing function and
      have a name for the keybinding menu. Shipped files may only define test
      hooks (HB.Test.Name = ... or function HB.Test.Name(...)), never read them.
-  1b. Media and probes: every path into the addon's own folder that a Lua file names exists;
-     the temporary probes still in the code are listed (--gate fails on them).
+  1b. Media, secrets and probes: every path into the addon's own folder that a Lua file names
+     exists; no call the pinned client documentation flags as answering secret values is
+     itself a condition (secret_misuse says what that covers); the temporary probes still
+     in the code are listed (--gate fails on them).
   2. Blizzard touch points: each is tagged with a contract (tests/blizzard/check.py,
      whose own self-test runs first); the patch check against a new UI source is run by
      hand (docs/code-rules.md, "Blizzard touch points").
@@ -366,9 +368,109 @@ def media():
     return bad
 
 
-def blizzard():
+SECRET_FLAG = re.compile(r'\b(Secret(?!Arguments)\w+)=true')
+# predicates the client documents as never secret for the player's own unit
+PLAYER_READABLE = {"SecretWhenUnitIdentityRestricted", "SecretWhenUnitNameIdentityRestricted"}
+TESTED_BEFORE = {"if", "elseif", "while", "until", "not", "==", "~="}
+TESTED_AFTER = {"==", "~=", "and", "or", "then", "do"}
+LUA_KEYWORDS = TESTED_BEFORE | TESTED_AFTER | {"return", "else", "in", "local", "end", "repeat", "function"}
+
+
+@functools.lru_cache(maxsize=None)
+def blizzard_check():
     sys.path.insert(0, str(TESTS / "blizzard"))
     import check
+    return check
+
+
+def secret_calls():
+    """The functions the pinned client documentation flags as answering secret values, each
+    with its flags."""
+    flagged, name = {}, None
+    for line in (TESTS / "blizzard" / "pinned.txt").read_text(encoding="utf-8").splitlines():
+        head = re.match(r"=== (?!event )([\w.]+) ===$", line)
+        if head:
+            name = head.group(1)
+        elif line.startswith("==="):
+            name = None
+        elif name and line.startswith("{") and line.endswith('Type="Function"}'):
+            flags = set(SECRET_FLAG.findall(line))
+            if flags:
+                flagged[name] = flags
+    return flagged
+
+
+def secret_misuse(name, text, flagged):
+    """Lines of one file where a direct call of a flagged function is itself the condition:
+    after if, elseif, while, until or not, beside == or ~=, or before and, or, then or do,
+    also inside grouping brackets and over a line break. The game raises on such a test of
+    a secret, and the stubs cannot. Not covered: a call through a local alias, and a result
+    kept in a variable and tested later."""
+    code = [t for t in blizzard_check().tokens(text) if t.kind != "comment"]
+    lines, bad = text.splitlines(), []
+
+    def is_op(i, *texts):
+        return 0 <= i < len(code) and code[i].kind in ("op", "name") and code[i].text in texts
+
+    for i, t in enumerate(code):
+        if t.kind != "name" or is_op(i - 1, ".", ":"):
+            continue
+        fn, j = t.text, i + 1
+        while is_op(j, ".") and j + 1 < len(code) and code[j + 1].kind == "name":
+            fn, j = fn + "." + code[j + 1].text, j + 2
+        if fn not in flagged or not is_op(j, "("):
+            continue
+        depth, end = 1, j + 1
+        while end < len(code) and depth:
+            depth += 1 if is_op(end, "(") else -1 if is_op(end, ")") else 0
+            end += 1
+        if depth:
+            continue
+        # brackets around the call that only group it: an opening one that follows an
+        # operator or a keyword, with its own closing one right after the call
+        before = i - 1
+        while is_op(before, "(") and is_op(end, ")") and (
+                before == 0 or (code[before - 1].kind == "op" and not is_op(before - 1, ")", "]"))
+                or (code[before - 1].kind == "name" and code[before - 1].text in LUA_KEYWORDS)):
+            before, end = before - 1, end + 1
+        own = flagged[fn] <= PLAYER_READABLE and code[j + 1].kind == "string" \
+            and code[j + 1].text[1:-1] == "player" and is_op(j + 2, ",", ")")
+        if not own and (is_op(before, *TESTED_BEFORE) or is_op(end, *TESTED_AFTER)):
+            found = "%s:%d: %s" % (name, t.line, lines[t.line - 1].strip())
+            if found not in bad:
+                bad.append(found)
+    return bad
+
+
+def secrets():
+    flagged = secret_calls()
+    cases = {"UnitIsUnit": {"SecretWhenUnitComparisonRestricted"}, "UnitClass": {"SecretWhenUnitIdentityRestricted"}}
+    wrong = [src for src, want in (
+        ('if UnitIsUnit(u, "player") then', 1), ('if not UnitIsUnit(u, "pet") then', 1),
+        ('local same = UnitIsUnit(a, b) == true', 1), ('return x ~= UnitIsUnit(a, b)', 1),
+        ('local v = UnitIsUnit(a, f(b)) or false', 1), ('while UnitIsUnit(a, b) do', 1),
+        ('if UnitClass(u) then', 1), ('if UnitClass("player") then', 0),
+        ('if HB.Call(UnitIsUnit, u, "player") then', 0), ('local same = UnitIsUnit(a, b)', 0),
+        ('if secret(UnitIsUnit(a, b)) then', 0), ('bar:SetValue(UnitIsUnit(a, b))', 0),
+        ('-- if UnitIsUnit(a, b) then', 0), ('if My.UnitIsUnit(a, b) then', 0),
+        ('if (UnitIsUnit(u, "player")) then', 1), ('if UnitIsUnit(\n\tu, "player") then', 1),
+        ('local v = "if UnitIsUnit(a, b) then"', 0), ('if (secret(UnitIsUnit(a, b))) then', 0),
+        ('if f(UnitIsUnit(a, b)) then', 0), ('local x = (UnitIsUnit(a, b)) and 1', 1),
+    ) if len(secret_misuse("case", src, cases)) != want]
+    for src in wrong:
+        print("FAIL secret scan: wrong answer for: " + src)
+    if not flagged:
+        print("FAIL secret scan: tests/blizzard/pinned.txt flags no function")
+    bad = [b for p in addon_files() for b in secret_misuse(rel(p), p.read_text(encoding="utf-8"), flagged)]
+    for b in bad:
+        print("FAIL a value the game may hide is tested directly " + b)
+    if not (wrong or bad) and flagged:
+        print("ok   secret scan: %d flagged functions, none tested directly" % len(flagged))
+    return len(wrong) + len(bad) + (0 if flagged else 1)
+
+
+def blizzard():
+    check = blizzard_check()
     import test_check
     return test_check.main() + check.main([])
 
@@ -389,7 +491,7 @@ if __name__ == "__main__":
     if names:
         print("partial run: only the behaviour tests of files named *%s*" % names[0])
         sys.exit(1 if behaviour(names[0]) else 0)
-    bad = lint() + python_lint() + syntax() + media() + probes(gate) + blizzard() + wire() + tools()
+    bad = lint() + python_lint() + syntax() + media() + secrets() + probes(gate) + blizzard() + wire() + tools()
     if not bad:
         bad = behaviour()
     sys.exit(1 if bad else 0)
