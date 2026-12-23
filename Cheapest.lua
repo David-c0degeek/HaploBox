@@ -34,7 +34,7 @@ local HEARTHSTONE = 6948
 local MAX_QUALITY = 2    -- Uncommon
 local TRADE_SLOTS = 6    -- slot 7 is "will not be traded"
 local MAX_ROWS = 100
-local W, ROW, PAD = 330, 34, 8
+local W, ROW, PAD = 330, 34, HB.Style.INSET
 
 local function CC() return C_Container or {} end
 

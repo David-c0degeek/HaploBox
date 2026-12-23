@@ -62,6 +62,7 @@ test("the tab opens the page: what to train now with its cost, the next levels, 
 	local r, g, b = HB.Style.Color("accent")
 	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
 	eq(title.fontFlags, nil, "and plain")
+	eq(title.point[2] .. "," .. title.point[3], "8,-8", "the windows' edge space inside the page")
 	eq(rowWith("^Available now: %d").label.textColor[2], HB.Style.COLORS.good[2], "the now heading in the style's green")
 	eq(HaploBoxTrainingPage.hint.textColor[1], HB.Style.COLORS.textDim[1], "the hint in the style's dim grey")
 	local row = rowWith("^Available now: %d")

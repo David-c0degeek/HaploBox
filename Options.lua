@@ -1322,7 +1322,7 @@ local function createQuick()
 	edge:SetPoint("TOPLEFT") edge:SetPoint("TOPRIGHT") edge:SetHeight(1)
 	quick.edge = edge
 	local title = HB.Style.Title(quick)
-	title:SetPoint("TOPLEFT", 10, -8)
+	title:SetPoint("TOPLEFT", HB.Style.INSET, -HB.Style.INSET)
 	title:SetText("Team frame")
 	quick.title = title
 	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
@@ -1347,17 +1347,17 @@ local function createQuick()
 		end
 	end
 	quick.deferred = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontNormalSmall")
-	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
+	quick.deferred:SetPoint("TOPLEFT", HB.Style.INSET, y - 2)
 	quick.deferred:SetText("")
 	y = y - 18
-	local full = UI.Button(quick, "Open full settings", QUICK_W - 20)
-	full:SetPoint("TOPLEFT", 10, y)
+	local full = UI.Button(quick, "Open full settings", QUICK_W - 2 * HB.Style.INSET)
+	full:SetPoint("TOPLEFT", HB.Style.INSET, y)
 	full:SetScript("OnClick", function()
 		quick:Hide()
 		if HB.OpenOptions then HB.OpenOptions("frame") end
 	end)
 	quick.full = full
-	quick:SetHeight(-y + 32)
+	quick:SetHeight(-y + UI.BUTTON_H + HB.Style.INSET)
 
 	quick.refresh = function()
 		quick.edge:SetColorTexture(HB.Style.Color("accent"))

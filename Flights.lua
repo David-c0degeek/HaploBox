@@ -111,7 +111,7 @@ end
 local WAIT_TAXI = 10     -- seconds from the click to the flight starting
 local TICK = 0.2
 local SPEED, LEG_EXTRA = 30, 2   -- yards a second along the path; seconds a leg for take-off and landing
-local WIDTH, PAD, BAR_H, ROW = 260, 8, 6, 16
+local WIDTH, PAD, BAR_H, ROW = 260, HB.Style.INSET, 6, 16
 local BAR_COLOUR, LEARN_COLOUR, BACK = { 0.25, 0.55, 0.95 }, { 0.5, 0.5, 0.5 }, { 0, 0, 0, 0.5 }
 local STOP_COLOUR = { 0.65, 0.65, 0.65 }
 local FREQUENT_FLIER, FREQUENT_FLIER_SPEED = 110300, 1.2   -- WoW Forever's legacy perk: flights 20% faster

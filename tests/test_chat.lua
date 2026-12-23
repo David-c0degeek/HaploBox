@@ -326,6 +326,7 @@ test("the copy window drags by itself, keeps the place, and closes with Esc", fu
 	start()
 	HB.Test.ChatOpenCopy(ChatFrame1)
 	eq(HB.Test.ChatCopy().strata, "HIGH", "on the layer every HaploBox window opens on")
+	eq(HB.Test.ChatCopy().search.point[2], 8, "the windows' edge space")
 	checkWindowDrag(HB.Test.ChatCopy(), "chatCopyPos")
 end)
 

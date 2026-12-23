@@ -77,7 +77,7 @@ function Tips:OnEnable()
 end
 
 -- ---------------------------------------------------------------- search
-local W, ROW, PAD = 440, 22, 8
+local W, ROW, PAD = 440, 22, HB.Style.INSET
 local win
 
 -- items whose name holds the text (any case), by name; pending: some names still loading

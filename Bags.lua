@@ -57,7 +57,7 @@ local M = HB.NewModule("bags", {
 	},
 })
 
-local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
+local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, HB.Style.INSET, 30, 24
 local TITLE_W = 90   -- the bag window's title room at its narrowest: "Bags" and a short name
 local SEARCH_H, STRIP_H, DIM, TITLE_H = 24, 36, 0.25, 16
 local FOOT_BUTTON_Y = (FOOT - HB.UI.BUTTON_H) / 2   -- a footer button's bottom, centred in the footer

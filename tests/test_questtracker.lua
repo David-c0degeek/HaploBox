@@ -44,6 +44,7 @@ test("the leader's tracker lists the watched quests, their objectives and each f
 	eq(t[8], "  Nyra |cff4ce64cdone|r", "Nyra's done")
 	eq(HB.Test.QuestTracker():IsShown(), true, "shown")
 	eq(HB.Test.QuestTracker().skip.height, 16, "Skip: the kit's height for a button in a row")
+	eq(HB.Test.QuestTracker().header.points.TOPLEFT[2], 8, "the windows' edge space")
 	local title = HB.Test.QuestTracker().header.title
 	local r, g, b = HB.Style.Color("accent")
 	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
@@ -199,7 +200,7 @@ end)
 test("the header sits above the list: the window is the list, the header and the padding", function()
 	setup()
 	local f = HB.Test.QuestTracker()
-	eq(f:GetHeight(), f.content:GetHeight() + 2 * 6 + 16, "list, padding and header")
+	eq(f:GetHeight(), f.content:GetHeight() + 2 * HB.Style.INSET + 16, "list, padding and header")
 end)
 
 test("the close button and /hb tracker switch the tracker off and on; the game's tracker follows its setting", function()

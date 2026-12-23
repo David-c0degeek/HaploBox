@@ -613,7 +613,7 @@ end
 -- showing what this toon has or what the pasted text holds, and Import and Undo.
 local BAR_NAMES = { [1] = "Main bar", [3] = "Right bar", [4] = "Left bar", [5] = "Bottom right bar",
 	[6] = "Bottom left bar", [13] = "Bar 5", [14] = "Bar 6", [15] = "Bar 7" }
-local WIDTH, PAD, ROW_H = 420, 10, 22
+local WIDTH, PAD, ROW_H = 420, HB.Style.INSET, 22
 local win
 local view   -- { data, own = true when it is this toon's }
 

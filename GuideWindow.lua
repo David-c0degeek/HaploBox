@@ -15,7 +15,7 @@ local M = HB.NewModule("guidewindow", {
 	default = false,
 })
 
-local W, PAD, LINE = 300, 8, 14
+local W, PAD, LINE = 300, HB.Style.INSET, 14
 local NAV_H, ICON_W, BAR_H = 20, 18, 6
 local ITEMS, ITEM_SIZE = 3, 24   -- item buttons at most, and their size
 local NEXT = 3   -- the steps shown after the current one

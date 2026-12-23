@@ -47,7 +47,7 @@ local REREAD = 15                   -- seconds between reads of the plates, targ
 local RELAY_WAITING, RELAY_GAP, RELAY_STALE = 5, 2, 30
 local REDRAW = 5                    -- seconds between redraws while the window shows
 local TOKENS = { target = true, focus = true, mouseover = true }
-local W, ROW, PAD = 420, 34, 8
+local W, ROW, PAD = 420, 34, HB.Style.INSET
 local SMALL_W, SMALL_ROW = 220, 18   -- the small window's default width, and its one-line rows
 
 local seen = {}     -- name key -> { key, name, level, class, guild, zone, at, by }

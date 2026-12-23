@@ -11,6 +11,8 @@ local HB = HaploBox
 local S = {}
 HB.Style = S
 
+S.INSET = 8   -- between a window's edge and what it holds
+
 local FONT_DIR = "Interface\\AddOns\\HaploBox\\Media\\Fonts\\"
 S.FONTS = {
 	fira = { normal = FONT_DIR .. "FiraSans-Medium.ttf", bold = FONT_DIR .. "FiraSans-Bold.ttf" },

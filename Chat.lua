@@ -352,22 +352,23 @@ local function fillCopy()
 end
 
 local function buildCopy()
+	local INSET = HB.Style.INSET
 	local w = HB.Unlock.Window("HaploBoxChatCopy", { id = "chatcopy", title = "Copy chat",
 		posKey = "chatCopyPos", defaultPoint = { "CENTER", 0, 0 } })
 	w:SetSize(560, 420)
 	w.search = HB.UI.Input(w, 240, "search")
-	w.search:SetPoint("TOPLEFT", 14, -40)
+	w.search:SetPoint("TOPLEFT", INSET, -40)
 	w.search:SetSize(240, 22)
 	w.search:SetScript("OnTextChanged", fillCopy)
 	w.search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	local area = HB.UI.ScrollArea(w)
-	area:SetPoint("TOPLEFT", 14, -72)
-	area:SetPoint("BOTTOMRIGHT", -24, 14)
+	area:SetPoint("TOPLEFT", INSET, -72)
+	area:SetPoint("BOTTOMRIGHT", -INSET - 10, INSET)   -- clear of its scroll bar
 	w.text = CreateFrame("EditBox", nil, area)
 	w.text:SetMultiLine(true)
 	w.text:SetAutoFocus(false)
 	w.text:SetFontObject("HaploBoxGameFontHighlight")
-	w.text:SetWidth(510)
+	w.text:SetWidth(522)
 	w.text:SetScript("OnEscapePressed", function() w:Hide() end)
 	area:SetScrollChild(w.text)
 	w:SetToplevel(true)

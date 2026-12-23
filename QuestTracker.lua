@@ -63,7 +63,7 @@ end
 
 -- ---------------------------------------------------------------- HaploBox's tracker
 local setShown   -- HaploBox's tracker on or off (below)
-local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, 6, 420, 16
+local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, HB.Style.INSET, 420, 16
 local TEXT_W = WIDTH - 2 * PAD - 10
 local C = HB.Style.COLORS
 local GREY, GREEN, YELLOW, BLUE = C.textDim, C.good, C.gold, C.info

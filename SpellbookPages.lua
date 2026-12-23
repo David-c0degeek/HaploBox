@@ -8,7 +8,7 @@ local S = HB.Style
 local PB = {}
 HB.SpellbookPages = PB
 
-local PAD = 12
+local PAD = S.INSET
 local LEVEL = 500   -- the pages' own frame level, above the book's pages (no game value read)
 local TOP_GAP = 14  -- the book's category tabs reach a little into its spell pages: start under them
 local book
