@@ -24,6 +24,7 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
   `/run local u,s="party1","Flash Heal" print("general",UnitInRange(u)) print("spell",C_Spell.IsSpellInRange(s,u))`
 - **06.3** One finished action row, at Main and on a follower, in and out of combat, mouse and keys. What reads wrong?
 - **06.6** All bars after roll-out: mouse and key, page change, cooldown and range in combat, stance, pet and vehicle, no blocked action.
+- **07.3** Settings, Look page, the row "Control states (sample)", at Main and on a small follower window. Move the mouse on Normal, hold the mouse button down on it, compare with Selected, Disabled and Today (how buttons look now). Is the hover fill visible enough? Does Disabled read as disabled? Yes, or what to change; on a yes every button and skinned control gets these looks and the row goes.
 - **08.3** Unlock mode: is it clear which layout you are moving?
 - **11.1** The same views before and after, at Main and at a small follower window.
 - **11.3** Look again at what I changed after 11.1.

@@ -83,6 +83,44 @@ function UI.Glyph(parent, kind)
 	end
 end
 
+-- Sample only: the proposed looks for the five states, on buttons that do nothing, beside
+-- one button in the look every other button has. Fill: the mouse is here (lighter) or the
+-- button is held (darker). Accent edge: chosen or held. Accent text: chosen. Dim text: disabled.
+local function paintStates(self)
+	local on = self:IsEnabled()
+	if not on then self.pressed = false end
+	local down, hot = self.pressed, on and self.hover
+	self.hbBorder.bg:SetColorTexture(S.Color(down and "bg" or hot and "hover" or "control"))
+	edge(self, (down or self.highlight) and "accent" or "unknown")
+	self.label:SetTextColor(S.Color(not on and "textDim" or (self.highlight and not down) and "accent" or "text"))
+end
+local function stateSample(parent, text)
+	local b = UI.Button(parent, text, 90, 22)
+	b.Paint = paintStates
+	b:SetScript("OnMouseDown", function(self) self.pressed = self:IsEnabled() self:Paint() end)
+	b:SetScript("OnMouseUp", function(self) self.pressed = false self:Paint() end)
+	b:SetScript("OnHide", function(self) self.hover, self.pressed = false, false self:Paint() end)
+	b:Paint()
+	return b
+end
+
+-- a settings block (y, width as a "custom" setting gets them): returns the next y, no
+-- refresher, and the four buttons as one list
+function UI.StateSample(parent, y, width)
+	local head = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
+	head:SetPoint("TOPLEFT", 8, y - 4)
+	head:SetWidth(width - 16)
+	head:SetJustifyH("LEFT")
+	head:SetText("Control states (sample): move the mouse on Normal and hold the button down. Today is how buttons look now.")
+	local normal, selected, disabled = stateSample(parent, "Normal"), stateSample(parent, "Selected"), stateSample(parent, "Disabled")
+	selected.highlight = true
+	selected:Paint()
+	disabled:SetEnabled(false)
+	local list = { normal, selected, disabled, UI.Button(parent, "Today", 90, 22) }
+	for i, b in ipairs(list) do b:SetPoint("TOPLEFT", 8 + (i - 1) * 96, y - 36) end
+	return y - 66, nil, list
+end
+
 function UI.CloseButton(parent, size)
 	local b = UI.Button(parent, "", size, size)
 	UI.Glyph(b, "x")

@@ -261,3 +261,54 @@ test("window titles follow the accent and buttons return to graphite after hover
 	b.scripts.OnLeave(b)
 	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("control")))
 end)
+
+test("the control-state sample: hover, pressed, selected and disabled each look their own; today's button beside them", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local built = HB.Test.SettingControls.stateSample
+	local normal, selected, disabled, today = unpack(built[#built])
+	local S = HB.Style
+	local function look(b, fill, edge, text, what)
+		assert(sameColor(b.hbBorder.bg.color, S.Color(fill)), what .. ": fill " .. fill)
+		assert(sameColor(b.hbBorder.top.color, S.Color(edge)), what .. ": edge " .. edge)
+		assert(sameColor(b.label.textColor, S.Color(text)), what .. ": text " .. text)
+		eq(b.alpha, 1, what .. ": not faded")
+	end
+	look(normal, "control", "unknown", "text", "normal")
+	look(selected, "control", "accent", "accent", "selected")
+	look(disabled, "control", "unknown", "textDim", "disabled")
+
+	normal.scripts.OnEnter(normal)
+	look(normal, "hover", "unknown", "text", "hover")
+	look(selected, "control", "accent", "accent", "selected while another is hovered")
+	normal.scripts.OnMouseDown(normal)
+	look(normal, "bg", "accent", "text", "pressed over hover")
+	normal.scripts.OnMouseUp(normal)
+	look(normal, "hover", "unknown", "text", "released: hover again")
+	normal.scripts.OnLeave(normal)
+	look(normal, "control", "unknown", "text", "left")
+
+	selected.scripts.OnEnter(selected)
+	look(selected, "hover", "accent", "accent", "selected and hovered")
+	selected.scripts.OnLeave(selected)
+	look(selected, "control", "accent", "accent", "selected after the mouse left")
+
+	disabled.scripts.OnEnter(disabled)
+	disabled.scripts.OnMouseDown(disabled)
+	look(disabled, "control", "unknown", "textDim", "disabled takes no hover or press")
+
+	normal.scripts.OnEnter(normal)
+	normal.scripts.OnMouseDown(normal)
+	normal.scripts.OnHide(normal)
+	look(normal, "control", "unknown", "text", "hidden while pressed: cold")
+	normal.scripts.OnMouseDown(normal)
+	normal:SetEnabled(false)
+	look(normal, "control", "unknown", "textDim", "disabled while pressed: the press is gone")
+	normal:SetEnabled(true)
+	look(normal, "control", "unknown", "text", "enabled again")
+
+	today.scripts.OnEnter(today)
+	look(today, "hover", "accent", "accent", "today's button keeps today's hover")
+	eq(today.scripts.OnMouseDown, nil, "and has no pressed look")
+	for _, b in ipairs({ normal, selected, disabled, today }) do eq(b.scripts.OnClick, nil, b:GetText() .. " does nothing") end
+end)
