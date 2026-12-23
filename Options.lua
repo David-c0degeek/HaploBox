@@ -25,10 +25,12 @@ local WHO = {
 -- { items } } }); a module's page shows them under those headings while it runs.
 local SECTIONS = {
 	{ id = "team", title = "Team & roles", shortTitle = "Leader & roles", team = true,
-		search = { "My role: tank, healer or damage", "Leader and team", "Make this character the leader" } },
+		search = { { "team:role", "My role: tank, healer or damage" }, { "team:leader", "Leader and team" },
+			{ "team:makeleader", "Make this character the leader" } } },
 	{ id = "profiles", title = "Profiles", shortTitle = "Manage profiles", profiles = true,
-		search = { "Profile in use on this character", "Profile by role: main view, tank, healer, damage", "Main view or Follower view",
-			"New, rename, delete, reset or copy a profile", "Export or import a profile string" } },
+		search = { { "profile:pick", "Profile in use on this character" }, { "profile:roles", "Profile by role: main view, tank, healer, damage" },
+			{ "profile:view", "Main view or Follower view" }, { "profile:manage", "New, rename, delete, reset or copy a profile" },
+			{ "profile:string", "Export or import a profile string" } } },
 	{ id = "look", title = "Look", items = {
 		{ "styleFont", "cycle", "Font", choices = { "fira", "liberation", "atkinson", "arialn", "morpheus", "skurri", "game" },
 			text = { fira = "Fira Sans", liberation = "Liberation Sans (like Arial)", atkinson = "Atkinson Hyperlegible",
@@ -225,6 +227,12 @@ local function tooltip(owner, title, text)
 	local set = owner:GetScript("OnEnter") and owner.HookScript or owner.SetScript
 	set(owner, "OnEnter", function(self) showTooltip(self, title, text) end)
 	set(owner, "OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+end
+
+-- Where a search result leads: the rows of key on a page's body run from y down to
+-- bottom, less the gap under them.
+local function setTarget(body, key, y, bottom)
+	body.targets[key] = { top = -y, height = y - bottom - 2 }
 end
 
 -- A setting's row: the label on the left (one line, whole in the tooltip with the
@@ -546,6 +554,7 @@ end
 
 local function teamSection(pane, width, refreshers)
 	local y = -4
+	setTarget(pane, "team:role", y, y - 28)
 	local roleLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	roleLabel:SetPoint("TOPLEFT", 8, y - 5)
 	roleLabel:SetText("My role:")
@@ -567,6 +576,7 @@ local function teamSection(pane, width, refreshers)
 		end
 	end
 	y = y - 32
+	setTarget(pane, "team:leader", y, y - 36)
 	local leaderLabel = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	leaderLabel:SetPoint("TOPLEFT", 8, y)
 	leaderLabel:SetWidth(width - 16)
@@ -585,6 +595,7 @@ local function teamSection(pane, width, refreshers)
 	y = UI.SectionHeader(pane, "Team action", y + 8, width)
 	local leaderBtn = UI.Button(pane, "Make this character the leader", math.min(width - 16, 240))
 	leaderBtn:SetPoint("TOPLEFT", 8, y)
+	setTarget(pane, "team:makeleader", y, y - UI.BUTTON_H - 2)
 	leaderBtn:SetScript("OnClick", function() HB.MakeMeLeader() HB.RefreshSettingsViews() end)
 	tooltip(leaderBtn, "Make this character the leader",
 		"Sends to the group: in a party, the group becomes the team and every character gets it. New members are confirmed in a popup first.")
@@ -606,6 +617,7 @@ local WHY_TEXT = {
 local function profileSection(pane, width, refreshers)
 	local P = HB.Profiles
 	local y = -4
+	setTarget(pane, "profile:view", y, y - 44)
 	local status = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	status:SetPoint("TOPLEFT", 8, y)
 	status:SetWidth(width - 16)
@@ -655,11 +667,13 @@ local function profileSection(pane, width, refreshers)
 	end
 
 	y = UI.SectionHeader(pane, "This character", y, width)
+	setTarget(pane, "profile:pick", y, y - 28)
 	dropdown("profile:pick", "Profile on this character", "Automatic: the Main view's profile in the Main view, else its role's.",
 		pickChoices, { auto = "automatic" }, function() return P.Picked() or "auto" end,
 		function(v) say(P.Pick(v ~= "auto" and v or nil)) end)
 
 	y = UI.SectionHeader(pane, "Profile by role", y - 4, width)
+	local top = y
 	for _, role in ipairs(P.ROLES) do
 		if role:match("^lead:") then
 			dropdown("profile:role:" .. role, ROLE_TEXT[role],
@@ -673,7 +687,10 @@ local function profileSection(pane, width, refreshers)
 		end
 	end
 
+	setTarget(pane, "profile:roles", top, y)
+
 	y = UI.SectionHeader(pane, "The profile in use", y - 4, width)
+	top = y
 	local nameBox = UI.Input(pane, 200, "name for New, Rename, Import")
 	nameBox:SetPoint("TOPLEFT", 8, y - 2)
 	nameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -708,6 +725,7 @@ local function profileSection(pane, width, refreshers)
 	controls["profile:copy"] = { copy }
 	copyFrom.SetValue = function(self, v) self.value = v self:SetText(v ~= "" and v or "pick one") end
 	y = y - 32
+	setTarget(pane, "profile:manage", top, y)
 
 	local share = HB.GetModule("profileshare")
 	if share and share.enabled then
@@ -753,6 +771,7 @@ local function profileSection(pane, width, refreshers)
 	end
 
 	y = UI.SectionHeader(pane, "Profile string", y - 4, width)
+	top = y
 	local box = UI.Input(pane, width - 16, "export fills this; paste one here to import")
 	box:SetPoint("TOPLEFT", 8, y - 2)
 	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -773,6 +792,7 @@ local function profileSection(pane, width, refreshers)
 	tooltip(import, "Import as new", "A new profile from the string, named as typed above. Only known settings come in; anything else is left out.")
 	place(import, 2, "profile:import")
 	y = y - 30
+	setTarget(pane, "profile:string", top, y)
 	msg = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	msg:SetPoint("TOPLEFT", 8, y)
 	msg:SetWidth(width - 16)
@@ -786,6 +806,7 @@ end
 -- A part's on/off switch, with what the part does in a line under it; a change takes
 -- effect at the next /reload. text: the row's label (the part's title by default).
 local function moduleSwitch(parent, m, y, width, refreshers, text)
+	setTarget(parent, "module:" .. m.id, y, y - 28)
 	local row = settingRow(parent, y, width, 26, 34)
 	row.tip, row.help = m.title or m.id, m.help
 	local t = UI.Toggle(row)
@@ -824,6 +845,7 @@ local function soundSection(pane, width, sec, refreshers)
 	local y = note(pane, -4, width, "A SOUNDKIT name (RAID_WARNING), a sound kit id, file:<id> or a file path. Empty = off.")
 	for _, s in ipairs(sec.sounds) do
 		local key, label = s[1], s[2]
+		setTarget(pane, "sound:" .. key, y, y - 26)
 		local l = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 		l:SetPoint("TOPLEFT", 8, y - 4)
 		l:SetWidth(math.max(120, width - 250))
@@ -870,8 +892,9 @@ local function addItems(body, items, y, list)
 	for _, it in ipairs(items) do
 		local r, c1, c2
 		if it.heading then y = UI.SectionHeader(body, it.heading, y, CONTENT_W) end
-		body.offsets[it[1]] = -y
+		local top = y
 		y, r, c1, c2 = control(body, it, y, CONTENT_W)
+		setTarget(body, it[1], top, y)
 		if r then list[#list + 1] = r end
 		controls[it[1]] = controls[it[1]] or {}
 		if c1 then table.insert(controls[it[1]], c1) end
@@ -931,8 +954,8 @@ local function buildPage(page)
 	body:SetPoint("TOPLEFT", 0, -30)
 	body:SetPoint("RIGHT", pane, "RIGHT")
 	body:SetHeight(1)
-	pane.offsets = {}
-	body.offsets = pane.offsets
+	body.targets = {}
+	pane.body, pane.targets = body, body.targets
 	local y
 	if page.module then
 		y = modulePage(body, page, list)
@@ -1022,6 +1045,31 @@ local function expand(category, selected)
 	sideScroll:UpdateBar()
 end
 
+-- Marks the rows a search result led to (t: their target), in the look of the sidebar's
+-- open page, or clears the mark (nil). One mark per page, so it cannot stay on other rows.
+local function markTarget(pane, t)
+	local m = pane.mark
+	if not t then
+		if m then m:Hide() m.bar:Hide() end
+		return
+	end
+	if not m then
+		m = pane.body:CreateTexture(nil, "BACKGROUND")
+		m.bar = pane.body:CreateTexture(nil, "BORDER")
+		m.bar:SetPoint("TOPLEFT", m)
+		m.bar:SetPoint("BOTTOMLEFT", m)
+		m.bar:SetWidth(2)
+		pane.mark = m
+	end
+	local r, g, b = HB.Style.Color("accent")
+	m:SetColorTexture(r, g, b, 0.12)
+	m.bar:SetColorTexture(r, g, b, 1)
+	m:SetPoint("TOPLEFT", 0, -t.top)
+	m:SetSize(CONTENT_W, t.height)
+	m:Show()
+	m.bar:Show()
+end
+
 local clearingSearch = false
 local function showPage(id, key)
 	local page = pageById[id]
@@ -1037,22 +1085,27 @@ local function showPage(id, key)
 	local pane = panes[id] or buildPage(page)
 	pane:Show()
 	scroll:SetScrollChild(pane)
-	local offset = pane.offsets[key] or 0
-	scroll:SetVerticalScroll(math.min(offset, math.max(0, pane:GetHeight() - (WIN_H - HEAD_H - FOOT_H - 14))))
-	scroll:UpdateBar()
 	local row = sideRows[id]
 	expand(row.category, row)
 	current, lastPage = id, id
-	refresh()
+	refresh()  -- before the scroll: a page's refreshers may change its height
+	local t = pane.targets[key]
+	markTarget(pane, t)
+	scroll:SetVerticalScroll(math.min(t and t.top or 0, math.max(0, pane:GetHeight() - (WIN_H - HEAD_H - FOOT_H - 14))))
+	scroll:UpdateBar()
 end
 
 -- ---------------------------------------------------------------- search
--- label, help and page title; plain text, any case
+-- label, help and page title; plain text, any case. The settings whose label holds the
+-- query come first, then the rest, each in page order.
 local function searchItems(query)
-	local q, out = query:lower(), {}
+	local q, named, mentioned = query:lower(), {}, {}
 	local function consider(page, sectionTitle, it)
 		local hay = table.concat({ page.id, sectionTitle or "", it[3] or "", it.help or "", page.title, page.shortTitle }, " "):lower()
-		if hay:find(q, 1, true) then out[#out + 1] = { page = page, item = it } end
+		if hay:find(q, 1, true) then
+			local list = (it[3] or ""):lower():find(q, 1, true) and named or mentioned
+			list[#list + 1] = { page = page, item = it }
+		end
 	end
 	for _, page in ipairs(pages or settingPages()) do
 		if page.module then
@@ -1071,10 +1124,11 @@ local function searchItems(query)
 		elseif page.sec.sounds then
 			for _, s in ipairs(page.sec.sounds) do consider(page, nil, { "sound:" .. s[1], "sound", s[2] }) end
 		elseif page.sec.search then
-			for i, label in ipairs(page.sec.search) do consider(page, nil, { page.id .. ":" .. i, "label", label }) end
+			for _, s in ipairs(page.sec.search) do consider(page, nil, { s[1], "label", s[2] }) end
 		end
 	end
-	return out
+	for _, hit in ipairs(mentioned) do named[#named + 1] = hit end
+	return named
 end
 HB.Test.SearchSettings = searchItems
 
@@ -1282,6 +1336,7 @@ HB.Test.SettingsWindow = function() return win end
 HB.Test.SettingsPage = function() return current end
 HB.Test.SettingsSideRows = function() return sideRows end
 HB.Test.SettingsResults = function() return results end
+HB.Test.SettingsPane = function() return current and panes[current] end
 
 -- The entry under Esc > Options > AddOns: a button that opens the window.
 function HB.CreateOptions()

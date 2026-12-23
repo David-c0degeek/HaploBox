@@ -268,9 +268,137 @@ test("search opens the world map switch without changing either map", function()
 	local body = HB.Test.SettingControls.questPinWorldMap[1]:GetParent():GetParent()
 	local scroll = body:GetParent():GetParent()
 	local offset = scroll:GetVerticalScroll()
-	assert(offset > 0 and offset <= body.offsets.questPinWorldMap, "scrolled to the map switch")
+	assert(offset > 0 and offset <= body.targets.questPinWorldMap.top, "scrolled to the map switch")
 	eq(HB.db.questPinWorldMap, false, "map still off")
 	eq(HB.db.questPinMinimap, true, "minimap still on")
+end)
+
+test("search lists the settings named by the query ahead of those that only mention it, each in page order", function()
+	login({}, standardTeam("Haplo"))
+	local index = {}
+	for i, p in ipairs(HB.Test.SettingPages()) do index[p.id] = i end
+	local hits = HB.Test.SearchSettings("leader")
+	local named, mentioned, lastPage = 0, 0, 0
+	for _, hit in ipairs(hits) do
+		local inLabel = hit.item[3]:lower():find("leader", 1, true) ~= nil
+		if inLabel then
+			eq(mentioned, 0, "a setting named by the query comes before every one that only mentions it: " .. hit.item[3])
+			named = named + 1
+		else
+			if mentioned == 0 then lastPage = 0 end
+			mentioned = mentioned + 1
+		end
+		assert(index[hit.page.id] >= lastPage, "page order kept within each kind: " .. hit.item[3])
+		lastPage = index[hit.page.id]
+	end
+	assert(named > 0 and mentioned > 0, "both kinds found: " .. named .. ", " .. mentioned)
+end)
+
+-- the height of the settings page's view (the window less its head, foot and margins)
+local VIEW = 464
+
+local function openResult(query)
+	HB.Test.ShowSettingsSearch(query)
+	local hit = HB.Test.SettingsResults().rows[1]
+	hit.scripts.OnClick(hit)
+	return HB.Test.SettingsPane(), HB.Test.SettingsPane():GetParent():GetVerticalScroll()
+end
+
+-- the mark lies over the rows of key, and the view holds them
+local function marked(pane, key, offset, what)
+	local t, m = pane.targets[key], pane.mark
+	assert(t, what .. ": the page knows where " .. key .. " is")
+	assert(m and m:IsShown() and m.bar:IsShown(), what .. ": marked")
+	eq(m.point[3] .. " " .. m.height, -t.top .. " " .. t.height, what .. ": the mark's top and height")
+	eq(offset, math.min(t.top, math.max(0, pane:GetHeight() - VIEW)), what .. ": scrolled to it, or as far as the page goes")
+	assert(offset <= 30 + t.top and 30 + t.top + t.height <= offset + VIEW, what .. ": in view")
+end
+
+test("a search result's rows are marked without the mouse, the mark moves, and other ways in clear it", function()
+	login({ questPinMinimap = true, questPinWorldMap = false }, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local pane, offset = openResult("Also on the world map")
+	marked(pane, "questPinWorldMap", offset, "a switch")
+	eq(pane.targets.questPinWorldMap.height, 26, "one row high")
+	eq(HB.db.questPinWorldMap, false, "the switch itself untouched")
+	local mark = pane.mark
+
+	-- the last result of a broad search on the same page, then the first again: one mark, moved
+	local last, first
+	for i, hit in ipairs(HB.Test.SearchSettings("e")) do
+		if hit.page.id == "questpins" then first = first or i last = i end
+	end
+	local function open(i)
+		HB.Test.ShowSettingsSearch("e")
+		local row = HB.Test.SettingsResults().rows[i]
+		row.scripts.OnClick(row)
+		return HB.Test.SettingsPane(), HB.Test.SettingsPane():GetParent():GetVerticalScroll(), row.key
+	end
+	local p2, o2, k2 = open(last)
+	eq(p2 == pane and p2.mark == mark, true, "the same page, the same mark")
+	marked(p2, k2, o2, "the page's last setting")
+	local _, o3, k3 = open(first)
+	marked(pane, k3, o3, "the page's first setting")
+	assert(k2 ~= k3 and pane.targets[k2].top ~= pane.targets[k3].top, "the mark moved")
+
+	HB.Test.ShowSettingsSearch("map")
+	HB.Test.ShowSettingsSearch("")
+	eq(HB.Test.SettingsPage(), "questpins", "search cleared: the page again")
+	eq(mark:IsShown() or mark.bar:IsShown(), false, "without a mark")
+	open(first)
+	local side = HB.Test.SettingsSideRows().questpins
+	side.scripts.OnClick(side)
+	eq(mark:IsShown(), false, "opened from the sidebar: no mark")
+	open(first)
+	HB.OpenOptions("questpins")
+	eq(mark:IsShown(), false, "opened again: no mark")
+end)
+
+test("a result on a long page that cannot scroll further still shows which rows it means", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local found
+	for i, hit in ipairs(HB.Test.SearchSettings("e")) do
+		HB.Test.ShowSettingsSearch("e")
+		local row = HB.Test.SettingsResults().rows[i]
+		row.scripts.OnClick(row)
+		local pane, offset = HB.Test.SettingsPane(), HB.Test.SettingsPane():GetParent():GetVerticalScroll()
+		local t = pane.targets[hit.item[1]]
+		if t and offset > 0 and t.top > offset then
+			marked(pane, hit.item[1], offset, hit.item[3])
+			found = true
+			break
+		end
+	end
+	eq(found, true, "a page longer than the view with a setting near its end")
+end)
+
+test("search reaches the team, profile and sound rows it names, and presses nothing", function()
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local leader, profiles = HB.Leader(), #HB.Profiles.List()
+	local pane, offset = openResult("Make this character the leader")
+	eq(HB.Test.SettingsPage(), "team", "the team page")
+	marked(pane, "team:makeleader", offset, "the leader button")
+	eq(HB.Leader(), leader, "not pressed")
+	pane, offset = openResult("My role: tank")
+	marked(pane, "team:role", offset, "the role buttons")
+	pane, offset = openResult("Leader and team")
+	marked(pane, "team:leader", offset, "the leader and team lines")
+
+	for label, key in pairs({ ["Export or import a profile string"] = "profile:string", ["Profile in use on this character"] = "profile:pick",
+		["Profile by role"] = "profile:roles", ["Main view or Follower view"] = "profile:view", ["New, rename, delete"] = "profile:manage" }) do
+		pane, offset = openResult(label)
+		eq(HB.Test.SettingsPage(), "profiles", label)
+		marked(pane, key, offset, label)
+	end
+	assert(pane.targets["profile:string"].top > pane.targets["profile:manage"].top, "the string is below the profile's buttons")
+	eq(#HB.Profiles.List(), profiles, "no profile made")
+	eq(HB.Test.SettingControls["profile:string"][1]:GetText() or "", "", "nothing exported")
+
+	pane, offset = openResult("Quest share failed")
+	eq(HB.Test.SettingsPage(), "sounds", "the sounds page")
+	marked(pane, "sound:shareError", offset, "a sound's row")
 end)
 
 test("a part's own page: shown with its settings while the part runs, a note while it is off", function()
