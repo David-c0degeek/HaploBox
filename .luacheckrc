@@ -28,7 +28,7 @@ read_globals = {
 	"C_ClickBindings", "C_Container", "C_CurrencyInfo", "C_CurveUtil", "C_CVar", "C_DamageMeter", "C_DateAndTime", "C_DeathRecap",
 	"C_EditMode", "C_EquipmentSet", "C_GossipInfo", "C_InputInterfaceStyle", "C_Item", "C_KeyBindings", "C_Map", "C_Minimap",
 	"C_MountJournal", "C_NamePlate", "C_PartyInfo", "C_PetInfo", "C_PetJournal", "C_PvP", "C_QuestLog",
-	"C_Reputation", "C_RestrictedActions", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
+	"C_Reputation", "C_RestrictedActions", "C_SkillInfo", "C_Spell", "C_SpellActivationOverlay", "C_SpellBook", "C_StringUtil", "C_SummonInfo",
 	"C_SuperTrack", "C_TaxiMap", "C_Timer", "C_Trainer", "C_TradeSkillUI", "C_Traits", "C_UnitAuras", "CANCEL",
 	"CanExitVehicle", "CanGuildBankRepair", "CanMerchantRepair", "CHAT_FRAME_TEXTURES", "CHAT_FRAMES", "FCFTab_UpdateColors", "PET", "PlayerSpellsUtil", "PlayerSpellsFrame_LoadUI", "GetText", "CharacterFrame", "ToggleTimeManager",
 	"ChatEdit_InsertLink", "ChatFrame1", "ChatFrameUtil", "ChatTypeInfo", "CLASS_ICON_TCOORDS", "ClearCursor",

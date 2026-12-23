@@ -1,6 +1,9 @@
 === ATTACHMENTS_MAX_RECEIVE ===
 -- Interface/AddOns/Blizzard_MailFrame/MailFrame.lua
 ATTACHMENTS_MAX_RECEIVE = 16;
+=== ATTACK_BUTTON_FLASH_TIME ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua
+ATTACK_BUTTON_FLASH_TIME = 0.4;
 === AbbreviateNumbers ===
 {Arguments={1={Name="number",Nilable=false,Type="number"},2={Name="options",Nilable=true,Type="NumberAbbrevOptions"}},Name="AbbreviateNumbers",Returns={1={Name="result",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === AcceptResurrect ===
@@ -1486,6 +1489,51 @@ function AchievementFrame_UpdateTabs(clickedTab)
 		local y = i == clickedTab and -5 or -3;
 		tab.Text:SetPoint("CENTER", 0, y);
 	end
+end
+=== ActionBarActionButtonMixin:UpdateFlash ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua
+function ActionBarActionButtonMixin:UpdateFlash()
+	local action = self.action;
+	local actionType, actionID, actionSubtype = GetActionInfo(action);
+
+	if ( (C_ActionBar.IsAttackAction(action) and C_ActionBar.IsCurrentAction(action)) or C_ActionBar.IsAutoRepeatAction(action) ) then
+		self:StartFlash();
+
+		if ( actionSubtype == "pet" ) then
+			self:GetCheckedTexture():SetAlpha(0.5);
+		else
+			self:GetCheckedTexture():SetAlpha(1.0);
+		end
+	else
+		self:StopFlash();
+	end
+
+	if ( self.AutoCastOverlay ) then
+		-- Outfit actions.
+		local isLockedOutfit = actionType == "outfit" and C_TransmogOutfitInfo.IsLockedOutfit(actionID);
+		local isLockedEquippedGear = C_ActionBar.IsEquippedGearOutfitAction(action) and C_TransmogOutfitInfo.IsEquippedGearOutfitLocked();
+
+		-- Pet actions.
+		local isAutoCastPetAction = C_ActionBar.IsAutoCastPetAction(action);
+		local isEnabledAutoCastPetAction = C_ActionBar.IsEnabledAutoCastPetAction(action);
+
+		self.AutoCastOverlay:SetShown(isLockedOutfit or isLockedEquippedGear or isAutoCastPetAction);
+		self.AutoCastOverlay:ShowAutoCastEnabled(isLockedOutfit or isLockedEquippedGear or isEnabledAutoCastPetAction);
+	end
+end
+=== ActionBarActionButtonMixin:UpdateSpellAlert ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua
+function ActionBarActionButtonMixin:UpdateSpellAlert()
+	local spellType, id, subType  = GetActionInfo(self.action);
+
+	local show = (spellType == "spell" or spellType == "macro") and C_SpellActivationOverlay.IsSpellOverlayed(id);
+	if show then
+		ActionButtonSpellAlertManager:ShowAlert(self);
+	else
+		ActionButtonSpellAlertManager:HideAlert(self);
+	end
+
+	self:EvaluateTutorials(spellType, id);
 end
 === ActionButtonTemplate ===
 -- Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml
@@ -3344,6 +3392,8 @@ end
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"}},Documentation={1="Returns true if an actionbar slot is populated with an action."},Name="HasAction",RequiresValidActionSlot=true,Returns={1={Name="hasAction",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.IsActionInRange ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"},2={Name="target",Nilable=true,Type="UnitToken"}},Name="IsActionInRange",RequiresValidActionSlot=true,Returns={1={Documentation={1="If nil, range cannot be determined (eg. no target is available)."},Name="isInRange",Nilable=true,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_ActionBar.IsAttackAction ===
+{Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"}},Name="IsAttackAction",RequiresValidActionSlot=true,Returns={1={Name="isAttackAction",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.IsAutoRepeatAction ===
 {Arguments={1={Name="actionID",Nilable=false,Type="luaIndex"}},Name="IsAutoRepeatAction",RequiresValidActionSlot=true,Returns={1={Name="isAutoRepeatAction",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_ActionBar.IsCurrentAction ===
@@ -3581,6 +3631,8 @@ end
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Documentation={1="Returns true if the spell can be cast on the player or other friendly targets"},Name="IsSpellHelpful",Returns={1={Name="isHelpful",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_Spell.PickupSpell ===
 {Arguments={1={Name="spellIdentifier",Nilable=false,Type="SpellIdentifier"}},Name="PickupSpell",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_SpellActivationOverlay.IsSpellOverlayed ===
+{Arguments={1={Name="spellID",Nilable=false,Type="number"}},Name="IsSpellOverlayed",Returns={1={Name="isSpellOverlayed",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.IsSpellKnown ===
 {Arguments={1={Name="spellID",Nilable=false,Type="number"},2={Default="Player",Name="spellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if a player knows a spell. This function can also return true for spells that aren't in the spellbook, such as temporarily-granted abilities"},Name="IsSpellKnown",Returns={1={Name="isKnown",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
@@ -41383,12 +41435,16 @@ end
 {LiteralName="PLAYER_DEAD",Name="PlayerDead",SynchronousEvent=true,Type="Event"}
 === event PLAYER_ENTERING_WORLD ===
 {LiteralName="PLAYER_ENTERING_WORLD",Name="PlayerEnteringWorld",Payload={1={Name="isInitialLogin",Nilable=false,Type="bool"},2={Name="isReloadingUi",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
+=== event PLAYER_ENTER_COMBAT ===
+{LiteralName="PLAYER_ENTER_COMBAT",Name="PlayerEnterCombat",SynchronousEvent=true,Type="Event"}
 === event PLAYER_EQUIPMENT_CHANGED ===
 {LiteralName="PLAYER_EQUIPMENT_CHANGED",Name="PlayerEquipmentChanged",Payload={1={Name="equipmentSlot",Nilable=false,Type="number"},2={Name="hasCurrent",Nilable=false,Type="bool"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_FARSIGHT_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FARSIGHT_FOCUS_CHANGED",Name="PlayerFarsightFocusChanged",SynchronousEvent=true,Type="Event"}
 === event PLAYER_FOCUS_CHANGED ===
 {LiteralName="PLAYER_FOCUS_CHANGED",Name="PlayerFocusChanged",SynchronousEvent=true,Type="Event"}
+=== event PLAYER_LEAVE_COMBAT ===
+{LiteralName="PLAYER_LEAVE_COMBAT",Name="PlayerLeaveCombat",SynchronousEvent=true,Type="Event"}
 === event PLAYER_LEVEL_UP ===
 {LiteralName="PLAYER_LEVEL_UP",Name="PlayerLevelUp",Payload={1={Name="level",Nilable=false,Type="number"},10={Name="spiritDelta",Nilable=false,Type="number"},2={Name="healthDelta",Nilable=false,Type="number"},3={Name="powerDelta",Nilable=false,Type="number"},4={Name="numNewTalents",Nilable=false,Type="number"},5={Name="numNewPvpTalentSlots",Nilable=false,Type="number"},6={Name="strengthDelta",Nilable=false,Type="number"},7={Name="agilityDelta",Nilable=false,Type="number"},8={Name="staminaDelta",Nilable=false,Type="number"},9={Name="intellectDelta",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event PLAYER_LOGIN ===
@@ -41441,8 +41497,16 @@ end
 {LiteralName="SKILL_LINES_CHANGED",Name="SkillLinesChanged",SynchronousEvent=true,Type="Event"}
 === event SPELLS_CHANGED ===
 {LiteralName="SPELLS_CHANGED",Name="SpellsChanged",Type="Event",UniqueEvent=true}
+=== event SPELL_ACTIVATION_OVERLAY_GLOW_HIDE ===
+{LiteralName="SPELL_ACTIVATION_OVERLAY_GLOW_HIDE",Name="SpellActivationOverlayGlowHide",Payload={1={Name="spellID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
+=== event SPELL_ACTIVATION_OVERLAY_GLOW_SHOW ===
+{LiteralName="SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",Name="SpellActivationOverlayGlowShow",Payload={1={Name="spellID",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event SPELL_UPDATE_CHARGES ===
 {LiteralName="SPELL_UPDATE_CHARGES",Name="SpellUpdateCharges",SynchronousEvent=true,Type="Event",UniqueEvent=true}
+=== event START_AUTOREPEAT_SPELL ===
+{LiteralName="START_AUTOREPEAT_SPELL",Name="StartAutorepeatSpell",SynchronousEvent=true,Type="Event"}
+=== event STOP_AUTOREPEAT_SPELL ===
+{LiteralName="STOP_AUTOREPEAT_SPELL",Name="StopAutorepeatSpell",SynchronousEvent=true,Type="Event"}
 === event TAXIMAP_OPENED ===
 {LiteralName="TAXIMAP_OPENED",Name="TaximapOpened",Payload={1={Name="system",Nilable=false,Type="number"}},SynchronousEvent=true,Type="Event"}
 === event TRADE_ACCEPT_UPDATE ===
@@ -41612,6 +41676,10 @@ LuaColorCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from 
 LuaCurveObjectAPI: {Arguments={},Documentation={1="Removes all points from the curve. Evaluating an empty curve always yields a zero value."},Name="ClearPoints",Type="Function"}
 === method CopyFontObject ===
 SimpleFontAPI: {Arguments={1={Name="sourceFont",Nilable=false,Type="SimpleFont"}},Name="CopyFontObject",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method CreateAnimation ===
+SimpleAnimGroupAPI: {Arguments={1={Name="animationType",Nilable=true,Type="cstring"},2={Name="name",Nilable=true,Type="cstring"},3={Name="templateName",Nilable=true,Type="cstring"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.AddAnimations}},Name="CreateAnimation",Returns={1={Name="anim",Nilable=false,Type="SimpleAnim"}},SecretArguments="NotAllowed",Type="Function"}
+=== method CreateAnimationGroup ===
+SimpleAnimatableObjectAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="templateName",Nilable=true,Type="cstring"}},Name="CreateAnimationGroup",Returns={1={Name="group",Nilable=false,Type="SimpleAnimGroup"}},SecretArguments="NotAllowed",Type="Function"}
 === method CreateFontString ===
 SimpleFrameAPI: {Arguments={1={Name="name",Nilable=true,Type="cstring"},2={Name="drawLayer",Nilable=true,Type="DrawLayer"},3={Name="templateName",Nilable=true,Type="cstring"}},Name="CreateFontString",Returns={1={Name="line",Nilable=false,Type="SimpleFontString"}},SecretArguments="NotAllowed",Type="Function"}
 === method CreateMaskTexture ===
@@ -41802,6 +41870,9 @@ SimpleScriptRegionAPI: {Arguments={},Name="IsShown",Returns={1={Name="isShown",N
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},Type="Function"}
 SimpleFrameAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
 SimpleScriptRegionAPI: {Arguments={},Name="IsVisible",Returns={1={Name="isVisible",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.Shown},Type="Function"}
+=== method Play ===
+SimpleAnimAPI: {Arguments={},Name="Play",Type="Function"}
+SimpleAnimGroupAPI: {Arguments={1={Default=false,Name="reverse",Nilable=false,Type="bool"},2={Default=0,Name="offset",Nilable=false,Type="number"}},Name="Play",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method RegisterEvent ===
 SimpleFrameAPI: {AddsForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Arguments={1={Name="eventName",Nilable=false,Type="cstring"}},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.EventRegistrations}},Name="RegisterEvent",Returns={1={Name="registered",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method RegisterForClicks ===
@@ -41853,6 +41924,9 @@ FrameAPICooldown: {Arguments={1={Default=false,Name="drawEdge",Nilable=false,Typ
 === method SetDrawLayer ===
 FrameAPIModelSceneFrame: {Arguments={1={Name="layer",Nilable=false,Type="DrawLayer"}},Name="SetDrawLayer",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleRegionAPI: {Arguments={1={Name="layer",Nilable=false,Type="DrawLayer"},2={Default=0,Name="sublevel",Nilable=false,Type="number"}},Name="SetDrawLayer",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetDuration ===
+DurationTextBindingObjectAPI: {Arguments={1={Name="duration",Nilable=false,Type="LuaDurationObject"}},Documentation={1="Configures the duration object used by this duration text binding."},Name="SetDuration",SecretArguments="AllowedWhenUntainted",Type="Function"}
+SimpleAnimAPI: {Arguments={1={Name="durationSec",Nilable=false,Type="number"},2={Default=true,Name="recomputeGroupDuration",Nilable=false,Type="bool"}},Name="SetDuration",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetEnabled ===
 DurationTextBindingObjectAPI: {Arguments={1={Name="enabled",Nilable=false,Type="bool"}},Documentation={1="Configures whether this duration text binding updates its font string automatically."},Name="SetEnabled",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleButtonAPI: {Arguments={1={Default=false,Name="enabled",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetEnabled",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.ButtonState},Type="Function"}
@@ -41885,6 +41959,8 @@ SimpleFontStringAPI: {Arguments={1={Name="text",Nilable=false,Type="cstring"}},N
 SimpleFrameAPI: {Arguments={1={Name="frameLevel",Nilable=false,Type="number"}},IsProtectedFunction=true,Name="SetFrameLevel",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.FrameLevel},Type="Function"}
 === method SetFrameStrata ===
 SimpleFrameAPI: {Arguments={1={Name="strata",Nilable=false,Type="FrameStrata"}},IsProtectedFunction=true,Name="SetFrameStrata",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.FrameStrata},Type="Function"}
+=== method SetFromAlpha ===
+SimpleAnimAlphaAPI: {Arguments={1={Name="normalizedAlpha",Nilable=false,Type="number"}},Name="SetFromAlpha",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
 === method SetHeight ===
 SimpleScriptRegionResizingAPI: {Arguments={1={Name="height",Nilable=false,Type="uiUnit"}},IsProtectedFunction=true,Name="SetHeight",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetHideCountdownNumbers ===
@@ -41901,6 +41977,8 @@ SimpleFontAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizon
 SimpleFontStringAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleHTMLAPI: {Arguments={1={Name="textType",Nilable=false,Type="HTMLTextType"},2={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="JustifyHorizontal"}},Name="SetJustifyH",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetLooping ===
+SimpleAnimGroupAPI: {Arguments={1={Name="loopType",Nilable=false,Type="LoopType"}},Name="SetLooping",SecretArguments="NotAllowed",Type="Function"}
 === method SetMaskTexture ===
 MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMaxLetters ===
@@ -42002,6 +42080,8 @@ SimpleTextureBaseAPI: {Arguments={1={Name="textureAsset",Nilable=true,Type="cstr
 SimpleSliderAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetThumbTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetTimerDuration ===
 SimpleStatusBarAPI: {Arguments={1={Name="duration",Nilable=false,Type="LuaDurationObject"},2={Default="Immediate",Name="interpolation",Nilable=false,Type="StatusBarInterpolation"},3={Default="ElapsedTime",Name="direction",Nilable=false,Type="StatusBarTimerDirection"}},Name="SetTimerDuration",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method SetToAlpha ===
+SimpleAnimAlphaAPI: {Arguments={1={Name="normalizedAlpha",Nilable=false,Type="number"}},Name="SetToAlpha",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Alpha},Type="Function"}
 === method SetToplevel ===
 SimpleFrameAPI: {Arguments={1={Name="topLevel",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="SetToplevel",SecretArguments="AllowedWhenUntainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.Toplevel},Type="Function"}
 === method SetType ===
@@ -42029,6 +42109,9 @@ SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="Show",Type="Functio
 SimpleScriptRegionAPI: {Arguments={},Name="Show",Type="Function"}
 === method StartMoving ===
 SimpleFrameAPI: {Arguments={1={Default=false,Name="alwaysStartFromMouse",Nilable=false,Type="bool"}},IsProtectedFunction=true,Name="StartMoving",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== method Stop ===
+SimpleAnimAPI: {Arguments={},Name="Stop",Type="Function"}
+SimpleAnimGroupAPI: {Arguments={},Name="Stop",Type="Function"}
 === method StopMovingOrSizing ===
 SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="StopMovingOrSizing",Type="Function"}
 === method UnregisterAllEvents ===

@@ -68,10 +68,12 @@ end
 local defaults = {
 	abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
 	abBar5 = false, abBar6 = false, abBar7 = true, abStance = true, abPet = true,
-	abLock = true, abHideBlizzard = true,
+	abLock = true, abHideBlizzard = true, abSignals = false,
 }
 local barItems = {
 	{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
+	{ "abSignals", "toggle", "Glow on a proc, flash on the attack button",
+		help = "A button whose spell the game marks as ready by a proc glows gold until the mark goes; the attack button, and a shot that repeats, flash red while they go on. On the action bars; the pet bar shows its attack as the game does." },
 	{ "abHideBlizzard", "toggle", "Hide the game's action bars",
 		help = "Every game action, stance and pet bar is put away while HaploBox's bars run, also those whose HaploBox bar is off (switch that one on to reach its actions); the game's main bar only while HaploBox's main bar is on. Switched off, the game's bars come back." },
 }
@@ -252,18 +254,90 @@ local function paintTint(b, slot)
 	end
 end
 
+-- A proc glow and an attack flash: a texture over the icon each, with a looping fade.
+-- Regions of the button, so showing one in combat changes nothing protected and nothing
+-- takes the mouse. Made when first shown.
+-- blizzard: action-button-signals
+local SIGNALS = {   -- colour token, strength, seconds per fade
+	glow = { "gold", 0.5, 0.6 },
+	flash = { "bad", 0.5, 0.4 },   -- the blink time of the game's attack button
+}
+local function setSignal(b, kind, on)
+	local t = b.hbSignals and b.hbSignals[kind]
+	if not t then
+		if not on then return end
+		local token, strength, seconds = unpack(SIGNALS[kind])
+		t = b:CreateTexture(nil, "OVERLAY")
+		t:SetAllPoints(b.icon)
+		local r, g, bl = S.Color(token)
+		t:SetColorTexture(r, g, bl, strength)
+		t:Hide()
+		t.fade = t:CreateAnimationGroup()
+		t.fade:SetLooping("BOUNCE")
+		local fade = t.fade:CreateAnimation("Alpha")
+		fade:SetFromAlpha(1)
+		fade:SetToAlpha(0)
+		fade:SetDuration(seconds)
+		b.hbSignals = b.hbSignals or {}
+		b.hbSignals[kind] = t
+	end
+	if t:IsShown() == on then return end
+	t:SetShown(on)
+	if on then t.fade:Play() else t.fade:Stop() end
+end
+
+-- the spell a proc on this slot would name: the slot's spell, or the spell its macro casts
+local function procSpell(slot)
+	local kind, id, sub = GetActionInfo(slot)
+	if secret(kind) or secret(id) or secret(sub) then return nil end
+	if kind == "spell" or (kind == "macro" and sub == "spell") then return id end
+end
+-- the glow for this spell's proc, or none; the spell is kept, as the slot's may not be
+-- readable when the proc ends
+local function setGlow(b, spell)
+	b.glowSpell = spell
+	setSignal(b, "glow", spell ~= nil)
+end
+local function paintGlow(b, slot)
+	local id = HB.db.abSignals and procSpell(slot)
+	setGlow(b, id and HB.Read("boolean", C_SpellActivationOverlay.IsSpellOverlayed, id) and id or nil)
+end
+
+local function reads(v) return not secret(v) and v end   -- v when it is readable and true
+-- The game's rule: flashing while auto-repeat goes on, or the attack action is current.
+-- Settled only when the readable values decide it; else what shows stays.
+local function paintFlash(b, slot, current, repeating)
+	if not HB.db.abSignals then setSignal(b, "flash", false) return end
+	local attack = C_ActionBar.IsAttackAction(slot)
+	local attacking   -- nil: hidden values leave it open
+	if not secret(attack) and not secret(current) then
+		attacking = attack and current and true or false
+	elseif (not secret(attack) and not attack) or (not secret(current) and not current) then
+		attacking = false
+	end
+	if reads(repeating) or attacking then
+		setSignal(b, "flash", true)
+	elseif attacking == false and not secret(repeating) then
+		setSignal(b, "flash", false)
+	end
+end
+
 local function paintChecked(b, slot)
 	local current, repeating = C_ActionBar.IsCurrentAction(slot), C_ActionBar.IsAutoRepeatAction(slot)
 	if not secret(current) and not secret(repeating) then b:SetChecked((current or repeating) and true or false) end
+	paintFlash(b, slot, current, repeating)
 end
 
 local function paintAction(b)
 	local slot = slotOf(b)
 	local shows = C_ActionBar.HasAction(slot) and slot or 0   -- 0: an empty slot
-	-- not what was last painted here (another slot, emptied, or filled again): the tint
-	-- and check of before go, since hidden values of the new action would leave them standing
+	-- not what was last painted here (another slot, emptied, or filled again): the tint,
+	-- check, glow and flash of before go, since hidden values of the new action would
+	-- leave them standing
 	if b.paintedSlot and b.paintedSlot ~= shows then
 		b.icon:SetVertexColor(1, 1, 1)
+		setGlow(b, nil)
+		setSignal(b, "flash", false)
 		if shows ~= 0 then b:SetChecked(false) end   -- an empty slot is unchecked below
 	end
 	b.paintedSlot = shows
@@ -287,6 +361,7 @@ local function paintAction(b)
 	paintCooldown(b, slot)
 	paintTint(b, slot)
 	paintChecked(b, slot)
+	paintGlow(b, slot)
 end
 
 -- the vehicle exit: shown while there is a vehicle to leave or a flight to cut short; an
@@ -318,6 +393,12 @@ local function indexSlots()
 				bySlot[s] = bySlot[s] or {}
 				table.insert(bySlot[s], b)
 				pcall(C_ActionBar.EnableActionRangeCheck, s, true)   -- the game then reports range changes
+			end
+		else
+			-- out of the index nothing paints or stops them
+			for _, b in ipairs(bar.buttons) do
+				setGlow(b, nil)
+				setSignal(b, "flash", false)
 			end
 		end
 	end
@@ -797,7 +878,12 @@ end
 
 function M:OnEnable()
 	self:RegisterCallback("SettingChanged", function(key, _, switching)
-		if key:match("^ab") and not switching then apply() end
+		if key == "abSignals" then   -- regions only: at once, also in combat
+			paintPart(paintGlow)()
+			paintPart(paintChecked)()
+		elseif key:match("^ab") and not switching then
+			apply()
+		end
 	end)
 	HB.Test.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
@@ -810,6 +896,38 @@ function M:OnEnable()
 	self:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN", paintPart(paintCooldown))
 	self:RegisterEvent("ACTIONBAR_UPDATE_USABLE", paintPart(paintTint))
 	self:RegisterEvent("ACTIONBAR_UPDATE_STATE", paintPart(paintChecked))
+	-- The game's bars start and stop a proc glow and the flash on these events, each from
+	-- the one value the event is about; a hidden other value then cannot leave one standing.
+	local function signal(act)
+		return function(spell)
+			if not HB.db.abSignals then return end
+			for slot, list in pairs(bySlot) do
+				for _, b in ipairs(list) do act(b, slot, spell) end
+			end
+		end
+	end
+	-- an event whose spell is hidden: every button asks the game instead
+	local function proc(act)
+		local byId, ask = signal(act), signal(paintGlow)
+		return function(spell) if HB.Readable(spell, "number") then byId(spell) else ask() end end
+	end
+	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", proc(function(b, slot, spell)
+		if procSpell(slot) == spell then setGlow(b, spell) end
+	end))
+	self:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", proc(function(b, _, spell)
+		if b.glowSpell == spell then setGlow(b, nil) end
+	end))
+	local function flash(on, wanted)
+		return signal(function(b, slot) if wanted(slot) then setSignal(b, "flash", on) end end)
+	end
+	local function attack(slot) return reads(C_ActionBar.IsAttackAction(slot)) end
+	self:RegisterEvent("PLAYER_ENTER_COMBAT", flash(true, attack))
+	self:RegisterEvent("PLAYER_LEAVE_COMBAT", flash(false, attack))
+	self:RegisterEvent("START_AUTOREPEAT_SPELL", flash(true, function(slot)
+		return reads(C_ActionBar.IsAutoRepeatAction(slot))
+	end))
+	-- a shot's end leaves an attack that goes on flashing
+	self:RegisterEvent("STOP_AUTOREPEAT_SPELL", flash(false, function(slot) return not attack(slot) end))
 	-- the game's buttons take their usable state from this one, with the slots that changed,
 	-- and their count from SPELL_UPDATE_CHARGES (ActionButton.lua)
 	self:RegisterEvent("ACTION_USABLE_CHANGED", function(changes)

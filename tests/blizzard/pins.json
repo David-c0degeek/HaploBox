@@ -347,6 +347,12 @@
    ],
    "hash": "e018ecc85ec9"
   },
+  "ATTACK_BUTTON_FLASH_TIME": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua"
+   ],
+   "hash": "2a5eb8942115"
+  },
   "AbbreviateNumbers": {
    "files": [
     "API documentation"
@@ -412,6 +418,18 @@
     "Interface/AddOns/Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.lua"
    ],
    "hash": "186d571da08c"
+  },
+  "ActionBarActionButtonMixin:UpdateFlash": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua"
+   ],
+   "hash": "1a8e1203a557"
+  },
+  "ActionBarActionButtonMixin:UpdateSpellAlert": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua"
+   ],
+   "hash": "c23df45671bf"
   },
   "ActionButtonTemplate": {
    "files": [
@@ -792,6 +810,12 @@
     "API documentation"
    ],
    "hash": "952b8b9d5c44"
+  },
+  "C_ActionBar.IsAttackAction": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "3112fe8700d9"
   },
   "C_ActionBar.IsAutoRepeatAction": {
    "files": [
@@ -1488,6 +1512,12 @@
     "API documentation"
    ],
    "hash": "3109cc7ff63e"
+  },
+  "C_SpellActivationOverlay.IsSpellOverlayed": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "d3e576a3981c"
   },
   "C_SpellBook.IsSpellKnown": {
    "files": [
@@ -7100,6 +7130,12 @@
    ],
    "hash": "22ee22caa8d2"
   },
+  "event PLAYER_ENTER_COMBAT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "863782309101"
+  },
   "event PLAYER_EQUIPMENT_CHANGED": {
    "files": [
     "API documentation"
@@ -7117,6 +7153,12 @@
     "API documentation"
    ],
    "hash": "c2eb281df2f3"
+  },
+  "event PLAYER_LEAVE_COMBAT": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "29c8a1229ba8"
   },
   "event PLAYER_LEVEL_UP": {
    "files": [
@@ -7274,11 +7316,35 @@
    ],
    "hash": "f9793d6d3cb4"
   },
+  "event SPELL_ACTIVATION_OVERLAY_GLOW_HIDE": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "f90d339824a7"
+  },
+  "event SPELL_ACTIVATION_OVERLAY_GLOW_SHOW": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "27f4540f5ce8"
+  },
   "event SPELL_UPDATE_CHARGES": {
    "files": [
     "API documentation"
    ],
    "hash": "729a95fbaa72"
+  },
+  "event START_AUTOREPEAT_SPELL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ef2e697c09dd"
+  },
+  "event STOP_AUTOREPEAT_SPELL": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "9d7eb2c6a580"
   },
   "event TAXIMAP_OPENED": {
    "files": [
@@ -7766,6 +7832,18 @@
    ],
    "hash": "f33bbf5cb4b7"
   },
+  "method CreateAnimation": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "ea7a93b5f9eb"
+  },
+  "method CreateAnimationGroup": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e6be86f9ef21"
+  },
   "method CreateFontString": {
    "files": [
     "API documentation"
@@ -8198,6 +8276,12 @@
    ],
    "hash": "f30562fc0257"
   },
+  "method Play": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "8ae50b3c26fc"
+  },
   "method RegisterEvent": {
    "files": [
     "API documentation"
@@ -8330,6 +8414,12 @@
    ],
    "hash": "e34577aa42b8"
   },
+  "method SetDuration": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "606cde5a17ea"
+  },
   "method SetEnabled": {
    "files": [
     "API documentation"
@@ -8384,6 +8474,12 @@
    ],
    "hash": "5e2ab6330716"
   },
+  "method SetFromAlpha": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "01131120a2ca"
+  },
   "method SetHeight": {
    "files": [
     "API documentation"
@@ -8419,6 +8515,12 @@
     "API documentation"
    ],
    "hash": "f32e4e99ef9e"
+  },
+  "method SetLooping": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "7055f3fd2016"
   },
   "method SetMaskTexture": {
    "files": [
@@ -8630,6 +8732,12 @@
    ],
    "hash": "010c85b34548"
   },
+  "method SetToAlpha": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "cf4bba2947a0"
+  },
   "method SetToplevel": {
    "files": [
     "API documentation"
@@ -8701,6 +8809,12 @@
     "API documentation"
    ],
    "hash": "8214bd4e4b18"
+  },
+  "method Stop": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "e592977fef46"
   },
   "method StopMovingOrSizing": {
    "files": [

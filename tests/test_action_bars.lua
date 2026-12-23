@@ -500,6 +500,204 @@ test("the look leaves a button's size, place, clicks, cooldown and casting as th
 	eq(main.onClickFrom, "SecureActionButton_OnClick", "the secure click")
 end)
 
+-- ---------------------------------------------------------------- proc glow and attack flash
+-- "glow" or "flash" of a button: true while its texture shows and its fade plays
+local function signalOn(b, kind)
+	local t = b.hbSignals and b.hbSignals[kind]
+	if not t then return false end
+	eq(t.fade.playing, t:IsShown(), kind .. ": the fade plays exactly while it shows")
+	return t:IsShown()
+end
+local SIGNAL_EVENTS = { "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", "PLAYER_ENTER_COMBAT",
+	"PLAYER_LEAVE_COMBAT", "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL" }
+
+test("proc glow and attack flash are off by default: nothing made, every event does nothing", function()
+	W.actions = { [1] = { texture = "fireball", spell = 133, attack = true, current = true, repeating = true } }
+	W.overlayed = { [133] = true }
+	start()
+	eq(HB.db.abSignals, false, "off by default")
+	for _, e in ipairs(SIGNAL_EVENTS) do fire(e, 133) end
+	eq(btn("main", 1).hbSignals, nil, "no texture made")
+	W.overlayed = nil
+end)
+
+test("a proc glows on its spell's button and on its spell macro, until the game ends it", function()
+	W.actions = { [1] = { texture = "fireball", spell = 133 }, [2] = { texture = "frost", spell = 116 },
+		[61] = { texture = "macro", macroSpell = 133 } }
+	start({ abSignals = true })
+	local fire1, frost, macro = btn("main", 1), btn("main", 2), btn("bottomleft", 1)
+	eq(signalOn(fire1, "glow") or signalOn(macro, "glow"), false, "no proc: no glow")
+	W.overlayed = { [133] = true }
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 133)
+	eq(signalOn(fire1, "glow"), true, "the spell's button glows")
+	eq(signalOn(macro, "glow"), true, "and a macro that casts it")
+	eq(signalOn(frost, "glow"), false, "another spell does not")
+	local g = fire1.hbSignals.glow
+	eq(g.allPoints == fire1.icon, true, "it fills the icon")
+	eq(g.fade.looping, "BOUNCE", "and fades in and out")
+	assert(sameColor(g.color, HB.Style.Color("gold")), "in gold")
+	W.overlayed = nil
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 133)
+	eq(signalOn(fire1, "glow") or signalOn(macro, "glow"), false, "ended")
+end)
+
+test("a proc that is up when the bars are painted glows at once", function()
+	W.actions = { [1] = { texture = "fireball", spell = 133 } }
+	W.overlayed = { [133] = true }
+	start({ abSignals = true })
+	eq(signalOn(btn("main", 1), "glow"), true, "glowing after the first paint")
+	W.overlayed = nil
+end)
+
+test("the attack button flashes while attacking, from what reads at each event", function()
+	W.actions = { [1] = { texture = "attack", attack = true }, [2] = { texture = "frost" } }
+	start({ abSignals = true })
+	local b = btn("main", 1)
+	eq(signalOn(b, "flash"), false, "not attacking")
+	fire("PLAYER_ENTER_COMBAT")
+	eq(signalOn(b, "flash"), true, "attacking: it flashes")
+	eq(signalOn(btn("main", 2), "flash"), false, "another button does not")
+	eq(b.hbSignals.flash.fade.animations[1].duration, 0.4, "at the pace of the game's bars")
+	assert(sameColor(b.hbSignals.flash.color, HB.Style.Color("bad")), "in red")
+	-- current hidden when the attack ends: the leave event alone stops it
+	W.actions[1].current = {}
+	W.secrets = { [W.actions[1].current] = true }
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(signalOn(b, "flash"), true, "a repaint with current hidden leaves it")
+	fire("PLAYER_LEAVE_COMBAT")
+	eq(signalOn(b, "flash"), false, "the attack ended")
+	W.secrets = nil
+end)
+
+test("auto-repeat flashes, also while current is hidden, and stops with it", function()
+	W.actions = { [1] = { texture = "shoot" } }
+	start({ abSignals = true })
+	local b = btn("main", 1)
+	W.actions[1].repeating = true
+	W.actions[1].current = {}
+	W.secrets = { [W.actions[1].current] = true }
+	fire("START_AUTOREPEAT_SPELL")
+	eq(signalOn(b, "flash"), true, "shooting: it flashes")
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(signalOn(b, "flash"), true, "a repaint: auto-repeat reads true, current is not needed")
+	W.actions[1].repeating = false
+	fire("STOP_AUTOREPEAT_SPELL")
+	eq(signalOn(b, "flash"), false, "stopped")
+	-- an attack going on is not stopped by the end of a shot
+	W.actions[1].attack = true
+	fire("PLAYER_ENTER_COMBAT")
+	fire("STOP_AUTOREPEAT_SPELL")
+	eq(signalOn(b, "flash"), true, "the attack button keeps flashing")
+	W.secrets = nil
+end)
+
+test("a repaint settles the flash only when what it reads decides it", function()
+	W.actions = { [1] = { texture = "attack", attack = true, current = true } }
+	start({ abSignals = true })
+	local b = btn("main", 1)
+	eq(signalOn(b, "flash"), true, "attack and current: flashing after the paint")
+	W.actions[1].current = false
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(signalOn(b, "flash"), false, "no longer current, nothing repeating: off")
+	W.actions[1].current = true
+	W.actions[1].repeating = {}
+	W.secrets = { [W.actions[1].repeating] = true }
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(signalOn(b, "flash"), true, "attack and current decide it, whatever auto-repeat is")
+	W.actions[1].current = false
+	fire("ACTIONBAR_UPDATE_STATE")
+	eq(signalOn(b, "flash"), true, "auto-repeat hidden and nothing else decides: left as it is")
+	W.secrets = nil
+end)
+
+test("another slot on the button drops glow and flash, also with hidden values; in combat nothing is refused", function()
+	W.actions = { [1] = { texture = "caster", spell = 133, attack = true, current = true }, [73] = { texture = "cat" } }
+	W.overlayed = { [133] = true }
+	start({ abSignals = true }, "DRUID")
+	local b = btn("main", 1)
+	eq(signalOn(b, "glow") and signalOn(b, "flash"), true, "page 1: glowing and flashing")
+	hideValues(73)
+	local cat = W.actions[73]
+	cat.attack, cat.repeating = {}, {}
+	W.secrets[cat.attack], W.secrets[cat.repeating] = true, true
+	W.combat = true
+	W.bonusbar = 1
+	evalStates()
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "page 7, nothing of it readable: neither stays")
+	W.bonusbar = nil
+	evalStates()
+	eq(signalOn(b, "glow") and signalOn(b, "flash"), true, "back on page 1 in combat: both again")
+	W.actions[1] = nil
+	fire("ACTIONBAR_SLOT_CHANGED", 1)
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "the slot emptied: neither stays")
+	W.combat, W.secrets, W.overlayed = false, nil, nil
+end)
+
+test("switching the signals off stops both at once, in combat too, and on again brings them back", function()
+	W.actions = { [1] = { texture = "caster", spell = 133, attack = true, current = true } }
+	W.overlayed = { [133] = true }
+	start({ abSignals = true })
+	local b = btn("main", 1)
+	eq(signalOn(b, "glow") and signalOn(b, "flash"), true, "both on")
+	W.combat = true
+	HB.SetOption("abSignals", false)
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "off at once")
+	for _, e in ipairs(SIGNAL_EVENTS) do fire(e, 133) end
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "and the events do nothing")
+	HB.SetOption("abSignals", true)
+	eq(signalOn(b, "glow") and signalOn(b, "flash"), true, "on again")
+	W.combat, W.overlayed = false, nil
+end)
+
+test("a proc's end stops its glow also when the button's spell or the event's no longer reads", function()
+	W.actions = { [1] = { texture = "fireball", spell = 133 }, [2] = { texture = "frost", spell = 116 } }
+	start({ abSignals = true })
+	local b, frost = btn("main", 1), btn("main", 2)
+	W.overlayed = { [133] = true, [116] = true }
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 133)
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 116)
+	-- the button's spell hidden when the proc ends: the glow goes by the spell that started it
+	local real = GetActionInfo
+	local hidden = {}
+	W.secrets = { [hidden] = true }
+	GetActionInfo = function(slot) if slot == 1 then return "spell", hidden end return real(slot) end
+	W.overlayed[133] = nil
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 133)
+	eq(signalOn(b, "glow"), false, "ended, though the button's spell is hidden")
+	eq(signalOn(frost, "glow"), true, "the other proc goes on")
+	GetActionInfo = real
+	-- the event's spell hidden: every button is asked again
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 133)
+	W.overlayed = { [133] = true }
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", hidden)
+	eq(signalOn(b, "glow"), true, "a hidden ID: the proc that is still up stays")
+	eq(signalOn(frost, "glow"), false, "the one that ended goes")
+	W.overlayed = { [133] = true, [116] = true }
+	fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", hidden)
+	eq(signalOn(frost, "glow"), true, "a hidden ID on a start: found by asking")
+	W.secrets, W.overlayed = nil, nil
+end)
+
+test("a bar switched off stops its buttons' glow and flash; on again it shows only what reads", function()
+	W.actions = { [61] = { texture = "attack", spell = 133, attack = true, current = true } }
+	W.overlayed = { [133] = true }
+	start({ abSignals = true })
+	local b = btn("bottomleft", 1)
+	eq(signalOn(b, "glow") and signalOn(b, "flash"), true, "both on")
+	HB.SetOption("abBottomLeft", false)
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "the bar off: both stopped")
+	HB.SetOption("abSignals", false)
+	eq(signalOn(b, "glow") or signalOn(b, "flash"), false, "and they stay stopped with the signals off")
+	HB.SetOption("abSignals", true)
+	local a = W.actions[61]
+	a.attack, a.current, a.repeating = {}, {}, {}
+	W.secrets = { [a.attack] = true, [a.current] = true, [a.repeating] = true }
+	HB.SetOption("abBottomLeft", true)
+	eq(signalOn(b, "glow"), true, "on again: the proc reads, it glows")
+	eq(signalOn(b, "flash"), false, "the attack does not read: no flash from before")
+	W.secrets, W.overlayed = nil, nil
+end)
+
 test("dragging: locked needs Shift, never in combat", function()
 	W.actions = { [1] = { texture = "x" } }
 	start()

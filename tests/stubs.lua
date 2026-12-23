@@ -815,6 +815,23 @@ local frameMethods = {
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
 	SetHitRectInsets = function(self, left, right, top, bottom) self.hitInsets = { left, right, top, bottom } end,
 	SetBlendMode = function(self, mode) self.blendMode = mode end,
+	-- an animation group: its animations as made, whether it plays, how it loops
+	CreateAnimationGroup = function()
+		local g = { animations = {}, playing = false }
+		function g:CreateAnimation(kind)
+			local a = { kind = kind }
+			a.SetFromAlpha = function(anim, v) anim.from = v end
+			a.SetToAlpha = function(anim, v) anim.to = v end
+			a.SetDuration = function(anim, v) anim.duration = v end
+			self.animations[#self.animations + 1] = a
+			return a
+		end
+		function g:SetLooping(how) self.looping = how end
+		function g:Play() self.playing = true end
+		function g:Stop() self.playing = false end
+		function g:IsPlaying() return self.playing end
+		return g
+	end,
 	SetWidth = function(self, w) self.width = w end,
 	SetClipsChildren = function(self, on) self.clipsChildren = on end,
 	SetHeight = function(self, h) self.height = h end,
@@ -974,7 +991,10 @@ C_ActionBar.GetActionDisplayCount = function(s) return act(s) and act(s).count o
 C_ActionBar.IsUsableAction = function(s) local a = act(s) if not a then return false end if a.usable == nil then return true end return a.usable end
 C_ActionBar.IsActionInRange = function(s) local a = act(s) return a and a.inRange end
 C_ActionBar.IsCurrentAction = function(s) return act(s) and act(s).current or false end
-C_ActionBar.IsAutoRepeatAction = function() return false end
+C_ActionBar.IsAutoRepeatAction = function(s) return act(s) and act(s).repeating or false end
+C_ActionBar.IsAttackAction = function(s) return act(s) and act(s).attack or false end
+-- W.overlayed[spellID]: the game marks the spell (a proc)
+C_SpellActivationOverlay = { IsSpellOverlayed = function(id) return (W.overlayed or {})[id] == true end }
 C_ActionBar.GetActionCooldownDuration = function(s) return (W.cooldowns or {})[s] or { zero = true } end
 C_ActionBar.EnableActionRangeCheck = function(s, on) W.rangeChecked = W.rangeChecked or {} W.rangeChecked[s] = on end
 C_ActionBar.GetActionBarPage = function() return W.bar or 1 end
@@ -984,6 +1004,7 @@ function GetActionInfo(s)
 	if not a then return nil end
 	if a.item then return "item", a.item end
 	if a.spell then return "spell", a.spell end
+	if a.macroSpell then return "macro", a.macroSpell, "spell" end   -- a macro that casts this spell
 	return a.kind
 end
 -- W.helpful[id]: the spell or item helps

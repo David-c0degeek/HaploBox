@@ -1232,6 +1232,14 @@
     "BaseActionButtonMixin:UpdateButtonArt"
    ]
   },
+  "action-button-signals": {
+   "why": "HaploBox's action buttons are on none of the game's bars, so the game's proc alert and attack flash never reach them; HaploBox shows its own from the same rules. ActionBarActionButtonMixin:UpdateSpellAlert: an action that is a spell, or a macro whose GetActionInfo subtype is spell, shows the alert while C_SpellActivationOverlay.IsSpellOverlayed(its ID); OnEvent shows and hides it on SPELL_ACTIVATION_OVERLAY_GLOW_SHOW and _HIDE for the button whose spell ID is the event's. ActionBarActionButtonMixin:UpdateFlash: flashing while (IsAttackAction and IsCurrentAction) or IsAutoRepeatAction; OnEvent starts it on PLAYER_ENTER_COMBAT and stops it on PLAYER_LEAVE_COMBAT for an attack action, starts it on START_AUTOREPEAT_SPELL for an auto-repeat action and stops it on STOP_AUTOREPEAT_SPELL unless the action is the attack; ATTACK_BUTTON_FLASH_TIME is the blink time. A change of these rules or events means HaploBox's signals no longer follow the game's.",
+   "symbols": [
+    "ActionBarActionButtonMixin:UpdateSpellAlert",
+    "ActionBarActionButtonMixin:UpdateFlash",
+    "ATTACK_BUTTON_FLASH_TIME"
+   ]
+  },
   "aura-templates": {
    "why": "Aura and decurse buttons use the game's aura container and cooldown templates.",
    "symbols": [
