@@ -733,7 +733,7 @@ local function buffButton(r, i)
 	b = CreateFrame("Frame", nil, r)
 	b:SetSize(BUFF_SIZE, BUFF_SIZE)
 	b:EnableMouse(false)  -- clicks go through to the row (target the toon)
-	b.border = solid(b, "BACKGROUND", { 0.27, 0.28, 0.32, 1 })
+	b.border = solid(b, "BACKGROUND", C.border)
 	b.border:SetPoint("TOPLEFT", -1, 1)
 	b.border:SetPoint("BOTTOMRIGHT", 1, -1)
 	b.tex = b:CreateTexture(nil, "ARTWORK")
@@ -773,14 +773,10 @@ local function updateBuffTimers(r)
 	for _, b in ipairs(r.buffs) do
 		if b:IsShown() then
 			local left = b.expires and timeLeft(b.expires)
-			if left then
-				local warn = left <= BUFF_WARN
-				b.time:SetText(fmtTime(left))
-				b.time:SetTextColor(1, warn and 0.35 or 1, warn and 0.3 or 1)
-				b.border:SetColorTexture(warn and 1 or 0.27, warn and 0.35 or 0.28, warn and 0.3 or 0.32, 1)
-			else
-				b.time:SetText("")
-			end
+			local warn = left and left <= BUFF_WARN
+			b.time:SetText(left and fmtTime(left) or "")
+			b.time:SetTextColor(1, warn and 0.35 or 1, warn and 0.3 or 1)
+			if warn then b.border:SetColorTexture(1, 0.35, 0.3, 1) else b.border:SetColorTexture(HB.Style.Color("border")) end
 		end
 	end
 end

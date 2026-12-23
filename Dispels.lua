@@ -299,7 +299,7 @@ local kids = {}   -- every button: the members' first, then the pets'
 local GAP = 2   -- plain squares, no names (the tooltip names the unit)
 local function size() return math.floor(HB.Clamp(tonumber(HB.Option("decurseSize")), 12, 160, 20)) end
 -- The outer edge shows the class colour of whoever the button casts on now (also in
--- combat: only a texture colour changes); grey when the class cannot be read.
+-- combat: only a texture colour changes); the neutral icon edge when the class cannot be read.
 local function recolor(b)
 	if not b.border then return end
 	local unit = b:GetAttribute("unit")
@@ -308,7 +308,7 @@ local function recolor(b)
 		local ok, _, class = pcall(UnitClass, unit)
 		if ok and type(class) == "string" and not HB.secret(class) then r, g, bl = HB.Style.ClassColor(class) end
 	end
-	if r then b.border:SetColorTexture(r, g, bl, 0.65) else b.border:SetColorTexture(0.35, 0.35, 0.38, 1) end
+	if r then b.border:SetColorTexture(r, g, bl, 0.65) else b.border:SetColorTexture(HB.Style.Color("border")) end
 end
 recolorAll = function() for _, b in ipairs(kids) do recolor(b) end end
 

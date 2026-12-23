@@ -856,7 +856,10 @@ test("an offline slot's edge takes its quality colour", function()
 	local w = HB.Test.BagWindows().Bags
 	eq(w.plain[1].hbBorder.top.color[2], 1, "green edge for the uncommon sword")
 	eq(w.plain[1].hbBorder.top.color[1], 0.1, "its red part")
+	eq(w.plain[1].hbBorder.bg.color[1], HB.Style.COLORS.footer[1], "the slot's fill stays")
 	ITEM_QUALITY_COLORS = nil
+	HB.Test.BagView("Bags", "Elya")
+	eq(w.plain[1].hbBorder.top.color[1] + w.plain[1].hbBorder.top.color[2], 0, "no quality colour: the black neutral edge")
 end)
 
 local function shownTitles(w)

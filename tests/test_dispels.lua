@@ -212,7 +212,7 @@ test("bar squares: a class-coloured edge for whoever each one casts on", functio
 	W.combat = false
 	UnitClass = function(u) if u == "party2" then return nil, nil end return real(u) end
 	fire("GROUP_ROSTER_UPDATE")
-	eq(c.border.color[1], 0.35, "grey when unknown")
+	eq(c.border.color[1] + c.border.color[2] + c.border.color[3], 0, "the black neutral edge when unknown")
 	UnitClass = real
 end)
 

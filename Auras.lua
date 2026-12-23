@@ -158,7 +158,7 @@ local function iconFrame(parent, size)
 	b.border = b:CreateTexture(nil, "BACKGROUND")
 	b.border:SetPoint("TOPLEFT", -1, 1)
 	b.border:SetPoint("BOTTOMRIGHT", 1, -1)
-	b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
+	b.border:SetColorTexture(HB.Style.Color("border"))
 	b.tex = b:CreateTexture(nil, "ARTWORK")
 	b.tex:SetAllPoints()
 	b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -466,7 +466,7 @@ local function fillWatch(l, r, shared)
 				b.state, b.family, b.cast, b.unit, b.member = nil, nil, nil, nil, nil
 				b.tex:SetTexture(nil)
 				b.tex:SetDesaturated(false)
-				b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
+				b.border:SetColorTexture(HB.Style.Color("border"))
 				b.time:SetText("+" .. (total - k + 1))
 				b:SetAlpha(1)
 				b:Show()
@@ -478,7 +478,7 @@ local function fillWatch(l, r, shared)
 			b.tex:SetDesaturated(state == "unknown")
 			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
 			if state == "missing" then b.border:SetColorTexture(MISSING_RED[1], MISSING_RED[2], MISSING_RED[3], 1)
-			else b.border:SetColorTexture(0.27, 0.28, 0.32, 1) end
+			else b.border:SetColorTexture(HB.Style.Color("border")) end
 			b:SetAlpha((remembered or state == "unknown") and 0.6 or 1)
 			b:Show()
 		end
@@ -677,13 +677,13 @@ local function fillLine(o, l, r, shared)
 		b.tex:SetTexture(a.icon)
 		b.time:SetText(secondsText(a.expires))
 		local c = type(a.dispel) == "string" and DISPEL_COLOR[a.dispel]
-		if c then b.border:SetColorTexture(c[1], c[2], c[3], 1) else b.border:SetColorTexture(0.27, 0.28, 0.32, 1) end
+		if c then b.border:SetColorTexture(c[1], c[2], c[3], 1) else b.border:SetColorTexture(HB.Style.Color("border")) end
 		b:Show()
 	end
 	if #list > n or not complete then
 		local b = l.icons[#l.icons]
 		b.tex:SetTexture(nil)
-		b.border:SetColorTexture(0.27, 0.28, 0.32, 1)
+		b.border:SetColorTexture(HB.Style.Color("border"))
 		b.time:SetText("+" .. (#list - n) .. (complete and "" or "?"))
 		b:Show()
 	end

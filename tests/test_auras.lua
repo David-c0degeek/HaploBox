@@ -41,6 +41,7 @@ test("the team frame's buff line: long group buffs from the checked reader; unkn
 	W.auras = { party1 = { HELPFUL = { fort, aura("Proc", 10, "player"), aura("Stranger", 1700, "target") } } }
 	fire("UNIT_AURA", "party1")
 	eq(r.buffs[1] and r.buffs[1].tex.texture, "Fort", "a group buff of a minute or longer")
+	eq(r.buffs[1].border.color[1] + r.buffs[1].border.color[2] + r.buffs[1].border.color[3], 0, "its icon's edge black, as every icon's")
 	eq(r.buffs[2] and r.buffs[2]:IsShown() or false, false, "short and outside buffs left out")
 	W.auras.party1.HELPFUL[1] = aura("Hidden", 1700, "player")
 	W.auras.party1.HELPFUL[1].duration = 1800
@@ -48,6 +49,22 @@ test("the team frame's buff line: long group buffs from the checked reader; unkn
 	fire("UNIT_AURA", "party1")
 	eq(r.buffs[1].tex.texture, "Fort", "a secret aura keeps the last line")
 	W.secrets = nil
+end)
+
+test("a team row's buff icon: red edge while it runs out, the neutral edge again for a buff without an end", function()
+	local r = setup()
+	local ending = aura("Ending", 3, "player")
+	ending.duration = 1800
+	W.auras = { party1 = { HELPFUL = { ending } } }
+	fire("UNIT_AURA", "party1")
+	eq(r.buffs[1].border.color[1], 1, "running out: red")
+	local lasting = aura("Lasting", nil, "player")
+	lasting.duration, lasting.expirationTime = 1800, 0
+	W.auras.party1.HELPFUL[1] = lasting
+	fire("UNIT_AURA", "party1")
+	eq(r.buffs[1].tex.texture, "Lasting", "the same icon, the next buff")
+	eq(r.buffs[1].time.text or "", "", "no time to show")
+	eq(r.buffs[1].border.color[1], 0, "and the neutral edge again")
 end)
 
 test("restricted, failing or missing aura data is unknown", function()
@@ -325,7 +342,7 @@ test("the buff watch: buffs for others on everyone, self buffs on their caster; 
 	eq(line.icons[1].border.color[1], 1, "missing: red")
 	local _, myOrder, myLine = watch(1)
 	eq(table.concat(myOrder, ","), "missing,present,present", "missing first, present after")
-	eq(myLine.icons[3].border.color[1] < 0.5, true, "present: not red")
+	eq(myLine.icons[3].border.color[1] + myLine.icons[3].border.color[2] + myLine.icons[3].border.color[3], 0, "present: the black neutral edge")
 	eq(#order, 2, "Nyra: two")
 	W.known = nil
 end)
