@@ -42,7 +42,6 @@ checks the ones a tool can check; the review checks the rest.
 | Compare names | `HB.Norm(name)` | Core.lua |
 | The buff watch's switches per member as a settings block (a line per member, an icon per buff that can be on it, a click switches it); account-wide, the same in every profile. The last block of its page: it sets the page's height. Returns the next y, a refresh function and the grid | `HB.WatchSwitches(parent, y, width)` | Auras.lua, Party.lua |
 | The item or spell IDs typed in a setting ("123, 456") as a set | `HB.IdSet(text)` | Core.lua, Vendor.lua, Hazards.lua |
-| Train all at the trainer shown (every available skill within the money), and whether the vendor part offers it | `HB.Vendor.TrainAll()`, `HB.Vendor.TrainAllOn()` | Vendor.lua |
 | Is a value one the game hides (secret); a text that is set, not secret and not empty, else nil; a value addons may read (not secret, not a secret table) of a Lua type, or one field of such a table, else nil | `HB.secret(v)`, `HB.Str(v)`, `HB.Readable(v, type)`, `HB.ReadField(t, key, type)` | Core.lua |
 | Call a game function that may be missing, error or answer a secret: its first result, else nil; that result only when readable and of one kind; or pcall's status and results when a nil result must be told from a failed call | `HB.Call(fn, ...)`, `HB.Read(kind, fn, ...)`, `HB.PCall(fn, ...)` | Core.lua |
 | Work done once on the next frame for a burst of events (a pending flag around `C_Timer.After(0)`) | `HB.NextFrame(fn)` | Core.lua |

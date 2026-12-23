@@ -18,7 +18,7 @@ local M = HB.NewModule("vendor", {
 			{ "vendorRepair", "toggle", "Repair at vendors", help = "Everything is repaired when you open a vendor that repairs; hold Shift to skip it." },
 			{ "vendorGuildRepair", "toggle", "Repair from guild funds first", help = "When your guild lets you and has the money; else your own money." },
 			{ "autoSummon", "toggle", "Accept summons", help = "A summon is accepted as soon as you are out of combat and able to teleport, from anyone who summons you." },
-			{ "trainAll", "toggle", "Train all button at trainers", help = "Learns every skill the trainer has for you that you can afford." },
+			{ "trainAll", "toggle", "Train all button at trainers", help = "Learns every skill the trainer has for you that you can afford. A new profession is left to the game's own Train button, which asks first; a pet trainer gets no button." },
 		},
 	},
 })
@@ -147,24 +147,33 @@ end
 -- ---------------------------------------------------------------- trainer
 local trainButton
 
+-- a pet trainer's lines cost training points, not money
+local function petTrainer()
+	local kinds = Enum.TrainerType
+	return kinds ~= nil and HB.Call(C_Trainer and C_Trainer.GetTrainerType) == kinds.Pet
+end
+
+-- Buys the available lines the money covers. Left to the game's own button: a line that
+-- starts a new profession (the game asks before it takes a profession slot; the cost's
+-- second value says so), and a line whose cost or whose mark cannot be read.
 local function trainAll()
-	local money, cost, n = GetMoney(), 0, 0
+	if petTrainer() then return end
+	local money, cost, n, left = GetMoney(), 0, 0, 0
 	for i = 1, GetNumTrainerServices() or 0 do
 		local _, kind = GetTrainerServiceInfo(i)
-		local price = GetTrainerServiceCost(i) or 0
-		if kind == "available" and cost + price <= money then
-			BuyTrainerService(i)
-			cost, n = cost + price, n + 1
+		if kind == "available" then
+			local ok, price, profession = HB.PCall(GetTrainerServiceCost, i)
+			if not ok or HB.Readable(price, "number") == nil or HB.secret(profession) or profession then
+				left = left + 1
+			elseif cost + price <= money then
+				BuyTrainerService(i)
+				cost, n = cost + price, n + 1
+			end
 		end
 	end
 	if n > 0 then HB.print("learned " .. n .. " skill" .. (n == 1 and "" or "s") .. " for " .. HB.FormatMoney(cost)) end
+	if left > 0 then HB.print(left .. " left to the Train button: a new profession, or a cost that cannot be read") end
 end
-
--- Train all for the trainer window shown: the game's (the button below) or HaploBox's own
-HB.Vendor = {
-	TrainAll = trainAll,
-	TrainAllOn = function() return M.enabled == true and HB.db.trainAll == true end,
-}
 
 -- blizzard: trainer-window
 local function onTrainerShow()
@@ -175,7 +184,7 @@ local function onTrainerShow()
 		trainButton:SetPoint("RIGHT", train, "LEFT", -4, 0)
 		trainButton:SetScript("OnClick", trainAll)
 	end
-	trainButton:SetShown(HB.db.trainAll == true)
+	trainButton:SetShown(HB.db.trainAll == true and not petTrainer())
 end
 
 function HB.Test.TrainButton() return trainButton end

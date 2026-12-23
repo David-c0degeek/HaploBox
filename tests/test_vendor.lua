@@ -166,6 +166,51 @@ test("train all: every available skill you can afford", function()
 	eq(found:IsShown(), false, "switched off: hidden")
 end)
 
+local function trainer(services, kind)
+	GetNumTrainerServices = function() return #services end
+	GetTrainerServiceInfo = function(i) return services[i][1], services[i][2] end
+	GetTrainerServiceCost = function(i) return services[i][3], services[i][4] end
+	BuyTrainerService = function(i) table.insert(W.bought, i) end
+	Enum.TrainerType = { General = 0, Tradeskills = 2, Pet = 3 }
+	C_Trainer = { GetTrainerType = function() return kind or 0 end }
+	ClassTrainerFrame = CreateFrame("Frame", "ClassTrainerFrame")
+	ClassTrainerTrainButton = CreateFrame("Button", "ClassTrainerTrainButton")
+	fire("TRAINER_SHOW")
+	return HB.Test.TrainButton()
+end
+local function printed(text)
+	for _, l in ipairs(W.printed) do if l:find(text, 1, true) then return true end end
+end
+
+test("train all leaves a new profession to the game's own button, which asks first", function()
+	start(nil, { money = 1000 })
+	local b = trainer({ { "Mining", "available", 10, true }, { "Smelt Copper", "available", 10, false }, { "Smelt Tin", "available", 10 } }, 2)
+	b.scripts.OnClick(b)
+	eq(table.concat(W.bought, " "), "2 3", "the profession itself is not bought; its recipes are")
+	assert(printed("learned 2 skills for"), "what was learned")
+	assert(printed("1 left to the Train button"), "what was left, and why it is safe to press")
+end)
+
+test("train all leaves a line whose cost or profession mark cannot be read", function()
+	start(nil, { money = 1000 })
+	local hidden = {}
+	W.secrets = { [hidden] = true }
+	local b = trainer({ { "a", "available", nil }, { "b", "available", hidden }, { "c", "available", 10, hidden }, { "d", "available", 10 } })
+	b.scripts.OnClick(b)
+	eq(table.concat(W.bought, " "), "4", "only the line that reads whole")
+	assert(printed("3 left to the Train button"), "the rest are counted")
+end)
+
+test("train all does nothing at a pet trainer, where lines cost no money, and its button is hidden", function()
+	start(nil, { money = 1000 })
+	local b = trainer({ { "Growl 2", "available", 0 } }, 3)
+	eq(b:IsShown(), false, "no button at a pet trainer")
+	b.scripts.OnClick(b)
+	eq(#W.bought, 0, "nothing bought")
+	trainer({ { "x", "available", 5 } }, 0)
+	eq(b:IsShown(), true, "back at another trainer")
+end)
+
 test("a slot that changed before its turn is left alone", function()
 	start(nil, { slots = { ["0:1"] = grey(11), ["0:2"] = grey(12) } })
 	fire("MERCHANT_SHOW")
