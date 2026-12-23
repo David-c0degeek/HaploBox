@@ -55,7 +55,7 @@ test("each bar casts the game's slots: the main bar pages, the others sit on the
 		eq(b.attrs.typerelease, "actionrelease", "a held key's release reaches the game")
 	end
 	eq(btn("bottomleft", 1).id or 0, 0, "fixed bars keep ID 0, the game reads their slot")
-	eq(btn("main", 1).width, nil, "the template's own size is kept")
+	eq(btn("main", 1).width, 45, "the template's own size is kept")
 	eq(math.abs(btn("main", 1).scale * 45 - 36) < 0.001, true, "scaled to a 36 tile")
 	eq(HaploBoxActionBarright, nil, "bars switched off are not made")
 end)
@@ -387,6 +387,117 @@ test("a slot emptied and filled again starts plain", function()
 	eq(table.concat(b.icon.vertex, " "), "1 1 1", "no grey of the old one")
 	eq(b.checked, false, "no check of the old one")
 	W.secrets = nil
+end)
+
+-- ---------------------------------------------------------------- the look
+local STATE_FILLS = { HighlightTexture = "wash", PushedTexture = "press" }
+-- a region inset by the button's edge on both corners
+local function inset(b, region, what)
+	local px = HB.Style.Pixel(b)
+	local tl, br = region.points.TOPLEFT, region.points.BOTTOMRIGHT
+	assert(tl and br, what .. ": held by two corners")
+	eq(tl[2] == b and br[2] == b, true, what .. ": on the button")
+	near(tl[4], px, what .. ": left") near(tl[5], -px, what .. ": top")
+	near(br[4], -px, what .. ": right") near(br[5], px, what .. ": bottom")
+end
+local function looks(b, what)
+	local S = HB.Style
+	assert(sameColor(b.hbBorder.bg.color, S.Color("bg")), what .. ": the near-black fill")
+	assert(sameColor(b.hbBorder.top.color, S.Color("border")), what .. ": the black edge")
+	near(b.hbBorder.top.height, S.Pixel(b), what .. ": one screen pixel at the button's scale")
+	for _, key in ipairs({ "NormalTexture", "SlotBackground", "SlotArt" }) do eq(b[key].alpha, 0, what .. ": " .. key .. " out of sight") end
+	for key, token in pairs(STATE_FILLS) do
+		local r, g, bl, a = S.Color(token)
+		assert(sameColor(b[key].color, r, g, bl), what .. ": " .. key .. " flat")
+		eq(b[key].color[4], a, what .. ": " .. key .. " a wash, not a cover")
+		eq(b[key].atlas, nil, what .. ": " .. key .. " none of the game's art")
+		inset(b, b[key], what .. " " .. key)
+	end
+	local c = b.CheckedTexture.color
+	assert(sameColor(c, S.Color("accent")), what .. ": active in the accent")
+	eq(c[4] > 0 and c[4] < 1, true, what .. ": as a wash")
+	inset(b, b.CheckedTexture, what .. " CheckedTexture")
+end
+
+test("the main bar's buttons wear HaploBox's look: edge and fill, a square icon, three flat state fills", function()
+	W.actions = { [1] = { texture = "fireball" } }
+	start()
+	local b = btn("main", 1)
+	looks(b, "a button with an action")
+	looks(btn("main", 2), "an empty one")
+	eq(next(b.icon.masks), nil, "the icon's rounded mask is off")
+	eq(table.concat(b.icon.texCoord, " "), "0.08 0.92 0.08 0.92", "and the art's rim cut")
+	eq(b.CheckedTexture.blendMode, "BLEND", "the active fill is a tint, not added light")
+	local fills = {}
+	for _, key in ipairs({ "HighlightTexture", "PushedTexture", "CheckedTexture" }) do fills[table.concat(b[key].color, " ")] = true end
+	local n = 0
+	for _ in pairs(fills) do n = n + 1 end
+	eq(n, 3, "hover, pressed and active each their own")
+	local other = btn("bottomleft", 1)
+	eq(other.hbBorder, nil, "another bar: the game's button")
+	eq(other.NormalTexture.alpha, nil, "with its art")
+	eq(other.icon.masks[other.IconMask], true, "and its mask")
+end)
+
+test("the game's own art update does not bring its art back, in combat either", function()
+	start()
+	local b = btn("main", 1)
+	for _, combat in ipairs({ false, true }) do
+		W.combat = combat
+		b:UpdateButtonArt()
+		eq(b.SlotBackground.shown, true, "the game showed its slot background")
+		eq(b.PushedTexture.width, 51, "and sized its pressed art")
+		looks(b, combat and "after it in combat" or "after it")
+	end
+	W.combat = false
+end)
+
+test("another button size fits the edge and the fills again", function()
+	start()
+	local b = btn("main", 1)
+	for _, size in ipairs({ "24", "48" }) do
+		HB.SetOption("abSizemain", size)
+		near(b.scale, tonumber(size) / 45, "scaled to " .. size)
+		looks(b, "at " .. size)
+	end
+end)
+
+test("another accent colours the active fill at once, with nothing laid out again", function()
+	start(nil, "MAGE")
+	local b = btn("main", 1)
+	local before, point = table.concat(b.CheckedTexture.color, " "), b.point
+	HB.SetOption("styleAccent", "class")
+	eq(table.concat(b.CheckedTexture.color, " ") ~= before, true, "another colour")
+	looks(b, "in the class accent")
+	eq(b.point == point, true, "the button was not placed again")
+end)
+
+test("the look leaves a button's size, place, clicks, cooldown and casting as they were", function()
+	W.actions = { [1] = { texture = "fireball" }, [61] = { texture = "frost" } }
+	start()
+	local main, fixed = btn("main", 3), btn("bottomleft", 3)
+	-- the template's own geometry, on the button with the look
+	local function geometry(what)
+		eq(main.width .. " " .. main.height, "45 45", what .. ": the template's size")
+		near(main.scale, 36 / 45, what .. ": scaled to the bar's button size")
+		local tl, br = main.cooldown.points.TOPLEFT, main.cooldown.points.BOTTOMRIGHT
+		eq(tl[2] == main.icon and br[2] == main.icon, true, what .. ": the cooldown hangs on the icon")
+		eq(tl[4] .. " " .. tl[5] .. " " .. br[4] .. " " .. br[5], "3 -3 -3 3", what .. ": 3 inside it")
+		eq(main.icon.allPoints, true, what .. ": the icon fills the button")
+		eq(main.icon.point, nil, what .. ": and has no anchor of ours")
+		eq(main.hitInsets, nil, what .. ": no hit rectangle of ours")
+	end
+	geometry("laid out")
+	main:UpdateButtonArt()
+	geometry("after the game's art update")
+	eq(main.scale, fixed.scale, "the scale of a button without the look")
+	eq(main.point[4] .. " " .. main.point[5], fixed.point[4] .. " " .. fixed.point[5], "the same place in its bar")
+	eq(main.clicks, "AnyUp,AnyDown", "the clicks registered")
+	eq(main.clicks, fixed.clicks, "as on a button without the look")
+	-- each kind casts as before: the paged bar by its ID and the bar's page, a fixed bar by its slot
+	eq(main.attrs.type .. " " .. tostring(main.attrs["useparent-actionpage"]) .. " " .. main:GetID() .. " " .. tostring(main.attrs.action), "action true 3 nil", "the main bar's button")
+	eq(fixed.attrs.type .. " " .. tostring(fixed.attrs["useparent-actionpage"]) .. " " .. tostring(fixed.attrs.action), "action nil 63", "a fixed bar's button")
+	eq(main.onClickFrom, "SecureActionButton_OnClick", "the secure click")
 end)
 
 test("dragging: locked needs Shift, never in combat", function()

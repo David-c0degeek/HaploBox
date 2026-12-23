@@ -677,6 +677,13 @@
    ],
    "hash": "39014c8cf7c7"
   },
+  "BaseActionButtonMixin:UpdateButtonArt": {
+   "files": [
+    "Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua",
+    "Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonOverrides.lua"
+   ],
+   "hash": "4eca947f0763"
+  },
   "BasicFrameTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml"

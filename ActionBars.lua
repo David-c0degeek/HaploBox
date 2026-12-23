@@ -5,8 +5,8 @@
 -- or moved. Keys stay the ones bound to the game's buttons: each is set again as an
 -- override that presses the HaploBox button, on every binding change and out of combat.
 -- Buttons are the game's secure action buttons; HaploBox only draws them (icon, count,
--- cooldown, usable and range tint, key text) and never reads an action in combat beyond
--- the slot it already knows. Dragging is out of combat only, with Shift while locked.
+-- cooldown, usable and range tint, key text, and on the bars listed in LOOK its own edge,
+-- fill and state fills) and never reads an action in combat beyond the slot it already knows. Dragging is out of combat only, with Shift while locked.
 -- The stance and pet bars are the game's own stance and pet buttons, as Bartender4 uses
 -- them: their clicks are the game's (a pet button's Shift-click picks its action up, as on
 -- the game's pet bar). Every bar hides in pet battles; the stance bar also while the game
@@ -467,6 +467,40 @@ local function syncKeybind()
 	end
 end
 
+-- The bars whose buttons wear HaploBox's look in place of the game's button art: a black
+-- edge on a near-black fill, a square icon, and flat fills for the mouse on it, held down
+-- and active. The fills are the button's own state textures, so the game shows them for
+-- the mouse and for a bound key alike.
+-- blizzard: action-button-art
+local LOOK = { main = true }
+local ACTIVE_ALPHA = 0.35
+
+local function pressedLook(b) b.PushedTexture:SetColorTexture(S.Color("press")) end
+
+-- What follows the button's scale (the edge, the fills' insets) and the player's accent
+-- (the active fill). Regions only: safe in combat.
+local function fitLook(b)
+	S.Border(b, "bg", "border")
+	for _, t in ipairs({ b.HighlightTexture, b.PushedTexture, b.CheckedTexture }) do S.Inset(t, b) end
+	local r, g, bl = S.Color("accent")
+	b.CheckedTexture:SetColorTexture(r, g, bl, ACTIVE_ALPHA)
+end
+
+-- once per button, where it is made
+local function lookButton(b)
+	b.hbLook = true
+	-- see-through, not hidden: the game's art update shows the slot background again and
+	-- gives the frame round the icon its art again
+	for _, t in ipairs({ b.NormalTexture, b.SlotBackground, b.SlotArt }) do t:SetAlpha(0) end
+	b.icon:RemoveMaskTexture(b.IconMask)   -- the rounded corners
+	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- without the icon art's own rim
+	b.HighlightTexture:SetColorTexture(S.Color("wash"))
+	b.CheckedTexture:SetBlendMode("BLEND")   -- the template adds its light; a fill tints
+	pressedLook(b)
+	-- the game's art update gives the pressed texture its art again
+	hooksecurefunc(b, "UpdateButtonArt", pressedLook)  -- blizzard: action-button-art
+end
+
 local function actionText(fs)
 	local _, size = fs:GetFont()
 	S.SetFont(fs, size, "OUTLINE")
@@ -580,6 +614,7 @@ local function makeButton(bar, i)
 	b:HookScript("OnLeave", hideTooltip)
 	-- a client without click wraps keeps the game's plain cast
 	if SecureHandlerWrapScript then pcall(SecureHandlerWrapScript, b, "OnClick", bar, SELF_CAST_SNIPPET) end
+	if LOOK[bar.def.id] then lookButton(b) end
 	return b
 end
 
@@ -626,6 +661,7 @@ local function layoutBar(bar)
 	local scale = size / (def.kind and k.size or TEMPLATE_SIZE)
 	for i, b in ipairs(bar.buttons) do
 		b:SetScale(scale)
+		if b.hbLook then fitLook(b) end
 		b:ClearAllPoints()
 		local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
 		b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (size + GAP) / scale, -row * (size + GAP) / scale)   -- in the button's own scale
@@ -810,6 +846,11 @@ function M:OnEnable()
 		if name == "autoselfcast" or name == "enablemouseovercast" then selfCastAll() end
 	end)
 	-- another layout (profile, window, unlock mode's preview) places the bars again
+	self:RegisterCallback("StyleChanged", function()   -- the accent may be another
+		for _, bar in pairs(bars) do
+			for _, b in ipairs(bar.buttons) do if b.hbLook then fitLook(b) end end
+		end
+	end)
 	self:RegisterCallback("ProfileChanged", apply)
 	self:RegisterCallback("MainViewChanged", apply)
 	-- the XP and reputation bars grew or shrank: the bars at their default place follow

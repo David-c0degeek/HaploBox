@@ -1223,6 +1223,15 @@
     "PetActionButtonTemplate"
    ]
   },
+  "action-button-art": {
+   "why": "The buttons that wear HaploBox's look keep the game's template and change what its art regions draw: NormalTexture, SlotBackground and SlotArt are made see-through, IconMask is taken off the icon, and HighlightTexture, PushedTexture and CheckedTexture (the button's own state textures, shown by the client for mouse and key) draw flat fills. BaseActionButtonMixin:UpdateButtonArt, run when a button loads and by Edit Mode for its own bars' buttons, shows SlotBackground and sets the normal and pressed atlases and their sizes again for a button on none of the game's bars; HaploBox hooks it after the call to give the pressed texture its fill back. A change of these region keys or of what the update sets needs the look checked again.",
+   "symbols": [
+    "BaseActionButtonMixin:UpdateButtonArt"
+   ],
+   "called": [
+    "BaseActionButtonMixin:UpdateButtonArt"
+   ]
+  },
   "aura-templates": {
    "why": "Aura and decurse buttons use the game's aura container and cooldown templates.",
    "symbols": [

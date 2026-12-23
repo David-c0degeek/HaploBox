@@ -2982,6 +2982,41 @@ function BankPanelPurchaseTabButtonMixin:OnClick()
 	local textArg1, textArg2 = nil, nil;
 	StaticPopup_Show("CONFIRM_BUY_BANK_TAB", textArg1, textArg2, { bankType = self:GetBankTypeForTabPurchase() });
 end
+=== BaseActionButtonMixin:UpdateButtonArt ===
+-- Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua
+function BaseActionButtonMixin:UpdateButtonArt()
+	-- Overridden for various game flavors.
+end
+-- Interface/AddOns/Blizzard_ActionBar/Mainline/ActionButtonOverrides.lua
+function BaseActionButtonMixin:UpdateButtonArt()
+	if (not self.SlotArt or not self.SlotBackground) then
+		return;
+	end
+
+	if (self.bar and not self.bar.hideBarArt) then
+		self.SlotArt:Show();
+		self.SlotBackground:Hide();
+
+		self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame");
+		self.NormalTexture:SetDrawLayer("OVERLAY");
+		self.NormalTexture:SetSize(46, 45);
+
+		self:SetPushedAtlas("UI-HUD-ActionBar-IconFrame-Down");
+		self.PushedTexture:SetDrawLayer("OVERLAY");
+		self.PushedTexture:SetSize(46, 45);
+	else
+		self.SlotArt:Hide();
+		self.SlotBackground:Show();
+
+		self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow");
+		self.NormalTexture:SetDrawLayer("OVERLAY");
+		self.NormalTexture:SetSize(51, 51);
+
+		self:SetPushedAtlas("UI-HUD-ActionBar-IconFrame-AddRow-Down");
+		self.PushedTexture:SetDrawLayer("OVERLAY");
+		self.PushedTexture:SetSize(51, 51);
+	end
+end
 === BasicFrameTemplate ===
 -- Interface/AddOns/Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="BasicFrameTemplate" inherits="BaseBasicFrameTemplate" virtual="true">

@@ -669,7 +669,7 @@ local frameMethods = {
 	SetWordWrap = function(self, on) self.wordWrap = on end,
 	SetShadowOffset = function(self, x, y) self.shadowOffset = { x, y } end,
 	SetShadowColor = function(self, r, g, b, a) self.shadowColor = { r, g, b, a } end,
-	SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+	SetColorTexture = function(self, r, g, b, a) self.color, self.atlas = { r, g, b, a }, nil end,   -- a colour replaces the art
 	SetSnapToPixelGrid = function(self, on) self.snap = on end,
 	SetTexelSnappingBias = function(self, bias) self.snapBias = bias end,
 	-- scroll frames: a test sets scrollRange to say how far the content reaches
@@ -814,6 +814,7 @@ local frameMethods = {
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
 	SetHitRectInsets = function(self, left, right, top, bottom) self.hitInsets = { left, right, top, bottom } end,
+	SetBlendMode = function(self, mode) self.blendMode = mode end,
 	SetWidth = function(self, w) self.width = w end,
 	SetClipsChildren = function(self, on) self.clipsChildren = on end,
 	SetHeight = function(self, h) self.height = h end,
@@ -1355,6 +1356,34 @@ function CreateFrame(kind, name, parent, template)
 	if template and (template:find("ActionButtonTemplate") or template == "StanceButtonTemplate") then
 		-- the template's children (ActionButtonTemplate.xml)
 		f.icon, f.Count, f.HotKey, f.cooldown, f.Name = newFrame(), newFrame(), newFrame(), newFrame(), newFrame()
+		-- its art: the frame round the icon and its pressed, hover and checked twins, the slot
+		-- art and background, the icon's rounded mask
+		for _, key in ipairs({ "NormalTexture", "PushedTexture", "HighlightTexture", "CheckedTexture", "SlotArt", "SlotBackground", "IconMask" }) do
+			f[key] = newFrame()
+		end
+		f.icon:AddMaskTexture(f.IconMask)
+		-- its geometry: the icon fills the button; an action button is 45 with the cooldown 3
+		-- inside the icon, a small one (stance, pet, vehicle exit) 30 with its own cooldown place
+		local small = template ~= "ActionButtonTemplate, SecureActionButtonTemplate" and template ~= "ActionButtonTemplate"
+		f:SetSize(small and 30 or 45, small and 30 or 45)
+		f.icon:SetAllPoints()
+		f.cooldown:SetPoint("TOPLEFT", f.icon, "TOPLEFT", small and 1.7 or 3, small and -1.7 or -3)
+		f.cooldown:SetPoint("BOTTOMRIGHT", f.icon, "BOTTOMRIGHT", small and -1 or -3, small and 1 or 3)
+		-- new art replaces whatever the texture drew
+		f.SetNormalAtlas = function(self, atlas) self.NormalTexture.atlas, self.NormalTexture.color = atlas, nil end
+		f.SetPushedAtlas = function(self, atlas) self.PushedTexture.atlas, self.PushedTexture.color = atlas, nil end
+		-- the client's art update for a button on none of its bars (ActionButtonOverrides.lua)
+		f.UpdateButtonArt = function(self)
+			self.SlotArt:Hide()
+			self.SlotBackground:Show()
+			self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow")
+			self.NormalTexture:SetDrawLayer("OVERLAY")
+			self.NormalTexture:SetSize(51, 51)
+			self:SetPushedAtlas("UI-HUD-ActionBar-IconFrame-AddRow-Down")
+			self.PushedTexture:SetDrawLayer("OVERLAY")
+			self.PushedTexture:SetSize(51, 51)
+		end
+		f:UpdateButtonArt()   -- as the template's OnLoad does
 		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
 			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
 			Mixin(f, QuickKeybindButtonTemplateMixin)   -- both inherit QuickKeybindButtonTemplate
