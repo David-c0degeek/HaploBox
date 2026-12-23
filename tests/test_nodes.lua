@@ -1145,6 +1145,7 @@ test("the next-node arrow: the nearest place this toon can gather, its turn, and
 	local a = arrowTick()
 	eq(a:IsShown(), true, "shown")
 	eq(a.where.text, "Mageroyal", "the nearest one it can gather")
+	eq(a.where.textColor[1], HB.Style.COLORS.textDim[1], "named in the style's dim grey")
 	eq(a.distance.text, "40 yd", "its distance")
 	eq(a.icon.atlas, "Navigation-Tracked-Arrow", "an arrow")
 	eq(math.floor(math.abs(a.icon.rotation) * 100 + 0.5), 314, "behind: half a turn")

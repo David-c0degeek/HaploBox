@@ -733,7 +733,7 @@ function HB.Test.UIAsking() return asking end
 -- An arrow to a place: the guide arrow and the next-node arrow draw theirs with these.
 local ARROW_SIZE = 40
 local ARROW_ARRIVED = 10   -- yards that count as there
-local ARROW_GREEN, ARROW_YELLOW, ARROW_RED, ARROW_GREY = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 1, 0.3, 0.25 }, { 0.6, 0.6, 0.6 }
+local ARROW_GREEN, ARROW_YELLOW, ARROW_RED, ARROW_GREY = S.COLORS.good, S.COLORS.gold, S.COLORS.bad, S.COLORS.textDim
 
 -- green straight ahead, yellow to the side, red behind
 local function arrowColour(turn)

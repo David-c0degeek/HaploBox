@@ -176,7 +176,7 @@ end
 local NEXT = 10                                  -- the steps after the current one on the page
 local PAGE_LEVEL = 120   -- over the list: above its own children (the scrollbar) and the details'
                          -- children (fixed frame levels 50 and 100)
-local YELLOW, GREY, BLUE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 0.5, 0.8, 1 }
+local YELLOW, GREY, BLUE = HB.Style.COLORS.gold, HB.Style.COLORS.textDim, HB.Style.COLORS.info
 local SKIP_W, LINE, PAD = 48, 14, 8
 local BAND, PICKER_H = 5, 26   -- the picker's level bands; its row's height
 local ZONES_PER_MENU = 15       -- HaploBox's menu does not scroll: longer zone lists go in submenus

@@ -4,11 +4,14 @@ local HB = HaploBox
 local S = HB.Style
 
 local ROW, WIDTH_TEXT = 18, 260
-local GREEN, YELLOW, GREY, ORANGE = { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 1, 0.6, 0.2 }
+local C = S.COLORS
+local GREEN, YELLOW, GREY, ORANGE = C.good, C.gold, C.textDim, C.warn
 local rows = {}
 
+local function dim(text) return S.ColorText(C.textDim[1], C.textDim[2], C.textDim[3], text) end
+
 local function spellLine(s)
-	return s.name .. (s.rank and ("  |cff999999" .. s.rank .. "|r") or "")
+	return s.name .. (s.rank and ("  " .. dim(s.rank)) or "")
 end
 
 local function onEnter(self)
@@ -74,7 +77,7 @@ local function draw(page, mine, recipes)
 		add("This class, faction, race or level cannot be read.", nil, GREY, nil, true)
 	else
 		add("Available now: " .. #mine.now.spells, nil, GREEN, nil, true)
-		for _, s in ipairs(mine.now.spells) do add(spellLine(s), HB.FormatMoney(s.cost), { 1, 1, 1 }, s.id) end
+		for _, s in ipairs(mine.now.spells) do add(spellLine(s), HB.FormatMoney(s.cost), C.text, s.id) end
 		if #mine.talent > 0 then
 			add("Needs a talent first: " .. #mine.talent, nil, ORANGE, nil, true)
 			for _, s in ipairs(mine.talent) do add(spellLine(s), nil, GREY, s.id) end
@@ -94,8 +97,8 @@ local function draw(page, mine, recipes)
 	if #recipes.now > 0 then
 		add("Recipes at trainers you have seen: " .. #recipes.now, nil, GREEN, nil, true)
 		for _, r in ipairs(recipes.now) do
-			add((r.skill and (r.skill .. ": ") or "") .. r.name .. "  |cff999999" .. (r.trainer or "a trainer") .. ", "
-				.. HB.Training.Ago(r.at) .. "|r", HB.FormatMoney(r.cost), { 1, 1, 1 })
+			add((r.skill and (r.skill .. ": ") or "") .. r.name .. "  " .. dim((r.trainer or "a trainer") .. ", "
+				.. HB.Training.Ago(r.at)), HB.FormatMoney(r.cost), C.text)
 		end
 	end
 	for i = n + 1, #rows do rows[i]:Hide() end

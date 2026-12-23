@@ -34,6 +34,9 @@ test("the leader's tracker lists the watched quests, their objectives and each f
 	eq(t[1], "Kobold Camp", "first quest")
 	eq(t[2], "  3/10", "its objective")
 	eq(t[3], "  Elya 5/10", "Elya's progress")
+	local shown, C = HB.Test.QuestTrackerLines(), HB.Style.COLORS
+	eq(shown[1].text.textColor[3], C.gold[3], "a quest's name in the style's gold")
+	eq(shown[3].text.textColor[1], C.textDim[1], "a member's line in the style's dim grey")
 	eq(t[4], "  Nyra -", "Nyra has a whole report without it")
 	eq(t[5], "Wolves (done)", "done")
 	eq(t[7], "  Elya -", "Elya without it")

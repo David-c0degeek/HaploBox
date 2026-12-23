@@ -65,7 +65,8 @@ end
 local setShown   -- HaploBox's tracker on or off (below)
 local WIDTH, LINE, PAD, MAX_H, HEADER = 250, 14, 6, 420, 16
 local TEXT_W = WIDTH - 2 * PAD - 10
-local GREY, GREEN, YELLOW, BLUE = { 0.6, 0.6, 0.6 }, { 0.3, 0.9, 0.3 }, { 1, 0.82, 0 }, { 0.5, 0.8, 1 }
+local C = HB.Style.COLORS
+local GREY, GREEN, YELLOW, BLUE = C.textDim, C.good, C.gold, C.info
 local SKIP_W, GUIDE_NEXT = 34, 3
 local frame
 local lines = {}   -- pooled line buttons of the list
@@ -171,7 +172,7 @@ local function draw()
 		local title = HB.QuestTargets.Title(id)
 		local done = HB.Call(C_QuestLog.IsComplete, id) == true
 		add(title .. (done and " (done)" or ""), done and GREEN or YELLOW, id)
-		for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or { 1, 1, 1 }, nil, true) end
+		for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or C.text, nil, true) end
 		for _, name in ipairs(team) do add(HB.TeamQuests.Line(name, id), GREY, nil, true) end
 	end
 	for i = n + 1, #lines do lines[i]:Hide() end

@@ -62,7 +62,8 @@ test("the tab opens the page: what to train now with its cost, the next levels, 
 	local r, g, b = HB.Style.Color("accent")
 	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
 	eq(title.fontFlags, nil, "and plain")
-	assert(rowWith("^Available now: %d"), "the now heading")
+	eq(rowWith("^Available now: %d").label.textColor[2], HB.Style.COLORS.good[2], "the now heading in the style's green")
+	eq(HaploBoxTrainingPage.hint.textColor[1], HB.Style.COLORS.textDim[1], "the hint in the style's dim grey")
 	assert(rowFor(122), "Frost Nova to train now")
 	assert(rowWith("^Level 12: "), "the coming level")
 	assert(rowWith("^Needs an earlier rank first: "), "missing ranks")
@@ -76,7 +77,12 @@ test("hover shows the spell, Shift-click links it; recipe rows are text only", f
 	open()
 	HaploBoxCharDB.trainers = { [1215] = { name = "Alchemist Mallory", full = { at = GetServerTime(), services = {
 		{ name = "Elixir of Lion's Strength", kind = "available", cost = 100, skill = "Alchemy" } } } } }
+	W.spellSub = { [122] = "Rank 1" }
 	click()
+	W.spellSub = nil
+	assert(rowWith("  |cffa0a5afRank 1|r$"), "a rank in the style's dim grey, the colour ended after it")
+	assert(rowWith("Elixir of Lion's Strength  |cffa0a5afAlchemist Mallory, .-|r$"), "a recipe's trainer and age likewise")
+	eq(rowWith("999999"), nil, "no grey typed into a label")
 	local r = rowFor(122)
 	local shown
 	GameTooltip.SetSpellByID = function(_, id) shown = id end

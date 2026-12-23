@@ -229,7 +229,8 @@ local function fill(f)
 	if not castRunning() then
 		local why = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 		why:SetPoint("TOPLEFT", 1, -26)
-		why:SetText("|cff999999" .. CAST_OFF .. "|r")
+		why:SetTextColor(HB.Style.Color("textDim"))
+		why:SetText(CAST_OFF)
 	end
 
 	local searchLabel = c:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")

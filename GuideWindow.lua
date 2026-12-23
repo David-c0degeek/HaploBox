@@ -19,7 +19,7 @@ local W, PAD, LINE = 300, 8, 14
 local NAV_H, ICON_W, BAR_H = 20, 18, 6
 local ITEMS, ITEM_SIZE = 3, 24   -- item buttons at most, and their size
 local NEXT = 3   -- the steps shown after the current one
-local GREY, WHITE, BLUE = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }, { 0.5, 0.8, 1 }
+local GREY, WHITE, BLUE = HB.Style.COLORS.textDim, HB.Style.COLORS.text, HB.Style.COLORS.info
 local ICON = { accept = "QuestNormal", turnin = "QuestTurnin", ["do"] = "bonusobjectives-title-icon" }
 local win, ticker
 local holder   -- the item buttons' frame, made with the first item to show

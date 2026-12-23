@@ -55,6 +55,10 @@ S.COLORS = {
 	xpBg     = { 0.16, 0.12, 0.22, 0.90 },
 	footer   = { 0.10, 0.11, 0.13, 0.95 },
 	gold     = { 1.00, 0.82, 0.30 },
+	good     = { 0.30, 0.90, 0.30 },  -- text: done, available, on course
+	info     = { 0.50, 0.80, 1.00 },  -- text: a heading or a place of the guide
+	warn     = { 1.00, 0.60, 0.20 },  -- text: something is needed first
+	bad      = { 1.00, 0.30, 0.25 },  -- text: wrong way
 }
 
 -- text in the class colour of a class file name, or the text as it is when the colour
