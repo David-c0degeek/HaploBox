@@ -9,7 +9,7 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
 - **Reuse:** S.Thick and the physical-pixel helpers in Style.lua for B1; HB.SpellKnown for B2; the client's number formatter for B3; HB.BuffFamilies and the aura container for B7.
 
 ## Boxes
-- [ ] **05.1** (agent) B1: saved places and nudges on physical pixels (Unlock.lua:383-386). Test: a saved place lands on a pixel at two UI scales.
+- [x] **05.1** (agent) **Done.** B1: saved places and nudges on physical pixels (Unlock.lua:383-386). Test: a saved place lands on a pixel at two UI scales.
 - [ ] **05.2** (agent) B3: hidden meter numbers shortened by the client's formatter; our own shortening for hidden numbers removed (Meters.lua:167-172).
 - [ ] **05.3** (agent) B4: greys that belong to a set or a quest are never sold; a guild repair that paid only part is looked at again (Vendor.lua:30-36, 97-116).
 - [ ] **05.4** (agent) B2: range by the class's heal spell first, then the general test (UnitKit.lua:180-192). Only for classes with such a spell.
@@ -24,3 +24,10 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-23, slice 1: 05.1.
+  - Before: a move handed the element its corner in UIParent units as it fell (after the grid or line-up snap), and a nudge stepped one unit. One screen pixel is 768 / screen lines / UI scale units (0.711 at 1080 lines and scale 1), so a saved corner was on a pixel only by chance. Failing first, without the change: "tests/test_unlock.lua:674: Snap off, scale 1: 203.3, 597.4" and "tests/test_meters.lua:956: the dragged window's corner is on a pixel: 710.3, 590.2".
+  - Now: both exits of a move (the unlock mover's commit and the drop of a window dragged outside unlock mode) round the corner to whole screen pixels with S.Pixel() after the snap, at most half a pixel away; a nudge steps 1, 10 (Shift) or 3 (held) pixels. Sizes and the saved format are untouched. A place saved before stays where it is until the frame is moved.
+  - Observed in the tests at 1080 lines, UI scale 1 and 0.64, the team frame at its own scale of 1.25: the saved corner is a whole number of pixels with Snap off and on; five presses move five pixels with no drift across; a docked meter dragged by its title lands on a pixel, its root moves by the same amount and the dock stays (the root's own corner is not made whole: it follows the dragged window).
+  - Tests' screen: the stub's default screen went from 1080 to 768 lines, where a unit is a pixel at scale 1, so the 28 tests that give and expect places in whole units stay as written; the one style test that expected the 1080 default now sets it. Measured both ways: 28 failures with the default kept, 2 with it changed.
+  - Not known: whether the uneven thin edges the owner sees come from this. 05.9 is the owner's look.
+  - Checks: reuse: S.Pixel (no new helper outside Unlock.lua). Orphans: none. README's unlock paragraph says pixels.
