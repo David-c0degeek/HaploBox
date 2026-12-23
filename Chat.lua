@@ -370,7 +370,6 @@ local function buildCopy()
 	w.text:SetWidth(510)
 	w.text:SetScript("OnEscapePressed", function() w:Hide() end)
 	area:SetScrollChild(w.text)
-	w:SetFrameStrata("DIALOG")
 	w:SetToplevel(true)
 	copyWindow = w
 end

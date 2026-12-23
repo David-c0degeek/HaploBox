@@ -359,6 +359,7 @@ end)
 
 test("the window drags by itself, keeps its place, follows a layout change and closes with Esc", function()
 	start()
+	eq(open().strata, "HIGH", "on the layer every HaploBox window opens on")
 	checkWindowDrag(open(), "errorsPos")
 end)
 

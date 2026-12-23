@@ -285,7 +285,6 @@ local function build()
 	win = HB.Unlock.Window("HaploBoxErrors", { id = "errors", title = "Errors", posKey = "errorsPos",
 		defaultPoint = { "CENTER", 0, 60 }, onShow = function() redraw() end })
 	win:SetSize(560, 400)
-	win:SetFrameStrata("DIALOG")
 	win.head = win:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	win.head:SetPoint("TOPLEFT", 14, -32)
 	win.head:SetPoint("RIGHT", -14, 0)

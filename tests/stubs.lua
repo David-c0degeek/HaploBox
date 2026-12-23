@@ -619,6 +619,7 @@ local frameMethods = {
 	end,
 	SetVertexColorFromBoolean = function(self, v, ifTrue, ifFalse) self.colorFromBoolean = { v, ifTrue, ifFalse } end,
 	GetFrameStrata = function() return "DIALOG" end,
+	SetFrameStrata = function(self, s) self.strata = s end,
 	SetPoint = function(self, ...)   -- point: the last call; points: the last call per anchor point
 		self.point = { ... }
 		self.points = self.points or {}
