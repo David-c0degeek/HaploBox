@@ -111,7 +111,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [ ] | 04 | Cost | 04.1 done 2026-12-23; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | 05.1 to 05.3 done 2026-12-23; 05.4 pending on reading 05.10; 05.5 to 05.7 wait on Roundoff 01.9, 05.11, 04.6; 05.8 done 2026-12-23 | agent and owner |
 | [ ] | 06 | Action buttons | TODO (B10 is a yes; 02.2 first) | agent and owner |
-| [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, tile mark waits on the owner (manual action 07.5); 07.6, 07.7 TODO | agent and owner |
+| [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, tile mark waits on the owner (manual action 07.5); 07.6: every row recorded, two questions wait on the owner (manual action 07.6); 07.7 TODO | agent and owner |
 | [ ] | 08 | Search and layout | TODO (search is a yes) | agent and owner |
 | [ ] | 09 | The owner's menu | Boxes done 2026-12-23 (D009), the three large rows "not now"; the close-out review is open | owner and agent |
 | [ ] | 12 | Small extras | TODO | agent and owner |

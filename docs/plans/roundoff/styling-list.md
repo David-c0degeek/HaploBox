@@ -29,47 +29,47 @@ Every HaploBox frame and what is uneven in it, read from the code on 2026-12-23,
 | B1 | Team frame | Names at normal size, everything else small. Its footer has a gold line and gold "TEAM", the only gold line in HaploBox | kept (look lead, 2026-12-23): the gold line is the team frame's own mark |
 | B2 | Team frame, status boxes | Label size fixed at 9, experience text at 8; both stay that size when a row grows | kept (look lead, 2026-12-23): fixed sizes |
 | B3 | Raid tiles | Pet tiles: name and percent fixed at 9, outlined (on a bar). Raid member tiles take their text from the tile's size, outlined on taller tiles | kept (look lead, 2026-12-23): existing sizing |
-| B4 | Decurse bar | Plain squares with their own grey edge (A8) | |
+| B4 | Decurse bar | Plain squares with their own grey edge (A8) | A8 built (Finish 07.4): black neutral edge |
 | B5 | Team buffs, Team debuffs | See-through, no edge (A7); small title (A1); time text at 8 | A7 and A1 built (Finish 07.4); the time text stays at 8 (look lead, 2026-12-23) |
 | B6 | Player, pet, target, target's target, focus | The player and target names are normal size, the others small. A soft shadow round the frames, which no other HaploBox frame has | kept (look lead, 2026-12-23): the shadow is a setting of the unit frames |
 | B7 | Combo points and druid mana | Same shadow as the unit frames | kept (look lead, 2026-12-23): as B6 |
-| B8 | Cast bars | Even | |
-| B9 | Your buffs and debuffs | Black icon edge (A8) | |
+| B8 | Cast bars | Even | unchanged: even |
+| B9 | Your buffs and debuffs | Black icon edge (A8) | unchanged: black already (A8) |
 | B10 | Action bars, stance, pet, vehicle | The game's own button art; only the numbers and key texts are HaploBox's. The most visible difference from the flat frames around them | yes (owner, 2026-12-23) |
-| B11 | Experience and reputation bars | Even; the glow at the bar's end is the game's | |
-| B12 | Minimap | Clock 14, zone and coordinates 12, row under the map 11. The gatherer map on a follower is a variant of its own: see-through, large, in the middle of the screen, without HaploBox's frame, clock and row | |
-| B13 | Addon button bag | Its icon is dimmed; its panel has no title | |
-| B14 | Bag bar | Even | |
-| B15 | Bags and bank | "Sort" is in the title row in the bags and in the footer in the bank. The bags' title row holds up to four controls beside the title; the bank's has "Blizzard bank" | |
-| B16 | Item search | Even; no title row for its columns | |
-| B17 | Cheapest items | Rows 34 high, as in enemy players; item search rows are 22 | |
-| B18 | Bars, keys and macros | Three rows of controls above the list; edge space 10 (A4) | |
-| B19 | Errors | Edge space 14 (A4), higher layer (A9) | |
-| B20 | Error counter | A bare button on the screen | |
-| B21 | Copy chat | Edge space 14; normal-size text, the errors window uses small | |
-| B22 | Chat windows | HaploBox background and input box; tabs keep the game's shape | |
-| B23 | Enemy players, small window | Rows 18 high; no tabs; edge as the big one | |
-| B24 | Enemy players, big window | Rows 34 high | |
-| B25 | Quest tracker | Title "Quests" in yellow (A1), edge space 6 (A4), small close button (A5). The guide's lines use the same yellow as quest names | |
-| B26 | Guide window | Outlined text (A2); two small "<" and ">" buttons under the title instead of in it | |
-| B27 | Guide page in the quest log | Three button widths in one row; outlined text (A2) | |
-| B28 | Guide arrow and next-node arrow | Even with each other: no background, distance 12, name 10 in grey | |
-| B29 | Gathering compass | Its half see-through black is drawn on top of the near-black background, so it looks solid. The see-through look was probably meant | |
-| B30 | Flight timer | Text 13, larger than any other bar | |
-| B31 | Meters | Title bar 16 high with a coloured strip; the windows from part A have no strip | |
-| B32 | Settings | Large title, 16 edge space, strips at the side and bottom. The only window built this way, which fits its size | |
-| B33 | Quick settings | A line in the leader's colour on top; close button 18 | |
-| B34 | Unlock bar, frame outlines | Accent-coloured edge, on purpose: it shows unlock mode is on | |
-| B35 | Question window | Accent-coloured edge and the lighter footer grey; the menus have the accent edge on near-black | |
-| B36 | Click-casting panel | "Done" where the other windows have a close button | |
-| B37 | Spellbook pages (training, spell macros) | Yellow outlined title at 14 (A1) | |
-| B38 | Trade panel | No title; its conjure buttons are the secure kind with a plain label, "Give" is a HaploBox button, so the two do not match | |
-| B39 | Release and Rezz team, Lead, "KOS +" | Bare buttons on the screen: 21, 22 and 18 high (A6) | |
-| B40 | World map coordinates, quest log marks, tooltips | Even | |
-| B41 | World map button and its menu | A HaploBox button, 26 square, under the game's round map buttons; the menu is the shared one | |
-| B42 | Quest, town and gathering pins on the minimap and world map | Quest and town pins have size settings. Gathering pins are fixed on the minimap: 12 for markers, 9 for remembered places | |
-| B43 | Interact glow, its name and icon | An effect in the game world, with its own settings; name 13, icon 22 | |
-| B44 | HaploBox Desk's windows (outside the game) | Windows' own dark look; not part of this pass unless you want it | |
+| B11 | Experience and reputation bars | Even; the glow at the bar's end is the game's | unchanged: even |
+| B12 | Minimap | Clock 14, zone and coordinates 12, row under the map 11. The gatherer map on a follower is a variant of its own: see-through, large, in the middle of the screen, without HaploBox's frame, clock and row | kept (2026-12-23): beyond part A |
+| B13 | Addon button bag | Its icon is dimmed; its panel has no title | kept (2026-12-23): beyond part A |
+| B14 | Bag bar | Even | A8 built (Finish 07.4): its icons' edge |
+| B15 | Bags and bank | "Sort" is in the title row in the bags and in the footer in the bank. The bags' title row holds up to four controls beside the title; the bank's has "Blizzard bank" | A6 and A8 built (Finish 07.4): buttons 22, centred in the footer; icon edges black. Sort's place kept: beyond part A |
+| B16 | Item search | Even; no title row for its columns | unchanged: even |
+| B17 | Cheapest items | Rows 34 high, as in enemy players; item search rows are 22 | kept (2026-12-23): beyond part A |
+| B18 | Bars, keys and macros | Three rows of controls above the list; edge space 10 (A4) | A4 built (Finish 07.4) |
+| B19 | Errors | Edge space 14 (A4), higher layer (A9) | A4 and A9 built (Finish 07.4) |
+| B20 | Error counter | A bare button on the screen | A6 built (Finish 07.4): 22 high; still a bare button, kept |
+| B21 | Copy chat | Edge space 14; normal-size text, the errors window uses small | A4 and A9 built (Finish 07.4); its text size kept |
+| B22 | Chat windows | HaploBox background and input box; tabs keep the game's shape | kept (2026-12-23): beyond part A |
+| B23 | Enemy players, small window | Rows 18 high; no tabs; edge as the big one | kept (2026-12-23): beyond part A |
+| B24 | Enemy players, big window | Rows 34 high | kept (2026-12-23): beyond part A |
+| B25 | Quest tracker | Title "Quests" in yellow (A1), edge space 6 (A4), small close button (A5). The guide's lines use the same yellow as quest names | A1, A4, A5 built (Finish 07.4); the guide's lines keep the quest names' gold: content, not titles |
+| B26 | Guide window | Outlined text (A2); two small "<" and ">" buttons under the title instead of in it | A2 built (Finish 07.4); the step buttons' place kept: beyond part A |
+| B27 | Guide page in the quest log | Three button widths in one row; outlined text (A2) | A2 and A6 built (Finish 07.4); the three widths kept: beyond part A |
+| B28 | Guide arrow and next-node arrow | Even with each other: no background, distance 12, name 10 in grey | A3 built (Finish 07.4): its grey and colours from the style |
+| B29 | Gathering compass | Its half see-through black is drawn on top of the near-black background, so it looks solid. The see-through look was probably meant | asked of the owner (Finish manual action 07.6) |
+| B30 | Flight timer | Text 13, larger than any other bar | kept (2026-12-23): beyond part A |
+| B31 | Meters | Title bar 16 high with a coloured strip; the windows from part A have no strip | A6 built (Finish 07.4): Clear 16; the strip kept |
+| B32 | Settings | Large title, 16 edge space, strips at the side and bottom. The only window built this way, which fits its size | kept: settings are the named exception of A4 and A6 |
+| B33 | Quick settings | A line in the leader's colour on top; close button 18 | A4 and A5 built (Finish 07.4); the top line kept |
+| B34 | Unlock bar, frame outlines | Accent-coloured edge, on purpose: it shows unlock mode is on | kept: on purpose |
+| B35 | Question window | Accent-coloured edge and the lighter footer grey; the menus have the accent edge on near-black | A4 built (Finish 07.4); its edge and fill kept |
+| B36 | Click-casting panel | "Done" where the other windows have a close button | A6 built (Finish 07.4); "Done" kept: a tool panel |
+| B37 | Spellbook pages (training, spell macros) | Yellow outlined title at 14 (A1) | A1, A2, A4 built (Finish 07.4) |
+| B38 | Trade panel | No title; its conjure buttons are the secure kind with a plain label, "Give" is a HaploBox button, so the two do not match | asked of the owner (Finish manual action 07.6); the secure conjure buttons untouched until then |
+| B39 | Release and Rezz team, Lead, "KOS +" | Bare buttons on the screen: 21, 22 and 18 high (A6) | A6 built (Finish 07.4): all 22 |
+| B40 | World map coordinates, quest log marks, tooltips | Even | unchanged: even |
+| B41 | World map button and its menu | A HaploBox button, 26 square, under the game's round map buttons; the menu is the shared one | kept: a named exception of A6 (an icon button) |
+| B42 | Quest, town and gathering pins on the minimap and world map | Quest and town pins have size settings. Gathering pins are fixed on the minimap: 12 for markers, 9 for remembered places | kept (2026-12-23): beyond part A |
+| B43 | Interact glow, its name and icon | An effect in the game world, with its own settings; name 13, icon 22 | kept (2026-12-23): beyond part A |
+| B44 | HaploBox Desk's windows (outside the game) | Windows' own dark look; not part of this pass unless you want it | outside the game: not part of this pass |
 
 ## D. The accepted marks, mapped (2026-12-23)
 
