@@ -107,7 +107,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [ ] | 00 | Readiness | Boxes done 2026-12-23; the close-out review is open | agent and owner |
 | [ ] | 01 | Check tools | Agent boxes done 2026-12-23; WAITS on the owner's reading (01.2) | agent and owner |
 | [ ] | 02 | Candidates | Agent boxes 02.1 to 02.9 done 2026-12-23 (02.2, 02.6, 02.8 pending on evidence; 02.5 fixed, its tooltip size check is the owner's); WAITS on the owner's readings (02.10 to 02.14) | agent and owner |
-| [ ] | 03 | Test fidelity | 03.1 to 03.4 done 2026-12-23; 03.5, 03.6 TODO | agent |
+| [ ] | 03 | Test fidelity | 03.1 to 03.4 and 03.6 done 2026-12-23; 03.5 WAITS on the owner's one-line reading; the close-out review is open | agent and owner |
 | [ ] | 04 | Cost | 04.1 TODO; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | TODO, each box on its own condition | agent and owner |
 | [ ] | 06 | Action buttons | TODO (B10 is a yes; 02.2 first) | agent and owner |

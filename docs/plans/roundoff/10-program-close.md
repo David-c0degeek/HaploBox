@@ -9,7 +9,7 @@ A clean tree, a clean plan table, and main up to date.
 - [ ] **10.3** (agent) No temporary tool left: the bag click probe, `/hb cpu`, `/hb recorder probe`, `/hb rares probe`, with their tests and README lines.
 - [x] **10.4** (product-owner) Close Desk and leave the desktop idle and unlocked for the full `desk/test.ps1` run.
 - [ ] **10.5** (agent) Run it, and the touch-point check against the current client source.
-- [ ] **10.6** (agent) Whole-repo cleanup audit; every finding fixed, or closed with a reason.
+- [ ] **10.6** (agent) Whole-repo cleanup audit; every finding fixed, or closed with a reason. Inputs since 2026-12-23: `python tools/unread.py` (declared names nothing but the tests read; candidates to judge) and the per-file numbers in tests/raw-pcall.json.
 - [x] **10.7** (product-owner) The settings study is deleted; the 2026-12-18 codebase review is kept in docs/reviews/.
 - [ ] **10.8** (product-owner) Play the branch with every part on: no regression, no blocked action.
 - [ ] **10.9** (agent) Lasting decisions and lessons to the roadmap; plan row and backlog closed; the two parked pair sessions of 2026-12-17 abandoned.
