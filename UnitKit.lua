@@ -114,6 +114,7 @@ local function percentOf(u, kind)
 	return nil, false
 end
 
+-- blizzard: short-numbers
 local function abbreviated(v)
 	if AbbreviateNumbers then
 		local ok, s = pcall(AbbreviateNumbers, v)

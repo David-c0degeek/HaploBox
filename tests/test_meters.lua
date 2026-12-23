@@ -45,12 +45,12 @@ local function win(i) return _G["HaploBoxMeter" .. (i or 1)] end
 local function row(i, w) return (w or win()).rows[i] end
 local function shown(f) return f and f.shown ~= false end
 
-test("one damage window in the Main view, sorted by the game, numbers shortened", function()
+test("one damage window in the Main view, sorted by the game, numbers in the client's short form", function()
 	setup()
 	eq(shown(win(1)), true, "window")
 	eq(win(2), nil, "only one by default")
 	eq(row(1).left.text, "Haplo", "the game's first row first")
-	eq(row(1).right.text, "12k (456)", "shortened")
+	eq(row(1).right.text, "12.3k (456.4)", "total and per second, each as the client writes it")
 	eq(row(2).left.text, "Elya", "realm cut")
 	eq(row(1).bar.max, 12345, "bar scale: the top row")
 	eq(row(1).bar.value, 12345, "bar")
@@ -93,9 +93,25 @@ test("in combat the hidden values go to the bar and the text as they are", funct
 	eq(row(1).bar.max, total, "scaled by the top row")
 	eq(row(1).left.fmt, "%s", "name through the format")
 	eq(row(1).left.args[1], name, "the secret name itself")
-	eq(row(1).right.fmt, "%.0f (%.0f)", "numbers through the format")
-	eq(row(1).right.args[1], total, "total")
-	eq(row(1).right.args[2], ps, "per second")
+	eq(row(1).right.fmt, "%s (%s)", "the client's two short forms through the format")
+	local a, b = row(1).right.args[1], row(1).right.args[2]
+	eq(W.abbreviated[a], total, "first the total's")
+	eq(W.abbreviated[b], ps, "then the per-second's")
+	assert(a ~= b, "two different hidden texts")
+	W.abbreviated = nil
+end)
+
+test("a row with an amount missing shows no numbers, not the ones it had; zero is a number", function()
+	local list = { { name = "Haplo", totalAmount = 12345, amountPerSecond = 456.4, classFilename = "MAGE" } }
+	setup({ meter = { [0] = list, [9] = {} } })
+	eq(row(1).right.text, "12.3k (456.4)", "filled")
+	list[1].amountPerSecond = nil
+	HB.Test.PaintMeters()
+	eq(row(1).right.text, "", "no per-second amount: empty")
+	eq(#W.reported, 0, "and no error")
+	list[1].totalAmount, list[1].amountPerSecond = 0, 0
+	HB.Test.PaintMeters()
+	eq(row(1).right.text, "0 (0)", "zero is shown")
 end)
 
 test("threat in combat with hidden values: shown in the client's order, through the format", function()

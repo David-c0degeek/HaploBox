@@ -55,14 +55,6 @@ local function orDefault(v, fallback)
 	return v
 end
 
--- 1234567 -> "1.2m"; only for plain numbers
-local function short(n)
-	if n >= 1e6 then return string.format("%.1fm", n / 1e6) end
-	if n >= 1e4 then return string.format("%.0fk", n / 1e3) end
-	if n >= 1e3 then return string.format("%.1fk", n / 1e3) end
-	return string.format("%d", math.floor(n + 0.5))
-end
-
 -- text into a font string: a plain value as text, a secret through the game's format
 local function put(fs, fmt, ...)
 	if not pcall(fs.SetFormattedText, fs, fmt, ...) then fs:SetText("") end
@@ -164,12 +156,12 @@ local function paintMeter(w, kind, seg)
 				else
 					pcall(row.bar.SetMinMaxValues, row.bar, 0, orDefault(max, 1))
 					pcall(row.bar.SetValue, row.bar, orDefault(e.totalAmount, 0))
-					local total, ps = e.totalAmount, e.amountPerSecond
-					if plainNumber(total) and plainNumber(ps) then
-						row.right:SetText(short(total) .. " (" .. short(ps) .. ")")
-					elseif not pcall(row.right.SetFormattedText, row.right, "%.0f (%.0f)", total, ps) then
-						put(row.right, "%s (%s)", total, ps)
-					end
+					-- both amounts in the client's short form: a hidden number gives a hidden
+					-- text; no numbers when one is missing
+					-- blizzard: short-numbers
+					local okT, total = HB.PCall(AbbreviateNumbers, e.totalAmount)
+					local okP, ps = HB.PCall(AbbreviateNumbers, e.amountPerSecond)
+					if okT and okP then put(row.right, "%s (%s)", total, ps) else row.right:SetText("") end
 				end
 				setRow(row, r, g, b)
 			end

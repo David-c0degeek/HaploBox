@@ -346,8 +346,17 @@ function UnitPowerType(u)
 end
 function GetComboPoints() return W.combo or 0 end
 AnchorUtil = { FlowDirection = { Left = 1, Right = 2, Up = 3, Down = 4 } }
--- the game's number formatting takes hidden values too
+-- The game's number formatting takes hidden values too. A hidden value that is no number
+-- here (a test's stand-in) gives a new hidden text, with the value it came from in
+-- W.abbreviated[text]. The text of a plain number is this file's guess, not the client's.
 function AbbreviateNumbers(v)
+	if type(v) ~= "number" then
+		if not (W.secrets and W.secrets[v]) then error("bad argument #1 to 'AbbreviateNumbers' (number expected)", 2) end
+		local s = W.secret()
+		W.abbreviated = W.abbreviated or {}
+		W.abbreviated[s] = v
+		return s
+	end
 	if v >= 1000 then return string.format("%.1fk", v / 1000) end
 	return tostring(v)
 end

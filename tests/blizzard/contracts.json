@@ -1243,6 +1243,12 @@
     "ContainerFrameItemButtonTemplate"
    ]
   },
+  "short-numbers": {
+   "why": "Numbers on screen are written in the client's short form, AbbreviateNumbers(number): a unit's health and power text and a meter row's total and per-second amount. It takes a hidden (secret) number from addon code (SecretArguments AllowedWhenTainted in its API documentation) and returns the text.",
+   "symbols": [
+    "AbbreviateNumbers"
+   ]
+  },
   "quest-rewards": {
    "why": "A pin's Shift details show what a quest in the log rewards, as the game answers for it: experience and money, the money written by the game's own formatter.",
    "symbols": [
