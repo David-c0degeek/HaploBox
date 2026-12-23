@@ -437,7 +437,7 @@ end
 
 local function ensureLeadButton()
 	if not leadBtn then
-		local b = HB.UI.Button(UIParent, "Lead", 64, 22, "HaploBoxLeadButton")
+		local b = HB.UI.Button(UIParent, "Lead", 64, nil, "HaploBoxLeadButton")
 		b:SetClampedToScreen(true)
 		b:SetScript("OnClick", function() HB.TakeLead() HB.UpdateLeadButton() end)
 		b:HookScript("OnEnter", function(self)

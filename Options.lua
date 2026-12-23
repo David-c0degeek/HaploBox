@@ -333,7 +333,7 @@ local function control(parent, it, y, width)
 		-- a part's own block of controls: it.build(parent, y, width) returns y, refresh, controls
 		return it.build(parent, y, width)
 	elseif kind == "action" then
-		local b = UI.Button(parent, label, math.min(width - 16, 200), 22)
+		local b = UI.Button(parent, label, math.min(width - 16, 200))
 		b:SetPoint("TOPLEFT", 8, y - 2)
 		b:SetScript("OnClick", it.run)
 		b.key = key
@@ -390,7 +390,7 @@ end
 -- on; when that changed between the clicks (another profile came into use), the
 -- second click asks again instead of acting on the new one.
 local function sureButton(parent, text, w, target, run)
-	local b = UI.Button(parent, text, w, 22)
+	local b = UI.Button(parent, text, w)
 	local function disarm(self)
 		self.armedFor = nil
 		self:SetText(text)
@@ -450,11 +450,11 @@ local function teamList(pane, y, width, refreshers)
 			r.remove = sureButton(r, "Remove", 70, target, function() editTeam("remove", r.forName) end)
 			r.remove:SetPoint("RIGHT", 0, 0)
 			tooltip(r.remove, "Remove from the team", "That character is not told: it keeps its old team until it gets a new one. Then press Send.")
-			r.down = UI.Button(r, "v", 24, 22)
+			r.down = UI.Button(r, "v", 24)
 			r.down:SetPoint("RIGHT", r.remove, "LEFT", -4, 0)
 			r.down:SetScript("OnClick", function() editTeam("down", r.forName) end)
 			tooltip(r.down, "Move down", "The team frame shows the team in this order.")
-			r.up = UI.Button(r, "^", 24, 22)
+			r.up = UI.Button(r, "^", 24)
 			r.up:SetPoint("RIGHT", r.down, "LEFT", -4, 0)
 			r.up:SetScript("OnClick", function() editTeam("up", r.forName) end)
 			tooltip(r.up, "Move up", "The team frame shows the team in this order.")
@@ -465,7 +465,7 @@ local function teamList(pane, y, width, refreshers)
 	local unsent = pane:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
 	unsent:SetJustifyH("LEFT")
 	unsent:SetWidth(width - 120)
-	local sendBtn = UI.Button(pane, "Send", 90, 22)
+	local sendBtn = UI.Button(pane, "Send", 90)
 	sendBtn:SetScript("OnClick", function() HB.SendTeamList() HB.RefreshSettingsViews() end)
 	tooltip(sendBtn, "Send this list to the team",
 		"Only the characters on the list get it (in a raid by whisper). Unlike Make this character the leader, the group does not become the team.")
@@ -551,7 +551,7 @@ local function teamSection(pane, width, refreshers)
 	roleLabel:SetText("My role:")
 	local roleBtns, prev = {}, nil
 	for _, r in ipairs(HB.ROLES) do
-		local b = UI.Button(pane, r, 70, 22)
+		local b = UI.Button(pane, r, 70)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", roleLabel, "RIGHT", 10, 0) end
 		b:SetScript("OnClick", function() HB.SetMyRole(r) HB.RefreshSettingsViews() end)
 		tooltip(b, "Role: " .. r, "Saved for this character and sent to the group.")
@@ -583,7 +583,7 @@ local function teamSection(pane, width, refreshers)
 	y = y - 52
 	-- a team action, not a setting: kept apart and coloured
 	y = UI.SectionHeader(pane, "Team action", y + 8, width)
-	local leaderBtn = UI.Button(pane, "Make this character the leader", math.min(width - 16, 240), 22)
+	local leaderBtn = UI.Button(pane, "Make this character the leader", math.min(width - 16, 240))
 	leaderBtn:SetPoint("TOPLEFT", 8, y)
 	leaderBtn:SetScript("OnClick", function() HB.MakeMeLeader() HB.RefreshSettingsViews() end)
 	tooltip(leaderBtn, "Make this character the leader",
@@ -610,7 +610,7 @@ local function profileSection(pane, width, refreshers)
 	status:SetPoint("TOPLEFT", 8, y)
 	status:SetWidth(width - 16)
 	status:SetJustifyH("LEFT")
-	local view = UI.Button(pane, "", 160, 22)
+	local view = UI.Button(pane, "", 160)
 	view:SetPoint("TOPLEFT", 8, y - 18)
 	view:SetScript("OnClick", function() HB.ToggleMainView() HB.RefreshSettingsViews() end)
 	controls["profile:view"] = { view }
@@ -685,11 +685,11 @@ local function profileSection(pane, width, refreshers)
 		controls[key] = { b }
 	end
 	local function typed() return nameBox:GetText() or "" end
-	local new = UI.Button(pane, "New copy", bw, 22)
+	local new = UI.Button(pane, "New copy", bw)
 	new:SetScript("OnClick", function() say(P.New(typed())) end)
 	tooltip(new, "New copy", "A new profile, a copy of the one in use, named as typed above.")
 	place(new, 1, "profile:new")
-	local rename = UI.Button(pane, "Rename", bw, 22)
+	local rename = UI.Button(pane, "Rename", bw)
 	rename:SetScript("OnClick", function() say(P.Rename(P.Active(), typed())) end)
 	place(rename, 2, "profile:rename")
 	local function inUse() return (P.Active()) end
@@ -726,25 +726,25 @@ local function profileSection(pane, width, refreshers)
 				return w
 			end,
 			function(v) which = v HB.RefreshSettingsViews() end)
-		local send = UI.Button(pane, "Send to the team", 200, 22)
+		local send = UI.Button(pane, "Send to the team", 200)
 		send:SetPoint("TOPLEFT", 8, y - 2)
 		send:SetScript("OnClick", function() HB.SendProfilesToTeam(sendWhich.value or nil) end)
 		tooltip(send, "Send to the team",
 			"The picked profile (or all), and the roles that use it, to each team member in the group. Each one asks before taking them.")
 		controls["profile:send"] = { send }
-		local undo = UI.Button(pane, "Undo received", 140, 22)
+		local undo = UI.Button(pane, "Undo received", 140)
 		undo:SetPoint("LEFT", send, "RIGHT", 6, 0)
 		undo:SetScript("OnClick", function() HB.UndoReceivedProfiles() HB.RefreshSettingsViews() end)
 		tooltip(undo, "Undo received", "Puts back what the last profiles taken from a team member replaced.")
 		controls["profile:undo"] = { undo }
 		y = y - 32
-		local sendLayouts = UI.Button(pane, "Send layouts to the team", 200, 22)
+		local sendLayouts = UI.Button(pane, "Send layouts to the team", 200)
 		sendLayouts:SetPoint("TOPLEFT", 8, y - 2)
 		sendLayouts:SetScript("OnClick", function() HB.SendLayoutsToTeam() end)
 		tooltip(sendLayouts, "Send layouts to the team",
 			"Frame positions and sizes: the Main view's layout and each role's Follower view layout, to each team member in the group. Each one asks before taking them. Set them up in unlock mode (Layout picks which one you edit).")
 		controls["profile:sendlayouts"] = { sendLayouts }
-		local undoLayouts = UI.Button(pane, "Undo received layouts", 160, 22)
+		local undoLayouts = UI.Button(pane, "Undo received layouts", 160)
 		undoLayouts:SetPoint("LEFT", sendLayouts, "RIGHT", 6, 0)
 		undoLayouts:SetScript("OnClick", function() HB.UndoReceivedLayouts() end)
 		tooltip(undoLayouts, "Undo received layouts", "Puts back the layouts the last ones taken from a team member replaced (a layout changed since stays).")
@@ -758,7 +758,7 @@ local function profileSection(pane, width, refreshers)
 	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	controls["profile:string"] = { box }
 	y = y - 30
-	local export = UI.Button(pane, "Export", bw, 22)
+	local export = UI.Button(pane, "Export", bw)
 	export:SetScript("OnClick", function()
 		local text, err = P.Export()
 		if not text then say(nil, err) return end
@@ -768,7 +768,7 @@ local function profileSection(pane, width, refreshers)
 		msg:SetText("Copy it with Ctrl+C.")
 	end)
 	place(export, 1, "profile:export")
-	local import = UI.Button(pane, "Import as new", bw, 22)
+	local import = UI.Button(pane, "Import as new", bw)
 	import:SetScript("OnClick", function() say(P.Import(box:GetText() or "", typed())) end)
 	tooltip(import, "Import as new", "A new profile from the string, named as typed above. Only known settings come in; anything else is left out.")
 	place(import, 2, "profile:import")
@@ -1350,7 +1350,7 @@ local function createQuick()
 	quick.deferred:SetPoint("TOPLEFT", 10, y - 2)
 	quick.deferred:SetText("")
 	y = y - 18
-	local full = UI.Button(quick, "Open full settings", QUICK_W - 20, 22)
+	local full = UI.Button(quick, "Open full settings", QUICK_W - 20)
 	full:SetPoint("TOPLEFT", 10, y)
 	full:SetScript("OnClick", function()
 		quick:Hide()

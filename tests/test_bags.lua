@@ -981,6 +981,7 @@ test("at eight slots a row with Find, the bag window stays wide enough for its t
 	OpenAllBags()
 	advance(0)
 	local bags = HB.Test.BagWindows().Bags
+	eq(bags.findButton.height, 22, "Find: the kit's height")
 	eq(bags.findButton ~= nil, true, "Find made only with the item search")
 	local buttons = 0   -- each with its gap to the next, the close button's with its inset
 	for _, b in ipairs({ bags.sortButton, bags.bankButton, bags.who, bags.close, bags.findButton }) do buttons = buttons + b:GetWidth() + 4 end

@@ -592,7 +592,7 @@ local function createPanel()
 	panel:SetSize(170, 96)
 	if TradeFrame then panel:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20) end
 	HB.Style.Border(panel, "bg", "border")
-	panel.give = UI.Button(panel, "Give", 70, 22)
+	panel.give = UI.Button(panel, "Give", 70)
 	panel.give:SetPoint("TOPLEFT", 8, -8)
 	panel.give:SetScript("OnClick", function() TradeGive() end)
 	panel.status = panel:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")

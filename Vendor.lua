@@ -215,7 +215,7 @@ local function onTrainerShow()
 	local frame, train = _G.ClassTrainerFrame, _G.ClassTrainerTrainButton
 	if not (frame and train) then return end
 	if not trainButton then
-		trainButton = HB.UI.Button(frame, "Train all", 90, 22)
+		trainButton = HB.UI.Button(frame, "Train all", 90)
 		trainButton:SetPoint("RIGHT", train, "LEFT", -4, 0)
 		trainButton:SetScript("OnClick", trainAll)
 	end

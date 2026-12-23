@@ -471,7 +471,7 @@ end
 
 -- the element's extra button (Unlink for a docked meter): one undo step
 local function extraButton(m)
-	local b = UI.Button(m, m.el.extra.text, 56, 16)
+	local b = UI.Button(m, m.el.extra.text, 56, UI.SLIM_H)
 	b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -2, -2)
 	b:SetScript("OnClick", function()
 		if InCombatLockdown() or busy() then return end
@@ -717,15 +717,15 @@ local function createBanner()
 	label:SetText("Layout")
 	banner.layout = UI.Dropdown(banner, 170, HB.Profiles.LAYOUTS, LAYOUT_TEXT, function(kind) editLayout(kind) end)
 	banner.layout:SetPoint("LEFT", label, "RIGHT", 8, 0)
-	banner.done = UI.Button(banner, "Done", 80, 22)
+	banner.done = UI.Button(banner, "Done", 80)
 	banner.done:SetPoint("BOTTOMRIGHT", -10, 10)
 	banner.done:SetScript("OnClick", function() U.Close() end)
 	banner.done.highlight = true
 	banner.done:Paint()
-	banner.reset = UI.Button(banner, "Reset all", 90, 22)
+	banner.reset = UI.Button(banner, "Reset all", 90)
 	banner.reset:SetPoint("RIGHT", banner.done, "LEFT", -8, 0)
 	banner.reset:SetScript("OnClick", function() resetAll() end)
-	banner.undo = UI.Button(banner, "Undo", 70, 22)
+	banner.undo = UI.Button(banner, "Undo", 70)
 	banner.undo:SetPoint("RIGHT", banner.reset, "LEFT", -8, 0)
 	banner.undo:SetScript("OnClick", function() undo() end)
 	if UISpecialFrames then table.insert(UISpecialFrames, "HaploBoxUnlockBanner") end  -- Esc closes it
