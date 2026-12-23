@@ -60,6 +60,7 @@ local M = HB.NewModule("bags", {
 local SIZE, GAP, PAD, HEAD, FOOT = 37, 4, 8, 30, 24
 local TITLE_W = 90   -- the bag window's title room at its narrowest: "Bags" and a short name
 local SEARCH_H, STRIP_H, DIM, TITLE_H = 24, 36, 0.25, 16
+local FOOT_BUTTON_Y = (FOOT - HB.UI.BUTTON_H) / 2   -- a footer button's bottom, centred in the footer
 
 local function CC() return C_Container or {} end
 local function numSlots(bag) return HB.ContainerSlots(bag) or 0 end
@@ -623,7 +624,7 @@ local function redraw(w)
 			-- left of the shown sort buttons, else where Sort sits
 			if w.sortAccount:IsShown() then w.buySlot:SetPoint("RIGHT", w.sortAccount, "LEFT", -4, 0)
 			elseif w.sortButton:IsShown() then w.buySlot:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
-			else w.buySlot:SetPoint("BOTTOMRIGHT", -PAD, 2) end
+			else w.buySlot:SetPoint("BOTTOMRIGHT", -PAD, FOOT_BUTTON_Y) end
 		end
 	else
 		w.sortButton:SetShown(not offline and CC_.SortBags ~= nil)
@@ -867,22 +868,22 @@ local function newWindow(id, label, posKey, defaultPoint)
 	end)
 	w.who:SetPoint("RIGHT", w.close, "LEFT", -4, 0)
 	w.who:HookScript("OnMouseDown", function(self) self.choices = knownChars() end)
-	w.blizzardBank = HB.UI.Button(w, "Blizzard bank", 100, 20)
+	w.blizzardBank = HB.UI.Button(w, "Blizzard bank", 100)
 	w.blizzardBank:SetPoint("RIGHT", w.who, "LEFT", -4, 0)
 	w.blizzardBank:Hide()
-	w.sortButton = HB.UI.Button(w, "Sort", 44, 20)
+	w.sortButton = HB.UI.Button(w, "Sort", 44)
 	w.sortButton:Hide()
-	w.sortButton:SetPoint("BOTTOMRIGHT", -PAD, 2)   -- in the footer
+	w.sortButton:SetPoint("BOTTOMRIGHT", -PAD, FOOT_BUTTON_Y)
 	if id == "Bank" then
 		w.sortButton:SetScript("OnClick", function() askSortBank(Enum.BankType.Character, "the bank") end)
-		w.sortAccount = HB.UI.Button(w, "Sort A", 52, 20)
+		w.sortAccount = HB.UI.Button(w, "Sort A", 52)
 		w.sortAccount:SetPoint("RIGHT", w.sortButton, "LEFT", -4, 0)
 		w.sortAccount:SetScript("OnClick", function() askSortBank(Enum.BankType.Account, "the account bank") end)
 		w.sortAccount:Hide()
 		-- The template's own click asks the game's question: buying is protected, so a
 		-- question opened from addon code is refused at its Yes.
 		-- blizzard: bank-bag-slots
-		w.buySlot = HB.UI.Button(w, "Buy slot", 64, 20, nil, "BankPanelPurchaseButtonScriptTemplate")
+		w.buySlot = HB.UI.Button(w, "Buy slot", 64, nil, nil, "BankPanelPurchaseButtonScriptTemplate")
 		w.buySlot:SetAttribute("overrideBankType", Enum.BankType.Character)
 		w.buySlot:Hide()
 	else
@@ -1173,8 +1174,8 @@ function M:OnEnable()
 	bank.stripOpen = true
 	-- the bag strip, opened from the footer
 	bags.strip = makeStrip(bags, bags)
-	bags.stripButton = HB.UI.Button(bags, "Bags", 44, 20)
-	bags.stripButton:SetPoint("BOTTOMRIGHT", -PAD, 2)   -- in the footer
+	bags.stripButton = HB.UI.Button(bags, "Bags", 44)
+	bags.stripButton:SetPoint("BOTTOMRIGHT", -PAD, FOOT_BUTTON_Y)
 	bags.stripButton:SetScript("OnClick", function()
 		bags.stripOpen = not bags.stripOpen
 		redraw(bags)
@@ -1186,7 +1187,7 @@ function M:OnEnable()
 	bags.goldHover:EnableMouse(true)
 	bags.goldHover:SetScript("OnEnter", showGold)
 	bags.goldHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	bags.bankButton = HB.UI.Button(bags, "Bank", 50, 20)
+	bags.bankButton = HB.UI.Button(bags, "Bank", 50)
 	bags.bankButton:SetPoint("RIGHT", bags.who, "LEFT", -4, 0)
 	bags.bankButton:SetScript("OnClick", function()
 		if bank:IsShown() then bank:Hide() return end
@@ -1194,7 +1195,7 @@ function M:OnEnable()
 		bank:Show()
 	end)
 	if HB.IsModuleOn("itemsearch") then
-		bags.findButton = HB.UI.Button(bags, "Find", 44, 20)
+		bags.findButton = HB.UI.Button(bags, "Find", 44)
 		bags.findButton:SetPoint("RIGHT", bags.bankButton, "LEFT", -4, 0)
 		bags.findButton:SetScript("OnClick", function() HB.ShowItemSearch() end)
 	end

@@ -625,6 +625,11 @@ test("Sort uses the game's sort: bags at once, bank per type, asking first when 
 	eq(bags.sortButton.point[2], bags.findButton or bags.bankButton, "on the title row, left of Find or Bank")
 	eq(bags.title.points.RIGHT[2], bags.sortButton, "the title stops short of Sort")
 	eq(bags.stripButton.point[1], "BOTTOMRIGHT", "the bag strip button in the footer corner")
+	eq(bags.stripButton.point[3], 1, "centred in the footer")
+	for _, key in ipairs({ "sortButton", "stripButton", "bankButton", "blizzardBank" }) do eq(bags[key].height, 22, key .. ": the kit's height") end
+	local bank = HB.Test.BagWindows().Bank
+	for _, key in ipairs({ "sortButton", "sortAccount", "buySlot", "blizzardBank" }) do eq(bank[key].height, 22, "bank " .. key .. ": the kit's height") end
+	eq(bank.sortButton.point[3], 1, "the bank's Sort centred in its footer")
 	bags.sortButton.scripts.OnClick(bags.sortButton)
 	eq(calls[1], "bags", "SortBags")
 	W.combat = true
