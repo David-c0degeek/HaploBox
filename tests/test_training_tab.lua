@@ -58,6 +58,10 @@ test("the tab opens the page: what to train now with its cost, the next levels, 
 	eq(HaploBoxTrainingPage:IsShown(), false, "closed at first")
 	click()
 	eq(HaploBoxTrainingPage:IsShown(), true, "open")
+	local title = HaploBoxTrainingPage.title
+	local r, g, b = HB.Style.Color("accent")
+	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
+	eq(title.fontFlags, nil, "and plain")
 	assert(rowWith("^Available now: %d"), "the now heading")
 	assert(rowFor(122), "Frost Nova to train now")
 	assert(rowWith("^Level 12: "), "the coming level")

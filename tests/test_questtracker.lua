@@ -39,6 +39,10 @@ test("the leader's tracker lists the watched quests, their objectives and each f
 	eq(t[7], "  Elya -", "Elya without it")
 	eq(t[8], "  Nyra |cff4ce64cdone|r", "Nyra's done")
 	eq(HB.Test.QuestTracker():IsShown(), true, "shown")
+	local title = HB.Test.QuestTracker().header.title
+	local r, g, b = HB.Style.Color("accent")
+	eq(title.textColor[1] == r and title.textColor[2] == g and title.textColor[3] == b, true, "the title in the accent, as every window title")
+	eq(title.fontFlags, nil, "and plain")
 	eq(ObjectiveTrackerFrame:IsShown(), false, "the game's tracker hidden")
 end)
 

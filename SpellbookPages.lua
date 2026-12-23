@@ -11,7 +11,6 @@ HB.SpellbookPages = PB
 local PAD = 12
 local LEVEL = 500   -- the pages' own frame level, above the book's pages (no game value read)
 local TOP_GAP = 14  -- the book's category tabs reach a little into its spell pages: start under them
-local YELLOW = { 1, 0.82, 0 }
 local book
 local pages = {}
 local hooked, warned = false, false
@@ -100,7 +99,7 @@ function PB.Add(spec)
 		frame:EnableMouse(true)
 		frame:Hide()
 		S.Border(frame, "bg", "border")
-		frame.title = S.Text(frame, 14, YELLOW)
+		frame.title = S.Title(frame)
 		frame.title:SetPoint("TOPLEFT", PAD, -PAD)
 		frame.title:SetText(spec.title)
 		frame.content = CreateFrame("Frame", nil, frame)
