@@ -389,10 +389,16 @@ function K.Add(addon, fn)
 	table.insert(adapters[addon], fn)
 end
 
--- a window that loads in combat is skinned when it ends
+-- a window that loads in combat is skinned when it ends; an adapter that fails is reported
+-- and the others still run (after combat the shared queue does the same)
 local function run(addon)
 	for _, fn in ipairs(adapters[addon] or {}) do
-		if InCombatLockdown() then HB.AfterCombat(fn, fn) else fn() end
+		if InCombatLockdown() then
+			HB.AfterCombat(fn, fn)
+		else
+			local ok, err = HB.PCall(fn)
+			if not ok then HB.ReportError("skins", err) end
+		end
 	end
 	adapters[addon] = nil
 end

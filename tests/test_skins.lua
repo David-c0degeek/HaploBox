@@ -1451,3 +1451,14 @@ test("the guild bank and the calendar with its dialogs on their addons' load", f
 	GuildBankFrame, GuildBankFrameLeftOuter, GuildBankFrameTab1 = nil, nil, nil
 	CalendarFrame, CalendarFrameTopLeftTexture, CalendarMonthBackground, CalendarViewEventFrame, CalendarViewEventAcceptButton = nil, nil, nil, nil, nil
 end)
+
+test("an adapter that fails is reported once and the ones after it still run", function()
+	local ran = {}
+	HB.Skins.Add("login", function() ran[#ran + 1] = "first" error("first adapter broke") end)
+	HB.Skins.Add("login", function() ran[#ran + 1] = "second" end)
+	on()
+	eq(table.concat(ran, " "), "first second", "both ran")
+	eq(#W.reported, 1, "one report")
+	assert(W.reported[1]:find("first adapter broke", 1, true), "the adapter's error: " .. W.reported[1])
+	W.reported = {}
+end)
