@@ -1111,6 +1111,26 @@ test("the compass bar: the 12 nearest within 500 yards, the filters, its switch,
 	eq(c.alpha .. "," .. #shownIcons(c), "1,12", "the position back with no event: shown again")
 end)
 
+test("the compass bar is solid, or see-through by its setting", function()
+	asLeader()
+	local c = compassTick()
+	local fill = c.hbBorder.bg
+	eq(HB.db.nodeCompassClear, false, "off by default")
+	eq(fill:GetAlpha(), 1, "the window background under it: solid")
+	eq(c.shade.color[4], 0.5, "under the half black")
+	HB.SetOption("nodeCompassClear", true)
+	eq(fill:GetAlpha(), 0, "see-through: the background gone")
+	eq(c.shade.color[4] == 0.5 and c.shade:IsShown(), true, "the half black stays")
+	eq(c.hbBorder.top:IsShown() and c.hbBorder.top:GetAlpha(), 1, "and the edge")
+	HB.SetOption("nodeCompassClear", false)
+	eq(fill:GetAlpha(), 1, "solid again")
+end)
+
+test("the compass bar comes up see-through when that was saved", function()
+	asLeader({ nodeCompassClear = true })
+	eq(compassTick().hbBorder.bg:GetAlpha(), 0, "see-through from the start")
+end)
+
 test("the compass bar moves in unlock mode", function()
 	asLeader()
 	HB.Unlock.Open()

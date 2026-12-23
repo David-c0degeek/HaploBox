@@ -33,6 +33,7 @@ local M = HB.NewModule("nodes", {
 		nodePlaces = true,   -- remember where the team gathered, share it with the team, show it
 		nodePlacesMap = true,   -- the remembered places on the world map too
 		nodeCompass = true,   -- the compass bar with the nearest remembered places
+		nodeCompassClear = false,   -- the compass bar without the window background under it
 		nodeArrow = true,   -- an arrow to the nearest remembered place this toon can gather
 		nodeFinderSwitch = false,   -- swap Find Herbs and Find Minerals while travelling
 	},
@@ -55,6 +56,8 @@ local M = HB.NewModule("nodes", {
 			{ "forgetPlaces", "action", "Forget the remembered places", run = function() HB.ForgetNodePlaces() end },
 			{ "nodeCompass", "toggle", "Compass bar with the nearest remembered places",
 				help = "A bar at the top of the screen: the directions and the remembered herbs and ore within 500 yards, the nearest brightest. Move it in unlock mode." },
+			{ "nodeCompassClear", "toggle", "See-through compass bar",
+				help = "Off: the bar is solid. On: only a half see-through black lies under the directions, so the world shows through." },
 			{ "nodeArrow", "toggle", "Arrow to the nearest remembered herb or ore I can gather",
 				help = "Leaves out what this toon's Herbalism or Mining is too low for, and places the team gathered in the last 10 minutes. Move it in unlock mode or by dragging." },
 			{ "nodeFinderSwitch", "toggle", "Swap Find Herbs and Find Minerals while travelling",
@@ -922,9 +925,9 @@ local function buildCompass()
 	compass:SetSize(COMPASS_W, COMPASS_H)
 	compass:SetFrameStrata("MEDIUM")
 	compass:EnableMouse(false)
-	local bg = compass:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(0, 0, 0, 0.5)
+	compass.shade = compass:CreateTexture(nil, "BACKGROUND")
+	compass.shade:SetAllPoints()
+	compass.shade:SetColorTexture(0, 0, 0, 0.5)
 	HB.Style.Border(compass, nil, "border")
 	compass.marks, compass.icons = {}, {}
 	for k = 0, 7 do
@@ -958,6 +961,7 @@ local function buildCompass()
 end
 
 local function placeCompass()
+	compass.hbBorder.bg:SetAlpha(HB.db.nodeCompassClear and 0 or 1)   -- see-through: only the shade is left
 	compass:SetShown(HB.db.nodeCompass == true)
 	if compass:IsShown() then drawCompass() end
 end
