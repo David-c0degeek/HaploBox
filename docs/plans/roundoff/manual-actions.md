@@ -75,5 +75,5 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **06.2** A socketed item, dual spec, a vehicle.
 - **08.2, 08.4** Mark what to restyle in [styling-list.md](styling-list.md), part A first; check it in a big and a small window.
 - **09.2** Dungeon arrow: build or drop.
-- **10.4** Close Desk and leave the desktop alone for about ten minutes, unlocked and with the screen on.
+- **10.4** Done 2026-12-23. The final run after the last code change may need it once more.
 - **10.8, 10.10, 10.11** Final play, merge to main, sign-off.

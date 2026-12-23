@@ -1050,7 +1050,9 @@ internal static class SelfTest
             manager.Hover.SystemTracking = null; manager.Hover.ActivateWindow = activate; manager.Hover.TrackingGraceMs = 150;
             Unexpose(swapped);
         }
-        manager.Swaps.Request(2); Pump(); manager.Hover.MouseTick();
+        manager.Swaps.Request(2);
+        for (var i = 0; i < 25 && !manager.Swaps.Settled; i++) Pump();
+        manager.Hover.MouseTick();
         Check(manager.Hover.MouseDecision == "Stationary after swap", "Stationary pointer does not undo a keyboard swap");
         var movement = Stopwatch.StartNew();
         simulatedPointer.X++; manager.Hover.MouseTick();
