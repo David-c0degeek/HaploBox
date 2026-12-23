@@ -5,6 +5,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 ## Session 1: probes on one toon
 
 - **01.1** Open the popup with Yes and No again. Move the mouse over No: does the missing left edge move to No? Mouse away from both: are all edges there?
+- **01.25** On a hunter: is the pet's mood face on HaploBox's pet frame (the portrait's bottom corner), in a good place and size? Does it change when the pet is fed or grows unhappy?
 - **01.23** Buff stacks. With Well-Rested on you at two or three stacks, out of combat, paste this line and send what it prints (a "nil" in the last two columns only means this client has no such value). Then switch the Buffs part off for a moment (`/reload`) and say whether the game's own buff frame shows a number on Well-Rested.
   `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.applications,a.charges,a.maxCharges) end`
 - **01.24** Fast loot. Paste this line on the character where looting felt slow and send the line it prints. And three answers: since about when is it slower; on every corpse or only some (many items, quest items, in a group, or the second of two corpses looted right after each other); and do you loot with auto loot on, or with the auto loot key held?
