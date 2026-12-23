@@ -22,7 +22,7 @@ One acceptance record covers 06, 07 and 08 together, with matching before and af
 
 ## Boxes
 - [x] **07.1** (product-owner) Mark docs/plans/roundoff/styling-list.md: yes, no or a remark per row, part A first; screenshots of what bothers you most. Also: do you want search ranking and a destination mark in settings (08.1)? This is Roundoff 08.2. **Answer 2026-12-23 (D008): part A, all nine as proposed; part B follows part A, anything beyond is asked per frame when reached; B10 yes; search ranking and destination mark yes.**
-- [ ] **07.2** (agent) The marks mapped: each accepted row to a shared rule in Style, Widgets or Skins, or to a named local exception. Recorded once in styling-list.md.
+- [x] **07.2** (agent) **Done.** The marks mapped: each accepted row to a shared rule in Style, Widgets or Skins, or to a named local exception. Recorded once in styling-list.md.
 - [ ] **07.3** (agent) Control states: hover, pressed, selected, disabled and focus distinct on our widgets and on skinned controls; a selected tab stays marked while another is hovered. Tests in test_widgets.lua and test_skins.lua. Approved as far as A1 to A9 cover it; a state look that none of them covers is shown to the owner on one control first.
 - [ ] **07.4** (agent) The shared rules of part A that were accepted: titles, outline rule, one set of text colours, insets, close buttons, button heights, backgrounds, icon edge, layers.
 - [ ] **07.5** (agent) Team tile and like rows: alignment of name, glyph, value and icon edge; following, paused and broken differ by glyph or text as well as tint. Only what A2, A3, A7 and A8 cover is approved. A new status glyph, a moved or resized row part, or any other change beyond part A is asked per frame before it is built.
@@ -35,3 +35,4 @@ One acceptance record covers 06, 07 and 08 together, with matching before and af
 
 ## Progress log
 - 2026-12-23, slice 1: 07.1. The owner's marks are in styling-list.md (A1 to A9 and B10: yes).
+- 2026-12-23, slice 2: 07.2. The accepted rows A1 to A9 and B10 are mapped in docs/plans/roundoff/styling-list.md, section D: per row the shared rule, where it lives (Style.lua, Widgets.lua, Unlock.lua; most exist already), the frames that change, and what stays on purpose. Read from the code by search (title, text, close button and button callers; the local colour tables; edge-space numbers; layers). The look lead decided the two open look choices the same day: the one set's yellow and grey are the style's own gold and dim grey (A3), and an icon's neutral edge is black (A8). Where A5 or A6 draws a control smaller than today, the area that takes the click is not made smaller. No code changed.
