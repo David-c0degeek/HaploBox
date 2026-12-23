@@ -114,7 +114,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, tile mark waits on the owner (manual action 07.5); 07.6: every row recorded, two questions wait on the owner (manual action 07.6); 07.7 (two look rules as checks) done 2026-12-23 | agent and owner |
 | [ ] | 08 | Search and layout | 08.1 (ranking and the destination mark) and 08.2 (navigation tests; one stale highlight fixed) done 2026-12-23; WAITS on the owner's look at unlock mode (08.3) | agent and owner |
 | [ ] | 09 | The owner's menu | Boxes done 2026-12-23 (D009), the three large rows "not now"; the close-out review is open | owner and agent |
-| [ ] | 12 | Small extras | 12.1 (threat percent) done 2026-12-23; 12.2 TODO; 12.3 is the owner's | agent and owner |
+| [ ] | 12 | Small extras | 12.1 (threat percent) and 12.2 (sample raid) done 2026-12-23; WAITS on the owner's look (12.3) | agent and owner |
 | [ ] | 11 | The look's acceptance | WAITS on 06 to 08 | owner and agent |
 | [ ] | 10 | Close | TODO | agent and owner |
 
