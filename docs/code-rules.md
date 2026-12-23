@@ -247,3 +247,5 @@ Patch day, for a new client build:
 
 Run a quick sweep for unused code and duplicated helpers over the files the work
 touched, before closing it, instead of leaving it for the plan's final audit.
+`python tools/unread.py` lists functions in table fields, default keys and settings keys
+that nothing else names: candidates to judge, since a key built at run time looks unread.

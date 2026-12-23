@@ -508,7 +508,8 @@ def tools():
     sys.path.insert(0, str(TESTS / "tools"))
     import test_guide_facts
     import test_profession_recipes
-    return test_guide_facts.main() + test_profession_recipes.main()
+    import test_unread
+    return test_guide_facts.main() + test_profession_recipes.main() + test_unread.main()
 
 
 if __name__ == "__main__":
