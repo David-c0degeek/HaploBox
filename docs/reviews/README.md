@@ -14,3 +14,4 @@ Point-in-time reports, kept as written: each describes the code at its date and 
 | [cleanup-audit-2026-12-09.md](cleanup-audit-2026-12-09.md) | 2026-12-09 | Teardown review after the screen info work |
 | [cleanup-audit-2026-12-10.md](cleanup-audit-2026-12-10.md) | 2026-12-10 | Teardown review after the questing work |
 | [codebase-review-2026-12-18.md](codebase-review-2026-12-18.md) | 2026-12-18 | Evidence-graded audit of the addon and Desk at 9eac7ef, with its unit and verifier reports; what is still open is in docs/plans/roundoff/carried-over.md |
+| [daylightui-comparison-2026-12-23.md](daylightui-comparison-2026-12-23.md) | 2026-12-23 | DaylightUI 3.0.4 against HaploBox at df8bada, read from source: what each does and how, verdicts per feature, places in our code to check, and the look and UX part by Codex; the area notes are in daylightui-comparison-2026-12-23/ |
