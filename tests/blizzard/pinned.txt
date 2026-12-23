@@ -5816,6 +5816,20 @@ ChatEdit_InsertLink = ChatFrameUtil.InsertLink;
 		<ns0:HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD" />
 	</ns0:DropdownButton>
 
+=== ChatFrameUtil.ChooseBoxForSend ===
+-- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
+function ChatFrameUtil.ChooseBoxForSend(preferredChatFrame)
+	local lastActiveWindow = ChatFrameUtil.GetLastActiveWindow();
+	if ( (not (lastActiveWindow and IsVoiceTranscription(lastActiveWindow.chatFrame))) and GetCVar("chatStyle") == "classic" ) then
+		return DEFAULT_CHAT_FRAME.editBox;
+	elseif ( preferredChatFrame and preferredChatFrame:IsShown() ) then
+		return preferredChatFrame.editBox;
+	elseif ( lastActiveWindow  and lastActiveWindow:GetParent():IsShown() ) then
+		return lastActiveWindow;
+	else
+		return FCFDock_GetSelectedWindow(GENERAL_CHAT_DOCK).editBox;
+	end
+end
 === ChatFrameUtil.OpenChat ===
 -- Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua
 function ChatFrameUtil.OpenChat(text, chatFrame, desiredCursorPosition)

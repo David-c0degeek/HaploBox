@@ -581,35 +581,49 @@ local function taintLines()
 	end
 	return out
 end
+local WINDOWS = { "GameMenuFrame", "SettingsPanel", "QuestFrame", "GossipFrame", "QuestMapFrame", "WorldMapFrame",
+	"ObjectiveTrackerFrame", "CharacterFrame", "PlayerSpellsFrame", "ProfessionsFrame", "MailFrame", "MerchantFrame", "AuctionHouseFrame", "FriendsFrame" }
+local ALL = "game menu, settings panel, quest window, gossip, chat edit box (the default, where a draft opens now), quest log, world map, quest tracker, character, spellbook, professions, mail, vendor, auction house, social"
+-- no window loaded, then the ones given
+local function windows(given)
+	for _, name in ipairs(WINDOWS) do _G[name] = nil end
+	DEFAULT_CHAT_FRAME.editBox = nil
+	for name, t in pairs(given or {}) do _G[name] = t end
+end
 
 test("/hb taint names the one key an addon wrote last, with its writer, and nothing else", function()
 	start()
 	BankFrame = { BankPanel = { bankType = 0, shown = true, [1] = "not a name" } }
 	CVarCallbackRegistry = { cvarValueCache = { SoftTargetIconInteract = "0" } }
-	UIPanelWindows, GameMenuFrame, SettingsPanel, QuestFrame = { QuestFrame = {} }, {}, { a = 1 }, nil
-	W.marked = { [BankFrame.BankPanel] = { bankType = "HaploBox" } }
+	UIPanelWindows = { QuestFrame = {} }
+	windows({ GameMenuFrame = {}, SettingsPanel = { a = 1 }, WorldMapFrame = { x = 1, y = 2 } })
+	W.marked = { [BankFrame.BankPanel] = { bankType = "HaploBox" }, [WorldMapFrame] = { y = "HaploBox" } }
 	SlashCmdList.HAPLOBOX("taint")
 	local lines = taintLines()
 	eq(lines[1], "taint: bank panel: bankType (HaploBox)", "the marked key and its writer")
 	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): clean (9 asked)", "global names")
 	eq(lines[3], "taint: cached settings: clean (1 asked)", "every string key of the cache")
 	eq(lines[4], "taint: panel list (the panel manager's own slots cannot be asked): clean (1 asked)", "the panel list")
-	eq(lines[5], "taint: game menu: clean (0 asked)", "a table without keys")
-	eq(lines[6], "taint: settings panel: clean (1 asked)", "a window")
-	eq(lines[7], "taint: quest window: not there", "a missing table is not called clean")
-	eq(#lines, 7, "one line a group")
+	eq(lines[5], "taint: world map: y (HaploBox)", "a marked window has its own line")
+	eq(lines[6], "taint: windows clean: game menu, settings panel", "clean windows together")
+	eq(lines[7], "taint: windows not there: quest window, gossip, chat edit box (the default, where a draft opens now), quest log, quest tracker, character, spellbook, professions, mail, vendor, auction house, social", "a window not loaded is not called clean")
+	eq(#lines, 7, "nothing else")
 end)
 
 test("/hb taint keeps a hit beside a call that failed, tells another addon's write, and waits out combat", function()
 	start()
 	BankFrame, CVarCallbackRegistry, UIPanelWindows = nil, { cvarValueCache = { a = "1", b = "1", c = "1" } }, nil
+	windows({ MailFrame = { m = 1, n = 2 } })
+	DEFAULT_CHAT_FRAME.editBox = { text = "" }
 	W.marked = { [_G] = { OpenAllBags = "" }, [CVarCallbackRegistry.cvarValueCache] = { a = "Other", c = "HaploBox" } }
-	W.askFails = { b = true, ToggleBag = true }
+	W.askFails = { b = true, ToggleBag = true, n = true }
 	SlashCmdList.HAPLOBOX("taint")
 	local lines = taintLines()
 	eq(lines[1], "taint: bank panel: not there", "no bank frame")
 	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): OpenAllBags (unknown); 1 could not be asked", "a writer the client does not name")
 	eq(lines[3], "taint: cached settings: a (Other), c (HaploBox); 1 could not be asked", "hits kept beside the failure")
+	eq(lines[5], "taint: mail: clean (1 asked); 1 could not be asked", "a window with a failed ask keeps its own line")
+	eq(lines[6], "taint: windows clean: chat edit box (the default, where a draft opens now)", "the default chat frame's edit box, named as the draft's box only while it is")
 	W.printed, W.combat = {}, true
 	SlashCmdList.HAPLOBOX("taint")
 	eq(taintLines()[1], "taint: not in combat", "nothing asked in combat")
@@ -619,23 +633,44 @@ end)
 test("/hb taint works with the catcher standing down for BugGrabber", function()
 	C_AddOns.IsAddOnLoaded = function(name) return name == "!BugGrabber" end
 	start()
+	windows()
 	W.printed = {}
 	SlashCmdList.HAPLOBOX("taint")
-	eq(#taintLines(), 7, "the reading does not need the catcher")
+	eq(taintLines()[5], "taint: windows not there: " .. ALL, "the reading does not need the catcher")
+	eq(#taintLines(), 5, "four groups and the windows")
 end)
 
 test("/hb taint never calls a group clean when none of its keys could be asked", function()
 	start()
 	BankFrame = { BankPanel = { bankType = 0 } }
 	CVarCallbackRegistry, UIPanelWindows = { cvarValueCache = { a = "1", b = "1" } }, {}
+	windows({ GossipFrame = { a = 1 } })
 	W.askFails = { a = true, b = true }
 	SlashCmdList.HAPLOBOX("taint")
 	eq(taintLines()[3], "taint: cached settings: none of 2 could be asked", "every ask failed")
 	eq(taintLines()[1], "taint: bank panel: clean (1 asked)", "another group still reads")
+	eq(taintLines()[5], "taint: gossip: none of 1 could be asked", "a window too")
 	W.printed, issecurevariable = {}, nil
 	SlashCmdList.HAPLOBOX("taint")
 	local lines = taintLines()
 	eq(lines[1], "taint: bank panel: none of 1 could be asked", "a client without the function")
 	eq(lines[2], "taint: bag functions (the opener's own state cannot be asked): none of 9 could be asked", "global names too")
 	eq(lines[4], "taint: panel list (the panel manager's own slots cannot be asked): clean (0 asked)", "an empty table has nothing to ask")
+end)
+
+test("/hb taint asks the box a chat draft opens in, and never reads the default box for it", function()
+	start()
+	windows()
+	DEFAULT_CHAT_FRAME.editBox = { text = "" }
+	W.draftBox = { text = "", header = 1 }
+	W.marked = { [W.draftBox] = { text = "HaploBox" } }
+	SlashCmdList.HAPLOBOX("taint")
+	local lines = taintLines()
+	eq(lines[5], "taint: chat edit box a draft opens in now: text (HaploBox)", "the draft's box has its own line")
+	eq(lines[6], "taint: windows clean: default chat edit box", "the default box is named as the default only")
+	W.printed, W.draftBox, ChatFrameUtil.ChooseBoxForSend = {}, nil, function() error("no box") end
+	SlashCmdList.HAPLOBOX("taint")
+	lines = taintLines()
+	eq(lines[5], "taint: windows clean: default chat edit box", "the default stays the default when the draft's box cannot be had")
+	assert(lines[6]:find("chat edit box a draft opens in now", 1, true), "and the draft's box is said to be not there: " .. lines[6])
 end)

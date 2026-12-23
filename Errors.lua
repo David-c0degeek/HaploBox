@@ -348,16 +348,36 @@ local function taintGroups()
 		{ "bag functions (the opener's own state cannot be asked)", keys = BAG_FUNCTIONS },
 		{ "cached settings", table = CVarCallbackRegistry and CVarCallbackRegistry.cvarValueCache },
 		{ "panel list (the panel manager's own slots cannot be asked)", table = UIPanelWindows },
-		{ "game menu", table = GameMenuFrame },
-		{ "settings panel", table = SettingsPanel },
-		{ "quest window", table = QuestFrame },
 	}
 end
 
+-- The windows HaploBox hands to the panel manager, opens, hides or skins. A chat draft
+-- opens in the box the game would pick now, which is the default one only in some chat
+-- settings: both are asked, each under its own name.
+-- blizzard: taint-reading
+local function taintWindows()
+	local default = DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox
+	local draft = HB.Call(ChatFrameUtil.ChooseBoxForSend)
+	local list = {
+		{ "game menu", table = GameMenuFrame }, { "settings panel", table = SettingsPanel },
+		{ "quest window", table = QuestFrame }, { "gossip", table = GossipFrame },
+		{ draft == default and "chat edit box (the default, where a draft opens now)" or "default chat edit box", table = default },
+		{ "quest log", table = QuestMapFrame },
+		{ "world map", table = WorldMapFrame }, { "quest tracker", table = ObjectiveTrackerFrame },
+		{ "character", table = CharacterFrame }, { "spellbook", table = PlayerSpellsFrame },
+		{ "professions", table = ProfessionsFrame }, { "mail", table = MailFrame },
+		{ "vendor", table = MerchantFrame }, { "auction house", table = AuctionHouseFrame },
+		{ "social", table = FriendsFrame },
+	}
+	if draft ~= default then list[#list + 1] = { "chat edit box a draft opens in now", table = draft } end
+	return list
+end
+
+-- a group's line, and "clean" or "absent" when it is only that
 local function taintLine(group)
 	local keys = group.keys
 	if not keys then
-		if type(group.table) ~= "table" then return "not there" end
+		if type(group.table) ~= "table" then return "not there", "absent" end
 		keys = {}
 		if not HB.PCall(function() for k in pairs(group.table) do if type(k) == "string" then keys[#keys + 1] = k end end end) then
 			return "could not be read"
@@ -374,20 +394,32 @@ local function taintLine(group)
 	end
 	-- a group in which no ask succeeded is not called clean
 	if failed > 0 and failed == #keys then return "none of " .. failed .. " could be asked" end
-	local line = marked[1] and table.concat(marked, ", ") or ("clean (" .. (#keys - failed) .. " asked)")
-	return failed > 0 and (line .. "; " .. failed .. " could not be asked") or line
+	if failed > 0 then
+		return (marked[1] and table.concat(marked, ", ") or ("clean (" .. (#keys - failed) .. " asked)")) .. "; " .. failed .. " could not be asked"
+	end
+	if marked[1] then return table.concat(marked, ", ") end
+	return "clean (" .. #keys .. " asked)", "clean"
 end
 
+-- One line per group. A window gets its own line only when a key is marked or an ask
+-- failed; the clean ones and the ones not loaded are named together.
 local function taintReport()
 	if InCombatLockdown() then HB.print("taint: not in combat") return end
 	for _, group in ipairs(taintGroups()) do HB.print("taint: " .. group[1] .. ": " .. taintLine(group)) end
+	local names = { clean = {}, absent = {} }
+	for _, window in ipairs(taintWindows()) do
+		local line, fold = taintLine(window)
+		if fold then table.insert(names[fold], window[1]) else HB.print("taint: " .. window[1] .. ": " .. line) end
+	end
+	if names.clean[1] then HB.print("taint: windows clean: " .. table.concat(names.clean, ", ")) end
+	if names.absent[1] then HB.print("taint: windows not there: " .. table.concat(names.absent, ", ")) end
 end
 
 function HB.Test.ErrorWindow() return win, counter end
 function HB.Test.ErrorSession() return thisSession() end
 
 function M:OnEnable()
-	self:RegisterSlash("taint", taintReport, "- which of a few game values (bank, bags, cached settings, panels) an addon wrote last")
+	self:RegisterSlash("taint", taintReport, "- which of a few game values (bank, bags, cached settings, panels, windows) an addon wrote last")
 	if C_AddOns.IsAddOnLoaded("!BugGrabber") then
 		HB.print("Error catcher: BugGrabber is loaded, so HaploBox's catcher stays off until BugGrabber is disabled.")
 		return

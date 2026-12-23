@@ -472,7 +472,9 @@ LE_PARTY_CATEGORY_INSTANCE = 2
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) W.printed[#W.printed + 1] = m end }
 UIErrorsFrame = { AddMessage = function() end, RegisterEvent = function() end, UnregisterEvent = function() end }
 ChatTypeInfo = { RAID_WARNING = {}, WHISPER = { r = 1, g = 1, b = 1 } }
-ChatFrameUtil = { OpenChat = function(text) W.chatOpened = text end }
+-- W.draftBox: the edit box a draft would open in; else the default chat frame's
+ChatFrameUtil = { OpenChat = function(text) W.chatOpened = text end,
+	ChooseBoxForSend = function() return W.draftBox or DEFAULT_CHAT_FRAME.editBox end }
 function printedMatching(pattern)
 	local n = 0
 	for _, m in ipairs(W.printed) do if m:find(pattern) then n = n + 1 end end
@@ -1496,7 +1498,8 @@ TooltipDataProcessor = {
 		table.insert(W.tipPostCalls[t], fn)
 	end,
 }
--- shows tip with n lines like the game: backdrop style, OnShow, then the post-calls
+-- shows tip with n lines like the game: backdrop style, OnShow, the post-calls, then its own
+-- Show (TooltipDataHandlerMixin:InternalProcessInfo)
 function showTooltip(tip, n, dataType, data)
 	tip.numLines = n
 	tip.shown = true
