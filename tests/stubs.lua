@@ -812,6 +812,7 @@ local frameMethods = {
 	IsMouseOver = function(self) return self.mouseOver == true end,
 	SetValue = function(self, v) self.value = v end,
 	SetSize = function(self, w, h) self.width, self.height = w, h end,
+	SetHitRectInsets = function(self, left, right, top, bottom) self.hitInsets = { left, right, top, bottom } end,
 	SetWidth = function(self, w) self.width = w end,
 	SetClipsChildren = function(self, on) self.clipsChildren = on end,
 	SetHeight = function(self, h) self.height = h end,

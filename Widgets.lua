@@ -121,7 +121,9 @@ function UI.StateSample(parent, y, width)
 	return y - 66, nil, list
 end
 
-function UI.CloseButton(parent, size)
+-- slim: for a slim title bar (16); else the window size (20)
+function UI.CloseButton(parent, slim)
+	local size = slim and 16 or 20
 	local b = UI.Button(parent, "", size, size)
 	UI.Glyph(b, "x")
 	return b

@@ -1170,12 +1170,13 @@ local function createWindow()
 	line:SetColorTexture(HB.Style.Color("unknown"))
 	win.head = head
 	-- on the header, so the header's drag area does not take its clicks
-	local close = UI.CloseButton(head, 24)
-	close:SetPoint("TOPRIGHT", -10, -10)
+	local close = UI.CloseButton(head)
+	close:SetPoint("TOPRIGHT", -12, -12)
+	close:SetHitRectInsets(-2, -2, -2, -2)   -- clicks land as far out as the header's corner allows
 	close:SetScript("OnClick", function() win:Hide() end)
 	win.close = close
 	searchBox = UI.Input(head, 200, "Search settings")
-	searchBox:SetPoint("RIGHT", close, "LEFT", -10, 0)
+	searchBox:SetPoint("RIGHT", close, "LEFT", -12, 0)
 	searchBox:HookScript("OnTextChanged", function(self) showResults(self:GetText() or "") end)
 	searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
 	win.search = searchBox
@@ -1325,7 +1326,8 @@ local function createQuick()
 	local scope = quick:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	scope:SetPoint("TOPRIGHT", -28, -10)
 	scope:SetText("this account only")
-	local close = UI.CloseButton(quick, 18)
+	local close = UI.CloseButton(quick)
+	quick.close = close
 	close:SetPoint("TOPRIGHT", -4, -4)
 	close:SetScript("OnClick", function() quick:Hide() end)
 

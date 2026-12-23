@@ -312,3 +312,20 @@ test("the control-state sample: hover, pressed, selected and disabled each look 
 	eq(today.scripts.OnMouseDown, nil, "and has no pressed look")
 	for _, b in ipairs({ normal, selected, disabled, today }) do eq(b.scripts.OnClick, nil, b:GetText() .. " does nothing") end
 end)
+
+test("close buttons: 20 in a window, 16 on a slim title bar; the settings' one keeps its old click area", function()
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions()
+	local close = HB.Test.SettingsWindow().close
+	eq(close.width .. "x" .. close.height, "20x20", "settings")
+	eq(close.point[2] .. "," .. close.point[3], "-12,-12", "centred where the 24 one was")
+	eq(table.concat(close.hitInsets, ","), "-2,-2,-2,-2", "and taking clicks on the same 24")
+	HB.ToggleQuickSettings()
+	local quick = HB.Test.QuickSettingsFrame().close
+	eq(quick.width .. "x" .. quick.height, "20x20", "quick settings")
+	local slim = HB.UI.CloseButton(UIParent, true)
+	eq(slim.width .. "x" .. slim.height, "16x16", "slim")
+	local win = HB.Unlock.Window("HaploBoxTestCloseWindow", { id = "testclose", title = "t", posKey = "testClosePos", defaultPoint = { "CENTER", 0, 0 } })
+	eq(win.close.width .. "x" .. win.close.height, "20x20", "a window")
+end)

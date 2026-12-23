@@ -211,7 +211,7 @@ local function buildFrame()
 	header.title = HB.Style.Title(header, "Small")
 	header.title:SetPoint("LEFT")
 	header.title:SetText("Quests")
-	header.close = HB.UI.CloseButton(header, HEADER)
+	header.close = HB.UI.CloseButton(header, true)
 	header.close:SetPoint("RIGHT")
 	header.close:SetScript("OnClick", function() setShown(false) end)
 	frame.header = header
