@@ -100,6 +100,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | D007 | 2026-12-23 | The styling pass lives here | Roundoff 08 closes as moved: 08.2 is 07.1, 08.3 is built as 06.2, 06.4, 07.2 to 07.6, 08.1 and 08.4, and 08.4 is 11.1 and 11.3 | Owner: "Move to Finish" | 00.2; Roundoff D006 |
 | D008 | 2026-12-23 | The marks | Part A of styling-list.md: all nine proposals accepted as written. Part B: a frame changes only where an accepted part A rule applies; anything beyond is asked per frame when reached. B10: the action, stance, pet and vehicle buttons are restyled, one sample row first, then the owner's check in combat, then the other bars. Settings search: ranking and the destination mark are wanted | Owner: "Accept all nine"; "Follow part A"; "Yes, restyle"; "Yes" | 07.1; 06; 08.1 |
 | D009 | 2026-12-23 | The menu | Selected for building, each with a switch: proc glow and attack flash (06.5), weapon enchants in the buff window (05.8), threat percent on the target and a sample raid (subject 12). Own nameplates, swing timers and fade rules: not now, a separate decision after this plan | Owner: all four small extras; "None now, seperate decision after finish" | 09.1 |
+| D010 | 2026-12-23 | Three answers in chat | 02.2 (the range-check switch) closes with no change. The Mini Heal and the Simple tiles get a warning mark for a paused and for a not following team member, only while "Follow box" is on; no mark for confirmed following. The trade panel's conjure buttons get the HaploBox button look, their casting unchanged. The compass's answer ("both options") is asked back before anything changes | Owner: "Never crashed"; "Both views"; "Yes, same look" | 02.2, 07.5, 07.6 |
 
 ## 5. Master progress tracker
 
@@ -107,12 +108,12 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 |---|---|---|---|---|
 | [x] | 00 | Readiness | DONE 2026-12-23 (Captain Hindsight: CLOSE) | agent and owner |
 | [ ] | 01 | Check tools | Agent boxes done 2026-12-23; WAITS on the owner's reading (01.2) | agent and owner |
-| [ ] | 02 | Candidates | Agent boxes 02.1 to 02.9 done 2026-12-23 (02.2, 02.6, 02.8 pending on evidence; 02.5 fixed, its tooltip size check is the owner's); WAITS on the owner's readings (02.10 to 02.14) | agent and owner |
+| [ ] | 02 | Candidates | Agent boxes 02.1 to 02.9 done 2026-12-23 (02.2 closed with no change, D010; 02.6, 02.8 pending on evidence; 02.5 fixed, its tooltip size check is the owner's); WAITS on the owner's readings (02.10 to 02.14) | agent and owner |
 | [ ] | 03 | Test fidelity | 03.1 to 03.4 and 03.6 done 2026-12-23; 03.5 WAITS on the owner's one-line reading; the close-out review is open | agent and owner |
 | [ ] | 04 | Cost | 04.1 done 2026-12-23; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | 05.1 to 05.3 done 2026-12-23; 05.4 pending on reading 05.10; 05.5 to 05.7 wait on Roundoff 01.9, 05.11, 04.6; 05.8 done 2026-12-23 | agent and owner |
-| [ ] | 06 | Action buttons | 06.1 (baseline and pre-mortem, four predictions) done 2026-12-23; 06.2 waits on 02.2's outcome | agent and owner |
-| [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, tile mark waits on the owner (manual action 07.5); 07.6: every row recorded, two questions wait on the owner (manual action 07.6); 07.7 (two look rules as checks) done 2026-12-23 | agent and owner |
+| [ ] | 06 | Action buttons | 06.1 (baseline and pre-mortem, four predictions) done 2026-12-23; 06.2 is free to start (02.2 closed, D010) | agent and owner |
+| [ ] | 07 | Controls, rows, windows | 07.1 answered; 07.2 (the mapping) done 2026-12-23; 07.3: the sample is in, waits on the owner (manual action 07.3); 07.4 (the nine rules) done 2026-12-23; 07.5: rows checked, the tile marks are a yes (D010) and to build; 07.6: every row recorded, the conjure buttons' look is a yes (D010) and to build, the compass is asked back (manual action 07.6); 07.7 (two look rules as checks) done 2026-12-23 | agent and owner |
 | [ ] | 08 | Search and layout | 08.1 (ranking and the destination mark) and 08.2 (navigation tests; one stale highlight fixed) done 2026-12-23; WAITS on the owner's look at unlock mode (08.3) | agent and owner |
 | [x] | 09 | The owner's menu | DONE 2026-12-23 (D009; the three rows answered "not now" go to the roadmap at 10.6; Captain Hindsight: CLOSE) | owner and agent |
 | [ ] | 12 | Small extras | 12.1 (threat percent) and 12.2 (sample raid) done 2026-12-23; WAITS on the owner's look (12.3) | agent and owner |
