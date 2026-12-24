@@ -30,6 +30,17 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
   `/run local f=CreateFrame("Frame") f:RegisterEvent("LOOT_READY") f:RegisterEvent("LOOT_OPENED") f:RegisterEvent("LOOT_CLOSED") f:SetScript("OnEvent",function(_,e,a,b) print(e,a,b,GetNumLootItems()) end)`
 - **Your answer:**
 
+### N6. A repeating error is counted, not listed 25 times (Finish 04.8)
+- **Why:** HaploBox's error catcher was changed so that the same error repeating is one entry with a count, and is passed on to the game only now and then. That was tested outside the game only.
+- **Steps:**
+  1. `/reload`.
+  2. Type `/hb errors`. The window must open (that shows the catcher is on). Close it again with its X.
+  3. Paste this line and wait 6 seconds:
+     `/run for i=1,25 do C_Timer.After(i*0.2, function() error("hb repeat test") end) end`
+  4. Type `/hb errors` again and find the entry whose text holds "hb repeat test" (the newest, unless another error came after it: then step back with **<**).
+- **Send me:** the header line of that entry (I expect it to contain "x25"), whether you see one entry with "hb repeat test" or many, and whether the chat filled with lines or stayed calm. Do not press Clear: it empties your whole error history. Just close the window.
+- **Your answer:**
+
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**

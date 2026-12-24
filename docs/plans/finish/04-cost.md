@@ -17,10 +17,20 @@ Less work per event where a measurement shows it matters. Report §5, P1 to P6. 
 - [x] **04.5** (agent) **Abandoned 2026-12-24 (D013): no measured cost justified a change.** Action buttons painted once per frame, skipping hidden and unchanged ones; cooldowns from plain numbers when they are plain (ActionBars.lua:203-210, 326-331). If 06 is built, after it, so the paint path changes once; if 06 was not selected, as soon as 04.2 names it.
 - [x] **04.6** (agent) **Abandoned 2026-12-24 (D013): no measured cost justified a change.** No ticker for the target's target while there is none; colour objects reused per hidden cast (UnitFrames.lua:631, UnitKit.lua:502-503).
 - [x] **04.7** (product-owner) **Not needed 2026-12-24 (D013): nothing was changed that a second reading could compare.** `/hb cpu` again in the same place after 04.3 to 04.6; send the lines.
+- [ ] **04.8** (product-owner) Added by the close-out review, 2026-12-24: 04.1 changed what a repeating error does in the game and was closed on the tests alone. One look: 25 errors with the same text raised by a pasted line; `/hb errors` then holds one entry for them with the count x25 in its header, not 25 entries, and the chat stays calm (in Your Checks as N6). One entry without the count would not show it: a single delivered error looks the same.
 
 ## Hindsight checkpoint
-- [ ] Sweep of the touched files: dead code, duplicates, stale comments
+- [x] Sweep of the touched files: dead code, duplicates, stale comments
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
+
+### Captain Hindsight, 2026-12-24
+- **Sweep** (Errors.lua's catcher and Core.lua's report of a caught error, tests/test_errors.lua; the dispatcher in Core.lua, which carried the temporary /hb cpu from 04.2 until its removal): one finding, fixed. The removal left the word cpu in the dispatcher's list of reserved slash words; the whole-repo audit of the same day found it (docs/reviews/cleanup-audit-2026-12-24.md, F1) and it is gone. The first removal also left the two profiler pins in tests/blizzard; the reviewer found them before the commit. Nothing else of the tool is left: a search for its names over the repo outside the plans and reviews finds nothing. No duplicate: HB.ReportDue is the one rule for both of its users.
+- **Keep:** the box's own rule, "a handler that shows no cost is left alone", written before the reading. Two 30 s readings (0.31 ms a second in the dispatcher's handlers, both times) cancelled four boxes of work that would each have changed event registration or painting. The reading tool as a temporary command with its removal written into a box. tests/test_idle.lua as the lasting guard on what runs while idle. The survey's one candidate (the minimap pins' follow) logged with what a later measurement must show, and not built.
+- **Fix before closing:** one, and it is the owner's. 04.1 changed runtime behaviour (a repeating error is one entry and reaches the handler behind HaploBox's at its 1st, 10th, 100th and 1000th time only) and was closed on tests/test_errors.lua alone: docs/plans/finish/04-cost.md box 04.1, Errors.lua. Box 04.8 and its line in Your Checks (N6) now ask for one look in the game.
+- **Record:** D013 is in the plan's decision log (no cost work on event handlers; /hb cpu removed). No lesson added: "measure before cost work" was this subject's premise, not something learned in it; what was learned about readings is in lessons.md (2026-12-24). No prediction of pre-mortem.md belongs to this subject.
+- **Risk:** the client's whole-addon figure (1.51 to 1.65 ms a frame) is not attributed by any reading: the tool timed the dispatcher's handlers only, not per-frame scripts, timers or frames with their own event scripts. So "no cost worth a change" is shown for the event handlers and for nothing else. The pin-follow candidate is unmeasured.
+- **Verification:** tests/test_errors.lua 48 tests, 0 failed, and tests/test_idle.lua 2 tests, 0 failed, run for this review after the last change to Core.lua (a36c401); the full run of the same day, exit 0, 2432 of 2432.
+- **Verdict:** DO NOT CLOSE. Smallest action: the owner's look of 04.8.
 
 ## Progress log
 - 2026-12-23, slice 1: 04.1.
