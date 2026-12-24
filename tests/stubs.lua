@@ -630,9 +630,13 @@ local frameMethods = {
 		self.point = { ... }
 		self.points = self.points or {}
 		self.points[(...)] = self.point
+		protectAnchor(self, (select(2, ...)))
 	end,
 	ClearAllPoints = function(self) self.point = nil self.points = nil self.anchors = nil self.allPoints = nil end,
-	SetAllPoints = function(self, to) self.allPoints = to or true end,   -- allPoints: the frame filled, true for the parent
+	SetAllPoints = function(self, to)   -- allPoints: the frame filled, true for the parent
+		self.allPoints = to or true
+		protectAnchor(self, to)
+	end,
 	GetFont = function(self) return self.font or "font", self.fontSize or 10, self.fontFlags end,
 	-- a font file the client cannot load: W.badFonts[path] = true
 	SetFont = function(self, path, size, flags)
@@ -808,7 +812,8 @@ local frameMethods = {
 		if W.combat then error("aura container filters changed in combat") end
 		self.slots[key].filters = f
 	end,
-	IsProtected = function() return false end,
+	-- protected, and explicitly so (a secure template) rather than through its tree or an anchor
+	IsProtected = function(self) return (self.protected or self.protectedTree) and true or false, self.protected == true end,
 	SetChecked = function(self, v) self.checked = v and true or false end,
 	SetID = function(self, id) self.id = id end,
 	GetID = function(self) return self.id or 0 end,
@@ -1940,6 +1945,14 @@ function protectUp(f)
 		p.protectedTree = true
 		p = p.parentFrame
 	end
+end
+-- A frame that a protected frame is anchored to is protected too, not explicitly (read in
+-- the client: a plain frame answered IsProtected "false false" before a secure button was
+-- anchored to it and "true false" after). Only that is modelled: the direct target is
+-- marked, and stays marked when the protected frame is anchored elsewhere or its points
+-- are cleared, which the client was not read on. The screen is never marked.
+function protectAnchor(f, to)
+	if type(to) == "table" and to ~= UIParent and (f.protected or f.protectedTree) then to.protectedTree = true end
 end
 local guarded = { SetAttribute = true }
 for m, protected in pairs(GAME_METHODS) do if protected then guarded[m] = true end end
