@@ -136,6 +136,17 @@ Play as usual. Only notice things.
 
 ---
 
+## Part G: you decide (no play needed)
+
+### G2. Remove the bag click probe? (Roundoff 01.6)
+- **What it is:** a temporary watcher in the bag window. When a right-click on a bag item was not handled by the game, it printed an orange "bag probe" line in chat. It was added to find the blocked right-click after a bank visit, and you asked to keep it until that was settled.
+- **Where it stands:** the cause was fixed, and your answer on right-clicks after bank visits was "all seems okay now".
+- **My recommendation:** remove it. Reason: it found what it was for, and it hooks every bag slot's clicks for nothing now. If the fault ever comes back I can put it back in a few minutes.
+- **Send me:** "remove" or "keep".
+- **Your answer:**
+
+---
+
 ## Later (nothing to do now)
 
 | What | Why it waits |
