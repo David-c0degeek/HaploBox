@@ -192,7 +192,6 @@ local lastCall, lastRoll       -- the last finished call and its question
 -- Is a loot window open (or a fast pass about to open one): the loot prompts answer
 -- only then. Closing the window ends the loot session (the prompts belong to one).
 local lootOpen = false
-local function onLootOpened() lootOpen = true end
 local function onLootClosed()
 	lootOpen = false
 	lootSession = lootSession + 1
@@ -207,6 +206,18 @@ local function autoLootNow()
 	local ok2, held = pcall(IsModifiedClick, "AUTOLOOTTOGGLE")
 	if on == nil or not ok2 or type(held) ~= "boolean" then return nil end
 	return on ~= held
+end
+
+-- An auto-loot window with nothing in it would stay until closed by hand: the game shows its
+-- loot window for an empty list too. Closed only when the game says this window was auto
+-- looted, so one opened by hand to look stays.
+-- blizzard: loot-clicks
+local function onLootOpened(autoLoot)
+	lootOpen = true   -- before the close: its LOOT_CLOSED may come at once
+	if autoLoot == true and HB.db.fasterLoot and autoLootNow() == true
+		and HB.Read("number", GetNumLootItems) == 0 then
+		CloseLoot()
+	end
 end
 
 local lastPass = -math.huge

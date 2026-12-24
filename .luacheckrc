@@ -66,7 +66,7 @@ read_globals = {
 	"IsOutOfBounds", "IsQuestCompletable", "IsResting",
 	"issecretvalue", "ItemButtonUtil", "IsShiftKeyDown", "IsSwimming", "IsXPUserDisabled", "ITEM_QUALITY_COLORS", "ItemRefTooltip",
 	"KeybindFrames_InQuickKeybindMode", "KEYRING", "LE_PARTY_CATEGORY_INSTANCE", "LEAVE_VEHICLE",
-	"LibStub", "LootFrame", "LootSlot", "MapCanvasDataProviderMixin", "MAX_ACCOUNT_MACROS",
+	"LibStub", "LootFrame", "LootSlot", "CloseLoot", "MapCanvasDataProviderMixin", "MAX_ACCOUNT_MACROS",
 	"MAX_CHARACTER_MACROS", "MicroMenu", "Minimap", "MinimapCluster", "Mixin",
 	"NameUtil", "NO", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS", "NUM_CONTAINER_FRAMES", "NumTaxiNodes",
 	"ObjectiveTrackerFrame", "PartyFrame", "PickupAction", "PickupBagFromSlot",

@@ -3642,6 +3642,12 @@
    ],
    "hash": "9435b1a849f3"
   },
+  "LootFrameMixin:Open": {
+   "files": [
+    "Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua"
+   ],
+   "hash": "afb92d245f3c"
+  },
   "MacroButtonTemplate": {
    "files": [
     "Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml"

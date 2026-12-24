@@ -788,14 +788,16 @@
   },
 
   "loot-clicks": {
-   "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read.",
+   "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read. The game's loot frame shows itself on LOOT_OPENED for an empty list too (LootFrameMixin:Open) and closes loot from Lua with CloseLoot; LOOT_OPENED carries autoLoot and isFromItem. An empty window the game says was auto looted is closed with CloseLoot.",
    "symbols": [
     "LootFrame",
-    "GroupLootFrame1"
+    "GroupLootFrame1",
+    "LootFrameMixin:Open"
    ],
    "unchecked": [
     "LootSlot",
-    "RollOnLoot"
+    "RollOnLoot",
+    "CloseLoot"
    ],
    "called": [
     "LootSlot",

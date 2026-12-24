@@ -286,6 +286,36 @@ test("faster auto loot takes every slot at once, last first, and skips a locked 
 	eq(table.concat(W.looted, ","), "3,1", "all at once, reverse, locked skipped")
 end)
 
+test("an empty auto-loot window is closed at once; one opened by hand, or with anything in it, stays", function()
+	local closed = 0
+	CloseLoot = function() closed = closed + 1 fire("LOOT_CLOSED") end
+	-- { slots, the event's auto-loot flag, the setting, its key held, Fast loot, closes, what }
+	local cases = {
+		{ {}, true, true, false, true, 1, "empty, auto looted" },
+		{ { {} }, true, true, false, true, 0, "one slot left" },
+		{ {}, false, true, false, true, 0, "opened by hand with the setting on and the key let go" },
+		{ {}, nil, true, false, true, 0, "no word from the game on auto loot" },
+		{ {}, true, true, true, true, 0, "the key held: inspecting" },
+		{ {}, true, true, false, false, 0, "Fast loot off" },
+	}
+	for _, c in ipairs(cases) do
+		fastStubs(c[3], c[4])
+		leaderIn("Elya", "Nyra")
+		HB.SetOption("fasterLoot", c[5])
+		W.lootSlots, closed = c[1], 0
+		fire("LOOT_OPENED", c[2], false)
+		eq(closed, c[6], c[7])
+		fire("LOOT_CLOSED")
+	end
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	GetNumLootItems = function() return nil end
+	closed = 0
+	fire("LOOT_OPENED", true, false)
+	eq(closed, 0, "a count that cannot be read")
+	CloseLoot = nil
+end)
+
 test("faster loot follows the auto loot setting and its key, both ways", function()
 	local cases = {
 		{ true, false, "3,1", "setting on" },
@@ -400,6 +430,20 @@ test("loot prompts: my own click on an item and on a roll button are confirmed a
 	advance(0)
 	eq(table.concat(W.rolled, ","), "7:1", "the roll I clicked, with its kind")
 	eq(W.popup, nil, "its question hidden")
+end)
+
+test("loot prompts: an empty auto-loot window closed at once counts as closed, so no question is answered after it", function()
+	startPrompts({ lootConfirm = true, fasterLoot = true })
+	C_CVar = C_CVar or {}
+	C_CVar.GetCVarBool = function(k) if k == "autoLootDefault" then return true end end
+	IsModifiedClick = function() return false end
+	GetNumLootItems = function() return 0 end
+	CloseLoot = function() fire("LOOT_CLOSED") end
+	fire("LOOT_OPENED", true, false)
+	clickItem(2)
+	advance(0)
+	eq(#W.confirmed, 0, "the window is closed")
+	CloseLoot = nil
 end)
 
 test("loot prompts: Shift held, the game asks, and that question stays", function()

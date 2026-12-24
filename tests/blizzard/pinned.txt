@@ -17275,6 +17275,63 @@ function LinkUtil.RegisterLinkHandler(linkType, handlerFunction)
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== LootFrameMixin:Open ===
+-- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/LootFrame.lua
+function LootFrameMixin:Open()
+	local dataProvider = CreateDataProvider();
+	for slotIndex = 1, GetNumLootItems() do
+		local texture, item, quantity, currencyID, itemQuality, locked, isQuestItem, questID, isActive, isCoin = GetLootSlotInfo(slotIndex);
+
+		if currencyID then
+			item, texture, quantity, itemQuality = CurrencyContainerUtil.GetCurrencyContainerInfo(currencyID, quantity, item, texture, itemQuality);
+		end
+
+		local quality = itemQuality or Enum.ItemQuality.Common;
+
+		local group = isCoin and 1 or 0;
+		dataProvider:Insert({slotIndex = slotIndex, group = group, quality = quality});
+	end
+
+	--dataProvider:SetSortComparator(function(a, b)
+	--	if a.group ~= b.group then
+	--		return a.group > b.group;
+	--	end
+	--
+	--	if a.quality ~= b.quality then
+	--		return a.quality > b.quality;
+	--	end
+	--
+	--	return a.slotIndex < b.slotIndex;
+	--end);
+	--
+	self.ScrollBox:SetDataProvider(dataProvider);
+
+	if GetCVarBool("lootUnderMouse") or InputUtil.IsGamepadUIEnabled() then
+		-- ShowUIPanel is not called here because we don't
+		-- want the repositioning behavior that occurs.
+		if CanAutoSetGamePadCursorControl(true) then
+			SetGamePadCursorControl(true);
+		end
+
+		local x, y = GetCursorPosition();
+		x = x / (self:GetEffectiveScale()) - 30;
+		y = math.max((y / self:GetEffectiveScale()) + 50, 350);
+		self:ClearAllPoints();
+		self:SetPoint("TOPLEFT", nil, "BOTTOMLEFT", x, y);
+
+		self:Show();
+		self:Raise();
+	else
+		ShowUIPanel(self);
+
+		-- Position according to edit mode data
+		self:ApplySystemAnchor();
+	end
+
+	-- Avoid interfering with the visibility managed above.
+	local skipShow = true;
+	ScrollingFlatPanelMixin.Open(self, skipShow);
+end
 === MacroButtonTemplate ===
 -- Interface/AddOns/Blizzard_MacroUI/Blizzard_MacroUI.xml
 <ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MacroButtonTemplate" mixin="MacroButtonMixin" inherits="SelectorButtonTemplate" virtual="true">
