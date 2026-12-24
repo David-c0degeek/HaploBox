@@ -23,6 +23,13 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
+### N5. The loot window at a mob with nothing on it (Roundoff 01.20)
+- **Why:** your clue fits the code: the game opens its loot window even when the list is empty, and Fast loot had nothing to take, so the empty window stayed. Now an empty auto-loot window is closed at once. I could not see the game do it, so I need your eyes.
+- **Steps:** `/reload`. Loot mobs as usual until you hit one with nothing on it.
+- **Send me:** "no window" or "still shows". If it still shows: paste this once before looting, loot that kind of mob again, and send the lines:
+  `/run local f=CreateFrame("Frame") f:RegisterEvent("LOOT_READY") f:RegisterEvent("LOOT_OPENED") f:RegisterEvent("LOOT_CLOSED") f:SetScript("OnEvent",function(_,e,a,b) print(e,a,b,GetNumLootItems()) end)`
+- **Your answer:**
+
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
@@ -154,7 +161,6 @@ Play as usual. Only notice things.
 | Gatherer map (Roundoff 06.3) | it exists only in the Follower view, and you use the Main view on every character. Tell me if that changes; the steps come then. |
 | A blocked action on a follower showing on the leader's `/hb errors` under the follower's name | nothing to force; say so when you see one |
 | A window switch on the Desk that feels stuck (Roundoff 01.15) | when it happens: note the time, which window, and what it was doing (loading, busy city, logging out) |
-| The loot window showing on the leader again (Roundoff 01.20) | it worked this time. When it shows again: a screenshot of the window before it closes, and what kind of corpse or chest it was |
 | The wing line in Dire Maul, Stratholme and Blackrock Spire (Roundoff 02.8): `/run print(C_Map.GetBestMapForUnit("player"), select(8, GetInstanceInfo()))` in each wing | when you run them; another dungeon may report a map where Scarlet Monastery did not |
 | Set Focus from a skinned right-click menu, or a raid marker from the group panel, refused in a fight (Roundoff 06.8, 06.9) | nothing to force. If the game ever says "action blocked" there: `/hb errors`, newest entry |
 | A real vehicle: exit button and vehicle bar (Finish 06.6, Roundoff 06.2) | you have no vehicle yet. The plan records it as pending by name. |
@@ -170,7 +176,7 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-2 minutes: N2 at Marcy Baker.
+2 minutes: N2 at Marcy Baker, and G2 (one word). N5 comes by itself while you play.
 
 ## General issues
 
