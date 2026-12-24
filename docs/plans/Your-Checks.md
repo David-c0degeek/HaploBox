@@ -26,7 +26,7 @@ The two older lists (`finish/manual-actions.md`, `roundoff/manual-actions.md`) s
 
 ## Done on 2026-12-24 (skip these)
 
-A1 (copies deleted), A5, A6, A7, A10, B3, B4, C2, C3, D8, G2. A13 needs nothing until the quest shows wrong again.
+A1 (copies deleted), A5, A6, A7 (built the same day: the looks are on every button after `/reload`, the sample row is gone), A10, B3, B4, C2, C3, D8, G2. A13 needs nothing until the quest shows wrong again.
 
 Answered in part:
 - A3, A4, A8, A9, C1, C4: the rest is in "New" below.
@@ -139,15 +139,8 @@ Still open as written: A2, A12, C5, part D except D8, parts E and F.
   4. Click **Buy slot** once more and close the bank without answering.
 - **Send me:** are all edges there in step 2; was the slot bought with no blocked action; did the question close with the bank?
 
-### A7. Control looks: the sample row (Finish 07.3)
-- **Why:** this row shows the new hover, pressed, selected and disabled looks for every button. On your yes I put them on every button and remove the row. On a no I change them first.
-- **Steps:**
-  1. Type `/hb options look`. Find the row **Control states (sample)**.
-  2. Move the mouse on **Normal**. Hold the mouse button down on it.
-  3. Compare with **Selected**, **Disabled** and **Today** (how buttons look now).
-  4. Do the same on a small follower window.
-- **Send me:** yes, or what to change. Two things to judge: is the hover fill visible enough, and does Disabled read as disabled?
-- **My recommendation:** say yes only if both hold: the hover is easy to see on the small window too, and Disabled is plainly disabled at a glance. If either fails, say which. Reason: it is the same black, gray and teal you like, only with the missing states added; a small strength change is cheap later.
+### A7. Control looks (Finish 07.3): done
+- You said "Good" on 2026-12-24. The looks are on every button now and the sample row is gone. Nothing to do here; how they sit in each window is part of the before-and-after look in part I.
 
 ### A8. Unlock mode: which layout am I moving? (Finish 08.3)
 - **Why:** each view has its own layout. If the label is unclear you may move the wrong one.
@@ -465,9 +458,9 @@ Nothing to do yet. Listed so nothing is lost.
 | Guild repair above the limit: which chat lines, who pays the rest? (Finish 05.9) | needs a guild with a repair limit |
 | The line for Interact glow (Finish 02.13) | I owe you the line first |
 | `/hb cpu` a second time (Finish 04.7) | after my changes that follow A10 |
-| Before-and-after look at every window (Finish 11.1, 11.3) | after your yes on A7 and my build |
+| Before-and-after look at every window (Finish 11.1, 11.3) | the control looks are built (A7); I ask when the remaining look changes are in |
 | Final play, merge to main, sign-off (Finish 10.5, 10.7; Roundoff 10.8, 10.10, 10.11) | last |
 
 ## The shortest useful session
 
-If you have 20 minutes: A1, A2, A5, A7, then one fight for B1 and B2. That unblocks the action buttons, the control looks and the blocked-action hunt.
+If you have 20 minutes: N1, N2 and N3 from "New" above, then A2. That unblocks the late bear page, the hand-in pick, the loot window and the blocked-action hunt.
