@@ -114,6 +114,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
+### D6. The resurrection icon on the team frame (Roundoff 05.18)
+- **Why:** you asked for it and it is built: while someone resurrects a group member, that member's row shows the game's resurrection icon where the health text is. Tests pass, but I could not see the game draw it.
+- **Steps:** `/reload` on the characters. When one of the team is dead, resurrect it with another and watch the dead one's row on the team frame while the cast runs. No need to die on purpose: the next death will do.
+- **Send me:** "icon shows" or "no icon"; whether "dead" is back after a cancelled cast; and if it looks too small, too big or odd, a screenshot. If you see one cast in a fight (a druid's rebirth), say what showed.
+- **Your answer:**
+
 ## Part E: a normal evening of play
 
 Play as usual. Only notice things.
