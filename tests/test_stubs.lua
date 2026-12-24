@@ -30,10 +30,10 @@ test("stubs: in combat a protected frame refuses every method the documentation 
 	end
 	local plain = CreateFrame("Frame", nil, UIParent)
 	plain:SetWidth(5)
-	eq(true, true, "a frame that is not protected takes it")
+	eq(plain.width, 5, "a frame that is not protected takes it")
 	W.combat = false
 	b:SetWidth(5)
-	eq(true, true, "out of combat the protected one takes it")
+	eq(b.width, 5, "out of combat the protected one takes it")
 end)
 
 -- IsProtected's two results as one string

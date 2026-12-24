@@ -50,8 +50,8 @@ TESTS = pathlib.Path(__file__).resolve().parent
 
 
 def addon_files():
-    lines = (ROOT / "HaploBox.toc").read_text(encoding="utf-8").splitlines()
-    files = [ROOT / ln.strip() for ln in lines if ln.strip().endswith(".lua")]
+    """The TOC's Lua files, in its order."""
+    files = [p for p in blizzard_check().addon_files() if p.suffix == ".lua"]
     if not files:
         sys.exit("HaploBox.toc lists no Lua file: nothing to check")
     return files

@@ -17,9 +17,10 @@
 --   do nothing); any other name is nil, also a real game method HaploBox never calls.
 -- - Hooked functions: the game functions our hooks hook (HOOKED_FUNCTIONS, the contracts'
 --   "called") exist and do nothing unless a stub or a test gives them a body.
--- - Protection: in combat, frames from a Secure template, their parents and the game
---   frames a test marks refuse the documented protected methods and SetAttribute;
---   taint and every other restriction are not checked.
+-- - Protection: in combat, frames from a Secure template, their parents, the frames they
+--   are anchored to and the game frames a test marks refuse the documented protected
+--   methods and SetAttribute. A frame stays marked after the anchor to it is gone, and its
+--   own parents are not marked; taint and every other restriction are not checked.
 -- - Events: frames get an event in the order they registered; the game promises no order.
 -- - Drawing: sizes and points are what the code set, text is 10 wide unless a test
 --   sets W.textWidth, and a screen position exists only for a frame anchored by
