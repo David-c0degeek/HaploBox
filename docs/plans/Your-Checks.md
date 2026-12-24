@@ -162,7 +162,6 @@ Play as usual. Only notice things.
 | Join or leave a raid in combat: do raid tiles and the decurse bar follow? (Finish 02.14) | when a raid happens |
 | Guild repair above the limit: which chat lines, who pays the rest? (Finish 05.9) | needs a guild with a repair limit |
 | The line for Interact glow (Finish 02.13) | I owe you the line first |
-| `/hb cpu` a second time, in Stormwind (Finish 04.7) | after my changes that follow your first reading |
 | Before-and-after look at every window (Finish 11.1, 11.3) | I ask when the remaining look changes are in |
 | Guide trial on HaploBox's own quest facts, then whether QuestieDB and Zygor may go (Roundoff 02.11, 02.13) | after E1 and my facts build; steps come then |
 | Rares: alert, button, pins, sharing; then uninstall RareScanner (Roundoff 03.6) | after A12 and my build |
