@@ -167,7 +167,7 @@ test("the team frame shows ammo after the bag slots, only for toons that report 
 	end
 	assert(elya and nyra, "rows")
 	assert(elya.bagText.text:find("840"), "Elya's ammo shown: " .. tostring(elya.bagText.text))
-	eq(elya.ammoShown, true, "takes room from the buffs")
+	eq(elya.countsShown, true, "takes room from the buffs")
 	assert(not nyra.bagText.text:find("INV_Ammo"), "Nyra has none")
 	addon("Elya", "S|10|5|20|0|100|8|16|0")
 	assert(elya.bagText.text:find("|cffff55440|r", 1, true), "red when out")
@@ -180,7 +180,7 @@ test("the team frame shows ammo after the bag slots, only for toons that report 
 	HB.SetOption("teamShowAmmo", false)
 	HB.Test.PartyStatsChanged("elya")
 	assert(not elya.bagText.text:find("INV_Ammo"), "hidden when turned off")
-	eq(elya.ammoShown, false, "room back")
+	eq(elya.countsShown, false, "room back")
 end)
 
 test("a team member's level-up shows on every team client, once, not this toon's own", function()

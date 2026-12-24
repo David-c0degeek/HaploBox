@@ -84,12 +84,12 @@ test("what each toon can cast of its class goes to the team as bits; 0 is a repo
 	advance(2)
 	local sent = sentMatching("^S|")
 	local want = family("intellect").bit + family("mageArmor").bit
-	assert(#sent > 0 and sent[#sent].msg:find("|" .. want .. "$"), "my casts in my stats: " .. tostring(sent[#sent] and sent[#sent].msg))
+	assert(#sent > 0 and sent[#sent].msg:find("|" .. want .. "|[^|]*$"), "my casts in my stats: " .. tostring(sent[#sent] and sent[#sent].msg))
 	W.known = {}
 	fire("SPELLS_CHANGED")
 	advance(2)
 	sent = sentMatching("^S|")
-	assert(sent[#sent].msg:find("|0$"), "none: 0, not empty: " .. sent[#sent].msg)
+	assert(sent[#sent].msg:find("|0|[^|]*$"), "none: 0, not empty: " .. sent[#sent].msg)
 	W.known = nil
 	local function statsOf(name) return HB.stats[HB.Norm(name)] end
 	addon("Elya", "S|" .. ("|"):rep(16) .. "5")

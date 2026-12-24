@@ -111,7 +111,7 @@ test("a team Mage's portals: sent in its stats when it learns one, offered by th
 	fire("SPELLS_CHANGED")
 	advance(2)
 	local sent = sentMatching("^S|")
-	assert(#sent > 0 and sent[#sent].msg:find("|32|%d*$"), "my portals in my stats: " .. tostring(sent[#sent] and sent[#sent].msg))
+	assert(#sent > 0 and sent[#sent].msg:find("|32|%d*|[^|]*$"), "my portals in my stats: " .. tostring(sent[#sent] and sent[#sent].msg))
 	W.known = nil
 	addon("Elya", "S|" .. ("|"):rep(15) .. "32")
 	tick()

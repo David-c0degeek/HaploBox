@@ -864,8 +864,9 @@ end
 
 -- Level, XP, money and bag space of every team member. The game only gives these
 -- for your own character, so each toon sends S| with STAT_FIELDS below
--- when one of them changes (at most once a second; ammo alone at most every 5 seconds)
--- and when asked with F|?. ammo is empty when unknown or not used.
+-- when one of them changes (at most once a second; ammo or soul shards alone at most every
+-- 5 seconds) and when asked with F|?. ammo is empty when unknown or not used, shards on any
+-- class but a warlock.
 HB.stats = {}
 -- water, food and stones (conjured supplies, Supplies.lua) are empty when that part
 -- is off.
@@ -873,7 +874,7 @@ HB.stats = {}
 -- tspells, trecipes, tcost (Training.lua): class spells and recipes to learn now and their
 -- cost in copper, empty when that part is off or not known. A field left out reads as unknown.
 local STAT_FIELDS = { "lvl", "xp", "xpMax", "rest", "copper", "free", "slots", "ammo", "water", "food", "stones", "pet",
-	"tspells", "trecipes", "tcost", "portals", "buffs" }
+	"tspells", "trecipes", "tcost", "portals", "buffs", "shards" }
 -- A Mage's city portals for the group, in the order of their bits in the stats' portals field,
 -- with the teleport to the same city and the UiMapID both end on
 HB.Portals = { { spell = 10059, teleport = 3561, map = 1453 }, { spell = 11416, teleport = 3562, map = 1455 },
@@ -1137,6 +1138,14 @@ local function ammoCount()
 	return AMMO_WEAPONS[subId] and 0 or nil
 end
 
+-- A warlock's soul shards in its bags; nil for another class or a count that cannot be read.
+local SOUL_SHARD = 6265
+local function shardCount()
+	if HB.MyClass() ~= "WARLOCK" then return nil end
+	local n = HB.Read("number", C_Item and C_Item.GetItemCount, SOUL_SHARD)
+	return n and n >= 0 and n or nil
+end
+
 -- the toon gains no more experience: experience switched off, or at the level cap the
 -- game's rules give
 -- blizzard: game-rules
@@ -1158,6 +1167,7 @@ local function myStats()
 	s.copper = num(GetMoney and GetMoney())
 	s.free, s.slots = steadyBagSpace()
 	s.ammo = ammoCount()
+	s.shards = shardCount()
 	if HB.SupplyCounts then s.water, s.food, s.stones = HB.SupplyCounts() end
 	if HB.PetState then s.pet = HB.PetState() end
 	if HB.TrainingCounts then s.tspells, s.trecipes, s.tcost = HB.TrainingCounts() end
@@ -1239,22 +1249,25 @@ local function sendStats()
 			and not HB.IAmLeader()
 	end)
 end
--- Every shot changes the ammo count, so a change in ammo alone goes out at most every
--- 5 seconds (the last count always follows); running out goes at once.
+-- Every shot changes the ammo count and every kill or spell a warlock's shards, so a change
+-- in those counts alone goes out at most every 5 seconds (the last count always follows); a
+-- count that reaches 0 goes at once.
 -- Supply counts alone wait for the end of combat (no extra messages in a fight);
 -- any other change carries the newest counts with it.
 local AMMO_EVERY = 5
-local AMMO_AND_SUPPLIES = { ammo = true, water = true, food = true, stones = true }
+local COUNTS = { ammo = true, shards = true, water = true, food = true, stones = true }
 local lastStatsAt, ammoWait, supplyWait = nil, false, false
 local function flushStats()
 	local s = myStats()
 	local msg = statsMsg(s)
 	if msg == lastStatsMsg then supplyWait = false return end
 	local last = lastStatsSent
-	if last and statsMsg(s, AMMO_AND_SUPPLIES) == statsMsg(last, AMMO_AND_SUPPLIES) then
-		if s.ammo ~= last.ammo then
+	if last and statsMsg(s, COUNTS) == statsMsg(last, COUNTS) then
+		local ammo, shards = s.ammo ~= last.ammo, s.shards ~= last.shards
+		if ammo or shards then
 			local wait = lastStatsAt and (lastStatsAt + AMMO_EVERY - GetTime()) or 0
-			if s.ammo ~= 0 and wait > 0 then
+			local out = (ammo and s.ammo == 0) or (shards and s.shards == 0)
+			if not out and wait > 0 then
 				if not ammoWait then
 					ammoWait = true
 					C_Timer.After(wait, function() ammoWait = false flushStats() end)
@@ -2253,7 +2266,7 @@ local function help()
 	print_("  /hb view - this character: Main view or Follower view (its profile and layout)")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
-	print_("  /hb frame xp | gold | bags | ammo | buffs | follow | focus | health | power | crown | rez - show or hide a row part: level and XP, gold, free bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar, the party leader crown, the resurrection icon")
+	print_("  /hb frame xp | gold | bags | ammo | buffs | follow | focus | health | power | crown | rez | shards - show or hide a row part: level and XP, gold, free bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar, the party leader crown, the resurrection icon, a warlock's soul shards")
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
@@ -2305,7 +2318,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		-- one row part each, switched on and off
 		local PART_SWITCHES = { xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
 			buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",
-			power = "teamShowPower", crown = "teamShowPartyLead", rez = "teamShowRez" }
+			power = "teamShowPower", crown = "teamShowPartyLead", rez = "teamShowRez", shards = "teamShowShards" }
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamFrameView", a)
@@ -2329,7 +2342,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.Option("partyScale"))
-				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|rez|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|rez|shards|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

@@ -18,6 +18,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowGold        = true,   -- team frame: gold per toon and the team total
 		teamShowBags        = true,   -- team frame: free bag slots per toon and the team total
 		teamShowAmmo        = true,   -- team frame: ammo left, for toons with a bow, gun or crossbow
+		teamShowShards      = true,   -- team frame: a warlock's soul shards
 		teamShowBuffs       = true,   -- team frame: buffs from the group (a minute or longer) with timers
 		teamShowFollow      = true,   -- team frame: the follow box beside each row (leader, who it follows)
 		teamShowFocus       = true,   -- team frame: each toon's focus above its health bar
@@ -76,6 +77,8 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowBags", "toggle", "Free bag slots per character and team total" },
 			{ "teamShowAmmo", "toggle", "Ammo left (characters with a bow, gun or crossbow)",
 				help = "Shown after the bag slots. Amber at the low mark, red when out." },
+			{ "teamShowShards", "toggle", "Soul shards (warlocks)",
+				help = "Shown after the ammo: the shards in the warlock's bags, as it reports them. Red at none." },
 			{ "teamShowBuffs", "toggle", "Group buffs with timers" },
 			{ "teamShowFollow", "toggle", "Follow box: the leader, and whom each one follows",
 				help = "Mini Heal and Simple have no box: a small mark beside the health text warns of a member who is paused or not following. No mark is no warning, not a confirmed follow." },
@@ -281,10 +284,10 @@ end
 local function boxW() return (mini() or not HB.db.teamShowFollow) and 0 or BOX_W + GAP end
 -- the info strip below the bars: XP bar, then a line with free bag slots and gold
 local function showTotals() return not mini() and (HB.db.teamShowGold or HB.db.teamShowBags) end
--- the counts on the left of the line: bag slots, ammo, and supplies while that part runs
+-- the counts on the left of the line: bag slots, ammo, soul shards, and supplies while that part runs
 local function showCounts()
 	local supplies = HB.GetModule("supplies")
-	return HB.db.teamShowBags or HB.db.teamShowAmmo or (HB.db.teamShowSupplies and supplies and supplies.enabled) and true or false
+	return HB.db.teamShowBags or HB.db.teamShowAmmo or HB.db.teamShowShards or (HB.db.teamShowSupplies and supplies and supplies.enabled) and true or false
 end
 local function showLine() return showTotals() or (not mini() and showCounts()) or HB.db.teamShowBuffs end
 local function lineH() return HB.db.teamShowBuffs and (BUFF_SIZE + 3) or 15 end
@@ -666,17 +669,16 @@ end
 
 -- Level, XP, bags and gold come from the toon itself (HB.stats). A toon without
 -- HaploBox, or one that has not reported yet, shows a dash.
-local function bagColor(free)
-	if free == 0 then return "|cffff5544" elseif free <= 5 then return "|cffffaa33" end
+-- the colour of a count that runs out: red at none, amber at the low mark or under it
+local function countColor(n, low)
+	if n == 0 then return "|cffff5544" elseif n <= low then return "|cffffaa33" end
 	return "|cffdddddd"
 end
+local function bagColor(free) return countColor(free, 5) end
 
 local AMMO_ICON = "|TInterface\\Icons\\INV_Ammo_Arrow_02:11:11:0:0:64:64:5:59:5:59|t"
-local function ammoColor(n)
-	if n == 0 then return "|cffff5544" end
-	if n <= (tonumber(HB.db.ammoLow) or 200) then return "|cffffaa33" end
-	return "|cffdddddd"
-end
+local SHARD_ICON = "|TInterface\\Icons\\INV_Misc_Gem_Amethyst_02:11:11:0:0:64:64:5:59:5:59|t"
+local function ammoColor(n) return countColor(n, tonumber(HB.db.ammoLow) or 200) end
 
 local updateBuffs
 local function updateStats(r)
@@ -692,7 +694,7 @@ local function updateStats(r)
 		r.bagText:SetText("")
 		r.bagIcon:SetAlpha(0)
 		r.moneyText:SetText("")
-		r.ammoShown = false
+		r.countsShown = false
 		if r.lineLeft ~= 6 or r.lineRight ~= 6 then
 			r.lineLeft, r.lineRight = 6, 6
 			updateBuffs(r)
@@ -716,12 +718,17 @@ local function updateStats(r)
 	-- ammo after the bag count, only for a toon that reports some (a bow, gun or crossbow)
 	local ammo = HB.db.teamShowAmmo and s and s.ammo
 	local ammoText = ammo and (AMMO_ICON .. ammoColor(ammo) .. ammo .. "|r") or ""
+	-- a warlock's soul shards after that
+	local shards = HB.db.teamShowShards and s and s.shards
+	if shards then
+		ammoText = ammoText .. (ammoText ~= "" and "  " or "") .. SHARD_ICON .. countColor(shards, 0) .. shards .. "|r"
+	end
 	r.moneyText:SetText(s and s.copper and FormatMoney(s.copper, true) or HB.Style.DimText("-"))
 	local function line(extra)
 		local tail = ammoText .. ((extra ~= "" and ammoText ~= "") and "  " or "") .. extra
 		local some = tail ~= ""
 		if not HB.db.teamShowBags then
-			r.bagText:SetText(tail)  -- the text is shown for the ammo alone; the bag icon is hidden
+			r.bagText:SetText(tail)  -- the text is shown for these counts alone; the bag icon is hidden
 		elseif s and s.free then
 			r.bagText:SetText(bagColor(s.free) .. s.free .. "|r" .. (some and "  " or "") .. tail)
 			r.bagIcon:SetAlpha(1)
@@ -748,8 +755,9 @@ local function updateStats(r)
 	end
 	local textW = r.bagText:IsShown() and (r.bagText:GetStringWidth() or 0) or 0
 	local lineLeft, lineRight = leftX + textW, moneyW + 6
-	if (ammo and true or false) ~= (r.ammoShown or false) or lineLeft ~= r.lineLeft or lineRight ~= r.lineRight then
-		r.ammoShown = ammo and true or false
+	local counts = (ammo or shards) and true or false
+	if counts ~= (r.countsShown or false) or lineLeft ~= r.lineLeft or lineRight ~= r.lineRight then
+		r.countsShown = counts
 		r.lineLeft, r.lineRight = lineLeft, lineRight
 		updateBuffs(r)  -- the counts on the left and the gold on the right take room from the buffs
 	end
@@ -1864,7 +1872,7 @@ local FRAME_KEYS = {
 	teamHotNames = true, teamBuffOverview = true, teamDebuffOverview = true, teamAuraShowOn = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
 	teamRaidSample = true, teamShowSupplies = true, teamShowPets = true, teamShowFollow = true, teamShowFocus = true, teamShowHealthText = true,
-	teamShowPower = true, teamShowPartyLead = true, teamShowRez = true,
+	teamShowPower = true, teamShowPartyLead = true, teamShowRez = true, teamShowShards = true,
 }
 
 function M:OnEnable()
