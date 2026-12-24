@@ -23,22 +23,13 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
-### N1. The bear bar after a powershift: which test turns true first (Roundoff 01.26)
-- **What your reading showed:** right after the powershift the game says "no form" for about 3 seconds, while the bear buff is already on you (bars on: no form from line 7 to line 36; bars off: from 11 to 39). So the wait comes from the game, with or without HaploBox's bars.
-- **Why one more line:** in combat an addon may not switch a bar itself. The game switches it, by a test HaploBox hands it. Today that test is "form 1". The line below shows whether another test the game knows turns true earlier. If one does, I use it. If none does, the bar cannot be faster in combat, and I tell you so.
-- **Steps:** in bear form, paste the line, then press the powershift macro once. Lines print for 8 seconds. Each shows four marks, for example `fnn0`.
-  `/run local t,l=0 C_Timer.NewTicker(.1,function() t=t+1 local p=SecureCmdOptionParse local s=p("[form:1]f;n")..p("[bonusbar:3]b;n")..p("[stance:1]s;n")..GetBonusBarOffset() if s~=l then l=s print(t,s) end end,80)`
-- **One question:** "the game bar gets stuck and never changes": with HaploBox's bars off, does the game's bar stay on the normal bar until you shift again?
-- **Send me:** the printed lines, and yes or no to the question.
-- **Your answer:**
-
-### N4. The right-click menu: a gray edge now, and two words (Roundoff 06.8, 06.9)
-- **Why:** you asked for an edge you can see, like a tooltip's. The menu's edge was black and vanished against a dark scene. It is gray now. Your "It works" did not say which clicks you tried in a fight, and those two are the ones no test can prove.
+### N4. The right-click menu: the tooltip's edge effect, less padding, and three words (Roundoff 06.8, 06.9)
+- **Why:** you asked for the tooltip's effect (the box, a gap where the game shows, then a thin line) and found the menu too padded. Both are built. The padding came from the game's background reaching past the menu for its shadow; our box now sits on the menu itself, with the same room under the entries as above them. Still owed from before: the two clicks in a fight, which no test can prove.
 - **Steps:**
-  1. `/reload`, right-click a party frame: the menu has a thin gray edge. Enough, or brighter?
+  1. `/reload`, right-click a party frame. Look at the edge (box, gap, thin gray line) and at the room around the entries.
   2. In a fight, if you have not yet: **Set Focus** from that menu, and a raid marker (the skull) from the group panel at the left screen edge.
 - **You decide:** the panel's arrow tab, "Unit / Ground" tabs and marker buttons keep the game's look. Leave or restyle? My recommendation: leave. Reason: each restyled piece there is one more place close to a protected click.
-- **Send me:** edge "fine" or "brighter"; Set Focus in a fight yes or no; marker in a fight yes or no; "leave" or "restyle".
+- **Send me:** the look "fine" or what to change (gap wider or narrower, more or less room); Set Focus in a fight yes or no; marker in a fight yes or no; "leave" or "restyle".
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
@@ -175,7 +166,7 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-10 minutes: N1 (one paste, one press, one question), N4 (a look at the menu's edge and four words) and N2 at Marcy Baker.
+5 minutes: N4 (a look at the menu and three words) and N2 at Marcy Baker.
 
 ## General issues
 
