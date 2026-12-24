@@ -57,7 +57,7 @@ local M = HB.NewModule("unitframes", {
 			{ "ufTargetMine", "toggle", "Target: only my debuffs",
 				help = "The target's debuff row shows only the debuffs you put on it." },
 			{ "ufThreat", "toggle", "Target: your threat as a percent",
-				help = "On the target frame's power bar, as T 73%. At 100% the target turns to you. Empty while you are not on its threat list." },
+				help = "On the target frame's power bar, as T 73%. 100% is where the target turns to you; the number is rounded, so it can read 100% a moment before. Empty while you are not on its threat list." },
 			{ "ufFocusAuras", "toggle", "Focus's debuffs",
 				help = "Under the focus frame (needs it)." },
 			{ "ufAuraSize", "cycle", "Aura icon size", choices = { "20", "24", "28", "32" },

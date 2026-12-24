@@ -6,7 +6,7 @@ Usage: python tests/run.py [name] [--gate]
   --gate  the full run, failing also while a temporary probe (PROBES) is still in the code;
           not with a name
 Needs Python 3 and lupa (pip install lupa), which embeds a real Lua 5.1, the
-dialect WoW clients run. Six stages; behaviour runs only when the first five pass:
+dialect WoW clients run. The stages in order; behaviour (4) runs only when all before it pass:
   0. Lint: luacheck (settings in .luacheckrc) over every Lua file in the TOC and
      every Lua file under tests/; any warning fails. luacheck is found through the LUACHECK variable, then PATH,
      then %LOCALAPPDATA%/Programs/luacheck/luacheck.exe. ruff (its default rules, on PATH) over the

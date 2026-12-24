@@ -98,7 +98,7 @@ local function paintStates(self)
 	self.label:SetTextColor(S.Color(not on and "textDim" or (self.highlight and not down) and "accent" or "text"))
 end
 local function stateSample(parent, text)
-	local b = UI.Button(parent, text, 90, 22)
+	local b = UI.Button(parent, text, 90)
 	b.Paint = paintStates
 	b:SetScript("OnMouseDown", function(self) self.pressed = self:IsEnabled() self:Paint() end)
 	b:SetScript("OnMouseUp", function(self) self.pressed = false self:Paint() end)
@@ -119,7 +119,7 @@ function UI.StateSample(parent, y, width)
 	selected.highlight = true
 	selected:Paint()
 	disabled:SetEnabled(false)
-	local list = { normal, selected, disabled, UI.Button(parent, "Today", 90, 22) }
+	local list = { normal, selected, disabled, UI.Button(parent, "Today", 90) }
 	for i, b in ipairs(list) do b:SetPoint("TOPLEFT", 8 + (i - 1) * 96, y - 36) end
 	return y - 66, nil, list
 end

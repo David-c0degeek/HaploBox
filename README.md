@@ -138,7 +138,7 @@ Auras: under the player frame your buffs and debuffs show (**Your auras under th
 
 Class resources: a rogue's (and a cat druid's) combo points as a bar in place of the game's, and a druid's mana while a form shows energy or rage, in one window above the player frame (**Combo points**, **Druid mana in forms**). The game's combo points sit on its own target frame, so with HaploBox's target frame on and **Combo points** off there are none.
 
-Threat: **Target: your threat as a percent** (off by default) shows your threat on the target in the middle of its power bar, as `T 73%`; at 100% the target turns to you. It is empty while you are not on the target's threat list.
+Threat: **Target: your threat as a percent** (off by default) shows your threat on the target in the middle of its power bar, as `T 73%`; 100% is where the target turns to you (the number is rounded to a whole percent, so it can read 100% a moment before). It is empty while you are not on the target's threat list.
 
 Look: **Bar colours** Dark (default) or Bright; **Shadows round frames** (a soft dark shadow round each frame and the class resource bars); **Text shadow** (under names, numbers and aura timers). They take effect at once.
 
