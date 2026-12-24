@@ -41,6 +41,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** the header line of that entry (I expect it to contain "x25"), whether you see one entry with "hb repeat test" or many, and whether the chat filled with lines or stayed calm. Do not press Clear: it empties your whole error history. Just close the window.
 - **Your answer:**
 
+### N7. The error when you set a target icon in a fight (Roundoff 06.8, 06.9)
+- **Why:** the line you sent names TradeSkillMaster as the taint and says a secret text was converted. That alone does not say which code did it or whose fault it is. The stack and how you clicked may narrow it down.
+- **Steps:** on the character that had the error, type `/hb errors`. If the entry is not there (a reload starts a new session), tick **All sessions**. Step with **<** to the entry with "secret string value". If it is gone, say so; that is an answer too.
+- **Send me:** (1) how you set the icon: the right-click menu on a unit, the group panel's marker buttons, or a key; (2) whether the icon appeared on the target; (3) from that entry, the error line and the Stack part only. Stop before "Locals": that part can hold chat text; leave it out, and blank anything private.
+- **Your answer:**
+
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
