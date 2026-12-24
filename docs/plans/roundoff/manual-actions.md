@@ -31,6 +31,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **01.10** In busy Stormwind: `/hb cpu`, stand still for 30 seconds, send the lines.
 - **05.1** Which Darkmoon Faire site is up this month? After Winter Veil, with no event running: `/hb holidays`.
 
+- **Third batch, 2026-12-24:** answered 01.9 (flight timer), 05.6, 05.7, 05.14, 05.16 ("All good."); 01.27 in part (the first shift reading; a second one is N1 in Your Checks); 06.3 waits (Main view on every character); 06.1 is now one reading after a normal evening.
 - **01.27, 01.29, 01.30** New on 2026-12-24, with their chat lines and steps in [Your Checks](../Your-Checks.md), items N1 to N3 (the owner answers in that file): the shift reading for the late bear page, the gossip reading for hand-ins in a list, the loot reading on the leader. N4 there asks which team buff view gets the stack number (01.23).
 
 ## Session 2: recorder probe
@@ -59,7 +60,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **05.9** Gathering tooltips, what is left: a beast; whichever display mode you have not used yet (skill only, or all colour steps). Any herb, ore vein or beast without the line? Does an ore vein or a beast still give points when it shows green?
 - **05.10** Invite someone outside the team: they get a row. Flip a few row switches under Team frame.
 - **05.11** Cast a slow heal on a hurt member: a light segment after the health, in and out of combat.
-- **06.1** Open and use each game window, in and out of combat. Note what still looks like Blizzard's.
+- **06.1** (2026-12-24: asked over a normal evening instead of one round; the owner names the windows used and which in a fight.) Open and use each game window, in and out of combat. Note what still looks like Blizzard's.
 - **06.5** Decurse bar off, unlock mode open, someone joins or leaves: the bar stays shown to be placed and hides when unlock mode closes. Meter windows keep their places after `/reload`. `/hb frame` options and sending a profile still work.
 - **06.6** `/hb copy` with the settings open: it shows above them, moves by a drag and in unlock mode, and keeps its place after `/reload`.
 

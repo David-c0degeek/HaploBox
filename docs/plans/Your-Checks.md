@@ -11,28 +11,31 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - A real vehicle is in "Later"; the flight's exit button is done.
 - What you skip or cannot do, name it ("B1 step 6 skipped, no stances"). I record it as pending, never as fine.
 - After you switch any part on or off, type `/reload` before you rely on it.
+- In both of your `/hb taint` readings one line about the chat box showed: "autoCompleteParams (HaploBox)", the same before and after a `/hb` command. Its cause is not confirmed; no blocked action was reported with it. When it shows, copy it with the rest.
 - If the game shows a red error, "Interface action failed because of an AddOn" or "action blocked": write what you did just before, then type `/hb errors` and paste the text of the newest entry.
 
 ## Before you start (once per play session)
 
 1. Type `/reload` on every character you use. The game loads the development copy by itself.
-2. Check that the addons BugSack and !BugGrabber are disabled. Why: while !BugGrabber is loaded, HaploBox's Error catcher stands down and `/hb errors` does not exist.
-3. Type `/hb options modules` and see that the part **Error catcher** is on. Why: it records every blocked action, so I get the exact text instead of a guess.
+2. Type `/hb options modules` and see that the part **Error catcher** is on. Why: it records every blocked action, so I get the exact text instead of a guess.
 
 ---
 
 ## First: readings and looks
 
-### N1. Why the bear bar comes late (Roundoff 01.27)
-- **Why:** three things happen in a row: the game reports the new form, the bar's page changes, the buttons are redrawn. I do not know which of the three is late. This line prints the first two with their times, so I fix the right one and not a guess.
+### N1. The bear bar after a powershift: what happens in the gap (Roundoff 01.27)
+- **What your lines showed:** in bear the bar was on the bear page. Then one line where the game itself says "no form", with the bar on the normal page. About 29 samples later (the line samples ten times a second, so roughly 3 seconds) the game says "bear" again, and one sample later the bar is back on the bear page. So in these samples the bar's page changed together with what the game reported. The line does not show when the buttons were redrawn on the screen.
+- **Why I ask again:** I do not know what happens in that gap: whether one press takes you out of bear and only a second press puts you back, whether the cast back fails, or whether the game is slow to report. This line prints the game's own form and cast events with real times.
 - **Steps:**
-  1. On the druid, out of combat, with HaploBox's main bar on, stand in cat form (or the form you shift from when it goes wrong).
-  2. Paste this line. It watches for 10 seconds and prints only when something changes:
-     `/run local t,l=0 C_Timer.NewTicker(.1,function() t=t+.1 local s=GetShapeshiftForm().." "..GetBonusBarOffset().." "..SecureCmdOptionParse("[form:1]f;n").." "..HaploBoxActionBarmain:GetAttribute("actionpage") if s~=l then l=s print(t,s) end end,100)`
-  3. Within those 10 seconds press your bear macro once.
-  4. Wait until the bar shows the bear page.
-- **Send me:** every line it printed (time, form number, bonus bar, f or n, page), and about how many seconds passed until you saw the bear buttons. I compare the two: if the page number changes at once but the buttons come late, the fault is in the redraw.
-- **Assumption in the line:** bear is your first form (it is for a druid). If your stance bar shows another form first, say so.
+  1. On the druid, in bear form, out of combat. Paste (it stays on until `/reload`):
+     `/run local f=CreateFrame("Frame") f:RegisterAllEvents() f:SetScript("OnEvent",function(_,e,u,...) if e:find("SHAPESHIFT") or e:find("SPELLCAST") and u=="player" then print(GetTime(),GetShapeshiftForm(),e,u,...) end end)`
+  2. Press the bear macro **once**. Do not press again. Wait 5 seconds.
+  3. In those seconds look: is the character a bear on the screen? Do the bar's buttons change at the same moment as the character? Does red text show (for example "Not enough mana" or "not ready yet")?
+  4. Only if you are still not a bear after 5 seconds: press once more.
+  5. Copy the printed lines, then `/reload`.
+  6. A comparison, two minutes: `/hb options modules`, switch **Action bars** off, `/reload`. In bear, press the same macro once, with the game's own bars. Does the game's bar also show the normal page for those seconds? Then switch Action bars on again and `/reload`.
+- **Send me:** the lines; how many times you pressed; bear on the screen during the wait, yes or no; any red text; and what the game's own bar did in step 6.
+- **What it tells me:** where to look next, not yet the fix. If the game's own bar waits as long, I look at the macro and the game's shift first; if only HaploBox's bar waits, I look at the bar.
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
@@ -55,33 +58,10 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** the printed lines, the screenshot, and: since about when; every corpse or only some; do you loot with a click or with the Interact key?
 - **Your answer:**
 
-### N7. Does the one mark in your `/hb taint` reading change around a `/hb` command? (Finish 01.2)
-- **Why:** your reading after login and after the bank is clean everywhere except one line: the chat box's "autoCompleteParams (HaploBox)". I do not know yet what writes it. One possibility is that using a HaploBox slash command leaves it, so `/hb taint` would report its own trace. This reading shows whether the value changes around one `/hb` command. It does not prove who wrote it; it tells me where to look. I change nothing before.
-- **Steps:**
-  1. Type `/reload`. Use the main chat window, and type no `/hb` command yet.
-  2. Paste this one line. It prints "before" after 3 seconds and "after" after 20 seconds:
-     `/run local function s(t) local e=DEFAULT_CHAT_FRAME.editBox print(t,issecurevariable(e,"autoCompleteParams")) end C_Timer.After(3,function() s("before") end) C_Timer.After(20,function() s("after") end)`
-  3. Wait for the "before" line.
-  4. Then type `/hb status` once, and nothing else.
-  5. Wait for the "after" line.
-- **Send me:** the two printed lines.
-- **Your answer:**
-
-### N8. Things built on your answers: a look (Finish 08.3, 12.3, Roundoff 01.19)
-- **Why:** new today, nobody has seen them in the game. Do it once at Main and once on a follower.
-- **Steps:**
-  1. `/reload`.
-  2. Type `/hb unlock`. The banner's title now says which layout you move, for example "Moving: Main view". Pick another layout in the drop-down below it: the title follows.
-  3. Still in unlock mode, on the follower: the sample raid (ten tiles) moves, sizes, and is gone when you close. (You said yes for this; I do not know whether that was also on a follower.)
-  4. Close with `/hb unlock`.
-  5. With Well-Rested at two or three stacks, look at the **Team buffs** window: the number sits in the icon's top right corner, the time stays at the bottom.
-- **Send me:** is the title clear now; the sample raid on the follower; is the number readable at that size, and in a good place?
-- **Your answer:**
-
-### N9. Flight timer (Roundoff 01.9)
-- **Why:** an old fix never confirmed. The flight's exit button you called fine; the timer you did not mention.
-- **Steps:** fly a route you flew before and watch the flight timer.
-- **Send me:** was the time right, about how far off if not?
+### N8. The stack number in the Team buffs window (Roundoff 01.19)
+- **Why:** built on your reading, never seen in the game. (The banner title you called clear; that part is done.)
+- **Steps:** with Well-Rested at two or three stacks, look at the **Team buffs** window: the number sits in the icon's top right corner, the time stays at the bottom.
+- **Send me:** is the number readable at that size, and in a good place?
 - **Your answer:**
 
 ---
@@ -134,10 +114,11 @@ Any mobs will do.
 ## Part D: with the team (two or more characters)
 
 ### D1. Range: one more pair of lines (Finish 05.10)
-- **Why:** I have your pair at the spot where the row fades ("general false true", "spell false"). I need the pair one step closer to know which of the two tests is the right one for dimming a row.
-- **Steps:** same character, same party of two, out of combat.
-  1. Stand where the member's row is faded.
-  2. Take one step toward the member. Wait a second until the row is full again.
+- **Which row (you asked):** the row of your other character in HaploBox's **Team frame**, the list of your team with their health bars. When that character is too far away to heal, its row goes dim. That is the "faded" row.
+- **Why:** I have your pair of lines from the spot where the row is dim ("general false true", "spell false"). I need the same pair from one step closer, where the row is bright again, to know that both tests can also say "in range".
+- **Steps:** two characters in a party, out of combat, on the character that has the heal.
+  1. Walk away from the other character until its row in the Team frame goes dim.
+  2. Take one step back toward it. Wait a second until the row is bright again.
   3. Paste (put the heal you used last time in place of Flash Heal):
      `/run local u,s="party1","Flash Heal" print("general",UnitInRange(u)) print("spell",C_Spell.IsSpellInRange(s,u))`
 - **Send me:** the two lines.
@@ -146,7 +127,7 @@ Any mobs will do.
 ### D2. Six single actions, each read on its own (Finish 02.10)
 - **Why:** each action runs a spot in the code that I suspect of marking game values. The reading proves or clears each spot. One action per reload, otherwise I cannot tell which action did it.
 - **Steps, the same for every action:** `/reload`, stay out of combat, do the one action, type `/hb taint`, copy the lines.
-  - (a) Click the HaploBox button under the minimap: open, close.
+  - (a) The **Game menu** button in HaploBox's strip of small buttons down the right side of the minimap (it stands in place of the game's micro menu; the setting is "System buttons beside the minimap" under `/hb options minimap`). Click it: the Esc menu opens. Click it again: it closes. (I wrote "under the minimap" before; that was wrong.)
   - (b) Open the game's own settings, the HaploBox category, click **Open HaploBox settings**.
   - (c) On a follower with "accept shared quests" on: share a quest from the leader. The follower takes it and its quest window closes. Type `/hb taint` on the follower.
   - (d) As leader: click the name in a forwarded whisper so the reply draft opens. No need to send. Say if the cursor was in another window's text field when you clicked.
@@ -155,14 +136,16 @@ Any mobs will do.
 - **Send me:** the lines per letter. If an action cannot be done as written, say so; it stays open and that is fine.
 - **Your answer:**
 
-### D3. Every skinned window once (Finish 02.11, Roundoff 06.1)
-- **Why:** the skins touch the game's windows. One reading after using them all shows whether a skin marked something. The same round tells me what still looks like the game's own art.
+### D3. Skinned windows, without a special round (Finish 02.11, Roundoff 06.1)
+- **You said:** there are so many windows. Agreed: no round through all of them.
+- **Why it still matters:** the skins touch the game's windows. A reading after an evening shows whether anything is marked, and your eye tells me what still looks like the game's own art. Limit: such a reading cannot say which skin left a mark; if one shows, I ask a narrower round for that window only.
 - **Steps:**
-  1. `/reload`.
-  2. Open and use each once out of combat, and again in a fight where the game lets you (name the ones you did not try in a fight; they stay pending): character, spellbook, talents, professions, mail, vendor, auction, social, quest and gossip, world map. If you pass them: inspect, trainer, stable, guild bank, calendar, a book or letter.
-  3. Type `/hb taint`, copy the lines.
-  4. Accept a quest (Quest tracker part on), then `/hb taint` once more.
-- **Send me:** both sets of lines, and a note for every window that still looks like Blizzard's.
+  1. Play an evening as usual, with the **Quest tracker** part on.
+  2. When a window you open still looks like the game's own art (gold frame, parchment) instead of HaploBox's dark look, write its name down.
+  3. At the end type `/hb taint` and copy the lines.
+  4. Then accept a quest, see the tracker show it, and type `/hb taint` once more. Copy those lines apart from the first.
+  5. Write roughly which windows you used that evening (for example "character, bags, mail, vendor, quest"), and which of them you also opened during a fight.
+- **Send me:** both sets of lines, the windows you used (and which in a fight), and the ones that looked wrong. Windows you did not open stay pending; that is fine.
 - **Your answer:**
 
 ### D4. Small frame checks (Finish 05.9; Roundoff 05.10, 06.5, 06.6)
@@ -176,30 +159,6 @@ Any mobs will do.
   7. The meter windows keep their places after `/reload`.
   8. Decurse bar off, unlock mode open, someone joins or leaves: the bar stays shown to be placed and hides when unlock mode closes.
 - **Send me:** per step fine or what you saw.
-- **Your answer:**
-
-### D5. What is left of the team features (Roundoff 05.6, 05.7, 05.14, 05.16)
-- **Why:** built, never confirmed. (Done: the error window, sending the buff watch, the escort.)
-- **Steps:**
-  1. Buff watch: after **Send to the team**, on a follower press **Accept**, then **Undo the buff watch received**. Is the follower's own list back?
-  2. Enemy players: in its settings switch on "Small window", `/reload`, size it in unlock mode, right-click a row.
-  3. The skull above the team frame hides and shows the enemy window, in and out of combat; hidden stays hidden after `/reload`.
-  4. Settings, Quests & travel, Town services: switch on **Quartermasters**. In a capital their pins stand at the right NPCs on the minimap.
-  5. When a blocked action happens on a follower some day: `/hb errors` on the leader shows it under the follower's name with its count. Nothing to force; say so when you saw one.
-- **Send me:** per step fine or what you saw.
-- **Your answer:**
-
-### D6. Gatherer map on a follower (Roundoff 06.3)
-- **What it is:** on a follower window the minimap can fill the screen, see-through and click-through, so a gatherer sees herbs and ore around it while playing. The main window never shows it.
-- **How to switch it on (you did not find it):**
-  1. On the follower, type `/hb options minimap`. (The Minimap part must be on: `/hb options modules`.)
-  2. Set **Gatherer map (not in the Main view)** to "with its key" (the key does nothing while it is set to "always"). Set **Gatherer map size** to "the screen height" for the full size (it starts at 80%).
-  3. For the key: Esc, Options, Keybindings, AddOns, HaploBox, **Gatherer map: show or hide (not in the Main view)**: give it a key. That key shows and hides the map.
-  4. The character must be in the Follower view (`/hb view` switches between Main view and Follower view).
-- **Steps:**
-  1. Press the key: the map shows and hides. Look: full size, see-through, herb and ore tracking on it, clicks go through to the world.
-  2. Swap that window with the main one, in combat and out of combat: the normal minimap comes back, and the Main view never shows the gatherer map.
-- **Send me:** per step fine or what you saw. Also still open from the Desk checks: when a window switch feels stuck, note the time, which window, and what it was doing.
 - **Your answer:**
 
 ### D7. Compass bar (Finish 11.1, part)
@@ -239,21 +198,6 @@ Play as usual. Only notice things.
 ---
 
 ## Part F: in a dungeon
-
-### F1. Menu on the target-of-target frame (Finish 03.7)
-- **Why:** a fix of 2026-12-23. Before it, the menu binding did nothing on that frame in a dungeon. The fix must open the right person's menu, never yours for someone else.
-- **Needs:** Unit frames with "Target frame" and "Target of target" on; Click casting on.
-- **Steps:**
-  1. Out of combat type `/hb click list`.
-  2. If a Menu binding is listed, use that one and skip step 3.
-  3. If none: add a temporary one on a combination the list does not show, for example `/hb click add 3 alt-ctrl- menu`. Careful: a combination that is already listed gets replaced.
-  4. In the dungeon, target a mob whose target is a party member, not you. The target-of-target frame shows that member.
-  5. Use the Menu binding on that frame.
-  6. Expected: that member's menu, their name at the top, with whisper, trade, inspect.
-  7. Do the same once outside a dungeon.
-  8. If you added a temporary binding: `/hb click list`, then `/hb click remove <its number>`, only that one.
-- **Send me:** whose menu opened, inside and outside.
-- **Your answer:**
 
 ### F2. A dungeon with every part on (Finish 02.16, Roundoff 06.4)
 - **Why:** the real test for blocked actions: everything on, in combat, with the team.
@@ -296,6 +240,9 @@ Play as usual. Only notice things.
 
 | What | Why it waits |
 |---|---|
+| Gatherer map (Roundoff 06.3) | it exists only in the Follower view, and you use the Main view on every character. Tell me if that changes; the steps come then. |
+| A blocked action on a follower showing on the leader's `/hb errors` under the follower's name | nothing to force; say so when you see one |
+| A window switch on the Desk that feels stuck (Roundoff 01.15) | when it happens: note the time, which window, and what it was doing (loading, busy city, logging out) |
 | A real vehicle: exit button and vehicle bar (Finish 06.6, Roundoff 06.2) | you have no vehicle yet. The plan records it as pending by name. |
 | Gem socketing, dual spec (Roundoff 06.2) | when you have them |
 | Join or leave a raid in combat: do raid tiles and the decurse bar follow? (Finish 02.14) | when a raid happens |
@@ -310,4 +257,4 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-20 minutes: N1, N2, N3 and N7, then the look N8 and, on your next flight, N9. That unblocks the late bear page, the hand-in pick, the loot window and the one mark in the blocked-action reading.
+20 minutes: N1 (the bear gap, with its two-minute comparison), N2 and N3, then a look at N8. That unblocks the bear bar, the hand-in pick and the loot window.
