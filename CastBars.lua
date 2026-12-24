@@ -29,7 +29,7 @@ local M = HB.NewModule("castbars", {
 
 -- point: the default place while none is saved; under: the unit frame it sits right under
 -- instead while that frame shows and no place is saved (the frame's auras move below
--- it, as in Shadowed Unit Frames); blizzard(): the game's bar it replaces
+-- it); blizzard(): the game's bar it replaces
 -- blizzard: cast-bars-hide
 local BARS = {
 	{ id = "player", unit = "player", key = "cbPlayer", posKey = "cbPlayerPos", title = "Your cast bar",

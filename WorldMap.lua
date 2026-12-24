@@ -1,6 +1,6 @@
 -- The world map: the player's and the cursor's coordinates, no fading while you move,
 -- and a map you can drag by its title and scale. Each has its own switch, all off by
--- default (Leatrix Maps has the same options: switch its own off first).
+-- default, so two addons do not control the same map setting.
 -- The map is moved and scaled only when the client allows it (out of combat, or the map
 -- not protected), else after combat; it is placed again each time the game lays it out.
 -- Switched off, the map's own place comes back the next time it opens.

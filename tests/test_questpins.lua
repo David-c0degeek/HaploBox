@@ -546,7 +546,7 @@ test("a tooltip on one of two objectives at the same spot closes when that one i
 	finish()
 end)
 
--- ---------------------------------------------------------------- quests to take, as Questie
+-- ---------------------------------------------------------------- quests to take
 local function looksOf(id)
 	for _, p in ipairs(HB.Test.QuestPinsShown()) do
 		if p.questPoint and p.questPoint.questID == id then return p.questPoint.look end
@@ -605,7 +605,7 @@ test("quests to take by level: the game's green range from the client's trivial 
 	finish()
 end)
 
--- ---------------------------------------------------------------- minimap edge and fade, as Questie
+-- ---------------------------------------------------------------- minimap edge and fade
 -- a giver at yards east and south of the player (map 3000 by 2000 yards; the minimap 140
 -- pixels across shows 466.67 yards at zoom 0: 3.33 yards a pixel, radius 233 yards)
 local function giverAt(east, south) return { [12] = { { 50 + east / 30, 50 + south / 20 } } } end

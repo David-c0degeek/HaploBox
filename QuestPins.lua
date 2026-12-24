@@ -160,7 +160,7 @@ local MM = HB.MinimapMath
 local MAX_PINS = 100
 local MINIMAP_PIN = 12   -- a minimap pin's size at scale 1
 local EVERY = 0.2   -- seconds between redraws while there are points
--- the pictures, as Questie's kinds, from the game's own textures; blue: a quest that
+-- the pictures, one per kind, from the game's own textures; blue: a quest that
 -- can be done again
 local LOOKS = {
 	slay = { texture = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull" },
@@ -230,7 +230,7 @@ local TOWN = {
 	{ "generalGoods", "questPinGeneralGoods", "General goods" },
 	{ "quartermaster", "questPinQuartermaster", "Quartermaster" },
 }
--- QuestieDB's picture of a hidden objective (Questie's numbering): kill, loot, event,
+-- QuestieDB's picture of a hidden objective (its numbering): kill, loot, event,
 -- object, talk, interact, mount up
 local EXTRA = { [1] = "slay", [2] = "loot", [3] = "event", [4] = "object", [5] = "talk", [17] = "object", [19] = "event" }
 
@@ -414,9 +414,9 @@ local function pin(i)
 	return p
 end
 
--- Questie's minimap fade at a distance in yards: from questPinFadeFrom to nothing 100
+-- The minimap fade at a distance in yards: from questPinFadeFrom to nothing 100
 -- yards later, and within questPinFadeNearYards toward questPinFadeNearLevel at the
--- player (the far fade first where both apply, as Questie)
+-- player (the far fade first where both apply)
 local function fade(yards)
 	local db = HB.db
 	if db.questPinFadeFar and yards > db.questPinFadeFrom then return 1 - math.min(100, yards - db.questPinFadeFrom) / 100 end
@@ -605,7 +605,7 @@ end
 -- the world map's pins now drawn by the provider
 local drawn = {}
 
--- how near another pin's place must be to share a pin's tooltip (Questie's cluster, on the
+-- how near another pin's place must be to share a pin's tooltip (on the
 -- place's own map, 0-1): 1 hundredth on a zone map, 4 on a continent, 6 on the world; on
 -- the minimap half a hundredth, less zoomed in
 -- blizzard: minimap-frame
@@ -652,7 +652,7 @@ function nearby(hovered)
 	return out, table.concat(key, " ")
 end
 
--- Questie's Shift details under a giver's or turn-in's quest: the objective text, the
+-- The Shift details under a giver's or turn-in's quest: the objective text, the
 -- instance of a dungeon or raid quest, reputation rewards, the next quests in its chain
 -- and its breadcrumbs, each that this toon may take
 local INDENT = "    "
@@ -698,7 +698,7 @@ local function shiftDetails(questID)
 	questList("Breadcrumbs:", T.Breadcrumbs(d.breadcrumbs))
 end
 
--- Questie's grouped tooltip: every shown pin whose place is on the hovered one's map and
+-- The grouped tooltip: every shown pin whose place is on the hovered one's map and
 -- near it, givers and turn-ins by who stands there, then objectives by quest, then town
 -- services; each line once
 function pinTooltip(hovered)
@@ -861,7 +861,7 @@ local function placeProvider()
 end
 
 -- ---------------------------------------------------------------- the world map button
--- Questie's world map button, as a HaploBox button and menu: under the game's own buttons at the map's top right; left
+-- The world map button and its menu: under the game's own buttons at the map's top right; left
 -- click, the world map pins on or off; right click, the quick menu. Made and placed only
 -- out of combat and only on a map and container any frame of ours may anchor to; every
 -- write is to our own button.

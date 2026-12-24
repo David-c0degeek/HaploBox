@@ -1,4 +1,4 @@
--- Town services as Questie's townsfolk: from QuestieDB's NPC flags and, on an English
+-- Town services: from QuestieDB's NPC flags and, on an English
 -- client, names; on the minimap and world map, each switched on its own.
 
 local FLAGS = { QUEST_GIVER = 2, VENDOR = 4, FLIGHT_MASTER = 8, TRAINER = 16, SPIRIT_HEALER = 32, INNKEEPER = 128,

@@ -1,4 +1,4 @@
--- Town services as Questie's townsfolk: where innkeepers, flight masters, mailboxes and
+-- Town services: where innkeepers, flight masters, mailboxes and
 -- the like stand, from the installed QuestieDB. Most come from QuestieDB's NPC flags;
 -- the ones only a name tells (mailboxes, meeting stones, trainers, poison and general goods
 -- vendors, quartermasters) only on

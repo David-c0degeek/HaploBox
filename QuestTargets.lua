@@ -62,7 +62,7 @@ local function placesFor(npcs, objects, out)
 	return out, ok
 end
 
--- Questie's spacing: a place is kept only when at least spread from every kept place with
+-- Spacing: a place is kept only when at least spread from every kept place with
 -- the same key (across counted 1.5 times, in 0-100 map units), most places at most
 local function thin(list, spread, most, keyOf)
 	local out, kept = {}, {}
@@ -84,7 +84,7 @@ local function thin(list, spread, most, keyOf)
 	return out
 end
 
--- an objective's places in Questie's order: on each map nearest its centre first (a tie
+-- an objective's places in order: on each map nearest its centre first (a tie
 -- keeps the places' order)
 local function byCentre(list)
 	local order = {}
@@ -232,7 +232,7 @@ local function me()
 		trivial = HB.Read("number", C_QuestLog.GetTrivialRange) }
 end
 
--- A quest's level L and required level R as Questie takes them: a scaling quest (-1) is
+-- A quest's level L and required level R: a scaling quest (-1) is
 -- the toon's level, or its required level when that is higher (then both); no level: the
 -- toon's; no required level: L.
 local function levels(b, c)
@@ -246,7 +246,7 @@ local function levels(b, c)
 	return L, R
 end
 
--- Questie's level rule for a window { min (nil: none), max, range (a set range) }
+-- The level rule for a window { min (nil: none), max, range (a set range) }
 local function levelAllows(b, c, w, parentOn)
 	local L, R = levels(b, c)
 	if parentOn then return true end
@@ -255,7 +255,7 @@ local function levelAllows(b, c, w, parentOn)
 	if w.max >= L then return not (w.min and w.min > L) end
 	return not w.range
 end
--- Questie's grey: a quest below the toon's green range, or one it cannot take yet
+-- Grey: a quest below the toon's green range, or one it cannot take yet
 local function grey(b, c)
 	local L, R = levels(b, c)
 	return R > c.level or (c.trivial ~= nil and L < c.level - c.trivial)
@@ -285,7 +285,7 @@ local function gatesAllow(questID, g, active)
 	return true
 end
 
--- The level window of a low-level choice (Questie's): "game" from the toon's level less
+-- The level window of a low-level choice: "game" from the toon's level less
 -- the game's green range (no lower bound when not known), "all" none, "offset" that many
 -- levels under it, each up to the toon's level; "range" the two levels given.
 local function windowOf(style, c)
@@ -296,7 +296,7 @@ local function windowOf(style, c)
 	return { min = c.trivial and c.level - c.trivial, max = c.level }
 end
 
--- a giver's places as Questie draws its starters: per giver and map, SPREAD apart, MOST
+-- a giver's places: per giver and map, SPREAD apart, MOST
 -- a quest
 local SPREAD, MOST = 28, 30
 local function giverKey(p) return p.kind .. ":" .. p.id .. ":" .. p.map end
@@ -392,15 +392,15 @@ end
 -- The quests in the log that the quest source knows: { questID, complete, records (none when
 -- it states no objectives), turnIns }.
 -- A record: { questID, entry, name, npcs, objects, items, names (object ID -> name),
--- places ({ map, x, y, kind, id }), pinPlaces (the places a map shows, spaced as Questie's
--- objective icons) }; turnIns: places.
+-- places ({ map, x, y, kind, id }), pinPlaces (the places a map shows, spaced as
+-- objective icons are) }; turnIns: places.
 function T.Quests() return quests end
 
 -- The quests this toon can take (race, class and QuestieDB's quest gates; a quest with
 -- a gate not checked here, or not known, is left out) in the level window of a low-level
 -- choice style ({ kind = "game" | "all" | "offset" | "range", offset, min, max }; nil:
 -- "game"), each with its title, level, required level, givers' places ({ map, x, y, kind,
--- id }), whether it can be done again (repeatable), Questie's grey (below the green
+-- id }), whether it can be done again (repeatable), grey (below the green
 -- range, or not yet takeable), its zoneOrSort (zone: an area above 0, a category below)
 -- and uncertain = true when the source does not say whether the character may take it
 -- (its class limits or gates are not known; such a quest is listed, not left out). Each style's list is kept until a quest is taken, dropped
@@ -465,7 +465,7 @@ local function listable(ids, c, stop)
 	return out
 end
 
--- Questie's "next in chain": the quests after this one (nextQuestInChain, else
+-- The next in chain: the quests after this one (nextQuestInChain, else
 -- breadcrumbForQuestId), up to the first one this toon's race or class rules out or one
 -- seen before; {} when none or not known.
 function T.Chain(questID)

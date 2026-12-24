@@ -415,7 +415,7 @@ local function objectHostile(objectID, bit)
 end
 
 -- The NPCs (kind "npc") or objects ("object") of a list this toon's faction can use, as a
--- new list: an NPC not friendly only to the other faction (Questie's rule), an object
+-- new list: an NPC not friendly only to the other faction, an object
 -- whose faction is not hostile to this toon's (its faction template); not known: kept.
 function Q.ForMyFaction(kind, list)
 	local ok, mine = pcall(UnitFactionGroup, "player")
@@ -630,7 +630,7 @@ Q.Gates = memo(function(questID)
 	return out
 end)
 
--- What a quest's tooltip shows with Shift (Questie's map tooltip): { text = the objective
+-- What a quest's tooltip shows with Shift: { text = the objective
 -- text lines (objectivesText), reputation = { { faction, value } } (reputationReward),
 -- breadcrumbs = quest IDs, zone = zoneOrSort (an area above 0) }; a field the schema
 -- lacks counts as none, a malformed text line or reward is left out; nil when not known.
@@ -723,7 +723,7 @@ end
 -- area to reach (triggerEnd) and the hidden ones (extraObjectives). Each entry:
 -- { kind, ids, text, group, row, index (extraObjectives' objective index), item (a
 -- spell's item), refs (extra: { kind, id } list), spawns (area and extra: places), icon
--- (extra: the picture QuestieDB names, in Questie's numbering) }.
+-- (extra: the picture QuestieDB names, in its numbering) }.
 -- The order is QuestieDB's, not the quest log's: matching an entry to the game's
 -- objective is the caller's. nil when not known, also when one row is malformed.
 function Q.Objectives(questID)

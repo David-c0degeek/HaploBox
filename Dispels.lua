@@ -2,7 +2,7 @@
 -- curse, poison, disease), and a decurse bar gives one button per team member.
 --
 -- In combat the game hides which effects a unit has from addon code (secret
--- values), so HaploBox never chooses a cure there. Like Decursive, each mouse
+-- values), so HaploBox never chooses a cure there. Each mouse
 -- button (and modifier) is set to one cure spell before combat: the player sees
 -- the colour and picks the cure by the button they press.
 --   * Colours come from the game's aura containers (CustomAuraContainerTemplate),
@@ -25,7 +25,7 @@ local M = HB.NewModule("dispels", {
 		decurseBar = true,   -- the decurse bar, when I know a cure
 		decurseVertical = false,
 		decurseSize = "20",  -- side of a bar square in pixels
-		decurseStopCast = true,  -- a click stops the cast in progress first, as Decursive does
+		decurseStopCast = true,  -- a click stops the cast in progress first
 		decursePets = true,  -- the team's pets get buttons too, after the members
 	},
 	options = {
@@ -120,7 +120,7 @@ local plan, curable = {}, {}
 local pending = false     -- changes wait for the end of combat
 local cues = {}           -- every cue made: { holder, container, unitOf = fn }
 
--- The decurse bar's colours, as Decursive's: by the button that removes the effect,
+-- The decurse bar's colours: by the button that removes the effect,
 -- not by its type (the game's magic, curse, poison and disease colours look like the
 -- mage, warlock, hunter and druid class colours on the edge). One curve object for the
 -- whole session: the buttons keep the one they were given, so a new plan only changes
@@ -194,7 +194,7 @@ local function cueStyle(ab, holder, fill)
 			})
 		end
 	end
-	-- the time left on the bar, as Decursive shows it
+	-- the time left on the bar
 	if fill and ab.SetDurationCooldown then
 		local ok, cd = pcall(CreateFrame, "Cooldown", nil, ab, "CooldownFrameTemplate")  -- blizzard: aura-templates
 		if ok and cd then
