@@ -1020,3 +1020,54 @@ test("the window's guild button and the KOS button on the target have the kit's 
 	local kos = select(4, HB.Test.Enemies())
 	if kos then eq(kos.height, 22, "KOS +") end
 end)
+
+test("an enemy player who comes near plays a sound once; a kill-on-sight enemy plays its own alone", function()
+	local SEEN, KOS = 8459, 8959
+	local function played(kit)
+		local n = 0
+		for _, s in ipairs(W.sounds) do if s == kit then n = n + 1 end end
+		return n
+	end
+	party("Elya", "Nyra")
+	local db = { modules = { enemies = true }, enemyKos = { gank = E("Gank"), ["guild:reds"] = E("Reds") }, enemyIgnore = { cy = E("Cy") } }
+	start(db)
+	W.sounds = {}
+	plate("nameplate1", "Ata")
+	eq(played(SEEN), 1, "a new enemy")
+	W.now = W.now + 60
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(played(SEEN), 1, "still nearby at 60 seconds: not again")
+	W.now = W.now + 61
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	eq(played(SEEN), 2, "back after more than a minute")
+	W.now = W.now + 5
+	W.sounds = {}
+	plate("nameplate2", "Gank")
+	eq(played(KOS), 1, "a kill-on-sight player: its own sound")
+	eq(played(SEEN), 0, "and not this one")
+	W.now = W.now + 90
+	HB.db.sounds.enemyKos = false
+	fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+	eq(#W.sounds, 1, "nor with the kill-on-sight sound switched off")
+	HB.db.sounds.enemyKos = "RAID_WARNING"
+	W.now = W.now + 5
+	W.sounds = {}
+	plate("nameplate3", "Bea", { guilds = "Reds" })
+	eq(played(SEEN), 0, "a member of a kill-on-sight guild neither")
+	eq(played(KOS), 1, "but the kill-on-sight sound")
+	W.now = W.now + 5
+	W.sounds = {}
+	plate("nameplate4", "Cy")
+	eq(#W.sounds, 0, "an ignored player: nothing")
+	addon("Elya", "Ep|Dex|-1|ROGUE||Duskwood", "WHISPER")
+	eq(played(SEEN), 1, "a follower's sighting plays on the leader")
+	W.now = W.now + 5
+	addon("Nyra", "Ep|Dex|-1|ROGUE||Duskwood", "WHISPER")
+	eq(played(SEEN), 1, "the same enemy from another follower: not again")
+	W.now = W.now + 5
+	W.sounds = {}
+	HB.db.sounds.enemySeen = false
+	plate("nameplate5", "Eve")
+	eq(#W.sounds, 0, "switched off: nothing")
+	HB.db.sounds.enemySeen = "PVP_THROUGH_QUEUE"
+end)

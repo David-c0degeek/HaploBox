@@ -82,6 +82,7 @@ local SECTIONS = {
 		{ "hazardFollower", "A team follower stands in something harmful (file path or file:<id>)", who = "leader" },
 		{ "aggroPulled", "A team member pulled aggro from the tank", who = "leader" },
 		{ "enemyKos", "A kill-on-sight enemy player is seen (Enemy players part)" },
+		{ "enemySeen", "Another enemy player comes near (Enemy players part)" },
 		{ "interactGlow", "An object starts to glow (Interact glow part)" },
 		{ "mountOn", "Passenger mount: on" },
 		{ "mountOff", "Passenger mount: off" },

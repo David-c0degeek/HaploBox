@@ -1,7 +1,8 @@
 -- Enemy players: the enemy players this toon sees on nameplates, as its target, focus or
 -- mouseover and casting, and those the team's followers see, in a nearby list (the last
 -- minute) and a last-hour list, kept in memory only; an ignore list and a kill-on-sight list
--- (players and whole guilds), saved for the account. A kill-on-sight enemy seen gives an
+-- (players and whole guilds), saved for the account. Another enemy who comes into the nearby
+-- list plays a sound. A kill-on-sight enemy seen gives an
 -- alert and a sound, a mark over its nameplate and a line in its tooltip; a button by the
 -- target frame puts the target (shift: its guild) on the list or takes it off. Wins (an enemy
 -- this toon killed, PARTY_KILL) and losses (the enemy that dealt this toon's killing blow, from
@@ -163,10 +164,13 @@ local function note(name, level, class, guild, zone, by)
 	if not key or live(ignore, key) or HB.IsTeamName(name) then return false end
 	local e = seen[key] or { key = key }
 	seen[key] = e
+	local near = e.at and GetTime() - e.at <= NEARBY   -- in the Nearby list before this sighting
 	e.name, e.at, e.by = name, GetTime(), by
 	e.level, e.class = level or e.level, class or e.class
 	e.guild, e.zone = guild or e.guild, zone or e.zone
 	kosAlert(e)
+	-- a kill-on-sight enemy has its own sound, also while that one is off or waits its minute
+	if not near and not kosWhy(e.name, e.guild) then HB.PlaySound("enemySeen") end
 	prune()
 	queueRedraw()
 	return true

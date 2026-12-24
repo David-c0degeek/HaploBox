@@ -46,6 +46,7 @@ local DEFAULTS = {
 		hazardFollower = "file:567399",  -- alarmclockwarning2.ogg
 		aggroPulled    = "RAID_WARNING",
 		enemyKos       = "RAID_WARNING",
+		enemySeen      = "PVP_THROUGH_QUEUE",
 		interactGlow   = false,
 	},
 	autoAcceptInvite    = true,   -- followers accept invites from the leader
