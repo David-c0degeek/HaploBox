@@ -30,8 +30,17 @@ One acceptance record covers 06, 07 and 08 together, with matching before and af
 - [x] **07.7** (agent) One or two look rules as tests (no typed-in text colours outside Style; no control built outside the kit), with a list of allowed exceptions.
 
 ## Hindsight checkpoint
-- [ ] Sweep of the touched files: dead code, duplicates, stale comments
+- [x] Sweep of the touched files: dead code, duplicates, stale comments
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
+
+### Captain Hindsight, 2026-12-24 (before the owner's answers)
+- **Sweep** (Style.lua and Widgets.lua as a whole, since the subject's rules live there; the windows it changed are held by the two look rules that run with the checks): every colour token of the style and every function and constant of the widget kit has a user outside its own definition (searched in the shipped files; none unused). One leftover fixed in this slice: the sample row's buttons still passed the kit's own default height. Temporary by design and named as such: the "Control states (sample)" row, UI.StateSample and its test, which go on the owner's answer to 07.3 in the commit that makes the table the kit's only paint.
+- **Keep:** one rule per thing, named once in the style or the kit (the edge space, the two button heights, the two close button sizes, the four text colour tokens, the neutral icon edge); click areas not made smaller where a control is drawn smaller; the two look rules as counts per file that may only fall.
+- **Fix before closing:** nothing more in code. Open: 07.3 (the state looks wait for the owner's answer on the sample) and the owner's look at the smallest tile (manual action 07.5).
+- **Record:** no new decision, no new lesson. No prediction of pre-mortem.md belongs to this subject.
+- **Risk:** the nine rules were built from the code and its tests; none has been seen in the game by the agent. 11.1 is where the owner sees them together.
+- **Verification:** python tests/run.py after the last change of this slice: see the progress log. No plan ID or decision ID in the subject's shipped files or commit subjects (searched).
+- **Verdict:** DO NOT CLOSE. Smallest actions: the owner's answers to 07.3 and 07.5.
 
 ## Progress log
 - 2026-12-23, slice 1: 07.1. The owner's marks are in styling-list.md (A1 to A9 and B10: yes).
@@ -46,3 +55,4 @@ One acceptance record covers 06, 07 and 08 together, with matching before and af
 - 2026-12-23, slice 10: 07.6, the conjure buttons (D010, styling list B38). They are made by the shared button with the secure template passed through, so fill, edge, hover and cold-on-hide are the ones "Give" has; the hand-made button and label are gone, and Supplies.lua leaves the look rule's own-control list (36 in 22 files). Type, spell, clicks, the frame ref and the combat snippet are as before. Each is 88 wide with the small font and the panel 200 (was 170), so the longest text fits. Tests first: the look, hover and leaving, the fit inside the panel, the warlock's single "Healthstone" button, and combat beginning with the mouse on a button: the snippet clears both attributes and hides it, and the button's own hide paint asks nothing the lock refuses (the test fails when a protected call is put into the paint). A colour comparison two test files now use moved to tests/helpers.lua. That the texts read and a click conjures in the game is added to the owner's 11.1. 07.6 stays open on the compass answer only.
 - 2026-12-24, slice 11: the compass answer (D011): the reading was right, a setting between see-through and solid, and the default is how it draws today. To build.
 - 2026-12-24, slice 12: 07.6, the compass (B29, D011). A toggle, "See-through compass bar", off by default: off draws the bar as before (the half black over the window background, solid); on makes the border's fill see-through and leaves the half black and the edge. Applied where the bar is shown or hidden, so at login and at once on a change. Tests first (two failed): default, live both ways, saved on at login. 07.6 closes; how both look in play is added to the owner's 11.1.
+- 2026-12-24: the hindsight checkpoint, as far as it goes before the owner's answers. Sweep: every style token and kit function has a user; the sample row's buttons take the kit's default height. Review recorded: DO NOT CLOSE until 07.3 and 07.5. Checks after the last change: python tests/run.py exit 0, lint 217 files 0 warnings, 2421 of 2421 behaviour tests passed.
