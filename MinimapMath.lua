@@ -4,7 +4,7 @@
 -- Not yet checked in the game: the zoom table (a "verify" item in docs/design-notes.md).
 local HB = HaploBox
 
--- Minimap diameter in yards per zoom level (as in HereBeDragons). verify on Forever.
+-- Minimap diameter in yards per zoom level. verify on Forever.
 local OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
 local INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
 -- A map position (0..1) in world yards: the continent, then world x (north) and world y
@@ -102,7 +102,7 @@ local function minimapScale()
 		yards = type(r) == "number" and r > 0 and r * 2 or nil
 	else
 		local zoom = Minimap:GetZoom() or 0
-		-- indoor or outdoor zoom, as HereBeDragons reads it: whichever CVar the
+		-- indoor or outdoor zoom: whichever CVar the
 		-- current zoom matches; IsIndoors only when both match
 		local out, inside = tonumber(HB.CVar("minimapZoom")), tonumber(HB.CVar("minimapInsideZoom"))
 		local indoors
@@ -150,7 +150,6 @@ end
 
 -- A map position to a minimap offset in pixels, or nil when off this map.
 local function mapToOffset(mapID, x, y, snap)
-	snap = snap or snapshot()
 	if not snap or snap.map ~= mapID then return end
 	local east, north = (x - snap.px) * snap.w, (snap.py - y) * snap.h
 	return (east * snap.c + north * snap.s) / snap.ypp, (-east * snap.s + north * snap.c) / snap.ypp

@@ -87,11 +87,9 @@ end
 -- the class colour of a class file name ("MAGE"), or nil: the game's own colour,
 -- then a class-colour addon's table, then the built-in one
 function S.ClassColor(classFile)
-	if (issecretvalue and issecretvalue(classFile)) or classFile == nil then return nil end
-	if C_ClassColor and C_ClassColor.GetClassColor then
-		local ok, c = pcall(C_ClassColor.GetClassColor, classFile)
-		if ok and c then return c.r, c.g, c.b end
-	end
+	if HB.secret(classFile) or classFile == nil then return nil end
+	local game = HB.Call(C_ClassColor and C_ClassColor.GetClassColor, classFile)
+	if game then return game.r, game.g, game.b end
 	-- each table on its own: a class-colour addon may list only some classes
 	local c = (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[classFile])
 		or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile])

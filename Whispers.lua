@@ -60,10 +60,9 @@ end
 local function relayNotFound(msg)
 	local name = notFoundPattern and msg:match(notFoundPattern)
 	local w = name and relayWatch[HB.Norm(name) or name]
-	if not w then return false end
+	if not w then return end
 	relayWatch[HB.Norm(name) or name] = nil
 	HB.Whisper(w.leader, "K|" .. w.who .. "|fail")
-	return true
 end
 
 local function onWhisper(text, sender, _, _, _, flag)
@@ -186,9 +185,9 @@ end
 function M:OnEnable()
 	routeEpoch = HB.LoginEpoch("whisperRouteEpoch")
 	-- whisper messages carry free text (which may contain "|"), so they are matched whole
-	self:RegisterComm("W", function(sender, msg) onWhisperForward(sender, msg) end)
-	self:RegisterComm("Y", function(sender, msg) onReplyRequest(sender, msg) end)
-	self:RegisterComm("K", function(sender, msg) onRelayResult(sender, msg) end)
+	self:RegisterComm("W", onWhisperForward)
+	self:RegisterComm("Y", onReplyRequest)
+	self:RegisterComm("K", onRelayResult)
 	self:RegisterSlash("r", Reply, "<text> - leader: reply to the last forwarded whisper, through the toon that got it")
 	self:RegisterSlash("reply", Reply)
 	self:RegisterSlash("rl", ReplyLine, "<line> <text> - leader: reply to one forwarded whisper (a click on its name types this)")

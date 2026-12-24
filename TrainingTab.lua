@@ -84,7 +84,7 @@ local function draw(page, mine, recipes)
 			add("Needs an earlier rank first: " .. #mine.missing, nil, ORANGE, nil, true)
 			for _, s in ipairs(mine.missing) do add(spellLine(s), nil, GREY, s.id) end
 		end
-		for l = mine.level + 1, mine.level + 2 do
+		for l = mine.level + 1, mine.level + HB.Training.SOON do
 			local list = mine.soon[l]
 			if list then
 				add("Level " .. l .. ": " .. #list, nil, YELLOW, nil, true)

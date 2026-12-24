@@ -123,7 +123,7 @@ end
 -- empty-slot tint by bag kind and the dimming of search and bag hover. Only our own
 -- textures, font strings and alpha; nothing the game's item actions read.
 local function extras(b)
-	if b.hbLevel then return b end
+	if b.hbLevel then return end
 	b.hbLevel = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	b.hbLevel:SetPoint("TOPLEFT", 2, -2)
 	b.hbSet = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
@@ -134,7 +134,6 @@ local function extras(b)
 	b.hbTint:SetAllPoints()
 	b.hbFree = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
 	b.hbFree:SetPoint("CENTER")
-	return b
 end
 
 local itemInfo = HB.ItemInfo   -- name, quality, level, ...

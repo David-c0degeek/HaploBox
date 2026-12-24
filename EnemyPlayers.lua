@@ -841,11 +841,9 @@ local function redraw()
 	win.guildNote:SetText(guild and HB.EnemyGuild.Status() or "")
 end
 
-local redrawQueued = false
+local redrawNext = HB.NextFrame(redraw)
 function queueRedraw()
-	if redrawQueued or not (win and win:IsShown()) then return end
-	redrawQueued = true
-	C_Timer.After(0, function() redrawQueued = false redraw() end)
+	if win and win:IsShown() then redrawNext() end
 end
 
 -- one redraw loop while the window shows; a show while its timer waits only redraws

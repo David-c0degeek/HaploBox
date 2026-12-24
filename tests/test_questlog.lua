@@ -596,7 +596,7 @@ end)
 test("the Guide page's picker: a dungeon from the Dungeons menu, back to a zone", function()
 	local page, tabs = guideLog()
 	HB.Guide.Zones = function() return { { map = 1431, name = "Duskwood" } } end
-	HB.QuestDB.Dungeons = function() return { { id = 717, area = 717, name = "The Stockade", areas = { [717] = true }, entrances = {} } } end
+	HB.QuestDB.Dungeons = function() return { { id = 717, name = "The Stockade", areas = { [717] = true }, entrances = {} } } end
 	click(tabs.guide)
 	page.zone.scripts.OnClick(page.zone)
 	local menu

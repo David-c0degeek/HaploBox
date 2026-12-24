@@ -41,7 +41,6 @@ local M = HB.NewModule("dispels", {
 				help = "Like Decursive: a click on the bar stops what you are casting and casts the cure at once (a pet's cure leaves your own cast alone)." },
 			{ "decurseSize", "cycle", "Decurse bar square size", choices = { "16", "20", "28", "36", "48", "64", "80", "96", "128" },
 				range = { 12, 160 },   -- presets; a layout may hold another size the bar can draw
-				text = { ["16"] = "16", ["20"] = "20", ["28"] = "28", ["36"] = "36", ["48"] = "48", ["64"] = "64", ["80"] = "80", ["96"] = "96", ["128"] = "128" },
 				help = "Bigger squares are easier to click. Kept in this view's layout with the bar's place (and sent with the layouts), so the Main view and each Follower view can have their own." },
 		},
 	},

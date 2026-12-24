@@ -270,7 +270,7 @@ local function entrances(list, areaMap)
 	return out
 end
 
--- The dungeons: { { id, area, name, areas = { [areaID] = true } (its own and its other
+-- The dungeons: { { id, name, areas = { [areaID] = true } (its own and its other
 -- areas), entrances = { { map, x, y } } } } by name; the name is the client's, else
 -- QuestieDB's, else "area <id>". A dungeon played in wings is one entry per wing instead,
 -- with the wing's name, its id area * 100 + its place in the list, npcs (a set: those that
@@ -296,7 +296,7 @@ function Q.Dungeons()
 			local doors = entrances(row[4], areaMap)
 			if not (others and doors) then return nil end
 			local name = HB.Str(HB.Read("string", C_Map.GetAreaInfo, area)) or HB.Str(row[1]) or ("area " .. area)
-			local d = { id = area, area = area, name = name, areas = { [area] = true }, entrances = doors }
+			local d = { id = area, name = name, areas = { [area] = true }, entrances = doors }
 			for _, other in ipairs(others) do d.areas[other] = true end
 			local wings = WINGS[area]
 			if wings then
@@ -308,7 +308,7 @@ function Q.Dungeons()
 					local own = w.door and rows[w.door]
 					local wingDoors = own and type(own) == "table" and entrances(own[4], areaMap)
 					if own and not wingDoors then return nil end
-					out[#out + 1] = { id = area * 100 + i, area = area, name = w.name, areas = d.areas,
+					out[#out + 1] = { id = area * 100 + i, name = w.name, areas = d.areas,
 						entrances = wingDoors or doors, npcs = set(w.npcs), wingNpcs = all }
 				end
 			else
@@ -721,7 +721,7 @@ end
 -- The quest's objectives, one entry each in QuestieDB's order: creature, object and
 -- item rows, kill credit (all its NPCs), spell (with the item it needs, if any), the
 -- area to reach (triggerEnd) and the hidden ones (extraObjectives). Each entry:
--- { kind, ids, text, group, row, index (extraObjectives' objective index), item (a
+-- { kind, ids, text, index (extraObjectives' objective index), item (a
 -- spell's item), refs (extra: { kind, id } list), spawns (area and extra: places), icon
 -- (extra: the picture QuestieDB names, in its numbering) }.
 -- The order is QuestieDB's, not the quest log's: matching an entry to the game's
@@ -740,7 +740,7 @@ function Q.Objectives(questID)
 			local row = rows[r]
 			local text = type(row) == "table" and rowText(row[2])
 			if not (type(row) == "table" and whole(row[1]) and text ~= false) then return nil end
-			out[#out + 1] = { kind = KINDS[g], ids = { row[1] }, text = text, group = g, row = r }
+			out[#out + 1] = { kind = KINDS[g], ids = { row[1] }, text = text }
 		end
 	end
 	local credits = groups[5]
@@ -751,7 +751,7 @@ function Q.Objectives(questID)
 		local list = type(row) == "table" and ids(row[1])
 		local text = type(row) == "table" and rowText(row[3])
 		if not (list and #list > 0 and text ~= false) then return nil end
-		out[#out + 1] = { kind = "killcredit", ids = list, text = text, group = 5, row = r }
+		out[#out + 1] = { kind = "killcredit", ids = list, text = text }
 	end
 	local spells = groups[6]
 	n = spells == nil and 0 or dense(spells)
@@ -761,7 +761,7 @@ function Q.Objectives(questID)
 		local text = type(row) == "table" and rowText(row[2])
 		local item = type(row) == "table" and row[3]
 		if not (type(row) == "table" and whole(row[1]) and text ~= false and type(item) == "number") then return nil end
-		out[#out + 1] = { kind = "spell", ids = { row[1] }, text = text, item = whole(item) and item or nil, group = 6, row = r }
+		out[#out + 1] = { kind = "spell", ids = { row[1] }, text = text, item = whole(item) and item or nil }
 	end
 	local okT, trigger = field(reader, questID, "triggerEnd")
 	if not okT then return nil end
@@ -788,7 +788,7 @@ function Q.Objectives(questID)
 			refs[i] = { kind = kind, id = ref[2] }
 		end
 		out[#out + 1] = { kind = "extra", ids = {}, text = text, refs = refs, spawns = spawns,
-			index = whole(index) and index or nil, icon = whole(row[2]) and row[2] or nil, group = "extra", row = r }
+			index = whole(index) and index or nil, icon = whole(row[2]) and row[2] or nil }
 	end
 	return out
 end

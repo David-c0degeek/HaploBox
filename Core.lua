@@ -2302,8 +2302,6 @@ SlashCmdList.HAPLOBOX = function(input)
 		end
 	elseif cmd == "frame" then
 		local a, b = rest:lower():match("^(%S*)%s*(.-)$")
-		local alias = { on = "show", off = "hide", all = "show", leader = "auto" }
-		a = alias[a] or a
 		-- one row part each, switched on and off
 		local PART_SWITCHES = { xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
 			buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",

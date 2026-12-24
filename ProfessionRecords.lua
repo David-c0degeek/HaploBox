@@ -18,7 +18,7 @@ local COLOURS = { [0] = "orange", [1] = "yellow", [2] = "green", [3] = "grey" }
 local session = 0   -- grows when a profession window opens or closes
 local open = false
 
-local function number(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
+local number = HB.Finite
 
 local function records()
 	if type(HaploBoxCharDB.profRecords) ~= "table" then HaploBoxCharDB.profRecords = {} end
@@ -66,7 +66,7 @@ local function record(asked, profession)
 	local all = records()
 	local r = type(all[p.id]) == "table" and all[p.id] or {}
 	if type(r.recipes) ~= "table" then r.recipes = {} end
-	local now = GetServerTime()
+	local now = HB.ServerTime()
 	r.name, r.skill, r.max, r.at = p.name, p.skill, p.max, now
 	for _, id in ipairs(ids) do
 		id = HB.Readable(id, "number")

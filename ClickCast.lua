@@ -329,24 +329,22 @@ end
 -- One frame: taken from click-casting addons and bound, or handed back. Out of combat.
 local function applyFrame(f, binds, own)
 	local given = HB.ClickCastGiven or {}
-	do
-		if own then
-			if given[f] then
-				ClickCastFrames[f] = nil   -- a click-casting addon lets go of it first
-				given[f] = nil
-			end
-			clearOurs(f)
-			write(f, binds)
-			f:RegisterForClicks("AnyUp")
-		elseif f.hbClickKeys or f.hbTaken then
-			clearOurs(f)
-			f:RegisterForClicks("AnyUp")
-			ClickCastFrames = ClickCastFrames or {}
-			ClickCastFrames[f] = true      -- handed back as it was before
-			given[f] = true
+	if own then
+		if given[f] then
+			ClickCastFrames[f] = nil   -- a click-casting addon lets go of it first
+			given[f] = nil
 		end
-		f.hbTaken = own or nil
+		clearOurs(f)
+		write(f, binds)
+		f:RegisterForClicks("AnyUp")
+	elseif f.hbClickKeys or f.hbTaken then
+		clearOurs(f)
+		f:RegisterForClicks("AnyUp")
+		ClickCastFrames = ClickCastFrames or {}
+		ClickCastFrames[f] = true      -- handed back as it was before
+		given[f] = true
 	end
+	f.hbTaken = own or nil
 end
 
 -- The one way bindings reach the frames: out of combat, in one pass.

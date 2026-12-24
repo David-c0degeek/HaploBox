@@ -233,7 +233,8 @@ end
 
 -- beside the spellbook, on the side with room (right first); clamped to the screen
 -- blizzard: spellbook-frame
-local function dock(f, gap)
+local function dock(f)
+	local gap = 4
 	local spells = PlayerSpellsFrame  -- blizzard: spellbook-frame
 	if not (spells and f) then return end
 	f:ClearAllPoints()
@@ -256,7 +257,7 @@ function stopClickBind()
 	if not active then return end
 	active = false
 	if overlay then overlay:Hide() overlay.panel:Hide() end
-	if toggle and bookShown() then dock(toggle, 4) toggle:Show() end
+	if toggle and bookShown() then dock(toggle) toggle:Show() end
 	refreshLabels()
 	setToggleText()
 end
@@ -297,7 +298,7 @@ function HB.StartClickBind()
 	overlay:SetAllPoints(area)
 	active = true
 	overlay:Show()
-	dock(overlay.panel, 4)
+	dock(overlay.panel)
 	overlay.panel:Show()
 	if toggle then toggle:Hide() end
 	refreshLabels()
@@ -315,7 +316,7 @@ function HB.Test.ClickBindEntryShown() return toggle ~= nil and toggle:IsShown()
 local hookedGame = false
 local function showEntry()
 	if not toggle then return end
-	if bookShown() and not active then dock(toggle, 4) toggle:Show() else toggle:Hide() end
+	if bookShown() and not active then dock(toggle) toggle:Show() else toggle:Hide() end
 end
 -- the first time a book opens with no bindings, one line says where to start
 local function hint()

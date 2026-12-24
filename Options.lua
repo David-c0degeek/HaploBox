@@ -879,8 +879,8 @@ end
 local WIN_W, WIN_H, SIDE_W, HEAD_H, FOOT_H, ROW_H = 820, 580, 208, 58, 44, 24
 local CONTENT_W = WIN_W - SIDE_W - 44
 
--- old section names still open the page that holds those settings now
-local ALIASES = { frame = "teamframe", follow = "alerts", config = "team", profile = "profiles" }
+-- short words for a page
+local ALIASES = { frame = "teamframe", follow = "alerts" }
 
 local win, scroll, sideRows, searchBox, results, sideScroll, expanded
 local pages, pageById, panes, current, lastPage = nil, {}, {}, nil, "team"
@@ -1321,7 +1321,7 @@ local function createWindow()
 	win:SetScript("OnHide", function() UI.CloseMenus() end)
 end
 
--- the page an id opens: a page id, an old section name, or the last page
+-- the page an id opens: a page id, a short word for one, or the last page
 local function resolve(id)
 	id = id and ALIASES[id] or id
 	if id == "nodes" and not (HB.GetModule("nodes") or {}).enabled then id = "modules" end

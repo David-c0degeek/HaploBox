@@ -340,7 +340,6 @@ local function resolvePending()
 		trade.pending = nil
 		trade.advance = p.session   -- auto-fill may take the next step, once
 		setStatus("Gave " .. p.count .. (p.extra and " more." or "."))
-		return "counted"
 	elseif name == nil and link == nil and HB.CursorEmpty() then
 		-- only an observed return counts: the same item and its whole count back in its
 		-- bag slot, unlocked (a split's remainder alone is not a return)
@@ -348,7 +347,6 @@ local function resolvePending()
 		if id == p.id and n == p.srcCount and locked == false then
 			trade.pending = nil
 			setStatus("That stack did not go in: click again.")
-			return "returned"
 		end
 	end
 end

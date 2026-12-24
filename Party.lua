@@ -657,7 +657,7 @@ local function updateFocus(r)
 end
 
 -- Level, XP, bags and gold come from the toon itself (HB.stats). A toon without
--- this version of HaploBox, or one that has not reported yet, shows a dash.
+-- HaploBox, or one that has not reported yet, shows a dash.
 local function bagColor(free)
 	if free == 0 then return "|cffff5544" elseif free <= 5 then return "|cffffaa33" end
 	return "|cffdddddd"
@@ -1413,8 +1413,8 @@ function HB.Test.TeamHeaderActive() return header and header:IsShown() and HB.db
 
 -- Position is stored as the top-left corner in UIParent units (so it fits another
 -- screen like every other frame's), so resizing grows right and down.
--- f: the frame placed (the team frame's container unless given)
-local function toOwn(f) return (UIParent:GetEffectiveScale() or 1) / ((f or container):GetEffectiveScale() or 1) end
+-- f: the frame placed
+local function toOwn(f) return (UIParent:GetEffectiveScale() or 1) / (f:GetEffectiveScale() or 1) end
 -- the full eight by five raid at the current raid tile size, in the frame's own units
 local function raidFootprint() return 8 * (rowW() + GAP) - GAP, 5 * (fullH() + GAP) - GAP end
 

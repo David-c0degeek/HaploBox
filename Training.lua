@@ -59,16 +59,15 @@ local NPC_GUIDS = { Creature = true, Vehicle = true }
 
 -- the GUID of the trainer we talk to and its NPC ID, or nil
 local function trainer()
-	local ok, guid = HB.PCall(UnitGUID, "npc")
-	guid = ok and HB.Readable(guid, "string")
+	local guid = HB.Read("string", UnitGUID, "npc")
 	if not guid then return nil end
 	local id = HB.NpcIDFromGUID(guid, NPC_GUIDS)
 	if id then return guid, id end
 end
 
 local function tradeskills()
-	local ok, kind = HB.PCall(C_Trainer and C_Trainer.GetTrainerType)
-	return ok and Enum and Enum.TrainerType and HB.Readable(kind, "number") == Enum.TrainerType.Tradeskills
+	local kind = HB.Read("number", C_Trainer and C_Trainer.GetTrainerType)
+	return kind ~= nil and Enum and Enum.TrainerType and kind == Enum.TrainerType.Tradeskills
 end
 
 -- an optional value: absent (nil) is fine; anything else must be readable and of the type
@@ -107,8 +106,7 @@ local function record(asked, guid, id)
 		if not (ok and HB.Readable(on, "boolean")) then complete = false end
 	end
 	local services = {}
-	local ok, n = HB.PCall(GetNumTrainerServices)
-	n = ok and HB.Readable(n, "number") or 0
+	local n = HB.Read("number", GetNumTrainerServices) or 0
 	for i = 1, n do
 		local s = service(i)
 		if s then services[#services + 1] = s else complete = false end
@@ -116,8 +114,7 @@ local function record(asked, guid, id)
 	if #services == 0 then complete = false end
 	HaploBoxCharDB.trainers = HaploBoxCharDB.trainers or {}
 	local t = HaploBoxCharDB.trainers[id] or {}
-	local okN, name = HB.PCall(UnitName, "npc")
-	t.name = okN and HB.Readable(name, "string") or t.name
+	t.name = HB.Read("string", UnitName, "npc") or t.name
 	local seen = { at = GetServerTime(), services = services }
 	if complete then
 		t.full, t.latest = seen, nil
@@ -145,6 +142,7 @@ end
 
 -- ---------------------------------------------------------------- this toon
 local SOON = 2   -- levels ahead listed as coming
+HB.Training.SOON = SOON
 
 -- known: in the spellbook, or a later rank of the same ability is (ranks that replace
 -- each other: the class table's overriddenGroups)
@@ -167,9 +165,8 @@ local function knownIn(groups)
 end
 
 local function spellRow(s)
-	local ok, sub = HB.PCall(C_Spell and C_Spell.GetSpellSubtext, s.id)
 	return { id = s.id, cost = s.cost, name = HB.SpellName(s.id) or ("spell " .. s.id),
-		rank = ok and HB.Readable(sub, "string") or nil }
+		rank = HB.Read("string", C_Spell and C_Spell.GetSpellSubtext, s.id) }
 end
 
 -- This toon's class spells: { level, now = { spells, cost }, soon = { [level] = spells },

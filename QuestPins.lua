@@ -430,7 +430,7 @@ local function pinSize(p)
 	return MINIMAP_PIN * (p.kind == "town" and HB.db.questPinMinimapTownScale or HB.db.questPinMinimapScale)
 end
 
--- another map's points count on the minimap within HereBeDragons' reach: east plus north
+-- another map's points count on the minimap within a fixed reach: east plus north
 -- distance in yards on the player's map, so turning does not change them
 local NEIGHBOUR_YARDS = 500
 
@@ -551,10 +551,8 @@ local function toWorld(id)
 	if worlds[id] ~= nil then return worlds[id] end
 	local s = {}
 	for i, v in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 } }) do
-		local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, id, CreateVector2D(v[1], v[2]))
-		cont = ok and HB.Readable(cont, "number")
-		local x, y = ok and HB.ReadField(pos, "x", "number"), ok and HB.ReadField(pos, "y", "number")
-		if not (cont and x and y) or (s[1] and s[1].cont ~= cont) then s = nil break end
+		local cont, x, y = HB.MinimapMath.WorldPos(id, v[1], v[2])
+		if not cont or (s[1] and s[1].cont ~= cont) then s = nil break end
 		s[i] = { cont = cont, x = x, y = y }
 	end
 	local w = false

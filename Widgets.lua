@@ -13,8 +13,8 @@ HB.UI = UI
 local AMBER = { 1.00, 0.67, 0.00 }
 UI.AMBER = AMBER
 
-local function fill(frame, layer, r, g, b, a)
-	local t = frame:CreateTexture(nil, layer or "BACKGROUND")
+local function fill(frame, r, g, b, a)
+	local t = frame:CreateTexture(nil, "BACKGROUND")
 	t:SetAllPoints()
 	t:SetColorTexture(r, g, b, a or 1)
 	return t
@@ -30,8 +30,8 @@ local function edge(frame, r, g, b)
 end
 UI.Edge = edge
 
-local function label(frame, template)
-	local fs = frame:CreateFontString(nil, "ARTWORK", template or "HaploBoxGameFontHighlight")
+local function label(frame)
+	local fs = frame:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlight")
 	fs:SetPoint("LEFT", 6, 0)
 	fs:SetPoint("RIGHT", -6, 0)
 	fs:SetWordWrap(false)
@@ -115,7 +115,7 @@ end
 function UI.Toggle(parent)
 	local t = CreateFrame("CheckButton", nil, parent)
 	t:SetSize(34, 16)
-	t.track = fill(t, "BACKGROUND", S.Color("unknown"))
+	t.track = fill(t, S.Color("unknown"))
 	t.knob = t:CreateTexture(nil, "ARTWORK")
 	t.knob:SetSize(12, 12)
 	t.Paint = function(self)
@@ -211,7 +211,7 @@ local function menuRow(m, i)
 	local r = m.rows[i]
 	if r then return r end
 	r = CreateFrame("Button", nil, m)
-	r.bg = fill(r, "BACKGROUND", 0, 0, 0, 0)
+	r.bg = fill(r, 0, 0, 0, 0)
 	r.label = label(r)
 	r.box = CreateFrame("Frame", nil, r)
 	r.box:SetSize(BOX, BOX)
@@ -445,7 +445,7 @@ function UI.ScrollArea(parent)
 	bar:SetWidth(4)
 	bar:EnableMouse(true)
 	bar:SetValueStep(1)
-	bar.track = fill(bar, "BACKGROUND", S.Color("rowBg"))
+	bar.track = fill(bar, S.Color("rowBg"))
 	bar.thumb = bar:CreateTexture(nil, "ARTWORK")
 	bar.thumb:SetSize(4, 30)
 	bar:SetThumbTexture(bar.thumb)
@@ -507,7 +507,7 @@ function UI.SectionHeader(parent, text, y, width)
 	line:SetPoint("TOPLEFT", 8, y - 24)
 	line:SetSize(width - 16, 1)
 	line:SetColorTexture(S.Color("divider"))
-	return y - 32, fs
+	return y - 32
 end
 
 -- ---------------------------------------------------------------- questions
