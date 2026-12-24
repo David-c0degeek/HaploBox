@@ -70,6 +70,15 @@ K.Add("login", function()
 		for _, path in ipairs({ "Border", "Header.LeftBG", "Header.RightBG", "Header.CenterBG" }) do K.Fade(K.Find(menu, path)) end
 		K.Title(K.Find(menu, "Header.Text"), 16)
 		K.Pool(menu, "InitButtons", "buttonPool", menuButton)
+		-- each build sets every button's enter and leave scripts again
+		local function rehover()
+			local pool = K.Find(menu, "buttonPool")
+			if not pool then return end
+			for b in pool:EnumerateActive() do K.Hover(b) end
+		end
+		hooksecurefunc(menu, "InitButtons", function()
+			if InCombatLockdown() then HB.AfterCombat(rehover, rehover) else rehover() end
+		end)
 	end
 
 	-- The settings title belongs to the edge frame.

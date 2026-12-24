@@ -853,6 +853,78 @@ test("a window that cannot take our backdrop: nothing of it faded", function()
 	ItemSocketingFrame, GuildControlUI, GuildControlUITopBg, GameMenuFrame = nil, nil, nil, nil
 end)
 
+-- the client's AddButton sets a pooled button's enter and leave scripts on every build of the
+-- menu (to nil for an enabled button, to a tooltip for a disabled one with a reason)
+test("the game menu's buttons keep their hover look when the menu is built again", function()
+	local menu = frame("Frame", "GameMenuFrame")
+	local b, late = frame("Button"), frame("Button")
+	local active = { [b] = true }
+	menu.buttonPool = { EnumerateActive = function() return pairs(active) end }
+	local tip = function() end
+	local mode = "enabled"
+	menu.InitButtons = function()
+		if mode == "untouched" then return end
+		for m in pairs(active) do
+			m:SetScript("OnEnter", mode == "disabled" and tip or nil)
+			m:SetScript("OnLeave", mode == "disabled" and tip or nil)
+		end
+	end
+	on()
+	local function count(m, script) return #(m.hooks and m.hooks[script] or {}) end
+	local function hovers(m, what)
+		runHooks(m, "OnEnter")
+		fillIs(m, "hover", what .. ": lit under the mouse")
+		runHooks(m, "OnLeave")
+		fillIs(m, "control", what .. ": plain again")
+	end
+	hovers(b, "first build")
+	for i = 1, 3 do
+		menu:InitButtons()
+		eq(count(b, "OnEnter") .. " " .. count(b, "OnLeave"), "1 1", "one pair of hooks after rebuild " .. i)
+		hovers(b, "rebuild " .. i)
+	end
+	mode = "untouched"
+	menu:InitButtons()
+	eq(count(b, "OnEnter"), 1, "a pass that leaves the scripts alone adds nothing")
+	mode = "enabled"
+	active[late] = true
+	menu:InitButtons()
+	eq(count(late, "OnEnter") .. " " .. count(late, "OnLeave"), "1 1", "a button skinned in this pass gets one pair")
+	local odd = frame("Button")
+	odd.IsForbidden = function() return true end
+	active[odd] = true
+	menu:InitButtons()
+	eq(count(odd, "OnEnter"), 0, "a button the skin left alone gets no hook")
+	active[odd] = nil
+	local fill, paints = made[b].hbBorder.bg, 0
+	local set = fill.SetColorTexture
+	fill.SetColorTexture = function(...) paints = paints + 1 return set(...) end
+	runHooks(b, "OnEnter")
+	eq(paints, 1, "one repaint for one enter")
+	runHooks(b, "OnLeave")
+	fill.SetColorTexture = set
+	mode = "disabled"
+	menu:InitButtons()
+	eq(count(b, "OnEnter"), 0, "the client's tooltip script on a disabled button is left alone")
+	eq(b:GetScript("OnEnter"), tip, "and is still the client's")
+	mode = "enabled"
+	menu:InitButtons()
+	hovers(b, "enabled again")
+	local get = b.GetScript
+	b.GetScript = function() error("refused") end
+	menu:InitButtons()
+	eq(count(b, "OnEnter"), 0, "a script that cannot be read is not taken for an empty one")
+	b.GetScript = get
+	W.combat = true
+	menu:InitButtons()
+	eq(count(b, "OnEnter"), 0, "in combat nothing is hooked")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	hovers(b, "after combat")
+	eq(count(b, "OnEnter"), 1, "one pair after combat")
+	GameMenuFrame = nil
+end)
+
 -- the collections journal (protected, so skinned out of combat only) and the transmogrifier
 -- with its tab system's pooled tabs
 test("collections: the journal after combat when it loads in combat; the wardrobe's pooled tabs follow their selection", function()

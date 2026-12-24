@@ -91,20 +91,33 @@ local function paint(b)
 	border.bg:SetColorTexture(St.Color(down and "bg" or (on and hot[b]) and "hover" or border.bgToken))
 	if bd.glyph then UI.GlyphColor(bd.glyph, on) end
 end
--- repaints on the mouse, a press, a hide and an enable change, and once now; a frame that
--- is no button (a side tab can be a plain frame) lacks some of these scripts
+-- a frame that is no button (a side tab can be a plain frame) lacks some of these scripts
+local function hook(b, script, fn)
+	if HB.Call(b.HasScript, b, script) == true then b:HookScript(script, function(self) fn(self) paint(self) end) end
+end
+local function hover(b)
+	hook(b, "OnEnter", function(self) hot[self] = true end)
+	hook(b, "OnLeave", function(self) hot[self] = nil end)
+end
+-- repaints on the mouse, a press, a hide and an enable change, and once now
 local function states(b)
-	local function on(script, fn)
-		if HB.Call(b.HasScript, b, script) == true then b:HookScript(script, function(self) fn(self) paint(self) end) end
-	end
-	on("OnEnter", function(self) hot[self] = true end)
-	on("OnLeave", function(self) hot[self] = nil end)
-	on("OnMouseDown", function(self) held[self] = true end)
-	on("OnMouseUp", function(self) held[self] = nil end)
-	on("OnHide", function(self) hot[self], held[self] = nil, nil end)
-	on("OnEnable", function() end)
-	on("OnDisable", function() end)
+	hover(b)
+	hook(b, "OnMouseDown", function(self) held[self] = true end)
+	hook(b, "OnMouseUp", function(self) held[self] = nil end)
+	hook(b, "OnHide", function(self) hot[self], held[self] = nil, nil end)
+	hook(b, "OnEnable", function() end)
+	hook(b, "OnDisable", function() end)
 	paint(b)
+end
+
+-- The hover hooks once more, for a skinned control whose owner sets its enter and leave
+-- scripts again (a new script drops the hooks on the old one). Only onto an enter script
+-- read as empty, so a pair is never added to a pair.
+-- blizzard: skins
+function K.Hover(b)
+	if type(skinned[b]) ~= "table" or not usable(b) then return end
+	local ok, script = HB.PCall(b.GetScript, b, "OnEnter")
+	if ok and script == nil then hover(b) end
 end
 
 local STATES = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }

@@ -156,20 +156,13 @@ local function paintMeter(w, kind, seg)
 				else
 					pcall(row.bar.SetMinMaxValues, row.bar, 0, orDefault(max, 1))
 					pcall(row.bar.SetValue, row.bar, orDefault(e.totalAmount, 0))
-					-- both amounts in the client's short form: a hidden number gives a hidden
-					-- text; no numbers when one is missing
+					-- both amounts through the client, which takes a hidden number and gives a
+					-- hidden text; no numbers when one is missing. The total in the short form;
+					-- the per-second amount as a whole number, since the short form keeps every
+					-- decimal of a number under a thousand
 					-- blizzard: short-numbers
 					local okT, total = HB.PCall(AbbreviateNumbers, e.totalAmount)
-					-- the client's short form keeps every decimal of a number under a thousand:
-					-- cut to two
-					local rate = e.amountPerSecond
-					if plainNumber(rate) then
-						local hundredths = math.floor(rate * 100)
-						-- an exact hundredth can multiply to just under it (0.29 * 100)
-						if (hundredths + 1) / 100 == rate then hundredths = hundredths + 1 end
-						rate = hundredths / 100
-					end
-					local okP, ps = HB.PCall(AbbreviateNumbers, rate)
+					local okP, ps = HB.PCall(C_StringUtil.FloorToNearestString, e.amountPerSecond)
 					if okT and okP then put(row.right, "%s (%s)", total, ps) else row.right:SetText("") end
 				end
 				setRow(row, r, g, b)

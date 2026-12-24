@@ -3637,6 +3637,8 @@ end
 {Arguments={1={Name="spellID",Nilable=false,Type="number"},2={Default="Player",Name="spellBank",Nilable=false,Type="SpellBookSpellBank"}},Documentation={1="Returns true if a player knows a spell. This function can also return true for spells that aren't in the spellbook, such as temporarily-granted abilities"},Name="IsSpellKnown",Returns={1={Name="isKnown",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",Type="Function"}
 === C_SpellBook.PickupSpellBookItem ===
 {Arguments={1={Name="spellBookItemSlotIndex",Nilable=false,Type="luaIndex"},2={Name="spellBookItemSpellBank",Nilable=false,Type="SpellBookSpellBank"}},Name="PickupSpellBookItem",SecretArguments="AllowedWhenUntainted",Type="Function"}
+=== C_StringUtil.FloorToNearestString ===
+{Arguments={1={Name="number",Nilable=false,Type="number"}},Name="FloorToNearestString",Returns={1={Name="text",Nilable=false,Type="string"}},SecretArguments="AllowedWhenTainted",Type="Function"}
 === C_SuperTrack.GetSuperTrackedQuestID ===
 {Name="GetSuperTrackedQuestID",Returns={1={Name="questID",Nilable=true,Type="number"}},Type="Function"}
 === C_SuperTrack.IsSuperTrackingUserWaypoint ===
@@ -41843,6 +41845,10 @@ MinimapFrameAPI: {Arguments={},Name="GetZoom",Returns={1={Name="zoomFactor",Nila
 SimpleFrameScriptObjectAPI: {Arguments={},Name="HasAnySecretAspect",Returns={1={Name="hasSecretAspect",Nilable=false,Type="bool"}},SecretReturnsForAspect={1=Enum.SecretAspect.ObjectSecrets},Type="Function"}
 === method HasFocus ===
 SimpleEditBoxAPI: {Arguments={},ChecksForbiddenAspects={1={Argument="self",Aspect=Enum.ForbiddenAspect.QueryFocus}},Name="HasFocus",Returns={1={Name="hasFocus",Nilable=false,Type="bool"}},Type="Function"}
+=== method HasScript ===
+SimpleAnimAPI: {Arguments={1={Name="scriptName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="HasScript",Returns={1={Name="hasScript",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
+SimpleAnimGroupAPI: {Arguments={1={Name="scriptName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="HasScript",Returns={1={Name="hasScript",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
+SimpleScriptRegionAPI: {Arguments={1={Name="scriptName",Nilable=false,Type="cstring"}},ConstSecretAccessor=true,Name="HasScript",Returns={1={Name="hasScript",Nilable=false,Type="bool"}},SecretArguments="AllowedWhenUntainted",SecretReturnsForAspect={1=Enum.SecretAspect.ObjectType},Type="Function"}
 === method Hide ===
 FrameAPIModelSceneFrameActorBase: {Arguments={},Name="Hide",Type="Function"}
 SimpleFrameAPI: {Arguments={},IsProtectedFunction=true,Name="Hide",Type="Function"}

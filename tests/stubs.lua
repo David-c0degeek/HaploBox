@@ -382,6 +382,15 @@ C_CurveUtil = {
 -- the client's string helpers that take secret numbers
 C_StringUtil = {
 	TruncateWhenZero = function(n) n = math.floor(n) return n == 0 and "" or tostring(n) end,
+	-- a hidden stand-in gives a new hidden text, with its value in W.floored[text]
+	FloorToNearestString = function(v)
+		if type(v) == "number" then return tostring(math.floor(v)) end
+		if not (W.secrets and W.secrets[v]) then error("bad argument #1 to 'FloorToNearestString' (number expected)", 2) end
+		local s = W.secret()
+		W.floored = W.floored or {}
+		W.floored[s] = v
+		return s
+	end,
 	WrapString = function(infix, prefix, suffix)
 		if infix == "" then return "" end
 		return (prefix or "") .. infix .. (suffix or "")
@@ -719,7 +728,12 @@ local frameMethods = {
 	end,
 	GetAttribute = function(self, k) return self.attrs and self.attrs[k] end,
 	GetFrameRef = function(self, k) return self.attrs and self.attrs["frameref-" .. k] end,
-	SetScript = function(self, k, fn) self.scripts = self.scripts or {} self.scripts[k] = fn end,
+	-- a new script drops the hooks on the old one
+	SetScript = function(self, k, fn)
+		self.scripts = self.scripts or {}
+		self.scripts[k] = fn
+		if self.hooks then self.hooks[k] = nil end
+	end,
 	RegisterForClicks = function(self, ...) self.clicks = table.concat({ ... }, ",") end,
 	-- aura containers (CustomAuraContainerTemplate): the game refuses unit and filter
 	-- changes from addon code in combat here, so a test notices any attempt
@@ -1553,7 +1567,10 @@ frameMethods.HookScript = function(self, k, fn)
 	table.insert(self.hooks[k], fn)
 end
 frameMethods.GetCenter = function(self) return self.cx, self.cy end
-frameMethods.GetScript = function(self, k) return self.scripts and self.scripts[k] end
+-- a hook on an empty script is that script
+frameMethods.GetScript = function(self, k)
+	return self.scripts and self.scripts[k] or self.hooks and self.hooks[k] and self.hooks[k][1] or nil
+end
 frameMethods.GetObjectType = function(self) return self.objectType end
 -- a frame's textures, in the order they were made
 frameMethods.GetRegions = function(self) return unpack(self.textures or {}) end

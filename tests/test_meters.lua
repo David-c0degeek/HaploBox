@@ -50,7 +50,7 @@ test("one damage window in the Main view, sorted by the game, numbers in the cli
 	eq(shown(win(1)), true, "window")
 	eq(win(2), nil, "only one by default")
 	eq(row(1).left.text, "Haplo", "the game's first row first")
-	eq(row(1).right.text, "12.3k (456.4)", "total and per second, each as the client writes it")
+	eq(row(1).right.text, "12.3k (456)", "the total in the client's short form, per second as a whole number")
 	eq(row(2).left.text, "Elya", "realm cut")
 	eq(row(1).bar.max, 12345, "bar scale: the top row")
 	eq(row(1).bar.value, 12345, "bar")
@@ -79,20 +79,16 @@ local function capture(fs)
 	fs.SetFormattedText = function(self, fmt, ...) self.fmt, self.args = fmt, { ... } end
 end
 
-test("a per-second amount is cut to two decimals, rounded down", function()
+test("a per-second amount is a whole number, rounded down; the total keeps the client's short form", function()
 	local list = { { name = "Haplo", totalAmount = 1840, amountPerSecond = 83.636363636364, classFilename = "MAGE" },
 		{ name = "Elya", totalAmount = 1500, amountPerSecond = 1836.5, classFilename = "MAGE" },
 		{ name = "Nyra", totalAmount = 900, amountPerSecond = 0.4, classFilename = "MAGE" },
 		{ name = "Ori", totalAmount = 800, amountPerSecond = 999.999, classFilename = "MAGE" } }
 	setup({ meter = { [0] = list, [9] = {} } })
-	eq(row(1).right.text, "1.8k (83.63)", "two decimals, down")
-	eq(row(2).right.text, "1.5k (1.8k)", "a large one still in the client's short form")
-	eq(row(3).right.text, "900 (0.4)", "fewer decimals stay as they are")
-	eq(row(4).right.text, "800 (999.99)", "just under a thousand is not rounded up over it")
-	list[1].amountPerSecond, list[2].amountPerSecond = 0.29, 0.2899
-	HB.Test.PaintMeters()
-	eq(row(1).right.text, "1.8k (0.29)", "an exact hundredth stays")
-	eq(row(2).right.text, "1.5k (0.28)", "just under it goes down")
+	eq(row(1).right.text, "1.8k (83)", "no decimals")
+	eq(row(2).right.text, "1.5k (1836)", "a large one whole too")
+	eq(row(3).right.text, "900 (0)", "under one")
+	eq(row(4).right.text, "800 (999)", "just under a thousand goes down")
 end)
 
 test("in combat the hidden values go to the bar and the text as they are", function()
@@ -109,18 +105,18 @@ test("in combat the hidden values go to the bar and the text as they are", funct
 	eq(row(1).bar.max, total, "scaled by the top row")
 	eq(row(1).left.fmt, "%s", "name through the format")
 	eq(row(1).left.args[1], name, "the secret name itself")
-	eq(row(1).right.fmt, "%s (%s)", "the client's two short forms through the format")
+	eq(row(1).right.fmt, "%s (%s)", "the client's two texts through the format")
 	local a, b = row(1).right.args[1], row(1).right.args[2]
 	eq(W.abbreviated[a], total, "first the total's")
-	eq(W.abbreviated[b], ps, "then the per-second's")
+	eq(W.floored[b], ps, "then the per-second's, from the client's whole-number text")
 	assert(a ~= b, "two different hidden texts")
-	W.abbreviated = nil
+	W.abbreviated, W.floored = nil, nil
 end)
 
 test("a row with an amount missing shows no numbers, not the ones it had; zero is a number", function()
 	local list = { { name = "Haplo", totalAmount = 12345, amountPerSecond = 456.4, classFilename = "MAGE" } }
 	setup({ meter = { [0] = list, [9] = {} } })
-	eq(row(1).right.text, "12.3k (456.4)", "filled")
+	eq(row(1).right.text, "12.3k (456)", "filled")
 	list[1].amountPerSecond = nil
 	HB.Test.PaintMeters()
 	eq(row(1).right.text, "", "no per-second amount: empty")

@@ -1531,6 +1531,12 @@
    ],
    "hash": "7cbdd57e6a36"
   },
+  "C_StringUtil.FloorToNearestString": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "120942a83d7a"
+  },
   "C_SuperTrack.GetSuperTrackedQuestID": {
    "files": [
     "API documentation"
@@ -8203,6 +8209,12 @@
     "API documentation"
    ],
    "hash": "ca5dedd5639a"
+  },
+  "method HasScript": {
+   "files": [
+    "API documentation"
+   ],
+   "hash": "59f6bc1d55d3"
   },
   "method Hide": {
    "files": [
