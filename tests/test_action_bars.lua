@@ -419,9 +419,153 @@ local function looks(b, what)
 	inset(b, b.CheckedTexture, what .. " CheckedTexture")
 end
 
+local LOOK_ON = { abOwnLook = true }
+-- one button of each kind of bar: the paged main bar, a fixed bar, stance, pet, the exit
+local function oneOfEach()
+	return { main = btn("main", 1), fixed = btn("bottomleft", 1), stance = btn("stance", 1), pet = btn("pet", 1),
+		exit = btn("vehicle", 1) }
+end
+
+test("the game's button art is the default on every bar; the look is a choice made at login", function()
+	start()
+	eq(HB.db.abOwnLook, false, "off by default")
+	for kind, b in pairs(oneOfEach()) do
+		eq(b.hbBorder, nil, kind .. ": no edge of ours")
+		eq(b.NormalTexture.alpha, nil, kind .. ": the game's art")
+		eq(b.icon.masks[b.IconMask], true, kind .. ": and its mask")
+	end
+	-- chosen while playing: nothing changes until /reload, also on a bar made later
+	local said = printedMatching("/reload")
+	HB.SetOption("abOwnLook", true)
+	eq(printedMatching("/reload") > said, true, "says that it waits for /reload")
+	eq(btn("main", 1).hbBorder, nil, "the bars stay as they are")
+	eq(btn("right", 1), nil, "a bar that is off has no buttons yet")
+	HB.SetOption("abRight", true)
+	eq(btn("right", 1) ~= nil and btn("right", 1).hbBorder, nil, "a bar switched on afterwards wears what the others wear")
+	said = printedMatching("/reload")
+	HB.SetOption("abOwnLook", false)
+	eq(printedMatching("/reload"), said, "back to what runs: nothing waits, nothing said")
+end)
+
+test("the look chosen at login is on every kind of button, also on a bar made after the choice changed", function()
+	start(LOOK_ON)
+	for kind, b in pairs(oneOfEach()) do looks(b, kind) end
+	HB.SetOption("abOwnLook", false)
+	HB.SetOption("abRight", true)
+	looks(btn("right", 1), "a bar switched on afterwards")
+	looks(btn("main", 1), "the main bar, until /reload")
+end)
+
+test("the exit keeps its own icon crop under the look; the other kinds get the square crop", function()
+	start(LOOK_ON)
+	local b = oneOfEach()
+	eq(table.concat(b.exit.icon.texCoord, " "), "0.2 0.8 0.2 0.8", "the arrow without its wooden rim")
+	for _, kind in ipairs({ "main", "fixed", "stance", "pet" }) do
+		eq(table.concat(b[kind].icon.texCoord, " "), "0.08 0.92 0.08 0.92", kind .. ": the art's rim cut")
+		eq(next(b[kind].icon.masks), nil, kind .. ": the rounded mask off")
+	end
+end)
+
+test("a small button's art update, with its own sizes, does not bring the game's art back, in combat either", function()
+	start(LOOK_ON)
+	for kind, b in pairs({ stance = btn("stance", 1), pet = btn("pet", 1), exit = btn("vehicle", 1) }) do
+		for _, combat in ipairs({ false, true }) do
+			W.combat = combat
+			b:UpdateButtonArt()
+			eq(b.PushedTexture.width, 35, kind .. ": the game sized its pressed art")
+			looks(b, kind .. (combat and " after it in combat" or " after it"))
+		end
+		W.combat = false
+	end
+end)
+
+test("the pet's own state update keeps the look: active, attacking, autocast and back", function()
+	start(LOOK_ON, "HUNTER")
+	W.petActions = { [1] = { name = "PET_ACTION_ATTACK", texture = "PET_ATTACK_TEXTURE", token = true, active = true, attack = true },
+		[4] = { texture = "growl", autoAllowed = true, autoOn = true, active = true } }
+	evalStates()
+	fire("UNIT_PET", "player")
+	local attack, growl = btn("pet", 1), btn("pet", 4)
+	looks(attack, "the attack, active")
+	eq(attack.checked and attack.CheckedTexture.alpha, 0.5, "the game's half strength on the fill while the attack is on")
+	-- the game's own attack flash, a texture of its own, blinks on under the look
+	eq(attack.flashing, true, "the game flashes the attack")
+	attack:petOnUpdate(0.1)
+	eq(attack.Flash:IsShown(), true, "its flash texture shows")
+	attack:petOnUpdate(0.4)
+	eq(attack.Flash:IsShown(), false, "and blinks")
+	attack:petOnUpdate(0.4)
+	eq(attack.Flash:IsShown(), true, "on again")
+	looks(growl, "an active ability")
+	eq(growl.CheckedTexture.alpha, 1, "at full strength")
+	eq(growl.flashing, false, "no flash on it")
+	eq(growl.AutoCastOverlay.shown and growl.AutoCastOverlay.autoCastOn, true, "the autocast overlay as the game set it")
+	W.combat = true
+	-- the same button active without being the attack: full strength back, the flash gone
+	W.petActions[1].attack = false
+	fire("PET_BAR_UPDATE")
+	eq(attack.checked and attack.CheckedTexture.alpha, 1, "active, not attacking: full strength again, in combat")
+	eq(attack.flashing, false, "the flash stopped")
+	eq(attack.Flash:IsShown(), false, "and its texture hidden")
+	looks(attack, "active without the attack")
+	-- attacking again, the texture on: then inactive
+	W.petActions[1].attack = true
+	fire("PET_BAR_UPDATE")
+	attack:petOnUpdate(0.1)
+	eq(attack.flashing, true, "attacking again: flashing")
+	eq(attack.Flash:IsShown(), true, "with its texture on")
+	W.petActions[1].active, W.petActions[4].autoOn = false, false
+	fire("PET_BAR_UPDATE")
+	eq(attack.checked, false, "inactive in combat")
+	eq(attack.flashing, false, "inactive: the flash stopped")
+	eq(attack.Flash:IsShown(), false, "and its texture hidden")
+	eq(growl.AutoCastOverlay.autoCastOn, false, "autocast off")
+	looks(attack, "after the change in combat")
+	W.combat, W.petActions = false, nil
+end)
+
+test("the look changes no small button's size, place, cooldown, clicks or keys", function()
+	local function facts(db)
+		W.bindings = { SHAPESHIFTBUTTON1 = { "F1" }, BONUSACTIONBUTTON1 = { "CTRL-1" } }
+		W.forms = { { texture = "bear" } }
+		start(db, "DRUID")
+		W.petActions = { [1] = { texture = "growl" } }
+		evalStates()
+		fire("UNIT_PET", "player")
+		local out = {}
+		for kind, b in pairs({ stance = btn("stance", 1), pet = btn("pet", 1), exit = btn("vehicle", 1) }) do
+			local tl, br = b.cooldown.points.TOPLEFT, b.cooldown.points.BOTTOMRIGHT
+			eq(tl[2] == b.icon and br[2] == b.icon, true, kind .. ": the cooldown hangs on the icon")
+			out[kind] = table.concat({ b.width, b.height, b.scale, tostring(b.point and b.point[4]), tostring(b.point and b.point[5]),
+				tl[4], tl[5], br[4], br[5], tostring(b.clicks), tostring(b.icon.allPoints), tostring(b.hitInsets),
+				tostring(b.templateClick ~= nil), tostring(b:GetID()) }, " ")
+		end
+		out.keys = W.overrides.F1.button .. " " .. W.overrides["CTRL-1"].button
+		W.bindings, W.forms, W.petActions = nil, nil, nil
+		return out
+	end
+	local plain, look = facts(nil), facts(LOOK_ON)
+	for _, kind in ipairs({ "stance", "pet", "exit", "keys" }) do eq(look[kind], plain[kind], kind .. ": the same with the look") end
+	eq(plain.stance:find("^30 30 ") ~= nil and plain.stance:find(" 1.7 %-1.7 %-1 1 ") ~= nil, true, "the small template's size and cooldown place")
+end)
+
+test("the exit's early landing shows checked and disabled under the look too", function()
+	start(LOOK_ON)
+	local b = btn("vehicle", 1)
+	W.onTaxi = true
+	fire("VEHICLE_UPDATE")
+	b.scripts.OnClick(b)
+	eq(b.checked, true, "checked: landing asked")
+	eq(b.enabled, false, "and disabled until the flight ends")
+	looks(b, "the exit, landing")
+	W.onTaxi = nil
+	fire("VEHICLE_UPDATE")
+	eq(b.shown, false, "landed: gone")
+end)
+
 test("the main bar's buttons wear HaploBox's look: edge and fill, a square icon, three flat state fills", function()
 	W.actions = { [1] = { texture = "fireball" } }
-	start()
+	start(LOOK_ON)
 	local b = btn("main", 1)
 	looks(b, "a button with an action")
 	looks(btn("main", 2), "an empty one")
@@ -433,14 +577,10 @@ test("the main bar's buttons wear HaploBox's look: edge and fill, a square icon,
 	local n = 0
 	for _ in pairs(fills) do n = n + 1 end
 	eq(n, 3, "hover, pressed and active each their own")
-	local other = btn("bottomleft", 1)
-	eq(other.hbBorder, nil, "another bar: the game's button")
-	eq(other.NormalTexture.alpha, nil, "with its art")
-	eq(other.icon.masks[other.IconMask], true, "and its mask")
 end)
 
 test("the game's own art update does not bring its art back, in combat either", function()
-	start()
+	start(LOOK_ON)
 	local b = btn("main", 1)
 	for _, combat in ipairs({ false, true }) do
 		W.combat = combat
@@ -453,7 +593,7 @@ test("the game's own art update does not bring its art back, in combat either", 
 end)
 
 test("another button size fits the edge and the fills again", function()
-	start()
+	start(LOOK_ON)
 	local b = btn("main", 1)
 	for _, size in ipairs({ "24", "48" }) do
 		HB.SetOption("abSizemain", size)
@@ -463,7 +603,7 @@ test("another button size fits the edge and the fills again", function()
 end)
 
 test("another accent colours the active fill at once, with nothing laid out again", function()
-	start(nil, "MAGE")
+	start(LOOK_ON, "MAGE")
 	local b = btn("main", 1)
 	local before, point = table.concat(b.CheckedTexture.color, " "), b.point
 	HB.SetOption("styleAccent", "class")
@@ -474,7 +614,7 @@ end)
 
 test("the look leaves a button's size, place, clicks, cooldown and casting as they were", function()
 	W.actions = { [1] = { texture = "fireball" }, [61] = { texture = "frost" } }
-	start()
+	start(LOOK_ON)
 	local main, fixed = btn("main", 3), btn("bottomleft", 3)
 	-- the template's own geometry, on the button with the look
 	local function geometry(what)
@@ -490,10 +630,8 @@ test("the look leaves a button's size, place, clicks, cooldown and casting as th
 	geometry("laid out")
 	main:UpdateButtonArt()
 	geometry("after the game's art update")
-	eq(main.scale, fixed.scale, "the scale of a button without the look")
-	eq(main.point[4] .. " " .. main.point[5], fixed.point[4] .. " " .. fixed.point[5], "the same place in its bar")
+	eq(main.point[4] .. " " .. main.point[5], fixed.point[4] .. " " .. fixed.point[5], "the same place in its bar as a fixed bar's")
 	eq(main.clicks, "AnyUp,AnyDown", "the clicks registered")
-	eq(main.clicks, fixed.clicks, "as on a button without the look")
 	-- each kind casts as before: the paged bar by its ID and the bar's page, a fixed bar by its slot
 	eq(main.attrs.type .. " " .. tostring(main.attrs["useparent-actionpage"]) .. " " .. main:GetID() .. " " .. tostring(main.attrs.action), "action true 3 nil", "the main bar's button")
 	eq(fixed.attrs.type .. " " .. tostring(fixed.attrs["useparent-actionpage"]) .. " " .. tostring(fixed.attrs.action), "action nil 63", "a fixed bar's button")

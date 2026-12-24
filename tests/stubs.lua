@@ -1139,9 +1139,19 @@ function CooldownFrame_Set(cd, start, duration, enable)
 	if enable and enable ~= 0 and start > 0 and duration > 0 then cd.cd = { start, duration } else cd.cd = nil end
 end
 -- PetActionButtonMixin:UpdateButtonState (PetActionBar.lua) as the client runs it
+-- W.petActions[i].attack: the pet's attack action
+function IsPetAttackAction(i) return W.petActions and W.petActions[i] and W.petActions[i].attack or false end
 function petButtonState(self)
 	local _, texture, isToken, isActive, autoCastAllowed, autoCastEnabled = GetPetActionInfo(self:GetID())
 	self.icon:SetTexture(isToken and _G[texture] or texture)
+	-- as the client: an active attack flashes, with the checked art at half strength
+	if isActive and IsPetAttackAction(self:GetID()) then
+		self:StartFlash()
+		self.CheckedTexture:SetAlpha(0.5)
+	else
+		self:StopFlash()
+		if isActive then self.CheckedTexture:SetAlpha(1.0) end
+	end
 	self:SetChecked(isActive)
 	self.AutoCastOverlay:SetShown(autoCastAllowed)
 	self.AutoCastOverlay:ShowAutoCastEnabled(autoCastEnabled)
@@ -1410,6 +1420,15 @@ function CreateFrame(kind, name, parent, template)
 			self.PushedTexture:SetDrawLayer("OVERLAY")
 			self.PushedTexture:SetSize(51, 51)
 		end
+		if small then
+			-- the small template's own update sets these two after the shared one (ActionButton.lua)
+			local shared = f.UpdateButtonArt
+			f.UpdateButtonArt = function(self)
+				shared(self)
+				self.NormalTexture:SetSize(35, 35)
+				self.PushedTexture:SetSize(35, 35)
+			end
+		end
 		f:UpdateButtonArt()   -- as the template's OnLoad does
 		if template == "StanceButtonTemplate" or template == "PetActionButtonTemplate" then
 			f.templateClick = function() end   -- the template's own OnClick (cast, autocast, Shift pickup)
@@ -1425,6 +1444,19 @@ function CreateFrame(kind, name, parent, template)
 			f.AutoCastOverlay = newFrame()
 			f.AutoCastOverlay.ShowAutoCastEnabled = function(o, on) o.autoCastOn = on end
 			f.UpdateButtonState = petButtonState
+			-- the attack flash (PetActionBar.lua): its texture blinks every 0.4 seconds while flashing
+			f.Flash = newFrame()
+			f.Flash:Hide()
+			f.StartFlash = function(self) self.flashing, self.flashtime = true, 0 end
+			f.StopFlash = function(self) self.flashing = false self.Flash:Hide() end
+			f.petOnUpdate = function(self, elapsed)
+				if not self.flashing then return end
+				self.flashtime = self.flashtime - elapsed
+				if self.flashtime <= 0 then
+					self.flashtime = 0.4
+					self.Flash:SetShown(not self.Flash:IsShown())
+				end
+			end
 		end
 		-- its attribute script: a button on one of the game's bars (self.bar) asks that bar
 		-- for the flyout direction unless the button names one; other frames lack the method

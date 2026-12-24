@@ -5,8 +5,8 @@
 -- or moved. Keys stay the ones bound to the game's buttons: each is set again as an
 -- override that presses the HaploBox button, on every binding change and out of combat.
 -- Buttons are the game's secure action buttons; HaploBox only draws them (icon, count,
--- cooldown, usable and range tint, key text, and on the bars listed in LOOK its own edge,
--- fill and state fills) and never reads an action in combat beyond the slot it already knows. Dragging is out of combat only, with Shift while locked.
+-- cooldown, usable and range tint, key text, and by a setting its own edge, fill and state
+-- fills) and never reads an action in combat beyond the slot it already knows. Dragging is out of combat only, with Shift while locked.
 -- The stance and pet bars are the game's own stance and pet buttons, as Bartender4 uses
 -- them: their clicks are the game's (a pet button's Shift-click picks its action up, as on
 -- the game's pet bar). Every bar hides in pet battles; the stance bar also while the game
@@ -68,10 +68,12 @@ end
 local defaults = {
 	abMain = true, abBottomLeft = true, abBottomRight = true, abRight = false, abLeft = false,
 	abBar5 = false, abBar6 = false, abBar7 = true, abStance = true, abPet = true,
-	abLock = true, abHideBlizzard = true, abSignals = false,
+	abLock = true, abHideBlizzard = true, abSignals = false, abOwnLook = false,
 }
 local barItems = {
 	{ "abLock", "toggle", "Lock buttons", help = "Locked: hold Shift to drag an action off a button. Never in combat." },
+	{ "abOwnLook", "toggle", "HaploBox's button look (after /reload)",
+		help = "On: every action, stance and pet button and the vehicle exit is a square icon in a black edge on a near-black tile, with flat fills for the mouse on it, held down and active. Off: the game's button art. The buttons are made once, so a change shows after /reload." },
 	{ "abSignals", "toggle", "Glow on a proc, flash on the attack button",
 		help = "A button whose spell the game marks as ready by a proc glows gold until the mark goes; the attack button, and a shot that repeats, flash red while they go on. On the action bars; the pet bar shows its attack as the game does." },
 	{ "abHideBlizzard", "toggle", "Hide the game's action bars",
@@ -548,12 +550,14 @@ local function syncKeybind()
 	end
 end
 
--- The bars whose buttons wear HaploBox's look in place of the game's button art: a black
--- edge on a near-black fill, a square icon, and flat fills for the mouse on it, held down
--- and active. The fills are the button's own state textures, so the game shows them for
--- the mouse and for a bound key alike.
+-- HaploBox's look in place of the game's button art, on every kind of button: a black edge
+-- on a near-black fill, a square icon, and flat fills for the mouse on it, held down and
+-- active. The fills are the button's own state textures, so the game shows them for the
+-- mouse and for a bound key alike. Chosen by a setting, read once when the part starts:
+-- taking the look off a live button would mean restoring each template's own art, so a
+-- change waits for the next load and every bar, whenever it is made, wears the same.
 -- blizzard: action-button-art
-local LOOK = { main = true }
+local ownLook
 local ACTIVE_ALPHA = 0.35
 
 local function pressedLook(b) b.PushedTexture:SetColorTexture(S.Color("press")) end
@@ -574,7 +578,8 @@ local function lookButton(b)
 	-- gives the frame round the icon its art again
 	for _, t in ipairs({ b.NormalTexture, b.SlotBackground, b.SlotArt }) do t:SetAlpha(0) end
 	b.icon:RemoveMaskTexture(b.IconMask)   -- the rounded corners
-	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- without the icon art's own rim
+	-- without the icon art's own rim; the exit's art has its own crop
+	if b.header.def.kind ~= "vehicle" then b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 	b.HighlightTexture:SetColorTexture(S.Color("wash"))
 	b.CheckedTexture:SetBlendMode("BLEND")   -- the template adds its light; a fill tints
 	pressedLook(b)
@@ -695,7 +700,6 @@ local function makeButton(bar, i)
 	b:HookScript("OnLeave", hideTooltip)
 	-- a client without click wraps keeps the game's plain cast
 	if SecureHandlerWrapScript then pcall(SecureHandlerWrapScript, b, "OnClick", bar, SELF_CAST_SNIPPET) end
-	if LOOK[bar.def.id] then lookButton(b) end
 	return b
 end
 
@@ -703,7 +707,10 @@ local function buildBar(def)
 	local bar = CreateFrame("Frame", "HaploBoxActionBar" .. def.id, UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	bar.def, bar.posKey = def, "abPos" .. def.id
 	bar.buttons = {}
-	for i = 1, kindOf(def).count do bar.buttons[i] = makeButton(bar, i) end
+	for i = 1, kindOf(def).count do
+		bar.buttons[i] = makeButton(bar, i)
+		if ownLook then lookButton(bar.buttons[i]) end
+	end
 	if not def.page and not def.kind then
 		bar:SetAttribute("actionpage", 1)
 		bar:SetAttribute("_onstate-page", PAGE_SNIPPET)
@@ -877,14 +884,17 @@ local function element(def)
 end
 
 function M:OnEnable()
-	self:RegisterCallback("SettingChanged", function(key, _, switching)
+	self:RegisterCallback("SettingChanged", function(key, value, switching)
 		if key == "abSignals" then   -- regions only: at once, also in combat
 			paintPart(paintGlow)()
 			paintPart(paintChecked)()
+		elseif key == "abOwnLook" then
+			if (value == true) ~= ownLook then HB.print("the button look changes after /reload") end
 		elseif key:match("^ab") and not switching then
 			apply()
 		end
 	end)
+	ownLook = HB.db.abOwnLook == true
 	HB.Test.UpdateActionBars = apply
 	petBattle = CreateFrame("Frame", "HaploBoxActionBarsPetBattle", UIParent, "SecureHandlerStateTemplate")  -- blizzard: secure-templates
 	petBattle:SetAttribute("_onstate-battle", PET_BATTLE_SNIPPET)
