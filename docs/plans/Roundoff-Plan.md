@@ -2,7 +2,7 @@
 
 Open beside the Finish plan since 2026-12-23 (D006). It holds everything HaploBox still needs: unfinished work, open checks, known bugs, and ideas discussed but never planned. The ten earlier plans are closed and kept in docs/plans/archive/.
 
-Your list of things to do is `docs/plans/roundoff/manual-actions.md`, in the order that unblocks the most.
+Your list of things to do, with steps and reasons, is `docs/plans/Your-Checks.md`; `docs/plans/roundoff/manual-actions.md` is its short register.
 
 ## Collaboration model
 

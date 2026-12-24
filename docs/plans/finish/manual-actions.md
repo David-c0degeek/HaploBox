@@ -1,5 +1,7 @@
 # Your List
 
+**The walk-through with steps, reasons and my recommendations for every open item of both plans is [Your Checks](../Your-Checks.md). You only need that file; this list is the plan's short register.**
+
 Everything in the Finish plan that needs you, in the order that unblocks the most. Answer by number; a screenshot is fine. Before any check in the game I tell you which checkout and commit the game must be loading.
 
 Answered on 2026-12-23: 00.1 and 00.2 (start now, Roundoff's checks first, the styling pass lives here), 07.1 (part A all nine, part B follows part A, action buttons yes, search yes) and 09.1 (proc glow, weapon enchants, threat percent and a sample raid yes; nameplates, swing timers and fade rules after this plan). Also on 2026-12-23, asked in chat: 02.2 (the client never crashed on /reload or logout with the bars on: no change), 07.5's question (warning marks on both tile views: yes) and 07.6's first question (the conjure buttons get the button look: yes).

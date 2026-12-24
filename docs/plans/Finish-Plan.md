@@ -8,7 +8,7 @@ The owner's words that bound it, all of 2026-12-23:
 - "I like our simple style - the black/gray and the teal colors suit me just fine. the general look is great. its the finishing touches and the lack of completion etc that bother me most."
 - "If you want a new / more styles, its as ADDITION, not removing the current \"style\""
 
-Your list of things to do is `docs/plans/finish/manual-actions.md`.
+Your list of things to do, with steps and reasons, is `docs/plans/Your-Checks.md`; `docs/plans/finish/manual-actions.md` is its short register.
 
 ## Collaboration model
 

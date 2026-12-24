@@ -1,5 +1,7 @@
 # Your List
 
+**The walk-through with steps, reasons and my recommendations for every open item of both plans is [Your Checks](../Your-Checks.md). You only need that file; this list is the plan's short register.**
+
 Everything that needs you, in the order that unblocks the most work. Answer by number; a screenshot is fine. Before you start: `/reload` every toon. Send any red error or "blocked action" with what you just did.
 
 ## Session 1: probes on one toon
