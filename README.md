@@ -428,7 +428,6 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb enemies` | Show or hide the enemy players seen nearby and in the last hour, and the ignore list (Enemy players part, off by default). |
 | `/hb rares probe` | Lists the vignettes and rare units the client gives where you stand, marking each value the game keeps secret (Rares part, off by default; temporary). |
 | `/hb taint` | Says which of a few game values an addon wrote last (the bank panel, the bag functions, the settings the game caches, the panel list, the right-side container the quest tracker sits in, and the windows HaploBox opens, hides or skins), one chat line per group: clean, the keys with the addon that wrote each, or that the group is not there; windows that are clean or not loaded are named together. It only asks the client and changes nothing. Error catcher part (off by default); not in combat. |
-| `/hb cpu [seconds]` | Times the event handlers HaploBox's central dispatcher runs, by event and part, for that long (30 s by default), then prints the ten costliest with their calls, milliseconds and heap growth, beside the game's rolling add-on profiler figure for HaploBox. Frames with their own event scripts, timers and per-frame updates are not timed (temporary). |
 | `/hb ffa` | Set free-for-all loot (group leader only). Warns when someone outside the team is in the group. |
 | `/hb share` | Share every quest in your log with the group. |
 | `/hb tracker` | Switch HaploBox's quest tracker off or on. |

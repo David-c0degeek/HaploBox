@@ -54,6 +54,9 @@
   "CommunitiesGuildLogFrameCloseButton",
   "CommunitiesGuildLogFrameTitle",
   "CompactRaidFrameContainer",
+  "CompactRaidFrameManager",
+  "CompactRaidFrameManagerLeaveInstanceGroupButton",
+  "CompactRaidFrameManagerLeavePartyButton",
   "CompactUnitFrame_SetUnit",
   "CompactUnitFrame_UpdateCenterStatusIcon",
   "ContainerFrameCombinedBags",
@@ -846,12 +849,6 @@
     "API documentation"
    ],
    "hash": "8f629e8dc2e1"
-  },
-  "C_AddOnProfiler.GetAddOnMetric": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "3a17f7cb68d0"
   },
   "C_AddOns.GetAddOnMetadata": {
    "files": [
@@ -2552,12 +2549,6 @@
     "Interface/AddOns/Blizzard_EditMode/Shared/EditModeSystemTemplates.lua"
    ],
    "hash": "f8d4c681340b"
-  },
-  "Enum.AddOnProfilerMetric": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "b050a15d8c59"
   },
   "Enum.AddOnRestrictionState": {
    "files": [

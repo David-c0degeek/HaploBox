@@ -315,7 +315,6 @@ def wire():
 # line of it. A normal run lists the ones still present; --gate fails on them.
 PROBES = [
     ("the bag click probe", "Bags.lua", "local function probeSlot("),
-    ("/hb cpu", "Core.lua", "local function cpuStart("),
     ("/hb recorder probe", "GuideRecorder.lua", 'rest == "probe"'),
     ("/hb rares probe", "Rares.lua", "/hb rares probe"),
 ]
