@@ -23,15 +23,6 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
-### N4. The right-click menu: the tooltip's edge effect, less padding, and three words (Roundoff 06.8, 06.9)
-- **Why:** you asked for the tooltip's effect (the box, a gap where the game shows, then a thin line) and found the menu too padded. Both are built. The padding came from the game's background reaching past the menu for its shadow; our box now sits on the menu itself, with the same room under the entries as above them. Still owed from before: the two clicks in a fight, which no test can prove.
-- **Steps:**
-  1. `/reload`, right-click a party frame. Look at the edge (box, gap, thin gray line) and at the room around the entries.
-  2. In a fight, if you have not yet: **Set Focus** from that menu, and a raid marker (the skull) from the group panel at the left screen edge.
-- **You decide:** the panel's arrow tab, "Unit / Ground" tabs and marker buttons keep the game's look. Leave or restyle? My recommendation: leave. Reason: each restyled piece there is one more place close to a protected click.
-- **Send me:** the look "fine" or what to change (gap wider or narrower, more or less room); Set Focus in a fight yes or no; marker in a fight yes or no; "leave" or "restyle".
-- **Your answer:**
-
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
@@ -84,7 +75,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ### D3. Skinned windows, without a special round (Finish 02.11, Roundoff 06.1)
 - **You said:** there are so many windows. Agreed: no round through all of them.
-- **Found so far (thank you):** the group panel at the left screen edge and the right-click menu of a unit. Both are restyled now (N4). The game menu's buttons losing their hover is fixed (N3).
+- **Found so far (thank you):** the group panel at the left screen edge and the right-click menu of a unit. Both are restyled, and you accepted the menu's look ("amazing."). The game menu's buttons losing their hover is fixed and seen by you. A blocked action from either: see Later.
 - **Why it still matters:** the skins touch the game's windows. A reading after an evening shows whether anything is marked, and your eye tells me what still looks like the game's own art. Limit: such a reading cannot say which skin left a mark; if one shows, I ask a narrower round for that window only.
 - **Steps:**
   1. Play an evening as usual, with the **Quest tracker** part on.
@@ -152,6 +143,7 @@ Play as usual. Only notice things.
 | A window switch on the Desk that feels stuck (Roundoff 01.15) | when it happens: note the time, which window, and what it was doing (loading, busy city, logging out) |
 | The loot window showing on the leader again (Roundoff 01.20) | it worked this time. When it shows again: a screenshot of the window before it closes, and what kind of corpse or chest it was |
 | The wing line in Dire Maul, Stratholme and Blackrock Spire (Roundoff 02.8): `/run print(C_Map.GetBestMapForUnit("player"), select(8, GetInstanceInfo()))` in each wing | when you run them; another dungeon may report a map where Scarlet Monastery did not |
+| Set Focus from a skinned right-click menu, or a raid marker from the group panel, refused in a fight (Roundoff 06.8, 06.9) | nothing to force. If the game ever says "action blocked" there: `/hb errors`, newest entry |
 | A real vehicle: exit button and vehicle bar (Finish 06.6, Roundoff 06.2) | you have no vehicle yet. The plan records it as pending by name. |
 | Gem socketing, dual spec (Roundoff 06.2) | when you have them |
 | Join or leave a raid in combat: do raid tiles and the decurse bar follow? (Finish 02.14) | when a raid happens |
@@ -166,11 +158,11 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-5 minutes: N4 (a look at the menu and three words) and N2 at Marcy Baker.
+2 minutes: N2 at Marcy Baker.
 
 ## General issues
 
 Write anything here that fits no item: what you saw, where, and a screenshot's file name if you have one.
 
 - (2026-12-24, from chat) The damage window showed long decimals in a fight ("2.6K (81.787878787879)"). Fixed: the number in brackets is a whole number now.
-- (2026-12-24, from chat) The right-click menu on a party frame is not skinned. Built: see N4.
+- (2026-12-24, from chat) The right-click menu on a party frame is not skinned. Built and accepted ("amazing.").
