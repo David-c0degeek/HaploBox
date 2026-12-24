@@ -163,6 +163,13 @@ test("scroll box rows: each skinned once; in combat after it ends; an unreadable
 	MacroFrame = nil
 end)
 
+local function runHooks(b, script) for _, fn in ipairs(b.hooks and b.hooks[script] or {}) do fn(b) end end
+local function fillIs(f, token, what)
+	local r, g, b = HB.Style.Color(token)
+	local c = made[f].hbBorder.bg.color
+	eq(c[1] == r and c[2] == g and c[3] == b, true, what)
+end
+
 test("a tab's edge shows which tab is selected, as the game selects them", function()
 	PanelTemplates_SelectTab = function(t) t.LeftActive:Show() end
 	PanelTemplates_DeselectTab = function(t) t.LeftActive:Hide() end
@@ -177,7 +184,98 @@ test("a tab's edge shows which tab is selected, as the game selects them", funct
 	edgeIs(tab, "border", "deselected")
 	PanelTemplates_SelectTab(tab)
 	edgeIs(tab, "accent", "selected again")
+	tab.disabled = true   -- the game disables the tab it selects
+	runHooks(tab, "OnDisable")
+	edgeIs(tab, "accent", "the selected tab keeps its edge while disabled")
+	runHooks(tab, "OnEnter")
+	fillIs(tab, "footer", "and takes no hover fill")
+	tab.disabled = nil
+	runHooks(tab, "OnEnable")
+	PanelTemplates_DeselectTab(tab)
+	edgeIs(tab, "border", "deselected under the mouse: the border edge")
+	fillIs(tab, "hover", "with the hover fill")
 	MacroFrame, MacroFrameTab1, PanelTemplates_SelectTab, PanelTemplates_DeselectTab = nil, nil, nil, nil
+end)
+
+test("a skinned button: lighter under the mouse, darker with the accent edge while held, neither while disabled", function()
+	local p = frame("Frame", "StaticPopup1")
+	p.BG, p.ButtonContainer = frame(), frame()
+	local b = frame("Button")
+	p.ButtonContainer.Button1 = b
+	on()
+	fillIs(b, "control", "cold") edgeIs(b, "border", "cold: the border edge")
+	runHooks(b, "OnEnter")
+	fillIs(b, "hover", "hover") edgeIs(b, "border", "hover keeps the border edge")
+	runHooks(b, "OnMouseDown")
+	fillIs(b, "bg", "held") edgeIs(b, "accent", "held: the accent edge")
+	runHooks(b, "OnMouseUp")
+	fillIs(b, "hover", "released under the mouse") edgeIs(b, "border", "released")
+	runHooks(b, "OnMouseDown")
+	b.disabled = true
+	runHooks(b, "OnDisable")
+	fillIs(b, "control", "disabled while held and hovered") edgeIs(b, "border", "disabled: no accent")
+	b.disabled = nil
+	runHooks(b, "OnEnable")
+	fillIs(b, "hover", "enabled again under the mouse: no stale press") edgeIs(b, "border", "enabled again")
+	runHooks(b, "OnMouseDown")
+	runHooks(b, "OnHide")
+	fillIs(b, "control", "hidden while held: cold") edgeIs(b, "border", "hidden")
+	StaticPopup1 = nil
+end)
+
+test("a skinned glyph button dims its strokes while disabled, also when it starts disabled", function()
+	on()
+	local c = frame("Button")
+	c.disabled = true
+	HB.Skins.Close(c)
+	local function strokes(token, what)
+		local r, g, b = HB.Style.Color(token)
+		eq(#made[c].glyph, 2, "two strokes")
+		for _, l in ipairs(made[c].glyph) do eq(l.color[1] == r and l.color[2] == g and l.color[3] == b, true, what) end
+	end
+	strokes("textDim", "skinned while disabled")
+	c.disabled = nil
+	runHooks(c, "OnEnable")
+	strokes("text", "enabled")
+	c.disabled = true
+	runHooks(c, "OnDisable")
+	strokes("textDim", "disabled again")
+end)
+
+test("a skinned edit box has the accent edge while it has the keyboard focus", function()
+	on()
+	local e = frame("EditBox")
+	HB.Skins.Edit(e)
+	edgeIs(e, "border", "no focus")
+	e.focused = true
+	runHooks(e, "OnEditFocusGained")
+	edgeIs(e, "accent", "focus")
+	e.focused = false
+	runHooks(e, "OnEditFocusLost")
+	edgeIs(e, "border", "focus gone")
+	-- skinned later than it took the focus (a pass put off until combat ends)
+	local late = frame("EditBox")
+	late.focused = true
+	HB.Skins.Edit(late)
+	edgeIs(late, "accent", "already focused when skinned")
+	late.focused = false
+	runHooks(late, "OnEditFocusLost")
+	edgeIs(late, "border", "lost")
+	late.focused = true
+	runHooks(late, "OnEditFocusGained")
+	edgeIs(late, "accent", "regained")
+end)
+
+test("a side tab that is a plain frame takes the look without the scripts only a button has", function()
+	on()
+	local t = frame("Frame")
+	t.SetChecked = function() end
+	eq(t:HasScript("OnDisable"), false, "the test double: a plain frame has no enable scripts")
+	HB.Skins.SideTab(t)
+	eq(made[t] ~= nil, true, "skinned")
+	eq(t.hooks.OnDisable, nil, "no hook on a script it lacks")
+	runHooks(t, "OnEnter")
+	fillIs(t, "hover", "its hover still paints")
 end)
 
 test("popups: the frame art and buttons in our look; the alert icon stays", function()

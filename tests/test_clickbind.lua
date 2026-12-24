@@ -184,6 +184,12 @@ test("an item that became passive or hidden binds nothing and the targets are re
 	eq(shownHits(), 1, "spell changes rebuild too")
 end)
 
+-- a mouse button going down on a kit button: the kit's own script, then what its user hooked
+local function press(b, button)
+	b.scripts.OnMouseDown(b, button)
+	for _, fn in ipairs(b.hooks and b.hooks.OnMouseDown or {}) do fn(b, button) end
+end
+
 test("Target: a tile bound like a spell; written as a mouseover macro", function()
 	setup()
 	HB.StartClickBind()
@@ -191,10 +197,14 @@ test("Target: a tile bound like a spell; written as a mouseover macro", function
 	IsControlKeyDown = function() return false end
 	W.shift = true
 	local t = HaploBoxClickBind.target
-	t.scripts.OnMouseDown(t, "LeftButton")
-	eq(binds(), "shift-1=", "shift-left targets")
-	eq(t.label.text, "|cff33ff99S-L|r", "the tile shows it")
-	t.scripts.OnMouseDown(t, "LeftButton")
+	press(t, "LeftButton")
+	eq(binds(), "shift-1=", "shift-left targets, once")
+	eq(t.note.text, "|cff33ff99S-L|r", "the tile shows it beside itself")
+	eq(t.label.text, "Target", "and keeps its own text")
+	assert(sameColor(t.hbBorder.bg.color, HB.Style.Color("bg")), "held: the kit's darker fill")
+	t.scripts.OnMouseUp(t)
+	assert(sameColor(t.hbBorder.bg.color, HB.Style.Color("control")), "released")
+	press(t, "LeftButton")
 	eq(binds(), "", "same again removes")
 	W.shift = false
 end)
@@ -264,9 +274,14 @@ test("the Menu tile binds the unit menu like a spell", function()
 	IsControlKeyDown = function() return false end
 	W.shift = true
 	local m = HaploBoxClickBind.menu
-	m.scripts.OnMouseDown(m, "RightButton")
+	press(m, "RightButton")
+	eq(#HB.ClickBindings(), 1, "one binding")
 	eq(HB.ClickBindings()[1].kind, "menu", "bound")
-	eq(m.label.text, "|cff33ff99S-R|r", "the tile shows it")
+	eq(m.note.text, "|cff33ff99S-R|r", "the tile shows it beside itself")
+	eq(m.label.text, "Menu", "and keeps its own text")
+	assert(sameColor(m.hbBorder.bg.color, HB.Style.Color("bg")), "held: the kit's darker fill")
+	m.scripts.OnMouseUp(m)
+	assert(sameColor(m.hbBorder.bg.color, HB.Style.Color("control")), "released")
 	W.shift = false
 end)
 

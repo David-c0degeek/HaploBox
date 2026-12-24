@@ -175,11 +175,13 @@ end)
 test("a kit button repaints when it is disabled and enabled again", function()
 	login({}, standardTeam("Haplo"))
 	local b = HB.UI.Button(UIParent, "Try", 60, 20)
-	eq(b.alpha, 1, "enabled")
+	local S = HB.Style
+	assert(sameColor(b.label.textColor, S.Color("text")), "enabled")
 	b:SetEnabled(false)
-	eq(b.alpha, 0.45, "dimmed at once")
+	assert(sameColor(b.label.textColor, S.Color("textDim")), "dim text at once")
+	eq(b.alpha == nil or b.alpha == 1, true, "the button itself is not faded")
 	b:SetEnabled(true)
-	eq(b.alpha, 1, "bright again")
+	assert(sameColor(b.label.textColor, S.Color("text")), "bright again")
 end)
 
 test("a dropdown list closes on a click outside it, not on its own button", function()
@@ -241,11 +243,9 @@ test("a button hidden while hovered is cold again for its next showing", functio
 	login({}, standardTeam("Haplo"))
 	local b = HB.UI.Button(UIParent, "x", 50, 20)
 	b.scripts.OnEnter(b)
-	local ar, ag, ab = HB.Style.Color("accent")
-	assert(sameColor(b.label.textColor, ar, ag, ab), "accent while hovered")
+	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("hover")), "lighter while hovered")
 	b.scripts.OnHide(b)
-	local tr, tg, tb = HB.Style.Color("text")
-	assert(sameColor(b.label.textColor, tr, tg, tb), "cold again for its next showing")
+	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("control")), "cold again for its next showing")
 end)
 
 test("window titles follow the accent and buttons return to graphite after hover", function()
@@ -261,36 +261,37 @@ test("window titles follow the accent and buttons return to graphite after hover
 	assert(sameColor(b.hbBorder.bg.color, HB.Style.Color("control")))
 end)
 
-test("the control-state sample: hover, pressed, selected and disabled each look their own; today's button beside them", function()
+test("a kit button's states: hover, held, chosen and disabled each look their own", function()
 	login({}, standardTeam("Haplo"))
-	HB.OpenOptions("look")
-	local built = HB.Test.SettingControls.stateSample
-	local normal, selected, disabled, today = unpack(built[#built])
-	local S = HB.Style
+	local UI, S = HB.UI, HB.Style
+	local normal, selected, disabled = UI.Button(UIParent, "Normal", 90), UI.Button(UIParent, "Selected", 90), UI.Button(UIParent, "Disabled", 90)
+	selected.highlight = true
+	selected:Paint()
+	disabled:SetEnabled(false)
 	local function look(b, fill, edge, text, what)
 		assert(sameColor(b.hbBorder.bg.color, S.Color(fill)), what .. ": fill " .. fill)
 		assert(sameColor(b.hbBorder.top.color, S.Color(edge)), what .. ": edge " .. edge)
 		assert(sameColor(b.label.textColor, S.Color(text)), what .. ": text " .. text)
-		eq(b.alpha, 1, what .. ": not faded")
+		eq(b.alpha == nil or b.alpha == 1, true, what .. ": not faded")
 	end
 	look(normal, "control", "unknown", "text", "normal")
-	look(selected, "control", "accent", "accent", "selected")
+	look(selected, "control", "accent", "accent", "chosen")
 	look(disabled, "control", "unknown", "textDim", "disabled")
 
 	normal.scripts.OnEnter(normal)
 	look(normal, "hover", "unknown", "text", "hover")
-	look(selected, "control", "accent", "accent", "selected while another is hovered")
+	look(selected, "control", "accent", "accent", "chosen while another is hovered")
 	normal.scripts.OnMouseDown(normal)
-	look(normal, "bg", "accent", "text", "pressed over hover")
+	look(normal, "bg", "accent", "text", "held over hover")
 	normal.scripts.OnMouseUp(normal)
 	look(normal, "hover", "unknown", "text", "released: hover again")
 	normal.scripts.OnLeave(normal)
 	look(normal, "control", "unknown", "text", "left")
 
 	selected.scripts.OnEnter(selected)
-	look(selected, "hover", "accent", "accent", "selected and hovered")
+	look(selected, "hover", "accent", "accent", "chosen and hovered")
 	selected.scripts.OnLeave(selected)
-	look(selected, "control", "accent", "accent", "selected after the mouse left")
+	look(selected, "control", "accent", "accent", "chosen after the mouse left")
 
 	disabled.scripts.OnEnter(disabled)
 	disabled.scripts.OnMouseDown(disabled)
@@ -299,17 +300,24 @@ test("the control-state sample: hover, pressed, selected and disabled each look 
 	normal.scripts.OnEnter(normal)
 	normal.scripts.OnMouseDown(normal)
 	normal.scripts.OnHide(normal)
-	look(normal, "control", "unknown", "text", "hidden while pressed: cold")
+	look(normal, "control", "unknown", "text", "hidden while held: cold")
 	normal.scripts.OnMouseDown(normal)
 	normal:SetEnabled(false)
-	look(normal, "control", "unknown", "textDim", "disabled while pressed: the press is gone")
+	look(normal, "control", "unknown", "textDim", "disabled while held: the press is gone")
 	normal:SetEnabled(true)
-	look(normal, "control", "unknown", "text", "enabled again")
+	look(normal, "control", "unknown", "text", "enabled again: no stale press")
+end)
 
-	today.scripts.OnEnter(today)
-	look(today, "hover", "accent", "accent", "today's button keeps today's hover")
-	eq(today.scripts.OnMouseDown, nil, "and has no pressed look")
-	for _, b in ipairs({ normal, selected, disabled, today }) do eq(b.scripts.OnClick, nil, b:GetText() .. " does nothing") end
+test("a glyph button dims its strokes while disabled", function()
+	login({}, standardTeam("Haplo"))
+	local b = HB.UI.CloseButton(UIParent)
+	local S = HB.Style
+	eq(#b.glyph, 2, "the x is two strokes")
+	for _, l in ipairs(b.glyph) do assert(sameColor(l.color, S.Color("text")), "enabled: text colour") end
+	b:SetEnabled(false)
+	for _, l in ipairs(b.glyph) do assert(sameColor(l.color, S.Color("textDim")), "disabled: dim") end
+	b:SetEnabled(true)
+	for _, l in ipairs(b.glyph) do assert(sameColor(l.color, S.Color("text")), "enabled again") end
 end)
 
 test("close buttons: 20 in a window, 16 on a slim title bar; the settings' one keeps its old click area", function()

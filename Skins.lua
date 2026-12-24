@@ -9,6 +9,7 @@ HB.Skins = K
 
 local skinned = setmetatable({}, { __mode = "k" })    -- game frame -> our backdrop, or true
 local hot = setmetatable({}, { __mode = "k" })        -- control -> true while the mouse is on it
+local held = setmetatable({}, { __mode = "k" })       -- control -> true while a mouse button is down on it
 local selected = setmetatable({}, { __mode = "k" })   -- tab -> true while it is the shown one
 local adapters = {}   -- "login" or an addon name -> { fn, ... }
 
@@ -75,18 +76,35 @@ function K.Backdrop(f, bg, out)
 	return bd
 end
 
--- the edge in the accent while the mouse is on a control or it is the selected tab
+-- What we draw on a skinned control. Fill: lighter while the mouse is on it, darker while
+-- it is held down; neither while it is disabled. Edge: in the accent while held, and on the
+-- selected tab whether enabled or not (the game disables the tab it selects). A glyph's
+-- strokes are dim while the control is disabled.
 local function paint(b)
 	local bd = skinned[b]
 	if not bd or bd == true then return end
-	local active = hot[b] or selected[b]
-	UI.Edge(bd, active and "accent" or "border")
+	local on = HB.Call(b.IsEnabled, b) ~= false
+	if not on then held[b] = nil end
+	local down = held[b]
+	UI.Edge(bd, (down or selected[b]) and "accent" or "border")
 	local border = bd.hbBorder
-	border.bg:SetColorTexture(St.Color(active and "hover" or border.bgToken))
+	border.bg:SetColorTexture(St.Color(down and "bg" or (on and hot[b]) and "hover" or border.bgToken))
+	if bd.glyph then UI.GlyphColor(bd.glyph, on) end
 end
-local function hover(b)
-	b:HookScript("OnEnter", function(self) hot[self] = true paint(self) end)
-	b:HookScript("OnLeave", function(self) hot[self] = nil paint(self) end)
+-- repaints on the mouse, a press, a hide and an enable change, and once now; a frame that
+-- is no button (a side tab can be a plain frame) lacks some of these scripts
+local function states(b)
+	local function on(script, fn)
+		if HB.Call(b.HasScript, b, script) == true then b:HookScript(script, function(self) fn(self) paint(self) end) end
+	end
+	on("OnEnter", function(self) hot[self] = true end)
+	on("OnLeave", function(self) hot[self] = nil end)
+	on("OnMouseDown", function(self) held[self] = true end)
+	on("OnMouseUp", function(self) held[self] = nil end)
+	on("OnHide", function(self) hot[self], held[self] = nil, nil end)
+	on("OnEnable", function() end)
+	on("OnDisable", function() end)
+	paint(b)
 end
 
 local STATES = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }
@@ -101,15 +119,15 @@ function K.Button(b, out)
 	if not usable(b) or skinned[b] then return end
 	for _, key in ipairs({ "Left", "Middle", "Right", "Center" }) do K.Fade(field(b, key)) end
 	fadeStates(b)
-	if K.Backdrop(b, "control", out) then hover(b) end
+	if K.Backdrop(b, "control", out) then states(b) end
 end
 
 local function glyph(b, kind)
 	fadeStates(b)
 	local bd = K.Backdrop(b, "control", -4)
 	if not bd then return end
-	UI.Glyph(bd, kind)
-	hover(b)
+	bd.glyph = UI.Glyph(bd, kind)
+	states(b)
 end
 
 -- blizzard: skins
@@ -143,7 +161,7 @@ function K.Tab(tab)
 	for _, key in ipairs(TAB_ART) do K.Fade(field(tab, key)) end
 	K.Fade(HB.Call(tab.GetHighlightTexture, tab))
 	if not K.Backdrop(tab, "footer") then return end
-	hover(tab)
+	states(tab)
 	if not tabsHooked then
 		hooksecurefunc("PanelTemplates_SelectTab", function(t) tabState(t, true) end)
 		hooksecurefunc("PanelTemplates_DeselectTab", function(t) tabState(t, false) end)
@@ -163,7 +181,7 @@ function K.SideTab(tab)
 	if not usable(tab) or skinned[tab] then return end
 	K.Strip(tab, K.Keep(field(tab, "Icon"), field(tab, "IconOverlay"), field(tab, "TabGlow")))
 	if not K.Backdrop(tab, "footer") then return end
-	hover(tab)
+	states(tab)
 	hooksecurefunc(tab, "SetChecked", function(self, on) tabState(self, on) end)
 	local on = HB.Call(tab.GetChecked, tab)
 	local mark = field(tab, "SelectedTexture")
@@ -177,7 +195,7 @@ function K.MiniTab(tab)
 	if not usable(tab) or skinned[tab] then return end
 	for _, key in ipairs({ "Left", "Middle", "Right" }) do K.Fade(field(tab, key)) end
 	if not K.Backdrop(tab, "footer") then return end
-	hover(tab)
+	states(tab)
 	hooksecurefunc(tab, "SetSelectedState", function(self, on) tabState(self, on) end)
 	tabState(tab, HB.Call(tab.IsSelected, tab) == true)
 end
@@ -225,7 +243,7 @@ function K.ScrollBar(sb)
 	local horizontal = HB.ReadField(thumb, "isHorizontal", "boolean")
 	K.Arrow(field(sb, "Back"), horizontal and "left" or "up")
 	K.Arrow(field(sb, "Forward"), horizontal and "right" or "down")
-	if K.Backdrop(thumb, "border") then hover(thumb) end
+	if K.Backdrop(thumb, "border") then states(thumb) end
 	skinned[sb] = true
 end
 
@@ -235,7 +253,14 @@ end
 function K.Edit(e)
 	if not usable(e) or skinned[e] then return end
 	for _, key in ipairs({ "Left", "Middle", "Mid", "Right", "NineSlice", "Background" }) do K.Fade(field(e, key)) end
-	K.Backdrop(e, "control")
+	local bd = K.Backdrop(e, "control")
+	if not bd then return end
+	-- the edge in the accent while it has the keyboard focus (a search bar's frame has no such scripts)
+	local function focus(self) UI.Edge(bd, HB.Call(self.HasFocus, self) == true and "accent" or "border") end
+	for _, script in ipairs({ "OnEditFocusGained", "OnEditFocusLost" }) do
+		if HB.Call(e.HasScript, e, script) == true then e:HookScript(script, focus) end
+	end
+	focus(e)
 end
 
 -- the gold, silver and copper boxes of a money input (MoneyInputFrameTemplate)
@@ -256,7 +281,7 @@ function K.Dropdown(d)
 		K.Fade(arrow)
 		UI.Chevron(bd)
 	end
-	hover(d)
+	states(d)
 end
 
 -- a check box (UICheckButtonTemplate): its box art faded; the tick stays
@@ -264,7 +289,7 @@ end
 function K.Check(c)
 	if not usable(c) or skinned[c] then return end
 	fadeStates(c)
-	if K.Backdrop(c, "footer", -4) then hover(c) end
+	if K.Backdrop(c, "footer", -4) then states(c) end
 end
 
 -- an item button: the icon cropped inside our edge, the slot art faded, and our edge in

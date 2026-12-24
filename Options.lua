@@ -40,7 +40,6 @@ local SECTIONS = {
 			help = "Headers, highlights and names. Class colour: each character's own." },
 		{ "unlock", "action", "Move frames (unlock mode)", run = function() OpenUnlockFromSettings() end,
 			help = "Move and resize HaploBox frames on screen. Also /hb unlock or a key binding." },
-		{ "stateSample", "custom", "Control states (sample)", build = function(...) return HB.UI.StateSample(...) end },
 	} },
 	{ id = "frame", title = "Team frame" },
 	{ id = "buffwatch", title = "Buff watch", ownPage = true },

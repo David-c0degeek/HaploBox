@@ -41,9 +41,17 @@ end
 -- Button heights: in a window, and on a slim title bar or in a row of a list.
 UI.BUTTON_H, UI.SLIM_H = 22, 16
 
--- A flat button: dark fill, one-pixel edge; accent edge and text while the mouse is on it.
--- name: an optional global frame name. A caller that wants a tooltip hooks OnEnter and
--- OnLeave, so the hover paint stays.
+-- the strokes of a glyph (UI.Glyph) in the text colour, dim while its control is disabled
+function UI.GlyphColor(strokes, enabled)
+	for _, l in ipairs(strokes) do l:SetColorTexture(S.Color(enabled and "text" or "textDim")) end
+end
+
+-- A flat button: dark fill, one-pixel edge. The fill is lighter while the mouse is on it and
+-- darker while it is held down; the edge is in the accent while it is held or chosen
+-- (b.highlight, then b:Paint()); a chosen one has accent text; a disabled one has dim text
+-- and a dim glyph and takes no hover or press.
+-- name: an optional global frame name. A caller that wants a tooltip or its own press
+-- handling hooks OnEnter, OnLeave, OnMouseDown, OnMouseUp and OnHide, so the paint stays.
 function UI.Button(parent, text, w, h, name, template)
 	local b = CreateFrame("Button", name, parent, template)
 	b:SetSize(w or 120, h or UI.BUTTON_H)
@@ -55,16 +63,20 @@ function UI.Button(parent, text, w, h, name, template)
 	b:SetText(text or "")
 	b.highlight = false
 	b.Paint = function(self)
-		local hot = self:IsEnabled() and (self.hover or self.highlight)
-		self.hbBorder.bg:SetColorTexture(S.Color(hot and "hover" or "control"))
-		edge(self, hot and "accent" or "unknown")
-		if hot then self.label:SetTextColor(S.Color("accent")) else self.label:SetTextColor(S.Color("text")) end
-		self:SetAlpha(self:IsEnabled() and 1 or 0.45)
+		local on = self:IsEnabled()
+		if not on then self.pressed = false end
+		local down, hot = self.pressed, on and self.hover
+		self.hbBorder.bg:SetColorTexture(S.Color(down and "bg" or hot and "hover" or "control"))
+		edge(self, (down or self.highlight) and "accent" or "unknown")
+		self.label:SetTextColor(S.Color(not on and "textDim" or (self.highlight and not down) and "accent" or "text"))
+		if self.glyph then UI.GlyphColor(self.glyph, on) end
 	end
 	b:SetScript("OnEnter", function(self) self.hover = true self:Paint() end)
 	b:SetScript("OnLeave", function(self) self.hover = false self:Paint() end)
-	-- hidden under the mouse: cold again, as it shows next
-	b:SetScript("OnHide", function(self) self.hover = false self:Paint() end)
+	b:SetScript("OnMouseDown", function(self) self.pressed = self:IsEnabled() self:Paint() end)
+	b:SetScript("OnMouseUp", function(self) self.pressed = false self:Paint() end)
+	-- hidden under the mouse or while held: cold again, as it shows next
+	b:SetScript("OnHide", function(self) self.hover, self.pressed = false, false self:Paint() end)
 	-- repaint on an enable change, so a disabled button looks dimmed and a re-enabled one does not
 	for _, method in ipairs({ "SetEnabled", "Enable", "Disable" }) do
 		local original = b[method]
@@ -74,61 +86,27 @@ function UI.Button(parent, text, w, h, name, template)
 	return b
 end
 
--- thin strokes of our own on a small button: each turn (radians) a line across its middle
+-- thin strokes of our own on a small button: each turn (radians) a line across its middle.
+-- Returns the strokes, for UI.GlyphColor.
 local GLYPHS = { x = { math.pi / 4, -math.pi / 4 }, plus = { 0, math.pi / 2 }, minus = { 0 } }
 function UI.Glyph(parent, kind)
+	local strokes = {}
 	for _, turn in ipairs(GLYPHS[kind]) do
 		local l = parent:CreateTexture(nil, "OVERLAY")
 		l:SetPoint("CENTER")
 		l:SetSize(10, (S.Thick(parent, 2)))
 		l:SetRotation(turn)
-		l:SetColorTexture(S.Color("text"))
+		strokes[#strokes + 1] = l
 	end
-end
-
--- Sample only: the proposed looks for the five states, on buttons that do nothing, beside
--- one button in the look every other button has. Fill: the mouse is here (lighter) or the
--- button is held (darker). Accent edge: chosen or held. Accent text: chosen. Dim text: disabled.
-local function paintStates(self)
-	local on = self:IsEnabled()
-	if not on then self.pressed = false end
-	local down, hot = self.pressed, on and self.hover
-	self.hbBorder.bg:SetColorTexture(S.Color(down and "bg" or hot and "hover" or "control"))
-	edge(self, (down or self.highlight) and "accent" or "unknown")
-	self.label:SetTextColor(S.Color(not on and "textDim" or (self.highlight and not down) and "accent" or "text"))
-end
-local function stateSample(parent, text)
-	local b = UI.Button(parent, text, 90)
-	b.Paint = paintStates
-	b:SetScript("OnMouseDown", function(self) self.pressed = self:IsEnabled() self:Paint() end)
-	b:SetScript("OnMouseUp", function(self) self.pressed = false self:Paint() end)
-	b:SetScript("OnHide", function(self) self.hover, self.pressed = false, false self:Paint() end)
-	b:Paint()
-	return b
-end
-
--- a settings block (y, width as a "custom" setting gets them): returns the next y, no
--- refresher, and the four buttons as one list
-function UI.StateSample(parent, y, width)
-	local head = parent:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontHighlightSmall")
-	head:SetPoint("TOPLEFT", 8, y - 4)
-	head:SetWidth(width - 16)
-	head:SetJustifyH("LEFT")
-	head:SetText("Control states (sample): move the mouse on Normal and hold the button down. Today is how buttons look now.")
-	local normal, selected, disabled = stateSample(parent, "Normal"), stateSample(parent, "Selected"), stateSample(parent, "Disabled")
-	selected.highlight = true
-	selected:Paint()
-	disabled:SetEnabled(false)
-	local list = { normal, selected, disabled, UI.Button(parent, "Today", 90) }
-	for i, b in ipairs(list) do b:SetPoint("TOPLEFT", 8 + (i - 1) * 96, y - 36) end
-	return y - 66, nil, list
+	UI.GlyphColor(strokes, true)
+	return strokes
 end
 
 -- slim: for a slim title bar; else the window size (20)
 function UI.CloseButton(parent, slim)
 	local size = slim and UI.SLIM_H or 20
 	local b = UI.Button(parent, "", size, size)
-	UI.Glyph(b, "x")
+	b.glyph = UI.Glyph(b, "x")
 	return b
 end
 

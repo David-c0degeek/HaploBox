@@ -1537,7 +1537,17 @@ for _, n in ipairs({ "GameFontHighlight", "GameFontHighlightSmall", "GameFontNor
 	if n == "GameFontDisableSmall" then o.fontFlags = "OUTLINE" end
 end
 RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, PALADIN = { r = 0.96, g = 0.55, b = 0.73 } }
+-- OnEnable and OnDisable are modelled only on the kinds that can be enabled (the client's
+-- SetEnabled: Button, CheckButton, EditBox, Slider); whether a plain Frame has them was not
+-- read from the client, so the stricter case is the one modelled. A hook on a script the
+-- frame lacks is an error, as in the client.
+local ENABLE_KINDS = { Button = true, CheckButton = true, EditBox = true, Slider = true }
+frameMethods.HasScript = function(self, k)
+	if k == "OnEnable" or k == "OnDisable" then return ENABLE_KINDS[self.objectType] == true end
+	return true
+end
 frameMethods.HookScript = function(self, k, fn)
+	if not self:HasScript(k) then error(tostring(self.objectType) .. " doesn't have a " .. k .. " script") end
 	self.hooks = self.hooks or {}
 	self.hooks[k] = self.hooks[k] or {}
 	table.insert(self.hooks[k], fn)
