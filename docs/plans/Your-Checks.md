@@ -120,6 +120,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "icon shows" or "no icon"; whether "dead" is back after a cancelled cast; and if it looks too small, too big or odd, a screenshot. If you see one cast in a fight (a druid's rebirth), say what showed.
 - **Your answer:**
 
+### D7. Soul shards on the warlock's row (Roundoff 05.20)
+- **Why:** you asked for it and it is built: the warlock tells the team how many soul shards it carries, and its row on the team frame shows the count after the ammo, like arrows for a hunter. Tests pass, but I could not see the game do it.
+- **Steps:** `/reload` on every character (the warlock and the leader both need the new version). Look at the warlock's row on the leader's team frame. Then let the warlock gain or spend a shard and wait a few seconds: a change shows within about 5 seconds.
+- **Send me:** "count shows and is right", or what is wrong (no icon, wrong number, does not follow). A screenshot if the icon looks odd.
+- **Your answer:**
+
 ## Part E: a normal evening of play
 
 Play as usual. Only notice things.
