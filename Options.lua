@@ -1006,6 +1006,13 @@ local function refreshSide()
 	end
 end
 
+-- a search mark's colours: the accent, as the sidebar's open page
+local function paintMark(m)
+	local r, g, b = HB.Style.Color("accent")
+	m:SetColorTexture(r, g, b, 0.12)
+	m.bar:SetColorTexture(r, g, b, 1)
+end
+
 local function refresh()
 	if not win then return end
 	local pending = HB.ModulesWaitReload()
@@ -1015,6 +1022,8 @@ local function refresh()
 	win.reload:Paint()
 
 	refreshSide()
+	local pane = current and panes[current]
+	if pane and pane.mark then paintMark(pane.mark) end   -- the accent may be another
 	for _, fn in ipairs(current and refreshers[current] or {}) do fn() end
 end
 
@@ -1061,9 +1070,7 @@ local function markTarget(pane, t)
 		m.bar:SetWidth(2)
 		pane.mark = m
 	end
-	local r, g, b = HB.Style.Color("accent")
-	m:SetColorTexture(r, g, b, 0.12)
-	m.bar:SetColorTexture(r, g, b, 1)
+	paintMark(m)
 	m:SetPoint("TOPLEFT", 0, -t.top)
 	m:SetSize(CONTENT_W, t.height)
 	m:Show()

@@ -354,6 +354,25 @@ test("a search result's rows are marked without the mouse, the mark moves, and o
 	eq(mark:IsShown(), false, "opened again: no mark")
 end)
 
+test("another accent colours the mark too, as it colours the open page's row", function()
+	W.class = "MAGE"
+	login({}, standardTeam("Haplo"))
+	HB.OpenOptions("look")
+	local pane = openResult("Accent colour")
+	local r, g, b = HB.Style.Color("accent")
+	assert(sameColor(pane.mark.color, r, g, b) and sameColor(pane.mark.bar.color, r, g, b), "marked in the accent")
+	HB.SetOption("styleAccent", "class")   -- what the row's own control does on a pick
+	local r2, g2, b2 = HB.Style.Color("accent")
+	eq(sameColor({ r, g, b }, r2, g2, b2), false, "another accent")
+	assert(pane.mark:IsShown(), "the row is still marked")
+	assert(sameColor(pane.mark.color, r2, g2, b2), "the mark's fill in the new accent")
+	assert(sameColor(pane.mark.bar.color, r2, g2, b2), "and its bar")
+	eq(pane.mark.color[4], 0.12, "as a wash")
+	local side = HB.Test.SettingsSideRows().look
+	assert(sameColor(side.bar.color, r2, g2, b2) and sameColor(side.bg.color, r2, g2, b2), "the open page's row in the new accent")
+	W.class = nil
+end)
+
 test("a result on a long page that cannot scroll further still shows which rows it means", function()
 	login({}, standardTeam("Haplo"))
 	HB.OpenOptions("look")
