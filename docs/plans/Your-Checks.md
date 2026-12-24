@@ -81,6 +81,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
+### A13. The sound when an enemy player comes near (Roundoff 05.22)
+- **Why:** you asked for a sound on a kill-on-sight enemy and on any other enemy player, like Spy. The kill-on-sight one was already there (it plays with the alert). The second is new: one sound when an enemy player comes into the Nearby list. Tests pass, but I have not heard either in the game.
+- **Steps:** `/reload`. To hear them without an enemy: type `/hb test enemySeen`, then `/hb test enemyKos`. A sound that is switched off stays silent in this test too: if you hear nothing, look under **Settings > Sounds** whether it has a sound set. Then play as usual where the other faction walks around, with the Enemy players part on.
+- **Send me:** "both fine", or what is wrong: no sound, too often, or a sound you do not like. To pick another: **Settings > Sounds**, or `/hb sound enemySeen off` to silence it. That changes the profile the character uses, and every character on that profile with it. My recommendation: leave it on. If every window beeping at once annoys you, switch it off only on followers that use a profile of their own, so the leader still hears it.
+- **Your answer:**
+
 ## Part D: with the team (two or more characters)
 
 ### D2. Two single actions, each read on its own (Finish 02.10)
