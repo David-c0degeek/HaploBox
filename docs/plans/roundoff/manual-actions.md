@@ -32,6 +32,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **05.1** Which Darkmoon Faire site is up this month? After Winter Veil, with no event running: `/hb holidays`.
 
 - **New 2026-12-24, in Your Checks as N4:** the right-click menu and the group manager panel in our look (06.8, 06.9): a look, Set Focus from the menu in a fight, a raid marker from the panel in a fight, and whether the panel's tabs and marker buttons should be restyled too.
+- **Eighth batch, 2026-12-24:** 03.1 in part: the probe in a town and next to a named mob (0 vignettes, 0 rare units each); one line with the target's classification asked.
 - **Seventh batch, 2026-12-24:** 06.9 the menu's look accepted ("amazing."); the clicks in a fight never named, moved to Later; the panel's kept parts stay as recommended.
 - **Sixth batch, 2026-12-24:** 01.27 answered (fourth reading; 01.26 closed with no change: no test the client evaluates turns true before the form report); 06.9: the owner wants the tooltip's edge effect and less padding, built, asked again as N4 with the clicks in a fight and leave-or-restyle.
 - **Fifth batch, 2026-12-24:** answered 09.2 ("drop it."), 05.10, 06.5, 06.6 ("good!" for D4's eight steps), the look at 01.21 and the game menu's hover ("all good."), 06.8 and 06.9 ("good ... It works"; a gray menu edge built on the owner's wish; the clicks in a fight and leave-or-restyle asked again as N4); 01.26 third reading in, a fourth asked (N1); 06.4 in part; 04.1 needs the Professions part on.

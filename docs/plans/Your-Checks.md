@@ -48,9 +48,11 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 ### A12. Two more probes with a part switched on (Roundoff 03.1, 04.1)
 - **Why:** the Rares part and the Profession guides are built on guesses about what the game reports. (Done: the probe at a chest. It showed that the game lists nothing for it.)
 - **Steps:**
-  1. With **Rares** on: type `/hb rares probe` once near a rare mob (when you meet one) and once in a town.
+  1. Done: the probe in a town and next to Vulgara the Insatiable. Neither probe listed a rare unit. To check how the game classifies your target: keep **Rares** on, target Vulgara or a mob you know is a rare, and run both without changing targets:
+     `/run print(UnitName("target"), UnitClassification("target"))`
+     then `/hb rares probe`.
   2. `/hb profdump` exists only while the **Professions** part is on; with it off, HaploBox lists its commands instead, which is what you saw. Type `/hb`, find **Professions** in the settings window, switch it on, `/reload`. Then on each character: open every profession window once and type `/hb profdump`.
-- **Send me:** the lines, and whether unlearned recipes have a colour in the profession window.
+- **Send me:** the printed line and the probe's lines; the profdump lines, and whether unlearned recipes have a colour in the profession window.
 - **Your answer:**
 
 ---
