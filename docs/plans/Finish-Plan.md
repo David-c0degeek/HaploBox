@@ -110,7 +110,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [x] | 00 | Readiness | DONE 2026-12-23 (Captain Hindsight: CLOSE) | agent and owner |
 | [ ] | 01 | Check tools | Agent boxes done 2026-12-23; WAITS on the owner's reading (01.2) | agent and owner |
 | [ ] | 02 | Candidates | Agent boxes 02.1 to 02.9 done 2026-12-23 (02.2 closed with no change, D010; 02.5 and 02.8 closed on the owner's readings of 2026-12-24; 02.6 pending on evidence); WAITS on the owner's readings (02.10, 02.11, 02.13, 02.14) | agent and owner |
-| [ ] | 03 | Test fidelity | 03.1 to 03.4 and 03.6 done 2026-12-23; 03.5: the owner's reading of 2026-12-24 shows the rule holds, the stub learns it next; the close-out review is open | agent and owner |
+| [ ] | 03 | Test fidelity | 03.1 to 03.4 and 03.6 done 2026-12-23; 03.5 done 2026-12-24 (the stub models the measured rule; the suite stayed green); the close-out review is open | agent and owner |
 | [ ] | 04 | Cost | 04.1 done 2026-12-23; the rest WAITS on Roundoff 01.10 | agent and owner |
 | [ ] | 05 | Behaviour gains | 05.1 to 05.3 done 2026-12-23; 05.4 pending: reading 05.10 came in part on 2026-12-24 (the faded spot: the two tests agree), the closer spot is still asked; 05.5 to 05.7 wait on Roundoff 01.9, 05.11, 04.6; 05.8 done 2026-12-23 | agent and owner |
 | [ ] | 06 | Action buttons | 06.1 (baseline and pre-mortem, four predictions) done 2026-12-23; 06.2 (the main bar as the sample row, and the stale-state fix) done 2026-12-23; 06.5 (proc glow, attack flash) built 2026-12-23; 06.3: the look accepted 2026-12-24, its check in combat still open; 06.4 (every bar, with the choice of look, D011) built 2026-12-24; WAITS on the owner's checks in combat (06.3, 06.6) | agent and owner |
