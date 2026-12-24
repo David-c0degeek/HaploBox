@@ -17,7 +17,7 @@ The target frame can show the player's threat on the target as a percent, and un
 ## Boxes
 - [x] **12.1** (agent) Threat percent on the target frame: shown while the target is hostile and in combat with the player; a hidden value is never compared or computed with; it is shown only by a client call verified to accept it, else the text hides. A switch. Tests: readable value, hidden value, no target, switch off registers nothing.
 - [x] **12.2** (agent) Sample raid tiles in unlock mode: one representative set of tiles with mixed classes, roles, a dead and an offline one, painted by the real tile code; gone when unlock mode closes or combat starts. Tests: nothing left after close; never shown while in a raid; no secure frame created.
-- [ ] **12.3** (product-owner) **In part 2026-12-24: the threat percent: "Good". The sample raid: "I see a 10 man 'team' window in unlock mode, is that what you mean?"; whether it moves, sizes and goes away is still asked.** Look at both: the percent in a fight on Main; the sample raid at Main and on a follower while placing the raid frames.
+- [ ] **12.3** (product-owner) **In part 2026-12-24: second answer the same day: the sample raid moves, sizes and goes away ("yes"); a follower was not named.** **In part 2026-12-24: the threat percent: "Good". The sample raid: "I see a 10 man 'team' window in unlock mode, is that what you mean?"; whether it moves, sizes and goes away is still asked.** Look at both: the percent in a fight on Main; the sample raid at Main and on a follower while placing the raid frames.
 - [ ] **12.4** (agent) Fix what 12.3 finds.
 
 ## Hindsight checkpoint

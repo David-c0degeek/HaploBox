@@ -8,7 +8,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - Save the file and tell me "read the checks". I read the answers, record them in the plans, and take the answered items out of this file.
 - Do the parts in any order. "First" is short and unblocks the most.
 - Nothing here needs a mount.
-- "Vehicle": a flight counts for one thing only, the exit button (C5). A real vehicle is in "Later".
+- A real vehicle is in "Later"; the flight's exit button is done.
 - What you skip or cannot do, name it ("B1 step 6 skipped, no stances"). I record it as pending, never as fine.
 - After you switch any part on or off, type `/reload` before you rely on it.
 - If the game shows a red error, "Interface action failed because of an AddOn" or "action blocked": write what you did just before, then type `/hb errors` and paste the text of the newest entry.
@@ -21,7 +21,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
-## First: three readings and three questions
+## First: readings and looks
 
 ### N1. Why the bear bar comes late (Roundoff 01.27)
 - **Why:** three things happen in a row: the game reports the new form, the bar's page changes, the buttons are redrawn. I do not know which of the three is late. This line prints the first two with their times, so I fix the right one and not a guess.
@@ -55,48 +55,38 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** the printed lines, the screenshot, and: since about when; every corpse or only some; do you loot with a click or with the Interact key?
 - **Your answer:**
 
-### N4. Stack number on Well-Rested: where, and what the game reports (Roundoff 01.23)
-- **Why:** you want the number in the team's buff view, not on the buff bar. "Team buff view" can mean two things that are built apart, and I still need to see in which field the game keeps the number.
+### N7. Does the one mark in your `/hb taint` reading change around a `/hb` command? (Finish 01.2)
+- **Why:** your reading after login and after the bank is clean everywhere except one line: the chat box's "autoCompleteParams (HaploBox)". I do not know yet what writes it. One possibility is that using a HaploBox slash command leaves it, so `/hb taint` would report its own trace. This reading shows whether the value changes around one `/hb` command. It does not prove who wrote it; it tells me where to look. I change nothing before.
 - **Steps:**
-  1. Have Well-Rested at two or three stacks, out of combat.
-  2. Paste this line:
-     `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.applications,a.charges,a.maxCharges) end`
-  3. Look where you expect the number and take a screenshot with Well-Rested in it.
-- **Send me:** the printed lines (a "nil" is normal), and one of: (a) the small buff icons on each team row, (b) the Buff watch window, (c) both.
-- **My recommendation:** (c) both. Reason: it is one number read once and drawn in two places; having it in one and not the other would look like a bug.
+  1. Type `/reload`. Use the main chat window, and type no `/hb` command yet.
+  2. Paste this one line. It prints "before" after 3 seconds and "after" after 20 seconds:
+     `/run local function s(t) local e=DEFAULT_CHAT_FRAME.editBox print(t,issecurevariable(e,"autoCompleteParams")) end C_Timer.After(3,function() s("before") end) C_Timer.After(20,function() s("after") end)`
+  3. Wait for the "before" line.
+  4. Then type `/hb status` once, and nothing else.
+  5. Wait for the "after" line.
+- **Send me:** the two printed lines.
 - **Your answer:**
 
-### N5. Unlock mode: say plainly which layout is moved (Finish 08.3)
-- **What is there today:** a banner in unlock mode with a small "Layout" word and a drop-down beside it. You did not find it, so it is not clear enough.
-- **You decide:** may I put the layout's name in the banner's title, large, as "Moving: Main view" (or "Moving: Follower view: healer"), and keep the drop-down for switching?
-- **My recommendation:** yes. Reason: you look at the title first; no new control, only the words move to where the eye is.
+### N8. Things built on your answers: a look (Finish 08.3, 12.3, Roundoff 01.19)
+- **Why:** new today, nobody has seen them in the game. Do it once at Main and once on a follower.
+- **Steps:**
+  1. `/reload`.
+  2. Type `/hb unlock`. The banner's title now says which layout you move, for example "Moving: Main view". Pick another layout in the drop-down below it: the title follows.
+  3. Still in unlock mode, on the follower: the sample raid (ten tiles) moves, sizes, and is gone when you close. (You said yes for this; I do not know whether that was also on a follower.)
+  4. Close with `/hb unlock`.
+  5. With Well-Rested at two or three stacks, look at the **Team buffs** window: the number sits in the icon's top right corner, the time stays at the bottom.
+- **Send me:** is the title clear now; the sample raid on the follower; is the number readable at that size, and in a good place?
 - **Your answer:**
 
-### N6. Sample raid in unlock mode (Finish 12.3)
-- **Why:** yes, the ten-tile window you saw in unlock mode is the sample raid. It lets you place the raid frames without being in a raid. Still unknown: whether it moves, sizes and goes away.
-- **Needs:** the **Team frame** part on. In `/hb options frame` both **Raid frames** and **Unlock mode: show a sample raid** ticked.
-- **Steps:**
-  1. Outside a raid, type `/hb unlock`.
-  2. Drag the sample raid. Size it by its corner.
-  3. Type `/hb unlock` again to close.
-  4. Do the same on a follower.
-- **Send me:** can you move it; can you size it; is it gone after closing? For Main and for the follower.
+### N9. Flight timer (Roundoff 01.9)
+- **Why:** an old fix never confirmed. The flight's exit button you called fine; the timer you did not mention.
+- **Steps:** fly a route you flew before and watch the flight timer.
+- **Send me:** was the time right, about how far off if not?
 - **Your answer:**
 
 ---
 
 ## Part A: one character, anywhere
-
-### A2. Who wrote which game value (Finish 01.2)
-- **Why:** this is the baseline for every "blocked action" hunt. It shows whether HaploBox marked game values it must not mark. Without it I may not change the suspected spots, because the plan allows a change only on a reading.
-- **Steps:**
-  1. Out of combat, type `/reload`.
-  2. Type `/hb taint`.
-  3. Copy every chat line that starts with "taint:" (about seven).
-  4. Go to a bank, open it, close it.
-  5. Type `/hb taint` again and copy those lines too.
-- **Send me:** both sets of lines, marked "after login" and "after bank".
-- **Your answer:**
 
 ### A11. What is left of the quick probes (Roundoff 02.1, 05.1)
 - **Why:** the guides need two more facts from this game version. (Done already: dungeon entrances, position outside, flight points.)
@@ -137,19 +127,6 @@ Any mobs will do.
 ### B2. Active mark: wash or ring? (Finish 06.6)
 - **You decide:** the active mark is a wash over the icon. Keep it, or a ring round the icon? (Glow and flash themselves: you said good.)
 - **My recommendation:** keep the wash. Reason: it is flat like the rest of the look and reads at small button sizes; a ring needs a second art layer and steals icon space. Change only if an icon becomes hard to read.
-- **Your answer:**
-
----
-
-## Part C: flight
-
-### C5. Flight: the exit button (Finish 06.6)
-- **Why:** this is the only "vehicle" check you can do today. On a flight the vehicle exit button turns into "land early".
-- **Steps:**
-  1. Take a flight with more than one stop.
-  2. Look for the exit button. Click it once.
-  3. It should show as checked and greyed until you land at the next stop.
-- **Send me:** fine or what you saw. Also: was the flight timer right, if you flew this route before (Roundoff 01.9)?
 - **Your answer:**
 
 ---
@@ -201,28 +178,35 @@ Any mobs will do.
 - **Send me:** per step fine or what you saw.
 - **Your answer:**
 
-### D5. Team features never confirmed (Roundoff 05.4 to 05.7, 05.14, 05.16)
+### D5. What is left of the team features (Roundoff 05.6, 05.7, 05.14, 05.16)
+- **Why:** built, never confirmed. (Done: the error window, sending the buff watch, the escort.)
 - **Steps:**
-  1. Error window: first check that BugSack and !BugGrabber are off. Type `/run error("test")` twice on the leader and once on a follower. `/hb errors` on the leader shows each with the right count, the follower's under its name.
-  2. Buff watch page: **Send to the team**; on a follower **Accept**, then **Undo**.
-  3. Enemy players: switch on "Small window", `/reload`, size it in unlock mode, right-click a row. The skull above the team frame hides and shows it, in and out of combat; hidden stays hidden after `/reload`.
+  1. Buff watch: after **Send to the team**, on a follower press **Accept**, then **Undo the buff watch received**. Is the follower's own list back?
+  2. Enemy players: in its settings switch on "Small window", `/reload`, size it in unlock mode, right-click a row.
+  3. The skull above the team frame hides and shows the enemy window, in and out of combat; hidden stays hidden after `/reload`.
   4. Settings, Quests & travel, Town services: switch on **Quartermasters**. In a capital their pins stand at the right NPCs on the minimap.
-  5. When an escort quest comes: with "Say Yes to the leader's escort for the followers" on, each follower joins without a click, or chat says the game refused.
+  5. When a blocked action happens on a follower some day: `/hb errors` on the leader shows it under the follower's name with its count. Nothing to force; say so when you saw one.
 - **Send me:** per step fine or what you saw.
 - **Your answer:**
 
-### D6. Desk and window swaps (Roundoff 01.9, 01.15, 06.3)
+### D6. Gatherer map on a follower (Roundoff 06.3)
+- **What it is:** on a follower window the minimap can fill the screen, see-through and click-through, so a gatherer sees herbs and ore around it while playing. The main window never shows it.
+- **How to switch it on (you did not find it):**
+  1. On the follower, type `/hb options minimap`. (The Minimap part must be on: `/hb options modules`.)
+  2. Set **Gatherer map (not in the Main view)** to "with its key" (the key does nothing while it is set to "always"). Set **Gatherer map size** to "the screen height" for the full size (it starts at 80%).
+  3. For the key: Esc, Options, Keybindings, AddOns, HaploBox, **Gatherer map: show or hide (not in the Main view)**: give it a key. That key shows and hides the map.
+  4. The character must be in the Follower view (`/hb view` switches between Main view and Follower view).
 - **Steps:**
-  1. Swap windows with Desk, in combat and out of combat: the borders are right and the cursor does not jump.
-  2. When a switch feels stuck: note the time, which window, and what it was doing (loading, busy city, logging out).
-  3. On a gatherer's follower window: the see-through map at full size, pins in place, its key toggles it. Swap it with the main window, in combat and out of combat: the normal minimap comes back, and Main never shows the gatherer map.
-- **Send me:** per step fine or what you saw.
+  1. Press the key: the map shows and hides. Look: full size, see-through, herb and ore tracking on it, clicks go through to the world.
+  2. Swap that window with the main one, in combat and out of combat: the normal minimap comes back, and the Main view never shows the gatherer map.
+- **Send me:** per step fine or what you saw. Also still open from the Desk checks: when a window switch feels stuck, note the time, which window, and what it was doing.
 - **Your answer:**
 
-### D7. Compass bar setting (Finish 11.1, part)
-- **Why:** you asked for see-through or solid, default as now. Built, never seen.
-- **Steps:** Gathering nodes settings, **See-through compass bar** off and on. Look at it over bright and dark ground.
-- **Send me:** do both read well?
+### D7. Compass bar (Finish 11.1, part)
+- **What it is:** part of **Gathering nodes** (off by default). A bar at the top of the screen with the directions (N, E, S, W) and the herbs and ore your team remembered within 500 yards. You asked for a choice between see-through and solid.
+- **Needs:** `/hb options modules`, switch **Gathering nodes** on, `/reload`. On its settings page: **Compass bar with the nearest remembered places** ticked.
+- **Steps:** on that page switch **See-through compass bar** off and on. Look at the bar over bright and dark ground.
+- **Send me:** do both read well? Or "not using gathering nodes" and I take it off your list.
 - **Your answer:**
 
 ---
@@ -250,15 +234,6 @@ Play as usual. Only notice things.
 ### E2. Recorder probe (Roundoff 02.3)
 - **Steps:** type `/hb recorder probe`. Take and hand in a quest outside and in a dungeon; ride a boat, a zeppelin, a lift and the Deeprun Tram; use a hearthstone and a portal. Type it again to stop.
 - **Send me:** the lines that start with "probe:". (No mount needed; do the rides you can reach and name the ones you skipped.)
-- **Your answer:**
-
-### E3. Things to keep an eye on (Roundoff 01.5, 05.3, 05.8, 05.9; Finish 02.13)
-- Right-click items in the bags after a bank visit: any blocked action or "bag probe" line?
-- Interact glow: a chest and a quest object glow; dim, flash and grey states; try a few of the effects on the part's page; still glowing late in a long session; after a flight, a loading screen or dragging a spell, are nameplates and speech bubbles still there?
-- Interact glow, at the end: switch the part off, `/reload`: nothing stays changed.
-- Gathering tooltips: a beast; both display modes (skill only, and all colour steps); any herb, ore vein or beast without the line; does a vein or beast still give points when green?
-- Event quest givers show while their event runs and are gone after it. Escort quests that were hidden before show again.
-- **Send me:** only what was wrong, or "E3 fine".
 - **Your answer:**
 
 ---
@@ -313,7 +288,7 @@ Play as usual. Only notice things.
 
 ### G1. Dungeon arrow: build or drop (Roundoff 09.2)
 - **My recommendation:** decide after F5 step 1. If the line prints nothing useful inside a dungeon, drop it. Reason: without a position inside an instance an arrow cannot be built honestly, and the dungeon guide already says what to do inside.
-- **Your answer:**
+- **Your answer:** decide after F5 (recorded 2026-12-24)
 
 ---
 
@@ -335,4 +310,4 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-20 minutes: N1, N2 and N3, then A2. That unblocks the late bear page, the hand-in pick, the loot window and the blocked-action hunt.
+20 minutes: N1, N2, N3 and N7, then the look N8 and, on your next flight, N9. That unblocks the late bear page, the hand-in pick, the loot window and the one mark in the blocked-action reading.
