@@ -9,14 +9,14 @@ HaploBox's own guides, facts and arrow proven in play for both factions, and the
 - **Limit:** no arrow inside instances; that is subject 09.
 
 ## Boxes
-- [ ] **02.1** (product-owner) **In part 2026-12-24: entrances: "1436 0", "1413 0" (the client lists none for either map); position outside a dungeon: "-9429.10 -2231.40 0 0"; flight points: "1453 36 0" on both characters (none undiscovered). Still asked: the position inside a dungeon and the parity run.** Quick probes: dungeon entrances, position in and out of an instance, flight paths on two characters of one account, and the parity report.
+- [ ] **02.1** (product-owner) **In part 2026-12-24: the position inside a dungeon: "nil nil nil 189" (no position; the fourth value is the instance). Still asked: the parity run.** **In part 2026-12-24: entrances: "1436 0", "1413 0" (the client lists none for either map); position outside a dungeon: "-9429.10 -2231.40 0 0"; flight points: "1453 36 0" on both characters (none undiscovered). Still asked: the position inside a dungeon and the parity run.** Quick probes: dungeon entrances, position in and out of an instance, flight paths on two characters of one account, and the parity report.
 - [ ] **02.2** (agent) The dungeon picker on HaploBox's own facts, if the entrances probe works. Until then the picker says it has none on own facts.
 - [ ] **02.3** (product-owner) Recorder probe: quest windows in the open world and a dungeon, boat, zeppelin, lift, tram, hearthstone, portal.
 - [ ] **02.4** (agent) Correct the recorder from 02.3, then remove `/hb recorder probe`.
 - [ ] **02.5** (product-owner) A normal session with the recorder on and own facts picked halfway. It also checks the guide window, the arrow and the rebuild's stutter; manual-actions.md lists what must be seen.
 - [ ] **02.6** (agent) Build the facts from the recordings, read the parity counts, fix what 02.5 found, and ship the team's zone crossings merged with each account's own.
 - [x] **02.7** (product-owner) **Answered 2026-12-24: yes, once 02.6 has read them.** After 02.6 has read the arrow's old saved walks (`guidePaths`): approve removing them from the saved file, game closed, backup first. The learned zone crossings stay.
-- [ ] **02.8** (product-owner) Wing probe in Scarlet Monastery, Dire Maul, Stratholme and Blackrock Spire, and one dungeon guide with the team from giver to hand-in: the team waits right, and the Guide page, tracker and window agree.
+- [ ] **02.8** (product-owner) **In part 2026-12-24: Scarlet Monastery: the hallway outside "1420 0 0 nil false"; Graveyard, Library, Armory and Cathedral each "nil 189 5 nil false". The guide trial with the team is still asked.** Wing probe in Scarlet Monastery, Dire Maul, Stratholme and Blackrock Spire, and one dungeon guide with the team from giver to hand-in: the team waits right, and the Guide page, tracker and window agree.
 - [ ] **02.9** (agent) The recorder learns a dungeon quest's wing from play; a learned wing outranks the hand table.
 - [ ] **02.10** (agent) Fix what the dungeon guide check found.
 - [ ] **02.11** (product-owner) Trial with Quest facts on HaploBox: one zone band per faction with the team on the generated guide; note each poor step.
@@ -29,3 +29,4 @@ HaploBox's own guides, facts and arrow proven in play for both factions, and the
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-24, the owner's lines (F5 in Your-Checks.md). UnitPosition("player") inside a dungeon: "nil nil nil 189": in this instance (189, Scarlet Monastery) the client gives no position, only the instance. The wing line (C_Map.GetBestMapForUnit, then GetInstanceInfo from its eighth value): the entrance hallway outside "1420 0 0 nil false"; inside, all four wings of Scarlet Monastery print the same, "nil 189 5 nil false": no map and one instance number for all four, so in this instance neither call tells the wings apart. Only Scarlet Monastery (189) was read; Dire Maul, Stratholme and Blackrock Spire stay asked for later, since another instance may report a map. Steps 3 and 4 (quests in the wrong wing; one guide run with the team) were not answered.

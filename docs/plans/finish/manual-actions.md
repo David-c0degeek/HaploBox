@@ -10,6 +10,8 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 
 Answered on 2026-12-24: 03.5 (the three lines: the rule holds), 02.5 and 02.12 (good), 06.3 in part (the look: the main bar looks good; every bar gets the look and a setting chooses between it and the bars as they were) and 07.6 (the compass gets a setting, the default is how it is now).
 
+Answered on 2026-12-24, fourth batch: 05.10 (the second pair; 05.4 closed with no change), 06.3 and 06.6 ("All seems good"; a follower "seems to work"; the vehicle pending by name), 07.5 ("works"), the compass bar (not used). 02.10: (a) and (c) done but their readings not sent, (b), (d), (e), (f) open. Subjects 06 and 07 closed.
+
 Answered on 2026-12-24, third batch: 01.2 (the second reading for its one mark: the same before and after a /hb command, cause not confirmed, no change), 03.7 ("seems to work."), 08.3 ("Title is clear."), 12.3 (closed; a follower in the Follower view does not apply, the owner uses the Main view everywhere). Asked back and rewritten in Your Checks: 02.10 (which button), 02.11 (too many windows: now one reading after a normal evening), 05.10 (which row).
 
 Answered on 2026-12-24, second batch: 07.3 (the sample row: "Good"), 12.3 in part (threat percent good; the sample raid seen), 05.9 in part, 06.6 in part (proc glow, attack flash, pet bar good), 08.3 (not clear: a proposal is item N5 in Your Checks). The copies of the saved settings files were deleted on the owner's word.

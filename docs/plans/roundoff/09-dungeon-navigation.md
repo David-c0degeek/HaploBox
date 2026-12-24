@@ -18,3 +18,4 @@ Find out whether the guide arrow can work inside instances, then build it or dro
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-24: the reading 09.1 waited for (Roundoff 02.1, F5): inside Scarlet Monastery, the one instance read, UnitPosition("player") gives "nil nil nil 189", and no map is given either (02.8's lines). Without a position inside an instance an arrow has nothing to point from. Recommendation for 09.2: drop it; the dungeon guide says what to do inside. The owner's word is asked (G1 in Your-Checks.md; they had answered "decide after F5").
