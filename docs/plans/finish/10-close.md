@@ -20,3 +20,4 @@ Uses what exists: the `cleanup-audit` and `captain-hindsight` skills, the touch-
 - [ ] Captain Hindsight review recorded, verdict `CLOSE`
 
 ## Progress log
+- 2026-12-24, status for 10.2, not its close: the UI source clone is at upstream's forever head (2b3f093, "1.60.1 (71619)"), the build the pins were taken from, and the blizzard stage of python tests/run.py passed today. To be run again at the close.

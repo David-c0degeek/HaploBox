@@ -104,7 +104,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | Done | # | Subject | Status | Boxes |
 |---|---|---|---|---|
 | [x] | 00 | Close the old plans | DONE 2026-12-22 | agent |
-| [ ] | 01 | Open bugs | 01.17 to 01.19, 01.21, 01.26, 01.31 done 2026-12-24. Agent boxes open without a check: 01.2, 01.11. WAITS on the owner: 01.6 (their word to remove the bag click probe), 01.28 (reading 01.29), 01.20 (a recurrence, 01.24), 01.8 (01.7), 01.16 (01.15) | agent and owner |
+| [ ] | 01 | Open bugs | 01.17 to 01.19, 01.21, 01.26, 01.31 done 2026-12-24. 01.2 closed without change 2026-12-24. Agent box open without a check: 01.11. WAITS on the owner: 01.6 (their word to remove the bag click probe), 01.28 (reading 01.29), 01.20 (a recurrence, 01.24), 01.8 (01.7), 01.16 (01.15) | agent and owner |
 | [ ] | 02 | Guides | WAITS on session 1 | agent and owner |
 | [ ] | 03 | Rares | WAITS on the probe (03.1) | agent and owner |
 | [ ] | 04 | Profession guides | WAITS on owner checks (04.1, 04.6, 04.8); the guide itself is built | agent and owner |
