@@ -4,7 +4,7 @@
 Everything already built is seen working in game once, and what fails is fixed.
 
 ## Boxes
-- [ ] **05.1** (product-owner) `/hb holidays` once with no event running; and which Darkmoon Faire site is up this month.
+- [ ] **05.1** (product-owner) **In part 2026-12-24: a holiday still runs, so /hb holidays waits; the Darkmoon Faire site was not named.** `/hb holidays` once with no event running; and which Darkmoon Faire site is up this month.
 - [ ] **05.2** (agent) Darkmoon Faire site by month from 05.1. Until then its quests show at no site.
 - [ ] **05.3** (product-owner) Event quest givers show during their event and not after; the escorts that were hidden show.
 - [ ] **05.4** (product-owner) Escort: with "Say Yes" on, each follower joins without a click, or chat says the game refused.
@@ -14,7 +14,7 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [ ] **05.8** (product-owner) Interact glow. Seen working 2026-12-22: herbs, ore and the bobber. Left: a chest and a quest object; dim, flash and grey; a few effects; still glowing after a long session; nothing left changed after switching it off and /reload.
 - [ ] **05.9** (product-owner) Gathering tooltips. Seen working 2026-12-22: the skill information is right. Left: a beast; both display modes; any herb, ore vein or beast without the line; whether an ore vein or a beast still gives points when green.
 - [ ] **05.10** (product-owner) Team frame: a row for a group member outside the team, and each row part's switch.
-- [ ] **05.11** (product-owner) Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
+- [x] **05.11** (product-owner) **Answered 2026-12-24: "good".** Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
 - [ ] **05.12** (agent) Fix what 05.1 to 05.11 and 05.14 find.
 - [x] **05.13** (agent) The enemy players window shows by default in the Main view, with a button above the team frame that shows or hides it.
 - [ ] **05.14** (product-owner) The enemy window shows after `/reload` in the Main view; the skull above the team frame hides and shows it, in and out of combat; the choice holds over `/reload`.

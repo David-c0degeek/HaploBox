@@ -10,6 +10,8 @@ Roundoff's sessions in [its list](../roundoff/manual-actions.md) come first; the
 
 Answered on 2026-12-24: 03.5 (the three lines: the rule holds), 02.5 and 02.12 (good), 06.3 in part (the look: the main bar looks good; every bar gets the look and a setting chooses between it and the bars as they were) and 07.6 (the compass gets a setting, the default is how it is now).
 
+Answered on 2026-12-24, second batch: 07.3 (the sample row: "Good"), 12.3 in part (threat percent good; the sample raid seen), 05.9 in part, 06.6 in part (proc glow, attack flash, pet bar good), 08.3 (not clear: a proposal is item N5 in Your Checks). The copies of the saved settings files were deleted on the owner's word.
+
 ## When I ask
 
 - **01.2** Ready once the command is committed (I say when). With the Error catcher part on and out of combat: `/reload`, type `/hb taint`, send every line that starts with "taint:" (about seven). Then visit a bank, close it, type `/hb taint` again and send those lines. The game loads D:\repos\HaploBox-dev through its junction, so `/reload` is enough.

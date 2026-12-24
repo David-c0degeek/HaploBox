@@ -2,7 +2,7 @@
 
 **The walk-through with steps, reasons and my recommendations for every open item of both plans is [Your Checks](../Your-Checks.md). You only need that file; this list is the plan's short register.**
 
-Everything that needs you, in the order that unblocks the most work. Answer by number; a screenshot is fine. Before you start: `/reload` every toon. Send any red error or "blocked action" with what you just did.
+Everything that needs you, in the order that unblocks the most work. Answer by number; a screenshot is fine. Answered on 2026-12-24: 01.1, 01.10, 01.13, 01.22, 01.25, 02.7, 05.11; in part 01.9, 01.23, 01.24, 02.1, 05.1. 01.7 ("no idea") waits for the quest to show wrong again; nothing to do until then. Before you start: `/reload` every toon. Send any red error or "blocked action" with what you just did.
 
 ## Session 1: probes on one toon
 
@@ -30,6 +30,8 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **04.1** Switch the Professions part on, `/reload`. Open every profession window on each toon, then `/hb profdump`. Do unlearned recipes have a colour?
 - **01.10** In busy Stormwind: `/hb cpu`, stand still for 30 seconds, send the lines.
 - **05.1** Which Darkmoon Faire site is up this month? After Winter Veil, with no event running: `/hb holidays`.
+
+- **01.27, 01.29, 01.30** New on 2026-12-24, with their chat lines and steps in [Your Checks](../Your-Checks.md), items N1 to N3: the shift reading for the late bear page, the gossip reading for hand-ins in a list, the loot reading on the leader. N4 there asks which team buff view gets the stack number (01.23).
 
 ## Session 2: recorder probe
 

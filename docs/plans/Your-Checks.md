@@ -24,6 +24,68 @@ The two older lists (`finish/manual-actions.md`, `roundoff/manual-actions.md`) s
 
 ---
 
+## Done on 2026-12-24 (skip these)
+
+A1 (copies deleted), A5, A6, A7, A10, B3, B4, C2, C3, D8, G2. A13 needs nothing until the quest shows wrong again.
+
+Answered in part:
+- A3, A4, A8, A9, C1, C4: the rest is in "New" below.
+- B1: you reported the late bear page. Still open: the single states (held, active, unusable, out of range, cooldown), once with the mouse and once with keys.
+- B2: glow and flash are good. Still open: keep the wash, or a ring? (My recommendation stands: keep the wash.)
+- A11: step 4 (`/hb holidays`) once the holiday is over, step 5 (parity) and the Darkmoon Faire site.
+
+Still open as written: A2, A12, C5, part D except D8, parts E and F.
+
+---
+
+## New: from your answers (these first)
+
+### N1. Why the bear bar comes late (Roundoff 01.27)
+- **Why:** three things happen in a row: the game reports the new form, the bar's page changes, the buttons are redrawn. I do not know which of the three is late. This line prints the first two with their times, so I fix the right one and not a guess.
+- **Steps:**
+  1. On the druid, out of combat, with HaploBox's main bar on, stand in cat form (or the form you shift from when it goes wrong).
+  2. Paste this line. It watches for 10 seconds and prints only when something changes:
+     `/run local t,l=0 C_Timer.NewTicker(.1,function() t=t+.1 local s=GetShapeshiftForm().." "..GetBonusBarOffset().." "..SecureCmdOptionParse("[form:1]f;n").." "..HaploBoxActionBarmain:GetAttribute("actionpage") if s~=l then l=s print(t,s) end end,100)`
+  3. Within those 10 seconds press your bear macro once.
+  4. Wait until the bar shows the bear page.
+- **Send me:** every line it printed (time, form number, bonus bar, f or n, page), and about how many seconds passed until you saw the bear buttons. I compare the two: if the page number changes at once but the buttons come late, the fault is in the redraw.
+- **Assumption in the line:** bear is your first form (it is for a druid). If your stance bar shows another form first, say so.
+
+### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
+- **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
+- **Steps:**
+  1. With crates in your bags, hold Shift and talk to Marcy Baker (Shift stops HaploBox from picking anything, so the list stays open).
+  2. Paste:
+     `/run for _,k in ipairs({"GetActiveQuests","GetAvailableQuests"}) do for _,q in ipairs(C_GossipInfo[k]()) do print(k,q.title,q.questID,q.isComplete,q.repeatable,q.frequency) end end`
+- **Send me:** the printed lines.
+- **My recommendation for the build (a proposal, the design follows the reading):** pick such a quest only when it is verified to be a delivery you can hand in at once, under your existing "hand in quests" switch, and with Shift held nothing is picked, as now. Reason: one switch you already know is simpler than a new one. "Repeatable" alone is not enough to call a quest safe, so the reading decides the rule.
+
+### N3. Loot window keeps showing on the leader (Roundoff 01.30)
+- **Why:** your settings read right ("fast true auto 1 part true"), so the fast loot should take everything before the window shows. This line prints which loot events the game sends at each corpse, in which order and how close together. It does not show whether the fast loot itself ran; it tells me where to look next.
+- **Steps:**
+  1. On Haplina, paste once (it stays on until `/reload`):
+     `/run local f=CreateFrame("Frame") f:RegisterEvent("LOOT_READY") f:RegisterEvent("LOOT_OPENED") f:SetScript("OnEvent",function(_,e,a) print(e,a,GetNumLootItems(),IsModifiedClick("AUTOLOOTTOGGLE"),GetTime()) end)`
+  2. Loot three or four corpses as you normally do.
+  3. When the loot window shows, take a screenshot of it before it closes.
+- **Send me:** the printed lines, the screenshot, and: since about when; every corpse or only some; do you loot with a click or with the Interact key?
+
+### N4. Which team buff view should show the stack number? (Roundoff 01.23)
+- **Why:** "team buffs watch / view" can mean two things, and they are built apart.
+- **Also still wanted:** the chat line of A3 step 2 (it shows in which field the game keeps the number).
+- **Send me:** one of: (a) the small buff icons on each team row, (b) the Buff watch window, (c) both. A screenshot with Well-Rested in it settles it.
+- **My recommendation:** (c) both. Reason: it is one number read once and drawn in two places; having it in one and not the other would look like a bug.
+
+### N5. Unlock mode: say plainly which layout is moved (Finish 08.3)
+- **What is there today:** a banner in unlock mode with a small "Layout" word and a drop-down beside it. You did not find it, so it is not clear enough.
+- **You decide:** may I put the layout's name in the banner's title, large, as "Moving: Main view" (or "Moving: Follower view: healer"), and keep the drop-down for switching?
+- **My recommendation:** yes. Reason: you look at the title first; no new control, only the words move to where the eye is.
+
+### N6. Sample raid, the rest (Finish 12.3)
+- Yes, the ten-tile window you saw in unlock mode is the sample raid.
+- **Send me:** can you move it and size it, and is it gone when you close unlock mode (outside a raid)? Once at Main and once on a follower.
+
+---
+
 ## Part A: one character, anywhere, 15 minutes
 
 ### A1. Did the game start fine? (saved-settings backups)
