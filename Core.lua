@@ -2253,7 +2253,7 @@ local function help()
 	print_("  /hb view - this character: Main view or Follower view (its profile and layout)")
 	print_("  /hb unlock - unlock mode: move and resize HaploBox frames")
 	print_("  /hb frame colors | scale <0.5-2> | solo | reset - class colours, scale, show when solo, reset position and size")
-	print_("  /hb frame xp | gold | bags | ammo | buffs - show or hide level and XP, gold, free bag slots, ammo, buffs")
+	print_("  /hb frame xp | gold | bags | ammo | buffs | follow | focus | health | power | crown | rez - show or hide a row part: level and XP, gold, free bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar, the party leader crown, the resurrection icon")
 	print_("  /hb who - show how the game names you and your target")
 	print_("  /hb options [page] - open the settings (team, profiles, look, group, sounds, modules, advanced, or a part's page such as frame, quests, whispers)")
 	print_("  /hb quick - team frame quick settings; /hb debug - toggle debug output")
@@ -2305,7 +2305,7 @@ SlashCmdList.HAPLOBOX = function(input)
 		-- one row part each, switched on and off
 		local PART_SWITCHES = { xp = "teamShowXP", gold = "teamShowGold", bags = "teamShowBags", ammo = "teamShowAmmo",
 			buffs = "teamShowBuffs", follow = "teamShowFollow", focus = "teamShowFocus", health = "teamShowHealthText",
-			power = "teamShowPower", crown = "teamShowPartyLead" }
+			power = "teamShowPower", crown = "teamShowPartyLead", rez = "teamShowRez" }
 		local later = HB.SettingsDeferred() and " (after combat)" or ""
 		if a == "main" or a == "mini" or a == "simple" or a == "role" then
 			HB.SetOption("teamFrameView", a)
@@ -2329,7 +2329,7 @@ SlashCmdList.HAPLOBOX = function(input)
 			if HB.ResetPartyPosition then HB.ResetPartyPosition() end
 		else
 			print_("team frame on this toon: " .. tostring(HB.db.teamFrame) .. ", scale " .. tostring(HB.Option("partyScale"))
-				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|scale <n>|solo|reset")
+				.. ". Use /hb frame auto|show|hide|main|mini|simple|role|colors|xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|rez|scale <n>|solo|reset")
 		end
 	elseif cmd == "who" then
 		print_("you: " .. tostring(HB.UnitIdent("player")) .. "  target: " .. tostring(HB.UnitIdent("target"))

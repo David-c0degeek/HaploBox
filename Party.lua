@@ -24,6 +24,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowHealthText  = true,   -- team frame: health percent in the health bar (main rows)
 		teamShowPower       = true,   -- team frame: power bar
 		teamShowPartyLead   = true,   -- team frame: the game's party leader crown
+		teamShowRez         = true,   -- team frame: the game's resurrection icon in place of the health text
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamHeader          = true,   -- party rows from the game's secure group header
@@ -82,6 +83,8 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowHealthText", "toggle", "Health percent in the health bar" },
 			{ "teamShowPower", "toggle", "Power bar" },
 			{ "teamShowPartyLead", "toggle", "The game's party leader crown" },
+			{ "teamShowRez", "toggle", "Resurrection icon on a member someone is resurrecting",
+				help = "In place of the health text, in every view. It shows what the game reports for a group member: not who casts it, and not a soulstone or a spirit healer." },
 			{ heading = "Health bars", "teamHealPrediction", "toggle", "Incoming heals on the health bars",
 				help = "The game's own numbers: heals on their way from anyone, also in combat." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
@@ -578,12 +581,17 @@ local function markStaleRows()
 end
 
 -- ---------------------------------------------------------------- updates
+local REZ_ICON = "|A:RaidFrame-Icon-Rez:0:0:0:0|a"  -- at the height of the text it stands in for
 local function updateHealth(r)
 	if r.stale then return end
 	-- switched off: the text stays empty, so the pet mark left of it sits at the bar's end
 	local text = (mini() or HB.db.teamShowHealthText) and r.pctText or nil
 	if not text then r.pctText:SetText("") end
 	Kit.PaintHealth(r.health, text, r.unit, mini() and HB.db.teamMiniDeficit)
+	-- the icon takes the text's place; the next paint without a resurrection writes the text again
+	if HB.db.teamShowRez and r.unit and HB.Call(UnitHasIncomingResurrection, r.unit) == true then  -- blizzard: incoming-resurrection
+		r.pctText:SetText(REZ_ICON)
+	end
 end
 
 local function updatePower(r)
@@ -1762,7 +1770,7 @@ local unitEvents = {
 	UNIT_HEALTH = updateHealth, UNIT_MAXHEALTH = updateHealth, UNIT_CONNECTION = updateRow,
 	UNIT_POWER_UPDATE = updatePower, UNIT_POWER_FREQUENT = updatePower,
 	UNIT_MAXPOWER = updatePower, UNIT_DISPLAYPOWER = updatePower,
-	UNIT_FLAGS = updateHealth,
+	UNIT_FLAGS = updateHealth, INCOMING_RESURRECT_CHANGED = updateHealth,
 	UNIT_AURA = updateBuffs,
 	UNIT_THREAT_SITUATION_UPDATE = updateAggro,
 }
@@ -1856,7 +1864,7 @@ local FRAME_KEYS = {
 	teamHotNames = true, teamBuffOverview = true, teamDebuffOverview = true, teamAuraShowOn = true,
 	teamMiniRow = true, teamMiniDeficit = true, teamMiniAggro = true, teamMiniPets = true, teamMiniNames = true, teamHideBlizzard = true, teamRaid = true,
 	teamRaidSample = true, teamShowSupplies = true, teamShowPets = true, teamShowFollow = true, teamShowFocus = true, teamShowHealthText = true,
-	teamShowPower = true, teamShowPartyLead = true,
+	teamShowPower = true, teamShowPartyLead = true, teamShowRez = true,
 }
 
 function M:OnEnable()

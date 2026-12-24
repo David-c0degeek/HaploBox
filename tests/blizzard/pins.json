@@ -2310,6 +2310,12 @@
    ],
    "hash": "a50b00bc49df"
   },
+  "CompactUnitFrame_GetCenterStatusIconState": {
+   "files": [
+    "Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua"
+   ],
+   "hash": "c80934d79973"
+  },
   "CompactUnitFrame_SetUnit": {
    "files": [
     "Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua"
@@ -8579,12 +8585,6 @@
    ],
    "hash": "f57a8bfaedc3"
   },
-  "method SetMaxLetters": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "d087c55aaebd"
-  },
   "method SetMinMaxValues": {
    "files": [
     "API documentation"
@@ -8614,12 +8614,6 @@
     "API documentation"
    ],
    "hash": "2d4e2d8a512a"
-  },
-  "method SetNumeric": {
-   "files": [
-    "API documentation"
-   ],
-   "hash": "254571214b8f"
   },
   "method SetObeyStepOnDrag": {
    "files": [

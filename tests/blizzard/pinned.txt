@@ -8753,6 +8753,51 @@ end
 						</ns0:Scripts>
 					</ns0:Button>
 
+=== CompactUnitFrame_GetCenterStatusIconState ===
+-- Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua
+function CompactUnitFrame_GetCenterStatusIconState(frame)
+	if CompactUnitFrame_IsPvpFrame(frame) then
+		return nil;
+	end
+
+	if EditModeManagerFrame:IsEditModeActive() then
+		if not frame.editModeStatus then
+			frame.editModeStatus = editModeCenterStatusOptions[math.random(#editModeCenterStatusOptions)];
+		end
+
+		return frame.editModeStatus, Enum.PhaseReason.WarMode; -- faked data
+	end
+
+	if frame.centerStatusIcon then
+		if frame.optionTable.displayIncomingSummon and C_IncomingSummon.HasIncomingSummon(frame.unit) then
+			local status = C_IncomingSummon.IncomingSummonStatus(frame.unit);
+			if status == Enum.SummonStatus.Pending then
+				return "IncomingSummonPending";
+			elseif status == Enum.SummonStatus.Accepted then
+				return "IncomingSummonAccepted";
+			elseif status == Enum.SummonStatus.Declined then
+				return "IncomingSummonDeclined";
+			end
+		end
+
+		if frame.optionTable.displayIncomingResurrect and UnitHasIncomingResurrection(frame.unit) then
+			return "IncomingResurrection";
+		end
+
+		if CompactUnitFrame_IsWithinDistanceThreshold(frame) and frame.optionTable.displayInOtherPhase then
+			local phaseReason = UnitPhaseReason(frame.unit);
+			if phaseReason then
+				return "InOtherPhase", phaseReason;
+			end
+		end
+
+		if frame.optionTable.displayInOtherGroup and UnitInOtherParty(frame.unit) then
+			return "InPublicGroup";
+		end
+	end
+
+	return nil;
+end
 === CompactUnitFrame_SetUnit ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua
 function CompactUnitFrame_SetUnit(frame, unit)
@@ -42412,8 +42457,6 @@ SimpleMessageFrameAPI: {Arguments={1={Name="justifyH",Nilable=false,Type="Justif
 SimpleAnimGroupAPI: {Arguments={1={Name="loopType",Nilable=false,Type="LoopType"}},Name="SetLooping",SecretArguments="NotAllowed",Type="Function"}
 === method SetMaskTexture ===
 MinimapFrameAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},Name="SetMaskTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
-=== method SetMaxLetters ===
-SimpleEditBoxAPI: {Arguments={1={Name="maxLetters",Nilable=false,Type="number"}},Name="SetMaxLetters",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetMinMaxValues ===
 SimpleSliderAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenUntainted",Type="Function"}
 SimpleStatusBarAPI: {Arguments={1={Name="minValue",Nilable=false,Type="number"},2={Name="maxValue",Nilable=false,Type="number"},3={Default="Immediate",Name="interpolation",NeverSecret=true,Nilable=false,Type="StatusBarInterpolation"}},Name="SetMinMaxValues",SecretArguments="AllowedWhenTainted",SecretArgumentsAddAspect={1=Enum.SecretAspect.BarValue},Type="Function"}
@@ -42425,8 +42468,6 @@ SimpleFrameAPI: {Arguments={1={Name="movable",Nilable=false,Type="bool"}},Name="
 SimpleEditBoxAPI: {Arguments={1={Default=false,Name="multiline",Nilable=false,Type="bool"}},Name="SetMultiLine",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetNormalTexture ===
 SimpleButtonAPI: {Arguments={1={Name="asset",Nilable=false,Type="TextureAsset"}},CheckAllowChangeParent=true,Name="SetNormalTexture",SecretArguments="AllowedWhenUntainted",Type="Function"}
-=== method SetNumeric ===
-SimpleEditBoxAPI: {Arguments={1={Default=false,Name="isNumeric",Nilable=false,Type="bool"}},Name="SetNumeric",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetObeyStepOnDrag ===
 SimpleSliderAPI: {Arguments={1={Name="obeyStepOnDrag",Nilable=false,Type="bool"}},Name="SetObeyStepOnDrag",SecretArguments="AllowedWhenUntainted",Type="Function"}
 === method SetOrientation ===

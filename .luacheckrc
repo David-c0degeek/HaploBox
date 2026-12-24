@@ -122,7 +122,7 @@ read_globals = {
 	"TooltipDataProcessor", "TradeFrame", "UIErrorsFrame", "UIParent",
 	"UISpecialFrames", "UnitAffectingCombat", "UnitBuff", "UnitCastingDuration", "UnitCastingInfo",
 	"UnitChannelDuration", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitCreatureType", "UnitDebuff",
-	"UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGetIncomingHeals",
+	"UnitDetailedThreatSituation", "UnitExists", "UnitFactionGroup", "UnitGetIncomingHeals", "UnitHasIncomingResurrection",
 	"UnitGroupRolesAssigned", "UnitGUID", "UnitHealth", "UnitHealthMax", "UnitHealthMissing",
 	"UnitHealthPercent", "UnitInParty", "UnitInRaid", "UnitInRange", "UnitIsConnected", "UnitIsDead",
 	"UnitIsDeadOrGhost", "UnitIsGameObject", "UnitIsGhost", "UnitIsGroupLeader", "UnitIsOtherPlayersPet", "UnitIsPlayer",

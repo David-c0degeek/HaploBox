@@ -41,7 +41,7 @@ Each row is one character:
 - **Focus** (crosshair, top right): the target that character has on focus. A dash means no focus.
 - **Status box** (right side): who that character is following.
 
-Each part of a row has its own switch under **Team frame > Main view** (level and XP, gold, bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar and the game's party leader crown; `/hb frame xp|gold|bags|ammo|buffs|follow|focus|health|power|crown` flips one). Without the follow box the rows are narrower. Mini Heal and Simple have no follow box: with the switch on, a small mark beside the health text warns of a team member who is paused (the one it follows stopped) or not following. No mark means no warning, not a confirmed follow: an away or unknown member has none either.
+Each part of a row has its own switch under **Team frame > Main view** (level and XP, gold, bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar, the game's party leader crown and the resurrection icon; `/hb frame xp|gold|bags|ammo|buffs|follow|focus|health|power|crown|rez` flips one). The resurrection icon stands in place of the health text, in every view, on a group member someone is resurrecting: it shows what the game reports, not who casts it, and not a soulstone or a spirit healer. Without the follow box the rows are narrower. Mini Heal and Simple have no follow box: with the switch on, a small mark beside the health text warns of a team member who is paused (the one it follows stopped) or not following. No mark means no warning, not a confirmed follow: an away or unknown member has none either.
 
 A group member who is not in the team gets a row too, below the team: name and level, class colour, health, power, range, casts and buffs, all from the game. It has no team data: no XP, bag slots, ammo, supplies, gold, pet, focus or follow box, and the **TEAM** line leaves it out. Someone outside the team who joins during a fight gets the row when the fight ends.
 
@@ -407,7 +407,7 @@ That's all. The leader alert, the team frame and the automation now know who is 
 | `/hb frame main\|mini\|simple\|role` | The view: main, Mini Heal, Simple, or by role (Main view: main; Follower view: healer Mini Heal, dps follower Simple, else main). |
 | `/hb unlock` (or `/hb move`) | Unlock mode: move and resize HaploBox frames (again to close). |
 | `/hb frame colors` | Turn class colours on or off. |
-| `/hb frame xp\|gold\|bags\|ammo\|buffs` | Show or hide level and XP, gold, free bag slots, ammo, or buffs. |
+| `/hb frame xp\|gold\|bags\|ammo\|buffs\|follow\|focus\|health\|power\|crown\|rez` | Show or hide a row part: level and XP, gold, free bag slots, ammo, buffs, the follow box, focus, the health percent, the power bar, the party leader crown, or the resurrection icon. |
 | `/hb frame scale 0.8` | Scale the whole frame (0.5 to 2). |
 | `/hb frame solo` | Also show the frame when you are not in a group. |
 | `/hb frame reset` | Put the frame back to its starting position and size. |

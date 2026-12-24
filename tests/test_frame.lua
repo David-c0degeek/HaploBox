@@ -232,3 +232,69 @@ test("a row whose unit name cannot be read shows no name, also when the team nam
 	eq(HB.TeamDisplayName(nil), "", "no name")
 	W.secrets, W.me = nil, "Haplo"
 end)
+
+test("a member someone is resurrecting has the game's resurrection icon in place of the health text", function()
+	local REZ = "|A:RaidFrame-Icon-Rez:0:0:0:0|a"
+	party("Elya", "Nyra")
+	login({}, standardTeam("Haplo"))
+	local elya, nyra = rowOf("Elya"), rowOf("Nyra")
+	local usual = elya.pctText.text
+	W.rez = { party1 = true }
+	fire("INCOMING_RESURRECT_CHANGED", "party1")
+	eq(elya.pctText.text, REZ, "the icon on the member the game names")
+	eq(nyra.pctText.text, usual, "and on no other")
+	fire("UNIT_HEALTH", "party1")
+	eq(elya.pctText.text, REZ, "a health event keeps it")
+	HB.SetOption("teamShowHealthText", false)
+	eq(elya.pctText.text, REZ, "also without the health percent")
+	eq(nyra.pctText.text, "", "which stays empty on the others")
+	HB.SetOption("teamShowHealthText", true)
+	HB.SetOption("teamShowRez", false)
+	eq(elya.pctText.text, usual, "off with its switch")
+	HB.SetOption("teamShowRez", true)
+	eq(elya.pctText.text, REZ, "and back")
+	for _, view in ipairs({ "mini", "simple", "main" }) do
+		HB.SetOption("teamFrameView", view)
+		eq(rowOf("Elya").pctText.text, REZ, "in the " .. view .. " view")
+	end
+	W.rez.party1 = false
+	fire("INCOMING_RESURRECT_CHANGED", "party1")
+	eq(elya.pctText.text, usual, "the usual text when it ended")
+	W.rez.party1 = W.secret()
+	fire("INCOMING_RESURRECT_CHANGED", "party1")
+	eq(elya.pctText.text, usual, "nothing for an answer the game hides")
+	W.rez.party1 = "error"
+	fire("INCOMING_RESURRECT_CHANGED", "party1")
+	eq(elya.pctText.text, usual, "nor for a call that fails")
+	W.rez.party1 = 1
+	fire("INCOMING_RESURRECT_CHANGED", "party1")
+	eq(elya.pctText.text, usual, "nor for an answer that is not true")
+	W.rez, W.secrets = nil, nil
+end)
+
+test("the resurrection icon stands in for the dead text and gives it back", function()
+	party("Elya")
+	W.dead = true
+	login({}, standardTeam("Haplo"))
+	local me = rowOf("Haplo")
+	eq(me.pctText.text, HB.Kit.DEAD, "dead")
+	W.rez = { player = true }
+	fire("INCOMING_RESURRECT_CHANGED", "player")
+	eq(me.pctText.text, "|A:RaidFrame-Icon-Rez:0:0:0:0|a", "the icon while someone resurrects")
+	W.rez = nil
+	fire("INCOMING_RESURRECT_CHANGED", "player")
+	eq(me.pctText.text, HB.Kit.DEAD, "dead again when it ended")
+	W.dead = nil
+end)
+
+test("/hb frame rez flips the resurrection icon", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	eq(HB.db.teamShowRez, true, "on by default")
+	SlashCmdList.HAPLOBOX("frame rez")
+	eq(HB.db.teamShowRez, false, "off")
+	SlashCmdList.HAPLOBOX("frame rez")
+	eq(HB.db.teamShowRez, true, "on again")
+	SlashCmdList.HAPLOBOX("help")
+	assert(printedMatching("crown | rez %- ") > 0, "/hb help lists it")
+end)

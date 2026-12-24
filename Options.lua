@@ -190,7 +190,7 @@ end
 local QUICK = {
 	"teamFrameView", "teamFrame", "partyScale", "teamClassColors", "teamShowXP", "teamShowGold", "teamShowBags",
 	"teamShowAmmo", "teamShowBuffs", "teamShowFollow", "teamShowFocus", "teamShowHealthText", "teamShowPower",
-	"teamShowPartyLead", "teamHealPrediction", "teamCastBars", "teamShowHots",
+	"teamShowPartyLead", "teamShowRez", "teamHealPrediction", "teamCastBars", "teamShowHots",
 	"teamBuffOverview", "teamDebuffOverview",
 }
 

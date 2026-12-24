@@ -314,6 +314,12 @@ C_SpellBook = {
 function UnitIsConnected() return true end
 function UnitIsDeadOrGhost(u) return u == "player" and (W.dead or W.ghost) or false end
 function UnitIsGhost(u) return u == "player" and W.ghost or false end
+-- W.rez[unit]: true while someone resurrects the unit; "error": the call raises
+function UnitHasIncomingResurrection(u)
+	local v = (W.rez or {})[u]
+	if v == "error" then error("no") end
+	return v or false
+end
 function RepopMe() W.released = (W.released or 0) + 1 end
 function AcceptResurrect() W.resurrected = (W.resurrected or 0) + 1 end
 function RetrieveCorpse() W.retrieved = (W.retrieved or 0) + 1 end
