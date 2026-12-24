@@ -42,9 +42,9 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Your answer:**
 
 ### N7. The error when you set a target icon in a fight (Roundoff 06.8, 06.9)
-- **Why:** the line you sent names TradeSkillMaster as the taint and says a secret text was converted. That alone does not say which code did it or whose fault it is. The stack and how you clicked may narrow it down.
-- **Steps:** on the character that had the error, type `/hb errors`. If the entry is not there (a reload starts a new session), tick **All sessions**. Step with **<** to the entry with "secret string value". If it is gone, say so; that is an answer too.
-- **Send me:** (1) how you set the icon: the right-click menu on a unit, the group panel's marker buttons, or a key; (2) whether the icon appeared on the target; (3) from that entry, the error line and the Stack part only. Stop before "Locals": that part can hold chat text; leave it out, and blank anything private.
+- **Why:** you answered how (right-click on the target frame) and that the icon appeared, so the click itself worked. What is left is which code raised the error. I have leads only (TradeSkillMaster filters system chat messages; HaploBox does not touch chat filters), nothing proven. The stack may narrow it down.
+- **Steps:** only if it is no trouble. On the character that had the error, type `/hb errors`. If the entry is not there (a reload starts a new session), tick **All sessions**. Step with **<** to the entry with "secret string value". If it is gone, say so.
+- **Send me:** from that entry, the error line and the Stack part only. Stop before "Locals": that part can hold chat text; leave it out, and blank anything private. Also useful: does it happen again each time you set an icon in a fight, or was it once?
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
@@ -179,7 +179,7 @@ Play as usual. Only notice things.
 | A blocked action on a follower showing on the leader's `/hb errors` under the follower's name | nothing to force; say so when you see one |
 | A window switch on the Desk that feels stuck (Roundoff 01.15) | when it happens: note the time, which window, and what it was doing (loading, busy city, logging out) |
 | The wing line in Dire Maul, Stratholme and Blackrock Spire (Roundoff 02.8): `/run print(C_Map.GetBestMapForUnit("player"), select(8, GetInstanceInfo()))` in each wing | when you run them; another dungeon may report a map where Scarlet Monastery did not |
-| Set Focus from a skinned right-click menu, or a raid marker from the group panel, refused in a fight (Roundoff 06.8, 06.9) | nothing to force. If the game ever says "action blocked" there: `/hb errors`, newest entry |
+| Set Focus from a skinned right-click menu, or a raid marker from the group panel's buttons, refused in a fight (Roundoff 06.8, 06.9; a marker from the target frame's right-click menu worked on 2026-12-24) | nothing to force. If the game ever says "action blocked" there: `/hb errors`, newest entry |
 | A real vehicle: exit button and vehicle bar (Finish 06.6, Roundoff 06.2) | you have no vehicle yet. The plan records it as pending by name. |
 | Gem socketing, dual spec (Roundoff 06.2) | when you have them |
 | Join or leave a raid in combat: do raid tiles and the decurse bar follow? (Finish 02.14) | when a raid happens |
