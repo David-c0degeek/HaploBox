@@ -46,6 +46,17 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** the damage window fine or not; the menu fine or not; the printed line.
 - **Your answer:**
 
+### N4. The right-click menu and the group panel in our look (Roundoff 06.8, 06.9)
+- **Why:** you found both in the game's art. They are restyled now, but both sit next to actions the game protects (Set Focus, raid markers), so I need your eyes and three clicks in a fight.
+- **Steps:**
+  1. `/reload`. Right-click a party frame: the menu has our dark background and thin edge. The entries, the yellow titles and the highlight still look like the game's; that is on purpose for now.
+  2. In a fight: right-click a party member's frame and click **Set Focus**. It must work, with no "action blocked" message.
+  3. Open the group panel at the left screen edge (the small arrow tab): dark background, **Leave Party** in our button look. In a fight: click a raid marker in it (the skull). It must work.
+  4. After that open any other menu or drop-down (for example the chat tab's right-click menu, or a drop-down in the game's options): nothing missing, ticks and arrows where they belong.
+- **You decide:** in the panel, the arrow tab, the "Unit / Ground" tabs and the marker buttons keep the game's look. Leave them, or restyle them too? My recommendation: leave them unless they bother you. Reason: they are the game's own icons and tabs, and every piece I restyle there is one more place close to a protected click.
+- **Send me:** per step fine or what you saw; any blocked action (then `/hb errors`, newest entry); "leave" or "restyle".
+- **Your answer:**
+
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
@@ -93,7 +104,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ### D3. Skinned windows, without a special round (Finish 02.11, Roundoff 06.1)
 - **You said:** there are so many windows. Agreed: no round through all of them.
-- **Found so far (thank you):** the group panel at the left screen edge and the right-click menu of a unit still show the game's art. Both are on my list to skin. The game menu's buttons losing their hover is fixed.
+- **Found so far (thank you):** the group panel at the left screen edge and the right-click menu of a unit. Both are restyled now (N4). The game menu's buttons losing their hover is fixed (N3).
 - **Why it still matters:** the skins touch the game's windows. A reading after an evening shows whether anything is marked, and your eye tells me what still looks like the game's own art. Limit: such a reading cannot say which skin left a mark; if one shows, I ask a narrower round for that window only.
 - **Steps:**
   1. Play an evening as usual, with the **Quest tracker** part on.
@@ -205,7 +216,7 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-15 minutes: N1 (one paste, one press, then the two-minute comparison with the game's own bars), N3 (two looks and one paste) and N2 at Marcy Baker. Then B2 and G1: one word each.
+20 minutes: N1 (one paste, one press, then the two-minute comparison with the game's own bars), N3 (two looks and one paste), N4 (the menu and the panel, three clicks in a fight) and N2 at Marcy Baker. Then B2 and G1: one word each.
 
 ---
 
@@ -214,4 +225,4 @@ Play as usual. Only notice things.
 Write anything here that fits no item: what you saw, where, and a screenshot's file name if you have one.
 
 - (2026-12-24, from chat) The damage window showed long decimals in a fight ("2.6K (81.787878787879)"). Fixed: the number in brackets is a whole number now.
-- (2026-12-24, from chat) The right-click menu on a party frame is not skinned. On my list (see D3).
+- (2026-12-24, from chat) The right-click menu on a party frame is not skinned. Built: see N4.
