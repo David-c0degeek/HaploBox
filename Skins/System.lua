@@ -137,7 +137,7 @@ local function menuShown(_, menu)
 	if not bd then
 		bd = CreateFrame("Frame", nil, menu)
 		bd.ignoreInLayout = true   -- the menu sizes itself from what it holds
-		HB.Style.Border(bd, "bg", "border")
+		HB.Style.Border(bd, "bg", "unknown")   -- a gray edge: a black one is lost against a dark scene
 		menuBacks[menu] = bd
 	end
 	bd:SetParent(menu)

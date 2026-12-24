@@ -949,7 +949,7 @@ test("a context menu: our backdrop for as long as it shows, the client's backgro
 	fireRegistry("MenuProxy.OnShow", menu)
 	local bd = made[menu]
 	eq(bd ~= nil and bd.shown ~= false, true, "our backdrop on the menu")
-	eq(bd.hbBorder ~= nil, true, "with our edge")
+	edgeIs(menu, "unknown", "with a gray edge, seen against a dark scene")
 	eq(bd.ignoreInLayout, true, "left out of the menu's own layout")
 	eq(bd:GetFrameLevel(), 7, "at the menu's level, under its entries")
 	eq(bd.allPoints, art, "over the background's rectangle")
