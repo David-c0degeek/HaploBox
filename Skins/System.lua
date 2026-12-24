@@ -102,10 +102,14 @@ K.Add("login", function()
 end)
 
 -- A context menu in the default style has one background texture. While the menu shows it
--- is see-through and our backdrop lies over its rectangle. Menu frames and their textures
--- go back to pools every menu shares, so the alpha is put back and our backdrop taken off
--- when the menu hides, and nothing is written on the menu itself.
+-- is see-through and our backdrop takes its place: our fill on the menu's own rectangle and
+-- a thin outline a gap outside it, the scene showing between. The client's background
+-- reaches past the menu for its shadow, so it is not what the fill follows; the menu keeps
+-- 15 units under its entries against 8 on the other sides, which the fill evens out.
+-- Menu frames and their textures go back to pools every menu shares, so the alpha is put
+-- back and our backdrop taken off when the menu hides, and nothing is written on the menu.
 local MENU_ART = "common-dropdown-bg"
+local MENU_GAP, MENU_BOTTOM = 3, 7
 local menuBacks = setmetatable({}, { __mode = "k" })   -- menu frame -> our backdrop
 local menuArt = setmetatable({}, { __mode = "k" })     -- menu frame -> { its background, the alpha it had }
 
@@ -117,6 +121,7 @@ local function menuHidden(_, menu)
 	end
 	if bd then
 		bd:Hide()
+		bd.fill:ClearAllPoints()
 		bd:ClearAllPoints()
 		bd:SetParent(nil)
 	end
@@ -137,13 +142,19 @@ local function menuShown(_, menu)
 	if not bd then
 		bd = CreateFrame("Frame", nil, menu)
 		bd.ignoreInLayout = true   -- the menu sizes itself from what it holds
-		HB.Style.Border(bd, "bg", "unknown")   -- a gray edge: a black one is lost against a dark scene
+		HB.Style.Border(bd, "none", "unknown")   -- a gray outline: a black one is lost against a dark scene
+		bd.fill = bd:CreateTexture(nil, "BACKGROUND")
+		bd.fill:SetColorTexture(HB.Style.Color("bg"))
 		menuBacks[menu] = bd
 	end
 	bd:SetParent(menu)
 	bd:SetFrameLevel(menu:GetFrameLevel())
 	bd:ClearAllPoints()
-	bd:SetAllPoints(art)
+	bd:SetPoint("TOPLEFT", menu, "TOPLEFT", -MENU_GAP, MENU_GAP)
+	bd:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", MENU_GAP, MENU_BOTTOM - MENU_GAP)
+	bd.fill:ClearAllPoints()
+	bd.fill:SetPoint("TOPLEFT", menu, "TOPLEFT")
+	bd.fill:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", 0, MENU_BOTTOM)
 	bd:Show()
 	menuArt[menu] = { art, alpha }
 	art:SetAlpha(0)
