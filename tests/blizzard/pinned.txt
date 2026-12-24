@@ -8417,6 +8417,344 @@ end
 			<ns0:OnHide method="OnHide" />
 		</ns0:Scripts>
 	</ns0:Frame>
+=== CompactRaidFrameManager ===
+-- Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml
+<ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="CompactRaidFrameManager" mixin="FocusFramesInterfaceMixin" enableMouse="true" frameStrata="MEDIUM" hidden="true" toplevel="true" parent="UIParent" roleset="unitFrames">
+		<ns0:KeyValues>
+			<ns0:KeyValue key="layoutType" value="CompactRaidFrameTemplate" type="string" />
+		</ns0:KeyValues>
+		<ns0:Size x="222" y="140" />
+		<ns0:Anchors>
+			<ns0:Anchor point="TOPLEFT" relativeTo="UIParent" relativePoint="TOPLEFT" x="7" y="-140" />
+		</ns0:Anchors>
+		<ns0:Layers>
+			<ns0:Layer level="ARTWORK">
+				<ns0:Texture parentKey="Background" setAllPoints="true" />
+			</ns0:Layer>
+		</ns0:Layers>
+		<ns0:Frames>
+			<ns0:Button name="$parentToggleButtonForward" parentKey="toggleButtonForward" mixin="RaidFrameToggleButtonMixin">
+				<ns0:Size x="16" y="35" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="hoverTex" value="gm-btnforward-hover" type="string" />
+					<ns0:KeyValue key="normalTex" value="gm-btnforward-normal" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-7" y="0" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+				<ns0:NormalTexture atlas="gm-btnforward-normal" />
+				<ns0:PushedTexture atlas="gm-btnforward-pressed" />
+				<ns0:DisabledTexture atlas="gm-btnforward-disabled" />
+			</ns0:Button>
+			<ns0:Button name="$parentToggleButtonBack" parentKey="toggleButtonBack" mixin="RaidFrameToggleButtonMixin" hidden="true">
+				<ns0:Size x="16" y="35" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="hoverTex" value="gm-btnback-hover" type="string" />
+					<ns0:KeyValue key="normalTex" value="gm-btnback-normal" type="string" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="-7" y="-20" />
+				</ns0:Anchors>
+				<ns0:Scripts>
+					<ns0:OnLoad method="OnLoad" />
+					<ns0:OnClick method="OnClick" />
+					<ns0:OnEnter method="OnEnter" />
+					<ns0:OnLeave method="OnLeave" />
+				</ns0:Scripts>
+				<ns0:NormalTexture atlas="gm-btnback-normal" />
+				<ns0:PushedTexture atlas="gm-btnback-pressed" />
+				<ns0:DisabledTexture atlas="gm-btnback-disabled" />
+			</ns0:Button>
+			<ns0:Frame parentKey="GamepadInputIcon" inherits="InputIconTextureFrameTemplate" hidden="true" frameLevel="515">
+				<ns0:Size x="30" y="30" />
+				<ns0:KeyValues>
+					<ns0:KeyValue key="mappedButtonKey" value="GAMEPAD_MENU_LEFT" type="global" />
+					<ns0:KeyValue key="useDropShadow" value="true" type="boolean" />
+				</ns0:KeyValues>
+				<ns0:Anchors>
+					<ns0:Anchor point="RIGHT" x="10" y="0" />
+				</ns0:Anchors>
+			</ns0:Frame>
+			<ns0:Frame parentKey="FrameGlow" inherits="FrameGlowTemplate" hidden="true" frameLevel="505" />
+			<ns0:Frame parentKey="LeftJumpHint" inherits="FrameLeftJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="RightJumpHint" inherits="FrameRightJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame parentKey="FocusJumpHint" inherits="FrameFocusJumpHintTemplate" hidden="true" frameLevel="515" />
+			<ns0:Frame name="$parentDisplayFrame" parentKey="displayFrame" flattenRenderLayers="true" setAllPoints="true">
+				<ns0:Layers>
+					<ns0:Layer level="ARTWORK">
+						<ns0:FontString name="$parentRaidMembersLabel" inherits="GameFontNormalMed3" text="RAID" parentKey="label">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPLEFT" x="10" y="-15" />
+							</ns0:Anchors>
+						</ns0:FontString>
+						<ns0:FontString name="$parentRaidMemberCountLabel" parentKey="memberCountLabel" justifyH="RIGHT" inherits="GameFontNormalMed3" text="10/10">
+							<ns0:Anchors>
+								<ns0:Anchor point="TOPRIGHT" x="-30" y="-15" />
+							</ns0:Anchors>
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="ModeControlDropdown" name="$parentModeControlDropdown" inherits="WowStyle1DropdownTemplate" hidden="true">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPLEFT" x="10" y="-10" />
+						</ns0:Anchors>
+					</ns0:DropdownButton>
+					<ns0:Button name="$parentOptionsButton" inherits="UIPanelInfoButton">
+						<ns0:Anchors>
+							<ns0:Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPRIGHT" x="-12" y="-13" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick>
+								Settings.OpenToCategory(Settings.INTERFACE_CATEGORY_ID, RAID_FRAMES_LABEL);
+								PlaySound(SOUNDKIT.IG_MAINMENU_OPTION);
+							</ns0:OnClick>
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame name="$parentFilterOptions" parentKey="filterOptions">
+						<ns0:Size x="222" y="95" />
+						<ns0:Frames>
+							<ns0:Button name="$parentFilterRoleTank" inherits="CRFManagerFilterRoleButtonTemplate" parentKey="filterRoleTank" mixin="RaidFrameFilterRoleTankMixin">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="13" y="4" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+								</ns0:Scripts>
+							</ns0:Button>
+							<ns0:Button name="$parentFilterRoleHealer" inherits="CRFManagerFilterRoleButtonTemplate" parentKey="filterRoleHealer" mixin="RaidFrameFilterRoleHealerMixin">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentFilterRoleTank" relativePoint="RIGHT" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+								</ns0:Scripts>
+							</ns0:Button>
+							<ns0:Button name="$parentFilterRoleDamager" inherits="CRFManagerFilterRoleButtonTemplate" parentKey="filterRoleDamager" mixin="RaidFrameFilterRoleDamagerMixin">
+								<ns0:Anchors>
+									<ns0:Anchor point="LEFT" relativeTo="$parentFilterRoleHealer" relativePoint="RIGHT" />
+								</ns0:Anchors>
+								<ns0:Scripts>
+									<ns0:OnLoad method="OnLoad" />
+								</ns0:Scripts>
+							</ns0:Button>
+						</ns0:Frames>
+					</ns0:Frame>
+					<ns0:Frame name="$TankMarkerCheckButton" parentKey="tankMarker" inherits="CRFManagerRoleMarkerCheckTemplate" hidden="true">
+						<ns0:Size x="34" y="34" />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="id" value="0" type="number" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Frame name="$HealerMarkerCheckButton" parentKey="healerMarker" inherits="CRFManagerRoleMarkerCheckTemplate" hidden="true">
+						<ns0:Size x="34" y="34" />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="id" value="1" type="number" />
+						</ns0:KeyValues>
+					</ns0:Frame>
+					<ns0:Button name="$parentEditMode" parentKey="editMode" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameEditModeMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_EDIT_MODE" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-menu" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnShow method="OnShow" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentSettings" parentKey="settings" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameSettingsMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_SETTINGS" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-settings" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentHiddenModeToggle" parentKey="hiddenModeToggle" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameHiddenModeToggleMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_HIDE_GROUPS" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-visible" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:CheckButton name="$parentEveryoneIsAssistButton" parentKey="everyoneIsAssistButton" hidden="true" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameEveryoneIsAssistMixin" motionScriptsWhileDisabled="true">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_ALL_ASSIST" type="global" />
+							<ns0:KeyValue key="disabledTooltipText" value="ALL_ASSIST_NOT_LEADER_ERROR" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-assist" type="string" />
+						</ns0:KeyValues>
+						<ns0:CheckedTexture atlas="GM-icon-assistActive" />
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnEvent method="OnEvent" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:CheckButton>
+					<ns0:DropdownButton name="$parentDifficulty" parentKey="difficulty" inherits="CRFManagerTooltipTemplate" mixin="CRFM_DifficultyDropdownMixin" motionScriptsWhileDisabled="true" hidden="true">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_DIFFICULTY" type="global" />
+							<ns0:KeyValue key="disabledTooltipText" value="ALL_ASSIST_NOT_LEADER_ERROR" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-visible" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+						</ns0:Scripts>
+					</ns0:DropdownButton>
+					<ns0:Button name="$parentInitiateReadyCheck" parentKey="readyCheckButton" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameReadyCheckMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_READY_CHECK" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-readyCheck" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentInitiateRolePoll" parentKey="rolePollButton" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameRolePollMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_ROLE_POLL" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-roles" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentCountdown" parentKey="countdownButton" inherits="CRFManagerTooltipTemplate" mixin="RaidFrameCountdownMixin">
+						<ns0:Size x="40" y="40" />
+						<ns0:NormalTexture />
+						<ns0:KeyValues>
+							<ns0:KeyValue key="tooltip" value="CRF_COUNTDOWN" type="global" />
+							<ns0:KeyValue key="atlasKey" value="GM-icon-countdown" type="string" />
+						</ns0:KeyValues>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Frame name="$parentRaidMarkers" mixin="CRFRaidMarkersMixin" parentKey="raidMarkers" hidden="true">
+						<ns0:Size x="222" y="99" />
+						<ns0:Frames>
+							<ns0:Button name="$parentRaidMarkerUnitTab" parentKey="raidMarkerUnitTab" inherits="CRFManagerMarkerTabTemplate" parentArray="Tabs" text="GROUPMANAGER_UNIT_MARKER">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parent" relativePoint="TOPLEFT" x="10" y="0" />
+								</ns0:Anchors>
+							</ns0:Button>
+							<ns0:Button name="$parentRaidMarkerGroundTab" parentKey="raidMarkerGroundTab" inherits="CRFManagerMarkerTabTemplate" parentArray="Tabs" text="GROUPMANAGER_GROUND_MARKER">
+								<ns0:Anchors>
+									<ns0:Anchor point="TOPLEFT" relativeTo="$parentRaidMarkerUnitTab" relativePoint="TOPRIGHT" x="5" y="0" />
+								</ns0:Anchors>
+							</ns0:Button>
+						</ns0:Frames>
+						<ns0:Layers>
+							<ns0:Layer level="BACKGROUND">
+								<ns0:Texture parentKey="BG" atlas="GM-tab-body">
+									<ns0:Size x="194" y="85" />
+									<ns0:Anchors>
+										<ns0:Anchor point="TOPLEFT" relativeKey="$parent.raidMarkerUnitTab" relativePoint="BOTTOMLEFT" x="-2" y="0" />
+									</ns0:Anchors>
+								</ns0:Texture>
+							</ns0:Layer>
+						</ns0:Layers>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+						</ns0:Scripts>
+					</ns0:Frame>
+				</ns0:Frames>
+				<ns0:Layers>
+					<ns0:Layer>
+						<ns0:FontString parentKey="RestrictPingsLabel" inherits="GameFontNormalLeft" text="RAID_MANAGER_RESTRICT_PINGS_TO">
+							<ns0:Size x="158" y="0" />
+						</ns0:FontString>
+					</ns0:Layer>
+				</ns0:Layers>
+				<ns0:Frames>
+					<ns0:DropdownButton parentKey="RestrictPingsDropdown" name="$parentRestrictPingsDropdown" inherits="WowStyle1DropdownTemplate" />
+				</ns0:Frames>
+			</ns0:Frame>
+			<ns0:Frame parentKey="BottomButtons">
+				<ns0:Size x="160" y="53" />
+				<ns0:Frames>
+					<ns0:Button name="$parentLeavePartyButton" inherits="UIPanelButtonTemplate" mixin="LeavePartyButtonMixin" text="PARTY_LEAVE">
+						<ns0:Size x="160" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativePoint="TOP" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+					<ns0:Button name="$parentLeaveInstanceGroupButton" inherits="UIPanelButtonTemplate, TruncatedButtonTemplate" mixin="LeaveInstanceGroupButtonMixin" text="INSTANCE_PARTY_LEAVE">
+						<ns0:Size x="160" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeTo="$parentLeavePartyButton" relativePoint="BOTTOM" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+				</ns0:Frames>
+			</ns0:Frame>
+		</ns0:Frames>
+		<ns0:Scripts>
+			<ns0:OnLoad function="CompactRaidFrameManager_OnLoad" />
+			<ns0:OnEvent function="CompactRaidFrameManager_OnEvent" />
+		</ns0:Scripts>
+	</ns0:Frame>
+=== CompactRaidFrameManagerLeaveInstanceGroupButton ===
+-- Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentLeaveInstanceGroupButton" inherits="UIPanelButtonTemplate, TruncatedButtonTemplate" mixin="LeaveInstanceGroupButtonMixin" text="INSTANCE_PARTY_LEAVE">
+						<ns0:Size x="160" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativeTo="$parentLeavePartyButton" relativePoint="BOTTOM" x="0" y="-5" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnLoad method="OnLoad" />
+							<ns0:OnUpdate method="OnUpdate" />
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+
+=== CompactRaidFrameManagerLeavePartyButton ===
+-- Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml
+<ns0:Button xmlns:ns0="http://www.blizzard.com/wow/ui/" name="$parentLeavePartyButton" inherits="UIPanelButtonTemplate" mixin="LeavePartyButtonMixin" text="PARTY_LEAVE">
+						<ns0:Size x="160" y="24" />
+						<ns0:Anchors>
+							<ns0:Anchor point="TOP" relativePoint="TOP" x="0" y="0" />
+						</ns0:Anchors>
+						<ns0:Scripts>
+							<ns0:OnClick method="OnClick" />
+						</ns0:Scripts>
+					</ns0:Button>
+
 === CompactUnitFrame_SetUnit ===
 -- Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua
 function CompactUnitFrame_SetUnit(frame, unit)
@@ -18687,6 +19025,29 @@ function Menu.ModifyMenu(tag, callback)
 		-- the same callback if they choose to do so.
 		return ModifyMenuRegistry:RegisterCallbackWithHandle(tag, Callback);
 	end
+=== MenuProxyMixin:OnHide ===
+-- Interface/AddOns/Blizzard_Menu/Menu.lua
+function MenuProxyMixin:OnHide()
+	EventRegistry:TriggerEvent("MenuProxy.OnHide", self);
+end
+=== MenuProxyMixin:OnShow ===
+-- Interface/AddOns/Blizzard_Menu/Menu.lua
+function MenuProxyMixin:OnShow()
+	ResizeLayoutMixin.OnShow(self);
+
+	EventRegistry:TriggerEvent("MenuProxy.OnShow", self);
+end
+=== MenuStyle1Mixin:Generate ===
+-- Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.lua
+function MenuStyle1Mixin:Generate()
+	local background = self:AttachTexture();
+	background:SetAtlas("common-dropdown-bg");
+
+	local x, y = 10, 3;
+	background:SetPoint("TOPLEFT", -x, y);
+	background:SetPoint("BOTTOMRIGHT", x, -y);
+	background:SetAlpha(.925);
+end
 === MerchantBuyBackItem ===
 -- Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml
 <ns0:Frame xmlns:ns0="http://www.blizzard.com/wow/ui/" name="MerchantBuyBackItem">

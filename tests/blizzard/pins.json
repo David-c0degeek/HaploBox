@@ -2295,6 +2295,24 @@
    ],
    "hash": "a3af6a0e4066"
   },
+  "CompactRaidFrameManager": {
+   "files": [
+    "Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml"
+   ],
+   "hash": "aad627441667"
+  },
+  "CompactRaidFrameManagerLeaveInstanceGroupButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml"
+   ],
+   "hash": "ecb460ad4a9d"
+  },
+  "CompactRaidFrameManagerLeavePartyButton": {
+   "files": [
+    "Interface/AddOns/Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameManager.xml"
+   ],
+   "hash": "a50b00bc49df"
+  },
   "CompactUnitFrame_SetUnit": {
    "files": [
     "Interface/AddOns/Blizzard_UnitFrame/Shared/CompactUnitFrame.lua"
@@ -3872,6 +3890,24 @@
     "Interface/AddOns/Blizzard_Menu/Menu.lua"
    ],
    "hash": "0c5336a84d37"
+  },
+  "MenuProxyMixin:OnHide": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Menu.lua"
+   ],
+   "hash": "3ba2b1ed5433"
+  },
+  "MenuProxyMixin:OnShow": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Menu.lua"
+   ],
+   "hash": "10ea3ebc73a3"
+  },
+  "MenuStyle1Mixin:Generate": {
+   "files": [
+    "Interface/AddOns/Blizzard_Menu/Mainline/MenuTemplates.lua"
+   ],
+   "hash": "dd63bf89dfaa"
   },
   "MerchantBuyBackItem": {
    "files": [

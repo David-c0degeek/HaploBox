@@ -93,7 +93,7 @@ read_globals = {
 	"GuildControlUIHbar", "GuildControlUITitle", "CommunitiesGuildLogFrame", "CommunitiesGuildLogFrameTitle",
 	"CommunitiesGuildLogFrameCloseButton", "MailFrame", "OpenMailFrame", "InboxFrame", "MailFrameTab1", "MailFrameTab2", "SendMailFrame", "SendMailErrorCoin",
 	"SendMailMoneyInset", "SendMailMoneyBg", "SendMailMoney", "OpenMailLetterButton", "OpenMailMoneyButton",
-	"CollectionsJournal",
+	"CompactRaidFrameManager", "CompactRaidFrameManagerLeaveInstanceGroupButton", "CompactRaidFrameManagerLeavePartyButton", "CollectionsJournal",
 	"MountJournal",
 	"PetJournal",
 	"ToyBox",

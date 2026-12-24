@@ -925,6 +925,105 @@ test("the game menu's buttons keep their hover look when the menu is built again
 	GameMenuFrame = nil
 end)
 
+-- a context menu as the client builds it: a pooled frame, one background texture from a
+-- shared pool, shown and hidden through the client's callbacks
+local function contextMenu(atlas)
+	local menu = frame("Frame")
+	local art = tex(menu)
+	art.GetAtlas = function() return atlas end
+	art:SetAlpha(0.925)
+	menu:SetFrameLevel(7)
+	return menu, art
+end
+local function keys(f)
+	local t = {}
+	for k in pairs(f) do t[#t + 1] = tostring(k) end
+	table.sort(t)
+	return table.concat(t, " ")
+end
+
+test("a context menu: our backdrop for as long as it shows, the client's background back when it hides", function()
+	on()
+	local menu, art = contextMenu("common-dropdown-bg")
+	local before = keys(menu)
+	fireRegistry("MenuProxy.OnShow", menu)
+	local bd = made[menu]
+	eq(bd ~= nil and bd.shown ~= false, true, "our backdrop on the menu")
+	eq(bd.hbBorder ~= nil, true, "with our edge")
+	eq(bd.ignoreInLayout, true, "left out of the menu's own layout")
+	eq(bd:GetFrameLevel(), 7, "at the menu's level, under its entries")
+	eq(bd.allPoints, art, "over the background's rectangle")
+	eq(art.alpha, 0, "the client's background see-through")
+	fireRegistry("MenuProxy.OnShow", menu)
+	eq(art.alpha, 0, "a second show changes nothing")
+	fireRegistry("MenuProxy.OnHide", menu)
+	eq(art.alpha, 0.925, "its alpha as it was, also after two shows")
+	eq(bd.shown, false, "our backdrop hidden")
+	eq(bd:GetParent(), nil, "and off the menu")
+	eq(keys(menu), before, "nothing written on the menu frame")
+	menu:SetFrameLevel(12)
+	made[menu] = nil
+	fireRegistry("MenuProxy.OnShow", menu)
+	eq(made[menu], nil, "the same frame shown again makes no second backdrop")
+	eq(bd:GetParent(), menu, "the one backdrop is back on it")
+	eq(bd:GetFrameLevel(), 12, "at the level the menu has now")
+	fireRegistry("MenuProxy.OnHide", menu)
+	local other, otherArt = contextMenu("some-other-style")
+	fireRegistry("MenuProxy.OnShow", other)
+	eq(otherArt.alpha, 0.925, "a menu of another style is left whole")
+	eq(made[other], nil, "and gets no backdrop")
+	local barred, barredArt = contextMenu("common-dropdown-bg")
+	barred.IsForbidden = function() return true end
+	fireRegistry("MenuProxy.OnShow", barred)
+	eq(barredArt.alpha, 0.925, "a forbidden menu is not read")
+	W.combat = true
+	local fight, fightArt = contextMenu("common-dropdown-bg")
+	fireRegistry("MenuProxy.OnShow", fight)
+	eq(fightArt.alpha, 0, "a menu opened in combat too")
+	fireRegistry("MenuProxy.OnHide", fight)
+	W.combat = false
+end)
+
+test("off: a context menu keeps the client's look", function()
+	login({})
+	local menu, art = contextMenu("common-dropdown-bg")
+	fireRegistry("MenuProxy.OnShow", menu)
+	eq(art.alpha, 0.925, "untouched")
+	eq(made[menu], nil, "no backdrop")
+end)
+
+test("the group manager panel: background, leave buttons and drop-downs; the rest keeps the game's look", function()
+	local panel = frame("Frame", "CompactRaidFrameManager")
+	panel.Background = tex(panel)
+	panel.toggleButtonForward = frame("Button")
+	panel.toggleButtonForward.art = tex(panel.toggleButtonForward)
+	panel.displayFrame = frame()
+	local mode = frame("Button")
+	mode.Background = tex(mode)
+	panel.displayFrame.ModeControlDropdown = mode
+	panel.displayFrame.raidMarkers = frame()
+	local marker = frame("Button")
+	marker.backgroundTexture = tex(marker)
+	panel.displayFrame.raidMarkers.raidMarker1 = marker
+	local leave = frame("Button", "CompactRaidFrameManagerLeavePartyButton")
+	leave.Middle = tex(leave)
+	local before, markerBefore = keys(panel), keys(marker)
+	W.combat = true
+	on()
+	eq(panel.Background.alpha, nil, "in combat it waits")
+	W.combat = false
+	fire("PLAYER_REGEN_ENABLED")
+	eq(panel.Background.alpha, 0, "its background")
+	eq(made[panel] ~= nil, true, "our backdrop")
+	eq(leave.Middle.alpha, 0, "the leave button")
+	eq(made[mode] ~= nil, true, "a drop-down")
+	eq(panel.toggleButtonForward.art.alpha, nil, "the toggle tab kept")
+	eq(marker.backgroundTexture.alpha, nil, "a marker button kept")
+	eq(keys(marker), markerBefore, "nothing written on a marker button")
+	eq(keys(panel), before, "nothing written on the panel")
+	CompactRaidFrameManager, CompactRaidFrameManagerLeavePartyButton = nil, nil
+end)
+
 -- the collections journal (protected, so skinned out of combat only) and the transmogrifier
 -- with its tab system's pooled tabs
 test("collections: the journal after combat when it loads in combat; the wardrobe's pooled tabs follow their selection", function()

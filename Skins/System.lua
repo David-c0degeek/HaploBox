@@ -101,6 +101,74 @@ K.Add("login", function()
 	for _, path in ipairs({ "CategoryList.ScrollBar", "Container.SettingsList.ScrollBar" }) do K.ScrollBar(K.Find(settings, path)) end
 end)
 
+-- A context menu in the default style has one background texture. While the menu shows it
+-- is see-through and our backdrop lies over its rectangle. Menu frames and their textures
+-- go back to pools every menu shares, so the alpha is put back and our backdrop taken off
+-- when the menu hides, and nothing is written on the menu itself.
+local MENU_ART = "common-dropdown-bg"
+local menuBacks = setmetatable({}, { __mode = "k" })   -- menu frame -> our backdrop
+local menuArt = setmetatable({}, { __mode = "k" })     -- menu frame -> { its background, the alpha it had }
+
+local function menuHidden(_, menu)
+	local kept, bd = menuArt[menu], menuBacks[menu]
+	if kept then
+		kept[1]:SetAlpha(kept[2])
+		menuArt[menu] = nil
+	end
+	if bd then
+		bd:Hide()
+		bd:ClearAllPoints()
+		bd:SetParent(nil)
+	end
+end
+
+local function menuShown(_, menu)
+	if type(menu) ~= "table" or HB.Call(menu.IsForbidden, menu) == true or not K.AnchorSafe(menu) then return end
+	local art
+	for _, region in ipairs({ menu:GetRegions() }) do
+		if HB.Read("string", region.GetAtlas, region) == MENU_ART then art = region break end
+	end
+	local kept = menuArt[menu]
+	if kept and kept[1] == art then return end   -- shown again without a hide between
+	menuArt[menu] = nil                           -- a background the pool has taken back is not ours to set
+	local alpha = art and HB.Read("number", art.GetAlpha, art)
+	if not alpha then return end
+	local bd = menuBacks[menu]
+	if not bd then
+		bd = CreateFrame("Frame", nil, menu)
+		bd.ignoreInLayout = true   -- the menu sizes itself from what it holds
+		HB.Style.Border(bd, "bg", "border")
+		menuBacks[menu] = bd
+	end
+	bd:SetParent(menu)
+	bd:SetFrameLevel(menu:GetFrameLevel())
+	bd:ClearAllPoints()
+	bd:SetAllPoints(art)
+	bd:Show()
+	menuArt[menu] = { art, alpha }
+	art:SetAlpha(0)
+end
+
+-- blizzard: skins-system
+K.Add("login", function()
+	EventRegistry:RegisterCallback("MenuProxy.OnShow", menuShown, menuBacks)
+	EventRegistry:RegisterCallback("MenuProxy.OnHide", menuHidden, menuBacks)
+end)
+
+-- the group manager panel at the screen's left edge: its background, the two leave buttons
+-- and the drop-downs; the toggle tab, the marker tabs and buttons, the filters and the icon
+-- buttons keep the game's look
+-- blizzard: skins-system
+K.Add("login", function()
+	local f = CompactRaidFrameManager
+	if not K.Backdrop(f) then return end
+	K.Fade(K.Find(f, "Background"))
+	K.Button(CompactRaidFrameManagerLeavePartyButton)
+	K.Button(CompactRaidFrameManagerLeaveInstanceGroupButton)
+	K.Dropdown(K.Find(f, "displayFrame.ModeControlDropdown"))
+	K.Dropdown(K.Find(f, "displayFrame.RestrictPingsDropdown"))
+end)
+
 -- blizzard: skins-system
 K.Add("Blizzard_ClickBindingUI", function()
 	local f = ClickBindingFrame
