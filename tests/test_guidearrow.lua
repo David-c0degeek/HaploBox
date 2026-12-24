@@ -1,8 +1,14 @@
 -- The guide arrow: direction, distance and arrival to the guide's current step.
 
 -- the player at 50, 50 on map 1429, 3000 yards across and 2000 down; world x runs north
+-- A way is worked out in slices timed by the CPU clock. With the clock still, each ends in
+-- its first beat, so a test's result does not depend on how busy the machine is; a test of
+-- the slices moves the clock itself.
+local function stillClock() W.clock = function() return 0 end end
+
 local function setup(opts)
 	opts = opts or {}
+	stillClock()
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
 	W.facing = opts.facing
 	W.worldOf = opts.worldOf
@@ -295,6 +301,7 @@ local function cross(y, a, b)
 end
 local function known(key) return (HaploBoxDB.guideCrossings and HaploBoxDB.guideCrossings[0] or {})[key or "1429:1431"] or {} end
 local function crossingsSetup(place, modules)
+	stillClock()
 	W.worldOf = W.worldOf or WORLDS
 	stand(1429, 0.5, 0.5)
 	login({ modules = modules or { guides = true, guidearrow = true } }, standardTeam("Haplo"))
@@ -541,6 +548,19 @@ test("a flight's measured time decides: a slow measured route is walked", functi
 	eq(a.where.text, "Map 1432 (no known way)", "500 s measured on the account: walking is quicker")
 end)
 
+test("a choice that takes more than a beat's slice: the way it had stays until the next beat ends it", function()
+	local a = flightsSetup()
+	HaploBoxDB.flightBase = { ["Auberdine, Darkshore > Astranaar, Ashenvale"] = 500 }
+	stand(1429, 0.3, 0.75)
+	local readings = 0
+	W.clock = function() readings = readings + 1 return readings == 1 and 0 or 4 end   -- past the slice at the first wait
+	tick()
+	eq(a.where.text, "Auberdine - fly to Astranaar", "still the flight")
+	tick()
+	eq(a.where.text, "Map 1432 (no known way)", "the new choice a beat later")
+	W.clock = nil
+end)
+
 test("a far flight master: its flight is taken whenever it is quicker, however far the walk to it", function()
 	local a = flightsSetup({ map = 1432, x = 0.85, y = 0.5 }, {
 		{ name = "Auberdine, Darkshore", position = { x = 0.2625, y = 0.5 }, faction = 2, isUndiscovered = false },
@@ -759,6 +779,7 @@ end)
 
 test("graph: a beat's slice of a long search, timed", function()
 	setup({ place = { map = 1429, x = 0.5 - 2800 / 3000, y = 0.5 - 400 / 2000 } })
+	W.clock = nil   -- the runner's own clock: this test measures
 	walkedGround(bigGrid())
 	local most, beats = 0, 0
 	repeat
