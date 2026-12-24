@@ -9,7 +9,7 @@ Skill-up paths for all 12 professions in the guide window: what to make, how man
 - **Order:** the tables ship with their first reader, so 04.2 to 04.4 land together. Skill-ups in yellow and green are chance: counts are estimates.
 
 ## Boxes
-- [ ] **04.1** (product-owner) With the Professions part on and after /reload, open every profession window on each toon, then `/hb profdump`; say whether unlearned recipes have a colour.
+- [ ] **04.1** (product-owner) **2026-12-24: the owner typed the command and got the command list. The command is registered only while the Professions part is on (ProfessionRecords.lua:158); Your-Checks.md now says how to switch it on.** With the Professions part on and after /reload, open every profession window on each toon, then `/hb profdump`; say whether unlearned recipes have a colour.
 - [x] **04.2** (agent) Recipe tables adopted with their notice.
 - [x] **04.3** (agent) Path steps: train, buy, gather, craft with a count; guide window and arrow show them.
 - [x] **04.4** (agent) Paths for all 12 professions, worked out from the toon's skill and recipes instead of hand-written tables.

@@ -119,7 +119,7 @@ Out of scope: a new palette or visual language; replacing or removing today's st
 | [x] | 08 | Search and layout | DONE 2026-12-24: 08.1 and 08.2 built 2026-12-23; 08.4 (the banner names the layout) built on the owner's 08.3; the owner: "Title is clear." (Captain Hindsight: CLOSE) | agent and owner |
 | [x] | 09 | The owner's menu | DONE 2026-12-23 (D009; the three rows answered "not now" go to the roadmap at 10.6; Captain Hindsight: CLOSE) | owner and agent |
 | [x] | 12 | Small extras | DONE 2026-12-24: 12.1 and 12.2 built 2026-12-23; the owner's look 12.3 (threat percent "Good", sample raid "yes"); 12.4 no change (Captain Hindsight: CLOSE) | agent and owner |
-| [ ] | 11 | The look's acceptance | 06 to 08 closed 2026-12-24; open: the before-and-after look (11.1, 11.3) and the wash-or-ring decision carried from 06.6. The compass bar is off its list: the owner does not use the Gathering nodes part | owner and agent |
+| [ ] | 11 | The look's acceptance | 06 to 08 closed 2026-12-24; open: the before-and-after look (11.1, 11.3) ; the wash-or-ring decision is made (2026-12-24: "wash, good, works."). The compass bar is off its list: the owner does not use the Gathering nodes part | owner and agent |
 | [ ] | 10 | Close | TODO | agent and owner |
 
 ## 6. Cross-cutting principles

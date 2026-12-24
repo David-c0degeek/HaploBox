@@ -20,3 +20,4 @@ Nothing is built here except fixes. It follows 06.2 to 06.6, 07.2 to 07.7 and 08
 ## Progress log
 - 2026-12-24: the compass bar's look (asked as D7 in Your-Checks.md): "Not using gathering nodes". Taken off the owner's list; nothing changed in the code.
 - 2026-12-24: carried from 06.6: the decision between the wash and a ring for a switched-on action. The owner asked what it is; Your-Checks.md (B2) now explains it and where to look.
+- 2026-12-24: the wash-or-ring decision (B2): "wash, good, works." The wash stays; nothing changed in the code. Open here: 11.1 and 11.3.

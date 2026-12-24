@@ -23,38 +23,22 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
-### N1. The bear bar after a powershift: one more line and the comparison (Roundoff 01.27)
-- **What your lines showed:** the game said "no form", and 59 thousandths of a second later it said the cast back into bear had succeeded. You see the bear at once. But at every printed line the game's form number was still "no form", and it printed nothing more when that changed. HaploBox's bar takes its page from that form number, so it shows the normal page until the game corrects it.
-- **Why I ask again:** two things are missing before I can fix it honestly. First, whether the game's own bars wait just as long (step 4; you skipped it last time, and it decides the most). Second, whether the game shows the bear earlier through another sign that I could use; the line below watches two of them (the stance button's own "active" flag, and the Bear Form buff on you).
-- **Steps:**
-  1. On the druid, in bear form, out of combat. Paste (it watches for 8 seconds and prints only changes):
-     `/run local t,l=0 C_Timer.NewTicker(.1,function() t=t+1 local _,a=GetShapeshiftFormInfo(1) local s=GetShapeshiftForm().." "..tostring(a).." "..tostring(C_UnitAuras.GetPlayerAuraBySpellID(5487)~=nil) if s~=l then l=s print(t,s) end end,80)`
-  2. Within those 8 seconds press the bear macro **once**.
-  3. Copy the printed lines (a count, the form number, then true or false twice).
-  4. The comparison, two minutes: `/hb options modules`, switch **Action bars** off, `/reload`. In bear, press the same macro once and watch the game's own bar. Does it also show the normal buttons for a few seconds before the bear buttons come back? Then switch Action bars on again and `/reload`.
-- **Send me:** the lines, and for step 4: "the game's bar waits too" or "the game's bar is on bear at once".
+### N1. The bear bar after a powershift: which test turns true first (Roundoff 01.26)
+- **What your reading showed:** right after the powershift the game says "no form" for about 3 seconds, while the bear buff is already on you (bars on: no form from line 7 to line 36; bars off: from 11 to 39). So the wait comes from the game, with or without HaploBox's bars.
+- **Why one more line:** in combat an addon may not switch a bar itself. The game switches it, by a test HaploBox hands it. Today that test is "form 1". The line below shows whether another test the game knows turns true earlier. If one does, I use it. If none does, the bar cannot be faster in combat, and I tell you so.
+- **Steps:** in bear form, paste the line, then press the powershift macro once. Lines print for 8 seconds. Each shows four marks, for example `fnn0`.
+  `/run local t,l=0 C_Timer.NewTicker(.1,function() t=t+1 local p=SecureCmdOptionParse local s=p("[form:1]f;n")..p("[bonusbar:3]b;n")..p("[stance:1]s;n")..GetBonusBarOffset() if s~=l then l=s print(t,s) end end,80)`
+- **One question:** "the game bar gets stuck and never changes": with HaploBox's bars off, does the game's bar stay on the normal bar until you shift again?
+- **Send me:** the printed lines, and yes or no to the question.
 - **Your answer:**
 
-### N3. Two fixes to look at, and one line (Roundoff 01.21, 06.7)
-- **Why:** both are built from your reports and have not been seen in the game. The line checks the one thing about the game I took from its documentation instead of from the game.
+### N4. The right-click menu: a gray edge now, and two words (Roundoff 06.8, 06.9)
+- **Why:** you asked for an edge you can see, like a tooltip's. The menu's edge was black and vanished against a dark scene. It is gray now. Your "It works" did not say which clicks you tried in a fight, and those two are the ones no test can prove.
 - **Steps:**
-  1. `/reload` on the leader.
-  2. In a fight, look at the damage window: the number in brackets is a whole number now ("2.6K (81)"). The total in front keeps the game's short form ("2.6K"). If you want that one without a dot too, say so.
-  3. Out of combat (in combat the fix waits until the fight ends): press Esc. Move the mouse over the buttons you can click: each gets lighter under the mouse. A greyed-out button does not, on purpose. Close the menu and open it again, three times: the same every time.
-  4. Paste once, anywhere:
-     `/run local b=CreateFrame("Button") b:HookScript("OnEnter",function() end) local h=b:GetScript("OnEnter")~=nil b:SetScript("OnEnter",nil) print("hook is the script:",h,"left after a new script:",b:GetScript("OnEnter")~=nil)`
-- **Send me:** the damage window fine or not; the menu fine or not; the printed line.
-- **Your answer:**
-
-### N4. The right-click menu and the group panel in our look (Roundoff 06.8, 06.9)
-- **Why:** you found both in the game's art. They are restyled now, but both sit next to actions the game protects (Set Focus, raid markers), so I need your eyes and three clicks in a fight.
-- **Steps:**
-  1. `/reload`. Right-click a party frame: the menu has our dark background and thin edge. The entries, the yellow titles and the highlight still look like the game's; that is on purpose for now.
-  2. In a fight: right-click a party member's frame and click **Set Focus**. It must work, with no "action blocked" message.
-  3. Open the group panel at the left screen edge (the small arrow tab): dark background, **Leave Party** in our button look. In a fight: click a raid marker in it (the skull). It must work.
-  4. After that open any other menu or drop-down (for example the chat tab's right-click menu, or a drop-down in the game's options): nothing missing, ticks and arrows where they belong.
-- **You decide:** in the panel, the arrow tab, the "Unit / Ground" tabs and the marker buttons keep the game's look. Leave them, or restyle them too? My recommendation: leave them unless they bother you. Reason: they are the game's own icons and tabs, and every piece I restyle there is one more place close to a protected click.
-- **Send me:** per step fine or what you saw; any blocked action (then `/hb errors`, newest entry); "leave" or "restyle".
+  1. `/reload`, right-click a party frame: the menu has a thin gray edge. Enough, or brighter?
+  2. In a fight, if you have not yet: **Set Focus** from that menu, and a raid marker (the skull) from the group panel at the left screen edge.
+- **You decide:** the panel's arrow tab, "Unit / Ground" tabs and marker buttons keep the game's look. Leave or restyle? My recommendation: leave. Reason: each restyled piece there is one more place close to a protected click.
+- **Send me:** edge "fine" or "brighter"; Set Focus in a fight yes or no; marker in a fight yes or no; "leave" or "restyle".
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
@@ -83,7 +67,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Why:** the Rares part and the Profession guides are built on guesses about what the game reports. (Done: the probe at a chest. It showed that the game lists nothing for it.)
 - **Steps:**
   1. With **Rares** on: type `/hb rares probe` once near a rare mob (when you meet one) and once in a town.
-  2. With **Professions** on, on each character: open every profession window once, then type `/hb profdump`.
+  2. `/hb profdump` exists only while the **Professions** part is on; with it off, HaploBox lists its commands instead, which is what you saw. Type `/hb`, find **Professions** in the settings window, switch it on, `/reload`. Then on each character: open every profession window once and type `/hb profdump`.
 - **Send me:** the lines, and whether unlearned recipes have a colour in the profession window.
 - **Your answer:**
 
@@ -91,15 +75,20 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## Part D: with the team (two or more characters)
 
-### D2. Four single actions, each read on its own (Finish 02.10)
-- **Why:** each action runs a spot in the code that could mark game values. Only a reading right after the one action, on a fresh reload, can tie a mark to that action. (a) the Game menu button and (c) the shared quest worked for you; their readings were not sent, so I list them again as optional.
-- **Steps, the same for every letter:** `/reload`, stay out of combat, do the one action, type `/hb taint` at once, copy the lines.
-  - (b) Press Esc, click **Options**. In the options window click the tab **AddOns** at the top, click **HaploBox** in the list on the left, then the button **Open HaploBox settings**. HaploBox's settings window opens.
+### D2. Two single actions, each read on its own (Finish 02.10)
+- **Why:** each action runs a spot in the code that could mark game values. Only a reading right after the one action, on a fresh reload, ties a mark to that action. Done: (a), (b) and (c) work. Off the list: (e), it needs HaploBox's quest tracker, which you do not use.
+- **Steps, the same for both:** `/reload`, stay out of combat, do the one action, type `/hb taint` at once, copy the lines.
   - (d) As leader, when a follower gets a whisper and it shows in your chat: click the name in that line. A reply draft opens in the chat box. No need to send. Say if the cursor was in another window's text field when you clicked.
-  - (e) Right-click a quest in the quest tracker: the quest log opens at that quest.
-  - (f) With the world map open, go to a guide step that sets a waypoint (not a quest from your log).
-  - Optional, for their readings only: (a) click the **Game menu** button in the strip beside the minimap, open and close; (c) share a quest from the leader to a follower that has "accept shared quests" on, and type `/hb taint` on that follower.
-- **Send me:** per letter "works" or what you saw, and its lines. A letter you cannot do stays open; that is fine.
+  - (f) The guide sets the game's waypoint (the pin on the world map) while the map is open. First look: type `/hb`, find **Guide arrow** in the settings. Is **Also use the game's waypoint** ticked?
+    - Not ticked (and the Guide arrow part is on): answer "not ticked" and skip (f). The guide then never sets the game's pin, so there is nothing to read. Do not tick it for my sake.
+    - Ticked, or the Guide arrow part is off:
+      1. `/reload`. Type `/hb guide window`. The guide window opens.
+      2. Press M. Leave the world map open.
+      3. In the guide window click the small **>** button (Skip step). The guide moves to its next step.
+      4. Look at the map: did a waypoint pin appear or jump to a new place? Only then the reading counts. If not, say "no pin" (a step for a quest in your log sets none).
+      5. Type `/hb taint` and copy the lines.
+      6. Click the small **<** button (Undo last skip), so your guide is as before.
+- **Send me:** per letter "works" or what you saw, and its lines; for (f) also "not ticked", "no pin" or "pin moved". A letter you cannot do stays open; that is fine.
 - **Your answer:**
 
 ### D3. Skinned windows, without a special round (Finish 02.11, Roundoff 06.1)
@@ -113,19 +102,6 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
   4. Then accept a quest, see the tracker show it, and type `/hb taint` once more. Copy those lines apart from the first.
   5. Write roughly which windows you used that evening (for example "character, bags, mail, vendor, quest"), and which of them you also opened during a fight.
 - **Send me:** both sets of lines, the windows you used (and which in a fight), and the ones that looked wrong. Windows you did not open stay pending; that is fine.
-- **Your answer:**
-
-### D4. Small frame checks (Finish 05.9; Roundoff 05.10, 06.5, 06.6)
-- **Steps:**
-  1. Move a HaploBox frame in unlock mode: its edges stay sharp, not blurred.
-  2. Walk far from a team member: their row dims.
-  3. Invite someone outside the team: they get a row below the team.
-  4. Type `/hb options frame` and flip a few row switches: each part shows and hides. Type `/hb frame xp` twice: the level and XP part hides and comes back.
-  5. Profile sending. Careful: `/hb profile send` without a name offers every profile except Default and the role assignments, and an Accept replaces settings on the follower. Needs the **Profile sharing** part on on both characters, and "Take profiles that team members send" ticked on the follower; otherwise no question shows. So send one named test profile only: `/hb profile send <name>` (not Default). On the follower a question shows: read it, then Accept or Decline. After an Accept, `/hb profile undo` on that follower puts the old settings back.
-  6. With the settings open type `/hb copy`: the copy window stands above the settings, drags, also moves in unlock mode, and keeps its place after `/reload`.
-  7. The meter windows keep their places after `/reload`.
-  8. Decurse bar off, unlock mode open, someone joins or leaves: the bar stays shown to be placed and hides when unlock mode closes.
-- **Send me:** per step fine or what you saw.
 - **Your answer:**
 
 ---
@@ -163,6 +139,7 @@ Play as usual. Only notice things.
 - **Why:** the real test for blocked actions: everything on, in combat, with the team.
 - **Steps:** switch every part on, `/reload`, run a dungeon: whisper, open the map and windows in and out of combat. At the end type `/hb taint`.
 - **Send me:** the lines and any blocked action.
+- **Noted 2026-12-24:** "so far so good." What I still need is the `/hb taint` lines typed at the end of a dungeon run.
 - **Your answer:**
 
 ### F5. One dungeon guide with the team (Roundoff 02.8)
@@ -171,24 +148,6 @@ Play as usual. Only notice things.
   1. Once: follow a dungeon guide with the team from the quest giver to the hand-in.
   2. Note any quest shown in the wrong wing or marked "(wing not known)".
 - **Send me:** whether the guide led to each giver, waited for the team, and agreed with the tracker and the window.
-- **Your answer:**
-
----
-
-## Part G: you decide (no play needed)
-
-### B2. The mark of a switched-on action: wash or ring? (Finish 11.1)
-- **What it is (you asked):** some actions stay "on" after you press them: Attack while you are auto-attacking, Bear Form's button while you are a bear, Prowl while stealthed, an aspect or aura. HaploBox shows that with a teal tint over the whole icon (the "wash"). It is not the dark press while you hold a button, and not the glow when an ability becomes ready.
-- **Where to look:** put **Attack** on a bar, target a mob and start attacking: its button turns teal. Or look at a form or stance button of your action bar while you are in that form.
-- **You decide:** keep the teal wash, or a teal ring round the icon instead?
-- **My recommendation:** keep the wash. Reason: it is flat like the rest of the look and reads at small button sizes; a ring needs a second art layer and takes icon space. Change only if an icon becomes hard to read under the wash.
-- **Send me:** "wash" or "ring".
-- **Your answer:**
-
-### G1. Dungeon arrow: build or drop (Roundoff 09.2)
-- **What F5 showed:** inside Scarlet Monastery, the one dungeon read so far, the game gives no position ("nil nil nil 189") and no map.
-- **My recommendation:** drop it. Reason: an arrow needs to know where you stand, and we have no position in Scarlet Monastery, the one dungeon read. The dungeon guide already tells what to do inside.
-- **Send me:** "drop" or "build anyway".
 - **Your answer:**
 
 ---
@@ -216,9 +175,7 @@ Play as usual. Only notice things.
 
 ## The shortest useful session
 
-20 minutes: N1 (one paste, one press, then the two-minute comparison with the game's own bars), N3 (two looks and one paste), N4 (the menu and the panel, three clicks in a fight) and N2 at Marcy Baker. Then B2 and G1: one word each.
-
----
+10 minutes: N1 (one paste, one press, one question), N4 (a look at the menu's edge and four words) and N2 at Marcy Baker.
 
 ## General issues
 

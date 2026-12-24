@@ -97,6 +97,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | D004 | 2026-12-22 | Checks that no longer apply | Dropped: the follower window-size check (the size detection was removed, roadmap P029), the error catcher beside BugSack (the owner deleted BugSack on 2026-12-17) and Combat's merge to main (merged since) | Nothing left to check | carried-over.md |
 | D005 | 2026-12-22 | No look options | Subject 07 is dropped: settings tabs, look preset, wheel scaling, flat-colour skin and planned tracker work. What bothers the owner in play is reported as it comes up and becomes a box in the subject it belongs to | Owner: "none of these. ill keep remarking as we play if things need changing" | 07 |
 | D006 | 2026-12-23 | The styling pass moved | Subject 08 closes as moved to the Finish plan (docs/plans/Finish-Plan.md, its D007): 08.2 is its 07.1, 08.3 is built in its subjects 06 to 08, 08.4 is its 11.1 and 11.3. This plan's in-game checks still come first | Owner: "Move to Finish"; "Roundoff first" | 08 |
+| D007 | 2026-12-24 | No arrow inside dungeons | Subject 09 is dropped. The guide arrow keeps stopping at the instance door; the dungeon guide says what to do inside | The client gave no position and no map inside the one instance read (UnitPosition "nil nil nil 189"); owner: "drop it." | 09 |
 
 ## 5. Master progress tracker
 
@@ -111,7 +112,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [ ] | 06 | Skins and carried checks | WAITS on checks | mostly owner |
 | [x] | 07 | Settings window and look | ABANDONED 2026-12-22 (D005) | none |
 | [x] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); 08.1 closed 2026-12-23 (Captain Hindsight: CLOSE) | agent |
-| [ ] | 09 | Dungeon navigation | TODO (09.1 needs no check) | agent and owner |
+| [x] | 09 | Dungeon navigation | DROPPED 2026-12-24 (D007): no position inside an instance; the owner: "drop it." | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
 
 ## 6. Cross-cutting principles

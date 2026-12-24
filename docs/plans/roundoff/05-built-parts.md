@@ -13,7 +13,7 @@ Everything already built is seen working in game once, and what fails is fixed.
 - [x] **05.7** (product-owner) **Answered 2026-12-24: "All good." (one answer to the item's five steps).** Enemy players: the small window, sized in unlock mode, right-click on a row.
 - [x] **05.8** (product-owner) **Answered 2026-12-24: "all seems okay now" (E3), given for the item as a whole; its single steps were not reported one by one.** Interact glow. Seen working 2026-12-22: herbs, ore and the bobber. Left: a chest and a quest object; dim, flash and grey; a few effects; still glowing after a long session; nothing left changed after switching it off and /reload.
 - [x] **05.9** (product-owner) **Answered 2026-12-24: "all seems okay now" (E3), given for the item as a whole; its single steps were not reported one by one.** Gathering tooltips. Seen working 2026-12-22: the skill information is right. Left: a beast; both display modes; any herb, ore vein or beast without the line; whether an ore vein or a beast still gives points when green.
-- [ ] **05.10** (product-owner) Team frame: a row for a group member outside the team, and each row part's switch.
+- [x] **05.10** (product-owner) **Answered 2026-12-24 (D4): "good!" (one answer to the item's eight steps).** Team frame: a row for a group member outside the team, and each row part's switch.
 - [x] **05.11** (product-owner) **Answered 2026-12-24: "good".** Incoming heals: a light segment after the health while a heal is cast, in and out of combat.
 - [ ] **05.12** (agent) Fix what 05.1 to 05.11 and 05.14 find.
 - [x] **05.13** (agent) The enemy players window shows by default in the Main view, with a button above the team frame that shows or hides it.

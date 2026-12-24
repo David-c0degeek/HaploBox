@@ -18,7 +18,7 @@ The behaviour items of report §5 (B1 to B8), each built only on its own conditi
 - [ ] **05.7** (agent) B6: a recipe's skill-up chance between yellow and grey, shown only when our table and the client's colour agree. Only with Roundoff 04.6's notes.
 - [x] **05.8** (agent) **Done.** B7: weapon enchants (poisons, stones, oils) in the buff window, with a switch. Selected by the owner on 2026-12-23 (D009).
 - [x] **05.10** (product-owner) **Answered 2026-12-24: at the faded spot "general false true", "spell false"; one step closer "general true true", "spell true".** **In part (2026-12-24): the pair at the faded spot; the pair one step closer is still asked.** The range reading for 05.4 (one chat line at two spots, in manual-actions.md).
-- [ ] **05.9** (product-owner) **In part 2026-12-24: meter numbers, the quest grey, the weapon enchant: "good". Sharp edges after a move, the far member's dimming and the guild repair are still open.** Look at 05.1 to 05.4 in play: frames keep sharp edges after a move, meter numbers read well in combat, a quest grey stays in the bag, range dims a far team member.
+- [ ] **05.9** (product-owner) **2026-12-24 (D4, "good!" for its eight steps): sharp edges after a move and the far member's dimming were among them. The guild repair is still open.** **In part 2026-12-24: meter numbers, the quest grey, the weapon enchant: "good". Sharp edges after a move, the far member's dimming and the guild repair are still open.** Look at 05.1 to 05.4 in play: frames keep sharp edges after a move, meter numbers read well in combat, a quest grey stays in the bag, range dims a far team member.
 
 ## Hindsight checkpoint
 - [ ] Sweep of the touched files: dead code, duplicates, stale comments
