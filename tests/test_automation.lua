@@ -478,11 +478,48 @@ test("escort: a follower says Yes to the leader's prompt for that quest, ask bef
 	ask()
 	eq(W.confirms, 1, "once per prompt")
 	W.popup = nil   -- answered: the prompt is gone
+	advance(1)      -- the leader takes it again: a new ask
 	ask()
 	prompt()   -- the game shows the prompt after its event has run
 	eq(W.confirms, 1, "not before the prompt shows")
 	advance(0.1)
 	eq(W.confirms, 2, "the ask first, then the prompt: Yes once it shows")
+end)
+
+test("escort: an ask counts once: its copy gives no second Yes, also after another ask", function()
+	follower()
+	local first = GetServerTime()
+	prompt()
+	ask(nil, first)
+	eq(W.confirms, 1, "the ask: Yes")
+	W.popup = nil
+	prompt()
+	ask(nil, first)
+	advance(0.1)
+	eq(W.confirms, 1, "the same ask again, the prompt open again")
+	advance(1)
+	W.popup = nil
+	prompt()
+	ask()
+	eq(W.confirms, 2, "a new ask a second later: Yes")
+	advance(1)
+	W.popup = nil
+	prompt()
+	ask(nil, first)
+	advance(0.1)
+	eq(W.confirms, 2, "the first ask again after another")
+end)
+
+test("escort: a copy of an ask not yet used does not keep it fresh", function()
+	follower()
+	local sent = GetServerTime()
+	ask(nil, sent)
+	advance(5)
+	ask(nil, sent)   -- its copy, still within the ask's own 5 seconds
+	advance(4)
+	prompt()
+	advance(0.1)
+	eq(W.confirms, 0, "a prompt 9 seconds after the ask was sent")
 end)
 
 test("escort: no Yes for another quest, another member, a prompt someone else started, a stale or future ask, a closed prompt, the switch off", function()

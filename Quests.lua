@@ -597,6 +597,7 @@ end
 local ASK_FRESH = 5
 local prompt   -- { from, id, at } of the escort prompt open now
 local asked    -- { id, at } of the leader's last ask
+local seenAsks = {}   -- "quest ID|send time" -> send time, for each ask taken while it would still count
 local saying   -- the quest ID while this toon's Yes is being watched for a refusal
 
 local function promptOpen()
@@ -635,6 +636,13 @@ local function onEscortAsk(sender, msg)
 	if not (id and at and HB.IsLeaderName(sender) and HB.FromTeamHere(sender)) then return end
 	local now = HB.ServerTime()
 	if at > now + 1 or now - at > ASK_FRESH then return end
+	-- an ask counts once: a copy is neither used again nor keeps an unused one fresh
+	for key, sent in pairs(seenAsks) do
+		if now - sent > ASK_FRESH then seenAsks[key] = nil end
+	end
+	local key = id .. "|" .. at
+	if seenAsks[key] then return end
+	seenAsks[key] = at
 	asked = { id = id, at = now }
 	sayYes()
 end
