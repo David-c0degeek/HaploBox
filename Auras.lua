@@ -29,7 +29,7 @@ local fromGroup = HB.FromGroup
 local function readAuras(unit, filter)
 	local list, now, complete = {}, GetTime(), false
 	for i = 1, MAX_AURAS do  -- no end seen within the bound: complete stays false
-		local name, icon, duration, expires, source, dispel, spellId
+		local name, icon, duration, expires, source, dispel, spellId, count
 		if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
 			local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, filter)
 			if not ok or secret(a) then return nil end
@@ -40,13 +40,15 @@ local function readAuras(unit, filter)
 					a.sourceUnit, a.dispelName, a.spellId
 			end)
 			if not okRead then return nil end
+			count = HB.Call(HB.ReadField, a, "applications", "number")
 		else
 			local api = filter == "HARMFUL" and UnitDebuff or UnitBuff
 			if not api then return nil end
-			local ok, n, ic, _, kind, d, e, src, _, _, id = pcall(api, unit, i)
+			local ok, n, ic, stacks, kind, d, e, src, _, _, id = pcall(api, unit, i)
 			if not ok then return nil end
 			if not n then complete = true break end
 			name, icon, duration, expires, source, dispel, spellId = n, ic, d, e, src, kind, id
+			count = HB.Readable(stacks, "number")
 		end
 		if not (plain(name) and plain(icon) and plain(duration) and plain(expires) and plain(source) and plain(dispel)) then
 			return nil
@@ -58,6 +60,7 @@ local function readAuras(unit, filter)
 				name = name, icon = icon, duration = duration, source = source, dispel = dispel,
 				spellId = plain(spellId) and type(spellId) == "number" and spellId or nil,   -- nil: not known
 				expires = not lasting and expires or nil,
+				count = count and count > 1 and count or nil,   -- stacks; nil: one, none or not known
 			}
 		end
 	end
@@ -295,6 +298,10 @@ local function overviewLine(o, i)
 	for k = 1, o.iconCount do
 		local b = iconFrame(l, ICON)
 		b:SetPoint("LEFT", l, "LEFT", 70 + (k - 1) * (ICON + 2), 0)
+		-- stacks in the top corner: the time has the bottom
+		b.count = b:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
+		b.count:SetPoint("TOPRIGHT", 1, 1)
+		HB.Style.SetFont(b.count, 8, "OUTLINE")
 		l.icons[k] = b
 	end
 	l.note = l:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontDisableSmall")
@@ -468,6 +475,7 @@ local function fillWatch(l, r, shared)
 				b.tex:SetDesaturated(false)
 				b.border:SetColorTexture(HB.Style.Color("border"))
 				b.time:SetText("+" .. (total - k + 1))
+				b.count:SetText("")
 				b:SetAlpha(1)
 				b:Show()
 				return
@@ -477,6 +485,7 @@ local function fillWatch(l, r, shared)
 			b.tex:SetTexture(e.aura and e.aura.icon or itemIcon(e.item))
 			b.tex:SetDesaturated(state == "unknown")
 			b.time:SetText(e.aura and secondsText(e.aura.expires) or "")
+			b.count:SetText(e.aura and e.aura.count and tostring(e.aura.count) or "")
 			if state == "missing" then b.border:SetColorTexture(MISSING_RED[1], MISSING_RED[2], MISSING_RED[3], 1)
 			else b.border:SetColorTexture(HB.Style.Color("border")) end
 			b:SetAlpha((remembered or state == "unknown") and 0.6 or 1)
@@ -676,6 +685,7 @@ local function fillLine(o, l, r, shared)
 		local a, b = list[k], l.icons[k]
 		b.tex:SetTexture(a.icon)
 		b.time:SetText(secondsText(a.expires))
+		b.count:SetText(a.count and tostring(a.count) or "")
 		local c = type(a.dispel) == "string" and DISPEL_COLOR[a.dispel]
 		if c then b.border:SetColorTexture(c[1], c[2], c[3], 1) else b.border:SetColorTexture(HB.Style.Color("border")) end
 		b:Show()
@@ -685,6 +695,7 @@ local function fillLine(o, l, r, shared)
 		b.tex:SetTexture(nil)
 		b.border:SetColorTexture(HB.Style.Color("border"))
 		b.time:SetText("+" .. (#list - n) .. (complete and "" or "?"))
+		b.count:SetText("")
 		b:Show()
 	end
 end

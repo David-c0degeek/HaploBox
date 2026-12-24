@@ -692,6 +692,14 @@ local function switch(parent, text, x, get, set)
 	return t
 end
 
+-- the layout being moved, in the banner's title and its drop-down
+local function showLayout()
+	if not banner then return end
+	local kind = HB.Profiles.LayoutKind()
+	banner.title:SetText("Moving: " .. LAYOUT_TEXT[kind])
+	banner.layout:SetValue(kind)
+end
+
 local function createBanner()
 	banner = CreateFrame("Frame", "HaploBoxUnlockBanner", UIParent)
 	banner:SetSize(460, 102)
@@ -701,7 +709,6 @@ local function createBanner()
 	S.Border(banner, "bg", "accent")
 	banner.title = HB.Style.Title(banner, "Large")
 	banner.title:SetPoint("TOPLEFT", S.INSET, -S.INSET)
-	banner.title:SetText("HaploBox unlock mode")
 	local hint = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	hint:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
 	hint:SetText("Drag a frame. Arrow keys nudge it, right-click puts it back, Undo (Ctrl+Z) takes back a step.")
@@ -739,7 +746,7 @@ end
 function editLayout(kind)
 	if not active or InCombatLockdown() then return end
 	if busy() then
-		if banner and banner.layout then banner.layout:SetValue(HB.Profiles.LayoutKind()) end
+		showLayout()
 		return
 	end
 	endHolds()
@@ -748,7 +755,7 @@ function editLayout(kind)
 	for _, el in ipairs(order) do if el.apply then el.apply() end end
 	layAll()
 	refreshUndo()
-	if banner and banner.layout then banner.layout:SetValue(P.LayoutKind()) end
+	showLayout()
 end
 
 -- ---------------------------------------------------------------- open and close
@@ -773,7 +780,7 @@ function U.Open()
 	grid:SetShown(gridOn)
 	UI.Edge(banner, "accent")
 
-	banner.layout:SetValue(HB.Profiles.LayoutKind())
+	showLayout()
 	banner:Show()
 	return true
 end

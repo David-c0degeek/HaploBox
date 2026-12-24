@@ -34,6 +34,56 @@ test("the aura reader drops expired auras and sorts by time left", function()
 	eq(list[3].name, "Lasting", "lasting last")
 end)
 
+test("the aura reader gives a stack count above one, and none it cannot read", function()
+	setup()
+	local function stacked(name, n) local a = aura(name, 60) a.applications = n return a end
+	W.auras = { party1 = { HELPFUL = { stacked("A three", 3), stacked("B one", 1), stacked("C none", 0), stacked("D secret", W.secret()), aura("E plain", 60) } } }
+	local list = HB.ReadAuras("party1", "HELPFUL")
+	eq(#list, 5, "an unreadable count never drops the aura")
+	local by = {}
+	for _, a in ipairs(list) do by[a.name] = a.count end
+	eq(by["A three"], 3, "three stacks")
+	eq(by["B one"], nil, "one application is no stack")
+	eq(by["C none"], nil, "nor none")
+	eq(by["D secret"], nil, "a secret count is not known")
+	eq(by["E plain"], nil, "no count given")
+end)
+
+test("the team buff and debuff windows show a stack count in the icon's top corner, beside its time", function()
+	setup({ teamBuffOverview = true })
+	W.levels = { player = 30, party1 = 30, party2 = 30 }
+	local rested = aura("Well-Rested", 600)
+	rested.applications = 3
+	W.auras = { player = { HELPFUL = { rested } }, party1 = { HELPFUL = {} }, party2 = { HELPFUL = {} } }
+	HB.Test.RefreshAuraOverviews()
+	local function icon(i, family)
+		for _, b in ipairs(HB.Test.AuraOverview("buffs").lines[i].icons) do if b.shown and b.family == family then return b end end
+	end
+	local b = assert(icon(1, "list:well-rested"), "the icon")
+	eq(b.count.text, "3", "three stacks")
+	eq(b.time.text, "10m", "its time still shows")
+	eq(b.count.point[1], "TOPRIGHT", "the count in the top corner")
+	eq(b.time.point[1], "BOTTOM", "the time at the bottom")
+	rested.applications = nil
+	HB.Test.RefreshAuraOverviews()
+	eq(icon(1, "list:well-rested").count.text, "", "the same icon without stacks: no number left")
+	eq(icon(2, "list:well-rested").count.text, "", "a missing buff has none")
+	-- debuffs: a count on a stacked one, none on the overflow icon
+	local many = {}
+	for i = 1, 12 do many[i] = aura("Debuff" .. i, 30 + i, "player") many[i].applications = 2 end
+	W.auras.party1.HARMFUL = many
+	HB.SetOption("teamDebuffOverview", true)
+	advance(1)
+	local line = HB.Test.AuraOverview("debuffs").lines[2]
+	eq(line.icons[1].count.text, "2", "a stacked debuff")
+	eq(line.icons[8].time.text, "+5", "the overflow icon")
+	eq(line.icons[8].count.text, "", "has no count")
+	W.auras.party1.HARMFUL = { aura("Single", 20, "player") }
+	HB.Test.RefreshAuraOverviews()
+	eq(line.icons[1].count.text, "", "reused for a debuff without stacks")
+	W.levels = nil
+end)
+
 test("the team frame's buff line: long group buffs from the checked reader; unknown data keeps the last line", function()
 	local r = setup()
 	local fort = aura("Fort", 1700, "player")
