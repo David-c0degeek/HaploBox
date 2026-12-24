@@ -183,15 +183,7 @@ local function draw()
 end
 
 -- many changes in one frame redraw once
-local drawPending = false
-local function update()
-	if drawPending then return end
-	drawPending = true
-	C_Timer.After(0, function()
-		drawPending = false
-		draw()
-	end)
-end
+local update = HB.NextFrame(draw)
 HB.Test.UpdateQuestTracker = update
 
 local function buildFrame()

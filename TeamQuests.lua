@@ -17,7 +17,6 @@ local M = HB.NewModule("teamquests", {
 	home = "quests",
 	title = "Team quest state",
 	help = "Each toon tells the leader its quests and their progress, for the leader's quest views.",
-	defaults = {},
 })
 
 local BURST = 1        -- seconds after the last quest event before a report goes

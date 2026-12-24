@@ -35,7 +35,7 @@ end
 local whole = function(n) return HB.QuestDB.IsID(n) end
 local function quest(id) local d = data() return d and whole(id) and d.quests[id] or nil end
 
-local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
+local hasBit = HB.QuestDB.HasBit
 
 -- ---------------------------------------------------------------- this account's records
 -- the record of a quest, NPC or object this account's toons saw, else nil

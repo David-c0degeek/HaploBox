@@ -275,8 +275,8 @@ local function onLootRoll(id, rollType)
 	end)
 end
 
--- the loot window's button reports its own click on a slot right after its LootSlot call: the
--- game's (LootFrame.ItemLooted with LootFrame.selectedSlot) or HaploBox's (LootSlotClicked)
+-- the game's loot window reports its own click on a slot right after its LootSlot call
+-- (LootFrame.ItemLooted with LootFrame.selectedSlot)
 local function clicked(slot)
 	local c = lastCall
 	lastCall = nil
@@ -296,7 +296,6 @@ local function watchClicks()
 			clicked(LootFrame and LootFrame.selectedSlot)
 		end, M)
 	end
-	M:RegisterCallback("LootSlotClicked", clicked)
 	for i = 1, 4 do
 		local frame = _G["GroupLootFrame" .. i]
 		local box = frame and frame.LootButtonContainer

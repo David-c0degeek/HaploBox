@@ -11,7 +11,6 @@ local M = HB.NewModule("questlog", {
 	title = "Team in the quest log",
 	help = "The leader's quest log shows each follower's state on every quest: + done, objectives done of all, - not on it, ? not known yet. Hover a quest for each follower's objectives.",
 	default = false,
-	defaults = {},
 })
 
 local GAP = 4

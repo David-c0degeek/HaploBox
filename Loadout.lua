@@ -228,8 +228,6 @@ local function readBindings()
 	return out
 end
 
-local function bindingSet() return GetCurrentBindingSet() end
-
 -- ---------------------------------------------------------------- capture
 
 -- cats: { bars = { [bar 1-15] = true }, bindings = true, accountMacros = true, charMacros = true }
@@ -501,7 +499,7 @@ function Loadout.Apply(data, cats, done)
 	if running then HB.print("an import is still running") return false end
 	if InCombatLockdown() then HB.print("not in combat") return false end
 	local report = newReport()
-	local backup = { set = bindingSet(), slots = {}, keys = {}, created = {} }
+	local backup = { set = GetCurrentBindingSet(), slots = {}, keys = {}, created = {} }
 	local steps = {}
 	local macros = {}
 	for _, m in ipairs(data.macros or {}) do
@@ -523,7 +521,7 @@ function Loadout.Apply(data, cats, done)
 	end
 	if cats.bindings and data.bindings then
 		steps[#steps + 1] = { what = "keys", run = function()
-			if bindingSet() ~= backup.set then return "the binding set changed" end
+			if GetCurrentBindingSet() ~= backup.set then return "the binding set changed" end
 			setBindings(data.bindings, backup, report)
 		end }
 	end
@@ -573,7 +571,7 @@ function Loadout.Undo()
 	if type(b) ~= "table" then HB.print("no import to undo") return false end
 	if running then HB.print("an import is still running") return false end
 	if InCombatLockdown() then HB.print("not in combat") return false end
-	if bindingSet() ~= b.set then
+	if GetCurrentBindingSet() ~= b.set then
 		HB.print("switch back to the " .. (b.set == 2 and "character" or "account") .. " key bindings first, then undo")
 		return false
 	end
@@ -751,7 +749,7 @@ P.AccountKey("loadoutNewest")
 P.AccountKey("loadoutLastId")
 local seen = HB.SeenIds("loadoutNewest", SEEN)
 local incoming = HB.NewAssembler({ pieces = SEND_PIECES, life = 900, keep = 4 })
-local offer   -- the one waiting for Accept: { sender, id, data }
+local offer   -- the one waiting for Accept: { sender, data }
 local offerAfterImport = false   -- Accept came while an import ran: ask again when it ends
 
 local function sendTo(target)
@@ -846,7 +844,7 @@ local function onPiece(sender, msg)
 		HB.print("bars, keys and macros from " .. HB.ShortName(sender) .. " could not be read (" .. why .. "); nothing changed")
 		return
 	end
-	offer = { sender = sender, id = id, data = data }   -- a newer one replaces a waiting one
+	offer = { sender = sender, data = data }   -- a newer one replaces a waiting one
 	showOffer()
 end
 

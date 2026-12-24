@@ -395,9 +395,9 @@ test("an error in an event handler, a team callback or a send callback reaches t
 	eq(#W.reported, 2, "both errors reported")
 	assert(W.reported[1]:find("event boom") and W.reported[2]:find("callback boom"), table.concat(W.reported, " | "))
 	W.reported = {}
-	HB.SendGroupChecked("PING", nil, function() error("ok boom") end)
-	HB.SendGroupChecked("PING2", nil, function() ran[#ran + 1] = "next sent" end)
-	HB.SendGroupChecked("PING3", nil, nil, function() error("check boom") end)
+	HB.SendGroupChecked("PING", function() error("ok boom") end)
+	HB.SendGroupChecked("PING2", function() ran[#ran + 1] = "next sent" end)
+	HB.SendGroupChecked("PING3", nil, function() error("check boom") end)
 	advance(3)
 	eq(ran[#ran], "next sent", "the queue went on")
 	eq(#W.reported, 2, "the send callback's and the check's errors")
@@ -472,4 +472,12 @@ test("a sound set by hand is saved as an export keeps it", function()
 	eq(#HB.db.sounds.followOn, 100, "kept the last good one")
 	eq(HB.SetSound("followOn", "off"), false, "off")
 	eq(HB.SetSound("followOn", "8959"), 8959, "a sound kit id")
+end)
+
+test("a group unit is the player or a party or raid member token; nothing else, and no other type", function()
+	for _, u in ipairs({ "player", "party1", "party4", "raid1", "raid40" }) do eq(HB.IsGroupUnit(u), true, u) end
+	for _, u in ipairs({ "target", "partypet1", "party12", "raidpet3", "nameplate1", "", 1, false }) do
+		eq(HB.IsGroupUnit(u), false, tostring(u))
+	end
+	eq(HB.IsGroupUnit(nil), false, "nil")
 end)

@@ -1417,7 +1417,7 @@ local function createQuick()
 	full:SetPoint("TOPLEFT", HB.Style.INSET, y)
 	full:SetScript("OnClick", function()
 		quick:Hide()
-		if HB.OpenOptions then HB.OpenOptions("frame") end
+		HB.OpenOptions("frame")
 	end)
 	quick.full = full
 	quick:SetHeight(-y + UI.BUTTON_H + HB.Style.INSET)

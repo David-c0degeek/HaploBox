@@ -14,7 +14,6 @@ local M = HB.NewModule("escorts", {
 	home = "quests",
 	title = "Escort readiness",
 	help = "Before an escort the leader sees whether each follower is on the same step: the quests before it turned in, the escort not taken yet, close by.",
-	defaults = {},
 })
 
 local STATES = { ready = true, pre = true, taken = true, done = true, unknown = true }

@@ -268,7 +268,7 @@ function HB.SendTeamList()
 		if HB.RefreshSettingsViews then HB.RefreshSettingsViews() end
 	end
 	if onlyTeamHere() then
-		HB.SendGroupChecked(msg, nil, sent, function() return same() and onlyTeamHere() end, failed)
+		HB.SendGroupChecked(msg, sent, function() return same() and onlyTeamHere() end, failed)
 		print_("sending the team to the group: " .. HB.TeamSummary())
 		return true
 	end

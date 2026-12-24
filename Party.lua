@@ -1258,7 +1258,6 @@ local function sizePet(p)
 end
 local function createPetTile(p)
 	Kit.UnitButton(p)
-	p.petTile = true
 	p.bg = solid(p, "BACKGROUND", C.rowBg)
 	p.bg:SetAllPoints()
 	p.health = tileBar(p, C.pet)
@@ -1334,9 +1333,6 @@ local function layoutPets(nameList, awayN)
 	for _, p in ipairs(petKids) do bindPet(p, p:IsShown() and p:GetAttribute("unit") or nil) end
 end
 
--- The name the header compares: short on this realm, Name-Realm elsewhere.
-local function headerName(n) return HB.HeaderName(n) end
-
 local function hideSlots()
 	for _, r in ipairs(slots) do
 		if r.name or r.unit then runHooks("clear", r) end
@@ -1356,7 +1352,7 @@ local function layoutHeader(names)
 	-- is in the list only from the layout after combat
 	local list, away = {}, {}
 	for _, n in ipairs(names) do
-		list[#list + 1] = headerName(n)
+		list[#list + 1] = HB.HeaderName(n)
 		if not unitForName(n) then away[#away + 1] = n end
 	end
 	for _, c in ipairs(kids) do rows[#rows + 1] = c end

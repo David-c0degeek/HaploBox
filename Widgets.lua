@@ -524,11 +524,11 @@ local front           -- in a callback: where its own new questions go (ahead of
 -- runs an answer's or a dismissal's callback: its new questions go first, nothing else
 -- shows meanwhile, and the next one shows afterwards, also when the callback fails
 -- (the error is then raised again)
-local function settle(fn, data, value)
+local function settle(fn, data)
 	local outer = front
 	hold, front = hold + 1, 1
 	local ok, err = true, nil
-	if fn then ok, err = pcall(fn, data, value) end
+	if fn then ok, err = pcall(fn, data) end
 	hold, front = hold - 1, outer
 	return ok, err
 end
@@ -553,34 +553,6 @@ local function createAsk()
 	f.no = UI.Button(f, "Decline", 130)
 	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, S.INSET)
 	f.no:SetScript("OnClick", function() answer(false) end)
-	-- the amount of a money question: gold, silver and copper, numbers only; Enter accepts
-	f.money = CreateFrame("Frame", nil, f)
-	f.money:SetSize(276, 22)
-	f.money:SetPoint("BOTTOM", f, "BOTTOM", 0, 40)
-	f.coins = {}
-	for i, coin in ipairs({ "Gold", "Silver", "Copper" }) do
-		local box = UI.Input(f.money, i == 1 and 120 or 56)
-		box:SetNumeric(true)
-		box:SetMaxLetters(i == 1 and 7 or 2)
-		if i == 1 then box:SetPoint("LEFT") else box:SetPoint("LEFT", f.coins[i - 1].icon, "RIGHT", 8, 0) end
-		box.icon = f.money:CreateTexture(nil, "ARTWORK")
-		box.icon:SetSize(14, 14)
-		box.icon:SetPoint("LEFT", box, "RIGHT", 3, 0)
-		box.icon:SetTexture("Interface\\MoneyFrame\\UI-" .. coin .. "Icon")
-		box:SetScript("OnEnterPressed", function() answer(true) end)
-		box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-		f.coins[i] = box
-	end
-	f.money:Hide()
-	-- the text of a text question: Enter accepts, Accept waits for some text
-	f.input = UI.Input(f, 276)
-	f.input:SetPoint("BOTTOM", f, "BOTTOM", 0, 40)
-	f.input:SetScript("OnEnterPressed", function() answer(true) end)
-	f.input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-	f.input:HookScript("OnTextChanged", function(self)
-		if asking and asking.q.input then f.yes:SetEnabled(not asking.waiting and (self:GetText() or "") ~= "") end
-	end)
-	f.input:Hide()
 	f:SetScript("OnHide", function(self)  -- Esc: no answer; the next question after this frame
 		-- a parent hide (UIParent during a movie) runs this too, with the frame still shown
 		if quiet or self:IsShown() then return end
@@ -607,22 +579,7 @@ local function present(a)
 	askFrame.text:SetText(a.q.text)
 	askFrame.yes:SetText(a.q.acceptText or ACCEPT or "Accept")
 	askFrame.no:SetText(a.q.declineText or DECLINE or "Decline")
-	a.waiting = a.q.delay ~= nil
-	askFrame.money:SetShown(a.q.money == true)
-	for _, box in ipairs(askFrame.coins) do box:SetText("") end
-	if a.q.money then askFrame.coins[1]:SetFocus() end
-	askFrame.input:SetShown(a.q.input ~= nil)
-	askFrame.input:SetMaxLetters(a.q.input or 0)
-	askFrame.input:SetText("")
-	if a.q.input then askFrame.input:SetFocus() end
-	askFrame.yes:SetEnabled(not a.q.delay and not a.q.input)
-	if a.q.delay then
-		C_Timer.After(a.q.delay, function()
-			a.waiting = nil
-			if asking == a then askFrame.yes:SetEnabled(not a.q.input or (askFrame.input:GetText() or "") ~= "") end
-		end)
-	end
-	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80 + ((a.q.money or a.q.input) and 30 or 0)))
+	askFrame:SetHeight(math.max(100, (askFrame.text:GetStringHeight() or 14) + 80))
 
 	edge(askFrame, "accent")
 	askFrame:Show()
@@ -639,12 +596,8 @@ local function replaced(old, new)
 	if old.q.dismiss and not (new.data ~= nil and old.data == new.data) then old.q.dismiss(old.data) end
 end
 
--- q: id, text, accept(data, value), decline(data) (a click on the second button), dismiss(data)
--- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data,
--- delay (seconds before the first button can be clicked), money (true: gold, silver and
--- copper boxes under the text, their amount in copper passed to accept as value), input (the
--- most letters: a text box under the text, its text passed to accept as value; Accept and
--- Enter wait for some text).
+-- q: id, text, accept(data), decline(data) (a click on the second button), dismiss(data)
+-- (hidden without an answer: Esc, or a newer question), acceptText, declineText, data.
 -- Keep the text short (a few lines): the buttons stay below it.
 function UI.Ask(q)
 	if not askFrame then createAsk() end
@@ -675,18 +628,10 @@ end
 
 function answer(yes)
 	local a = asking
-	if not a or (yes and a.waiting) then return end
-	local value
-	if a.q.money then
-		local c = askFrame.coins
-		value = (tonumber(c[1]:GetText()) or 0) * 10000 + (tonumber(c[2]:GetText()) or 0) * 100 + (tonumber(c[3]:GetText()) or 0)
-	elseif a.q.input then
-		value = askFrame.input:GetText() or ""
-		if yes and value == "" then return end
-	end
+	if not a then return end
 	asking = nil
 	hideQuietly()
-	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data, value)
+	local ok, err = settle(yes and a.q.accept or (not yes and a.q.decline), a.data)
 	showNextQuestion()   -- after the answer: its own new question first
 	if not ok then error(err, 0) end
 end

@@ -116,8 +116,6 @@ local function counts()
 	return out.water, out.food, out.stones
 end
 
-local function classOf(name) return HB.ClassOf(name) end
-
 -- ---------------------------------------------------------------- team frame text
 local ICON = {
 	water = "|TInterface\\Icons\\INV_Drink_18:11:11:0:0:64:64:5:59:5:59|t",
@@ -181,7 +179,7 @@ end
 
 -- ---------------------------------------------------------------- leader warning
 local function mageInTeam()
-	for _, n in ipairs(HB.TeamOrder()) do if classOf(n) == "MAGE" then return true end end
+	for _, n in ipairs(HB.TeamOrder()) do if HB.ClassOf(n) == "MAGE" then return true end end
 	return false
 end
 
@@ -189,7 +187,7 @@ end
 -- 1+ to 0 (out). The first count we hear never warns; 5+ again re-arms.
 local function onStatsChanged(name, s, old)
 	if not (HB.db.supplyAlert and HB.IAmLeader() and old) then return end
-	local class = classOf(name)
+	local class = HB.ClassOf(name)
 	if not class or not mageInTeam() then return end
 	for _, kind in ipairs({ "water", "food" }) do
 		local now, was = s[kind], old[kind]

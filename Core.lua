@@ -497,9 +497,9 @@ end
 HB.SendGroup = send
 -- To the group, with a check made when it actually goes out, a callback once sent
 -- and one when the check failed or the send did not go out.
-function HB.SendGroupChecked(msg, key, onOk, check, onFail)
+function HB.SendGroupChecked(msg, onOk, check, onFail)
 	if not IsInGroup() then return end
-	enqueue(msg, nil, key, onFail, onOk, check)
+	enqueue(msg, nil, nil, onFail, onOk, check)
 end
 
 -- To one toon only, as an addon whisper. Never falls back to the group.
@@ -744,7 +744,7 @@ HB.GroupUnit = groupUnit
 
 -- true for the player and party or raid member tokens (not pets, targets or nameplates)
 function HB.IsGroupUnit(unit)
-	return unit == "player" or (type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$"))) ~= nil
+	return unit == "player" or (type(unit) == "string" and (unit:match("^party%d$") or unit:match("^raid%d+$")) ~= nil)
 end
 
 -- true when that name is in my current group (in a raid this toon's own name too,
@@ -819,7 +819,6 @@ HB.Notify = notify  -- ProfileChanged(name): another profile or layout is in use
 -- TeamChanged(): the leader or a role changed (after the profile check)
 -- UnitFramesPlaced(), CastBarsPlaced(): the unit frames or the cast bars were put in place
 --   (the target's cast bar sits under the target frame, the frame's auras under the bar)
--- LootSlotClicked(slot): HaploBox's loot window looted that slot on a click (OwnLoot.lua)
 -- PixelsChanged(): the window size or UI scale changed and every border was sized again (HB.Style)
 
 -- Follow state of every team member: "S" following, "X" not following, plus who
@@ -1555,7 +1554,7 @@ local function dropDamaged()
 	end
 	HaploBoxDB = root("HaploBoxDB", HaploBoxDB)
 	HaploBoxTeam = root("HaploBoxTeam", HaploBoxTeam)
-	-- per character: click-casting bindings; kept as it is, made only when missing
+	-- per character; kept as it is, made only when missing
 	HaploBoxCharDB = root("HaploBoxCharDB", HaploBoxCharDB)
 	local roots = { HaploBoxTeam = HaploBoxTeam, HaploBoxDB = HaploBoxDB, HaploBoxCharDB = HaploBoxCharDB }
 	for _, s in ipairs(SAVED_SHAPES) do
@@ -1795,7 +1794,7 @@ local CORE_KINDS = {
 }
 local CORE_WORDS = {}
 for w in ("leader accept role team "
-	.. "sound test frame who status options config quick debug help profile unlock move view cpu"):gmatch("%S+") do CORE_WORDS[w] = true end
+	.. "sound test frame who status options config quick debug help profile unlock move view"):gmatch("%S+") do CORE_WORDS[w] = true end
 
 -- While a module starts, its registrations wait here and take effect only if its
 -- OnEnable finishes without an error; a module that fails leaves nothing behind.

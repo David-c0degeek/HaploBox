@@ -72,7 +72,7 @@ local function clean(e)
 	if e.kind == "menu" then return { button = n, mods = mods, kind = "menu", value = "" } end
 	if e.kind ~= "spell" and e.kind ~= "macro" then return nil end
 	if type(e.value) ~= "string" then return nil end
-	local v = e.value:gsub("^%s+", ""):gsub("%s+$", "")
+	local v = HB.Trim(e.value)
 	if v == "" or #v > (e.kind == "macro" and 255 or 100) then return nil end
 	return { button = n, mods = mods, kind = e.kind, value = v }
 end
@@ -106,9 +106,6 @@ HB.DescribeClickBinding = describe
 -- ---------------------------------------------------------------- frames and Clique
 -- HaploBox owns the clicks on its frames while this module runs with a binding.
 function HB.ClickCastOwnsFrames() return M.enabled and #list() > 0 end
-
--- HaploBox's unit buttons: team rows, Mini Heal pet tiles and every other kit button
-local function frames() return HB.Kit.Buttons() end
 
 local function clearOurs(f)
 	for _, key in ipairs(f.hbClickKeys or {}) do f:SetAttribute(key, nil) end
@@ -359,7 +356,7 @@ local function apply()
 	pending = false
 	local binds = list()
 	local own = M.enabled and #binds > 0
-	for _, f in ipairs(frames()) do applyFrame(f, binds, own) end
+	for _, f in ipairs(HB.Kit.Buttons()) do applyFrame(f, binds, own) end
 	if own and blizzardAllowed() then
 		for _, f in ipairs(blizzardFrames()) do blizzardWrite(f, binds) end
 	else
@@ -429,8 +426,8 @@ end
 local MOD_CHOICES = { "", "shift-", "ctrl-", "alt-", "ctrl-shift-", "alt-shift-", "alt-ctrl-", "alt-ctrl-shift-" }
 local MOD_TEXT = { [""] = "no modifier", ["shift-"] = "Shift", ["ctrl-"] = "Ctrl", ["alt-"] = "Alt",
 	["ctrl-shift-"] = "Ctrl+Shift", ["alt-shift-"] = "Alt+Shift", ["alt-ctrl-"] = "Alt+Ctrl", ["alt-ctrl-shift-"] = "Alt+Ctrl+Shift" }
-local BUTTON_CHOICES, BUTTON_TEXT_BY_N = {}, {}
-for i, t in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i BUTTON_TEXT_BY_N[i] = t end
+local BUTTON_CHOICES = {}
+for i in ipairs(BUTTON_TEXT) do BUTTON_CHOICES[i] = i end
 local KIND_TEXT = { spell = "spell", macro = "macro", target = "Target", menu = "Menu" }
 
 function BuildClickEditor(parent, y, width)
@@ -466,7 +463,7 @@ function BuildClickEditor(parent, y, width)
 
 	-- a new binding
 	local row2 = line(22)
-	ed.button = UI.Dropdown(row2, 100, BUTTON_CHOICES, BUTTON_TEXT_BY_N, function(v) ed.form.button = v ed.button:SetValue(v) end)
+	ed.button = UI.Dropdown(row2, 100, BUTTON_CHOICES, BUTTON_TEXT, function(v) ed.form.button = v ed.button:SetValue(v) end)
 	ed.button:SetPoint("LEFT")
 	ed.mods = UI.Dropdown(row2, 130, MOD_CHOICES, MOD_TEXT, function(v) ed.form.mods = v ed.mods:SetValue(v) end)
 	ed.mods:SetPoint("LEFT", ed.button, "RIGHT", 6, 0)

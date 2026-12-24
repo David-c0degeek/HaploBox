@@ -712,7 +712,7 @@ local function createBanner()
 	local hint = banner:CreateFontString(nil, "ARTWORK", "HaploBoxGameFontDisableSmall")
 	hint:SetPoint("TOPLEFT", banner.title, "BOTTOMLEFT", 0, -4)
 	hint:SetText("Drag a frame. Arrow keys nudge it, right-click puts it back, Undo (Ctrl+Z) takes back a step.")
-	banner.gridSwitch = switch(banner, "Grid", S.INSET, function() return gridOn end, function(on)
+	switch(banner, "Grid", S.INSET, function() return gridOn end, function(on)
 		gridOn = on
 		grid:SetShown(on)
 	end)

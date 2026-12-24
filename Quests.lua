@@ -123,7 +123,7 @@ local function sendAbandon(q, key)
 	local title, id = HB.CleanField(q.title), tonumber(q.id)
 	if not (title and title ~= "" and id) then return end
 	local msg = "Q|" .. id .. "|" .. title
-	HB.SendGroupChecked(msg, nil,
+	HB.SendGroupChecked(msg,
 		function() HB.print("asked the team to abandon |cffffff00" .. title .. "|r") end,
 		function() return HB.LeadingKey() == key end,
 		function() HB.print("|cffffaa00the team was not asked|r to abandon " .. title .. " (the lead or the group changed)") end)
@@ -472,7 +472,6 @@ local function onQuestAccepted(questID)
 	local shared = sharedIn[questID]
 	sharedIn[questID] = nil
 	if shared or not autoShareOn() then return end
-	-- an escort is started together
 	if itemQuest(questID) then
 		HB.print("|cffffaa00not shared:|r " .. HB.QuestTargets.Title(questID)
 			.. ": HaploBox skipped automatic sharing; followers may need to accept it from the NPC.")

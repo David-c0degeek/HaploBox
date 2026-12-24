@@ -39,7 +39,7 @@ local routeEpoch, routeCount = 0, 0
 
 local lastWhisperer, lastWhisperAt, forwardedTo = nil, 0, nil
 local forwardSeq, armedSeq = 0, 0  -- forwards started / the newest one that reached the leader
-local relayWatch = {}  -- normalized name -> { who, leader, token } while we wait for "not online"
+local relayWatch = {}  -- normalized name -> { who, leader } while we wait for "not online"
 local notFoundPattern
 
 local function relayTo(who, text, leader)

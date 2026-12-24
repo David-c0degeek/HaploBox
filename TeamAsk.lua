@@ -98,7 +98,7 @@ function HB.TeamAsk(kind, def)
 		end
 		seq = c.seq
 		open = c
-		HB.SendGroupChecked(msg, nil,
+		HB.SendGroupChecked(msg,
 			function()
 				c.open = true
 				C_Timer.After(def.window, function() finish(c) end)

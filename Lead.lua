@@ -74,7 +74,7 @@ local function record(epoch, name)
 	HaploBoxTeam.leaderEpochName = HB.Norm(name)
 end
 
--- Called by Core whenever a full team (M) or /hb leader sets the leader: the epoch
+-- Called whenever a full team (M) or /hb leader sets the leader: the epoch
 -- only ever goes up, so an older handover arriving late cannot undo it.
 function HB.BumpLeaderEpoch(name)
 	-- a new leader always moves the epoch up; the same leader again (a team message
@@ -496,7 +496,7 @@ function M:OnEnable()
 	end
 	-- a group member's name read late (not every nameplate or target)
 	self:RegisterEvent("UNIT_NAME_UPDATE", function(unit)
-		if type(unit) == "string" and (unit == "player" or unit:match("^party%d$") or unit:match("^raid%d+$")) then
+		if HB.IsGroupUnit(unit) then
 			onGroupEvent("UNIT_NAME_UPDATE")
 		end
 	end)

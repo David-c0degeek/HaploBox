@@ -82,7 +82,7 @@ local win
 
 -- items whose name holds the text (any case), by name; pending: some names still loading
 local function find(text)
-	text = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+	text = HB.Trim((text or ""):lower())
 	local out, pending = {}, false
 	if text == "" then return out, false end
 	for _, id in ipairs(HB.KnownItemIds()) do

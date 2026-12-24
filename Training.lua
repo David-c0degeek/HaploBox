@@ -41,9 +41,7 @@ function HB.Training.Spells(class, faction, race)
 	for level, spells in pairs(t.spellsByLevel) do
 		local list = {}
 		for _, s in ipairs(spells) do
-			local races = s.races or (s.race and { s.race })
-			local raceOk = not races or races[1] == race or races[2] == race
-			if (s.faction == nil or s.faction == faction) and raceOk then list[#list + 1] = CopyTable(s) end
+			if (s.faction == nil or s.faction == faction) and (s.race == nil or s.race == race) then list[#list + 1] = CopyTable(s) end
 		end
 		out[level] = list
 	end

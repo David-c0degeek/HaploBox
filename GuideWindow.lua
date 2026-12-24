@@ -293,15 +293,7 @@ local function draw()
 end
 
 -- many changes in one frame (quest log updates come in bursts) draw once
-local drawPending = false
-local function update()
-	if drawPending then return end
-	drawPending = true
-	C_Timer.After(0, function()
-		drawPending = false
-		draw()
-	end)
-end
+local update = HB.NextFrame(draw)
 
 -- the distance changes as the player moves: the place line only, while the window shows
 local function tick()

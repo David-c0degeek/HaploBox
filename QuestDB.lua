@@ -34,11 +34,11 @@ local function entity(name)
 	return reader
 end
 
+-- whether a flag set (a whole number) has the bit b
 local function hasBit(flags, b) return math.floor(flags / b) % 2 == 1 end
-Q.HasBit = hasBit   -- whether a flag set (a whole number) has the bit b
 
+-- a whole positive ID, as the game and QuestieDB use
 local function whole(n) return type(n) == "number" and n > 0 and n < 2 ^ 31 and n == math.floor(n) end
-Q.IsID = whole   -- a whole positive ID, as the game and QuestieDB use
 
 -- t holds exactly 1..n and nothing else: n, else nil
 local function dense(t)
