@@ -1,4 +1,4 @@
--- Action bars: HaploBox's own bars on the game's action slots, behaving like Bartender4.
+-- Action bars: HaploBox's own bars on the game's action slots.
 -- The main bar pages like the game's (vehicle, override and temporary forms
 -- first, then Shift-scroll paging, then stances, forms and stealth); the other bars sit on
 -- the pages of the game's extra bars, so they show the same actions and nothing is copied
@@ -7,8 +7,8 @@
 -- Buttons are the game's secure action buttons; HaploBox only draws them (icon, count,
 -- cooldown, usable and range tint, key text, and by a setting its own edge, fill and state
 -- fills) and never reads an action in combat beyond the slot it already knows. Dragging is out of combat only, with Shift while locked.
--- The stance and pet bars are the game's own stance and pet buttons, as Bartender4 uses
--- them: their clicks are the game's (a pet button's Shift-click picks its action up, as on
+-- The stance and pet bars are the game's own stance and pet buttons: their clicks are the
+-- game's (a pet button's Shift-click picks its action up, as on
 -- the game's pet bar). Every bar hides in pet battles; the stance bar also while the game
 -- replaces the bars (possession, override bar, vehicle), the pet bar without a pet or in a
 -- vehicle. While a bar is on its game bar is put away (given back when it goes off, or with
@@ -57,7 +57,7 @@ local KINDS = {
 	pet = { template = "PetActionButtonTemplate", count = 10, size = SMALL,  -- blizzard: action-button-templates
 		vis = "[petbattle][nopet][@vehicle,exists]hide; show" },
 }
--- Each bar's layout, as Bartender4's: how many buttons, how many in a row (1 makes a
+-- Each bar's layout: how many buttons, how many in a row (1 makes a
 -- column), and their size; per profile, listed under the bar's switch.
 local SIZES = { "24", "30", "36", "42", "48" }
 local function numbers(n)
@@ -129,7 +129,7 @@ local bySlot = {}       -- slot -> buttons showing it now (fixed bars, and the m
 -- The main bar's page, as the game pages its own: vehicle, override and temporary form
 -- first, in the game's order, each its own state so a change between them runs the snippet
 -- again, which reads that state's page from the game's own index; then Shift-scroll
--- paging; stances and forms (a druid's prowl on page 8, as Bartender4); else page 1.
+-- paging; stances and forms (a druid's prowl on page 8); else page 1.
 -- Possession has no page: its controls are the game's own bar, and the main bar pages on.
 -- A druid's cat and bear pages go by the form it is in: after a shift from one form into
 -- another in one key press the client reports the bear form but a bonus bar of 0 (WoW
@@ -235,6 +235,9 @@ end
 -- a pet button: the game's own update for it, then its cooldown
 local function paintPet(b)
 	b:UpdateButtonState()
+	-- that update halves the checked art while the attack is the active action; a fill of
+	-- ours keeps the one strength every active button has
+	if b.hbLook then b.CheckedTexture:SetAlpha(1) end
 	setCooldown(b.cooldown, GetPetActionCooldown(b:GetID()))
 end
 
@@ -426,7 +429,7 @@ local function paintKind(kind)
 end
 
 -- ---------------------------------------------------------------- keys
--- The keys bound to the game's buttons press ours (Bartender4's way): set again on every
+-- The keys bound to the game's buttons press ours: set again on every
 -- binding change, out of combat (the game refuses overrides in combat).
 local function bindBar(bar)
 	ClearOverrideBindings(bar)
@@ -444,7 +447,7 @@ end
 
 -- In a pet battle the game's main bar keys drive the battle (the game's ActionButtonDown
 -- hands them to it), so for the battle they go back to the game's buttons, above our
--- overrides (Bartender4's way); a secure state handler, as a battle can start in combat.
+-- overrides; a secure state handler, as a battle can start in combat.
 local PET_BATTLE_SNIPPET = [[
 	self:ClearBindings()
 	if newstate == "battle" then
@@ -611,9 +614,8 @@ local function makeSmallButton(bar, i)
 	return b
 end
 
--- The game's exit and early landing are not protected: a plain (non-secure) button, as
--- Bartender4's, in the game's small action button frame as the stance and pet buttons;
--- the exit art is its icon.
+-- The game's exit and early landing are not protected: a plain (non-secure) button in the
+-- game's small action button frame, as the stance and pet buttons; the exit art is its icon.
 local EXIT_ART = "Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up"
 local function makeVehicleButton(bar)
 	local b = CreateFrame("CheckButton", "HaploBoxActionvehicle1", bar, KINDS.vehicle.template)
@@ -989,7 +991,7 @@ function M:OnEnable()
 	for _, def in ipairs(BARS) do HB.Unlock.Register("actionbar-" .. def.id, element(def)) end
 	EventRegistry:RegisterCallback("QuickKeybindFrame.QuickKeybindModeEnabled", syncKeybind, M)
 	EventRegistry:RegisterCallback("QuickKeybindFrame.QuickKeybindModeDisabled", syncKeybind, M)
-	-- /kb (and /hb kb) opens the game's quick keybind mode, as Bartender4's /kb opens its own
+	-- /kb (and /hb kb) opens the game's quick keybind mode
 	local function openKeybind()
 		if InCombatLockdown() then HB.print("quick keybind mode: not in combat") return end
 		QuickKeybindFrame:Show()  -- blizzard: quick-keybind

@@ -1,5 +1,5 @@
 -- HaploBox action bars: the game's action slots, paged like the game's main bar, keys
--- taken from the game's bindings (as Bartender4 does).
+-- taken from the game's bindings.
 
 -- the game's bars, each with a button, under UIParent
 local GAME = { "MainActionBar", "OverrideActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight",
@@ -487,7 +487,13 @@ test("the pet's own state update keeps the look: active, attacking, autocast and
 	fire("UNIT_PET", "player")
 	local attack, growl = btn("pet", 1), btn("pet", 4)
 	looks(attack, "the attack, active")
-	eq(attack.checked and attack.CheckedTexture.alpha, 0.5, "the game's half strength on the fill while the attack is on")
+	-- the game's update halves the checked art for an active attack; the fill keeps one strength
+	local function fullFill(what)
+		eq(attack.checked, true, what .. ": checked")
+		eq(attack.CheckedTexture.alpha, 1, what .. ": the fill's region at full strength")
+		eq(attack.CheckedTexture.color[4], 0.35, what .. ": the fill's own strength, as on every active button")
+	end
+	fullFill("the attack is on")
 	-- the game's own attack flash, a texture of its own, blinks on under the look
 	eq(attack.flashing, true, "the game flashes the attack")
 	attack:petOnUpdate(0.1)
@@ -504,7 +510,7 @@ test("the pet's own state update keeps the look: active, attacking, autocast and
 	-- the same button active without being the attack: full strength back, the flash gone
 	W.petActions[1].attack = false
 	fire("PET_BAR_UPDATE")
-	eq(attack.checked and attack.CheckedTexture.alpha, 1, "active, not attacking: full strength again, in combat")
+	fullFill("active, not attacking, in combat")
 	eq(attack.flashing, false, "the flash stopped")
 	eq(attack.Flash:IsShown(), false, "and its texture hidden")
 	looks(attack, "active without the attack")
@@ -514,6 +520,7 @@ test("the pet's own state update keeps the look: active, attacking, autocast and
 	attack:petOnUpdate(0.1)
 	eq(attack.flashing, true, "attacking again: flashing")
 	eq(attack.Flash:IsShown(), true, "with its texture on")
+	fullFill("attacking again, in combat")
 	W.petActions[1].active, W.petActions[4].autoOn = false, false
 	fire("PET_BAR_UPDATE")
 	eq(attack.checked, false, "inactive in combat")
@@ -522,6 +529,18 @@ test("the pet's own state update keeps the look: active, attacking, autocast and
 	eq(growl.AutoCastOverlay.autoCastOn, false, "autocast off")
 	looks(attack, "after the change in combat")
 	W.combat, W.petActions = false, nil
+end)
+
+test("without the look the pet's active attack keeps the game's half strength", function()
+	start(nil, "HUNTER")
+	W.petActions = { [1] = { name = "PET_ACTION_ATTACK", texture = "PET_ATTACK_TEXTURE", token = true, active = true, attack = true } }
+	evalStates()
+	fire("UNIT_PET", "player")
+	local attack = btn("pet", 1)
+	eq(attack.checked, true, "active")
+	eq(attack.CheckedTexture.alpha, 0.5, "the game's art at the game's strength")
+	eq(attack.flashing, true, "and its flash")
+	W.petActions = nil
 end)
 
 test("the look changes no small button's size, place, cooldown, clicks or keys", function()
