@@ -98,6 +98,18 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "works", or what is wrong: nothing listed, a wrong spell listed, the chat says "not confirmed" or "left as before", or the offer does not come after a trainer. The chat line helps.
 - **Your answer:**
 
+### A15. HaploLeveling's routes in the game (Roundoff 02.15)
+- **Why:** you want one addon and said "I guess we go GPL". The advice you pasted from your other session puts a test of the routes first, and I follow that order unless you say otherwise: no play of these routes has been reported yet, and if they are poor we know before any licence is changed. I copied HaploLeveling into the game's AddOns folder today; it is its own addon for this test.
+- **Steps:**
+  1. Quit the game completely and start it again (a new addon is only found at start). On the character list, open **AddOns** and tick **Haplo Leveling**.
+  2. For this test switch HaploBox's own **Guide window** off (Settings), so only one step window is on screen. The Guide recorder can stay on.
+  3. `/hl` opens the guides window. Pick the route for your race. `/hl show`, `/hl hide`, `/hl skip` and `/hl back` control the step window.
+  4. Alone, with **team mode** off (`/hl`, Settings): follow the route for half an hour or so.
+  5. Later, when you play the team (this step belongs with Part D): turn **team mode** on on every character, group up, and follow the leader's route. Every character should show the step of the one furthest behind.
+  6. Note each poor step: where you were, what it said, and what was wrong (quest not there, wrong place, wrong order, something missing, a quest the team cannot do together).
+- **Send me:** "routes are good enough", or the list of poor steps. Any red error with what you just did. If your other session changes HaploLeveling meanwhile, tell me and I copy it again.
+- **Your answer:**
+
 ## Part D: with the team (two or more characters)
 
 ### D2. Two single actions, each read on its own (Finish 02.10)
@@ -199,16 +211,6 @@ Play as usual. Only notice things.
 - **Your answer:**
 
 ---
-
-### G3. HaploLeveling and HaploBox's guides (Roundoff 02)
-- **Why:** you wrote: "Instead of all our guesswork for the guides on HaploBox," and the sentence ended there. I read D:\repos\ForeverLeveling. It is a complete addon of its own (`/hl`, routes 1 to 60 per race, solo and team). Its own docs say its facts come from Polestar, Questfarer, QuestieDB and Factoruide, most of that under GPL-3.0 and some under other or unclear terms, and that the project is GPL-3.0 for that reason. HaploBox is MIT, and your decision of 2026-12-20 was: no GPL facts in HaploBox. So the two cannot simply be merged without changing one of those.
-- **The choices:**
-  - **a. Two addons side by side (my recommendation).** HaploLeveling stays its own GPL addon and does the leveling routes. HaploBox stays MIT and stops building its own leveling routes; its guide window, recorder and arrow work for leveling stops, and the open guide checks (E1, E2, F5 and the trial) fall away or shrink. None of those facts come into HaploBox, so your MIT rule for HaploBox holds. Least work. Like TSM or Questie beside HaploBox. (What HaploLeveling itself may publish is its own question; its docs already say the Guides folder must stay out.)
-  - **b. HaploBox shows HaploLeveling's routes when it is installed.** One window and arrow (HaploBox's), data from the other addon. Looks nicer, but HaploBox then depends on a GPL addon's data format; whether that keeps HaploBox MIT is a legal grey area I cannot settle for you.
-  - **c. Move the routes into HaploBox and make HaploBox GPL-3.0.** One addon, everything inside. It reverses your MIT decision.
-  - **d. Keep HaploBox's own guides as they are.** Nothing changes; HaploLeveling is a separate project.
-- **Send me:** the letter, and how your sentence was meant to end.
-- **Your answer:**
 
 ## Later (nothing to do now)
 
