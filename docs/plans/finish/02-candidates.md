@@ -39,7 +39,7 @@ Readings and checks in the game (each needs 01.1 shipped; I check first which ch
 After the readings:
 
 - [ ] **02.15** (agent) S5, S5b and S10: change only what 02.10 or 02.11 named, by the client's own callbacks or events; the rest is no change. S6 and S11: fixed only on what 02.13 or 02.14 showed.
-- [ ] **02.16** (product-owner) **In part 2026-12-24: "so far so good."; the lines at the end of a dungeon were not sent.** After the changes: a dungeon with every part on; the reading command at the end; send its lines and any blocked action. The same play as Roundoff 06.4.
+- [ ] **02.16** (product-owner) **2026-12-26 (F2): "did it". Which dungeon, the lines at its end and any blocked action were not said; asked again for the next run.** **In part 2026-12-24: "so far so good."; the lines at the end of a dungeon were not sent.** After the changes: a dungeon with every part on; the reading command at the end; send its lines and any blocked action. The same play as Roundoff 06.4.
 - [ ] **02.17** (agent) Fix what 02.16 finds. Then the pattern list: for each candidate that ended as fixed, a search that must stay empty in shipped files, with its reason. Nothing enters the list without a fault shown here.
 
 ## Hindsight checkpoint

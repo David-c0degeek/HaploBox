@@ -34,22 +34,10 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Good to know:** the reading changes nothing about looting. It is off again after a `/reload`. I take the command out once the answer is in.
 - **Your answer:**
 
-### N8. The 7 errors HaploBox caught (Roundoff 01.33)
-- **Why:** you pasted two of them (Style.lua:320 and Style.lua:233, on Haplina Pureheart). Both are fixed: HaploBox tried to restyle its own pieces inside the game's buff icons at a moment the game does not allow touching them. It now leaves them alone until the game allows it. The other errors I have not seen: the saved files do not hold this session yet. (The counter adds up repeats, so 7 may be just these two.)
-- **Steps:**
-  1. Open `/hb errors`. If it lists anything other than Style.lua:320 and Style.lua:233, paste that text here.
-  2. `/reload`, then play as usual.
-- **Send me:** any other error text from step 1, or "only those two". Later: whether any Style.lua error with "forbidden object" (ClearAllPoints or SetFont, whatever the line number) came back after the reload.
-- **Your answer:**
-
-### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
-- **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
-- **Steps:**
-  1. With crates in your bags, hold Shift and talk to Marcy Baker (Shift stops HaploBox from picking anything, so the list stays open).
-  2. Paste:
-     `/run for _,k in ipairs({"GetActiveQuests","GetAvailableQuests"}) do for _,q in ipairs(C_GossipInfo[k]()) do print(k,q.title,q.questID,q.isComplete,q.repeatable,q.frequency) end end`
-- **Send me:** the printed lines.
-- **My recommendation for the build (a proposal, the design follows the reading):** pick such a quest only when it is verified to be a delivery you can hand in at once, under your existing "hand in quests" switch, and with Shift held nothing is picked, as now. Reason: one switch you already know is simpler than a new one. "Repeatable" alone is not enough to call a quest safe, so the reading decides the rule.
+### N8. After tomorrow's dungeon: did the Style errors come back? (Roundoff 01.33)
+- **Why:** you wrote "Only style errors. I can't check the reload right now. will do the dungeon again tomorrow and clear these now." So the seven were Style errors. The two texts you pasted are fixed in the code; whether all seven were those two, I cannot tell from here. The fix loads at your next `/reload` or login. Only the same dungeon shows whether it holds.
+- **Steps:** `/reload` (or log in fresh), run the dungeon as usual, then open `/hb errors`.
+- **Send me:** "no errors", or the text of whatever is listed. A Style.lua error with "forbidden object" means the fix did not hold.
 - **Your answer:**
 
 ---
@@ -174,7 +162,8 @@ Play as usual. Only notice things.
 - **Why:** the real test for blocked actions: everything on, in combat, with the team.
 - **Steps:** switch every part on, `/reload`, run a dungeon: whisper, open the map and windows in and out of combat. At the end type `/hb taint`.
 - **Noted 2026-12-25:** your eight `/hb taint` lines are recorded: all clean, except the one known line about the chat box. One thing I cannot tell from them: were they typed at the end of a dungeon run?
-- **Send me:** "after a dungeon" (and which), or "not in a dungeon". And any blocked action you saw.
+- **Noted 2026-12-26:** you wrote "did it". Recorded. Not said: which dungeon, and whether a blocked action showed. Tomorrow's run answers both.
+- **Send me:** after tomorrow's dungeon: which dungeon, the `/hb taint` lines typed at its end, and any blocked action you saw (or "none").
 - **Your answer:**
 
 ### F5. One dungeon guide with the team (Roundoff 02.8)
@@ -188,15 +177,6 @@ Play as usual. Only notice things.
 ---
 
 ## Part G: you decide (no play needed)
-
-### G2. Remove the bag click probe? (Roundoff 01.6)
-- **What it is:** a temporary watcher in the bag window. When a right-click on a bag item was not handled by the game, it printed an orange "bag probe" line in chat. It was added to find the blocked right-click after a bank visit, and you asked to keep it until that was settled.
-- **Where it stands:** the cause was fixed, and your answer on right-clicks after bank visits was "all seems okay now".
-- **My recommendation:** remove it. Reason: it found what it was for, and it hooks every bag slot's clicks for nothing now. If the fault ever comes back I can put it back in a few minutes.
-- **Send me:** "remove" or "keep".
-- **Your answer:**
-
----
 
 ### G3. Follow a levelling route in HaploBox; HaploLeveling's own window hidden (Roundoff 11.7)
 - **Why:** your line printed "1 NightElfSolo 20": HaploLeveling answers in the game, with 20 routes. And you wrote: "when haplobox is installed with the HaploLeveling addon, i don't want to see the HaploLeveling addon's own guide screens etc". That is built: while HaploBox's part **Levelling routes** is on, HaploLeveling shows nothing of its own, whatever HaploBox's guide shows. The part is off until you switch it on; the switch is kept per WoW account, so each of your accounts needs step 1 once.

@@ -87,7 +87,9 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **11.9** Answered 2026-12-25: "neither a nor b. Nothing gets imported, so no rebuild is needed." (D010).
 - **11.11** Done 2026-12-25: the line printed "1 NightElfSolo 20".
 - **05.25** Answered 2026-12-25: "a" (the published standard stays).
-- **01.33** (N8): two errors pasted and fixed 2026-12-26; any other text from /hb errors, then /reload and whether the two came back.
+- **01.33** (N8): "Only style errors." 2026-12-26; after the next dungeon run, /hb errors: whether the two came back.
+- **01.6** (G2): answered "remove" 2026-12-26; done.
+- **01.29** (N2): answered 2026-12-26 with three lines.
 - **01.20** (N5): the owner chose a reading first ("c", 2026-12-25); /hb lootprobe at three empty mobs, the lines pasted. **01.32** (N7): what was on screen when the frameLeft error came.
 - **11.7** (alone: now, Your-Checks.md G3; with the team: waits for 11.5) Follow a route in HaploBox's guide for a stretch alone, then with the team. Note each poor step: where and what.
 
