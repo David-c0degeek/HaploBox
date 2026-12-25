@@ -24,26 +24,15 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 ## First: readings and looks
 
 ### N5. The loot window at a mob with nothing on it (Roundoff 01.20)
-- **Why:** your seven readings all say the same: at an empty mob the game opens the loot window with nothing in it ("LOOT_OPENED true false 0") and it is closed again ("LOOT_CLOSED"). That is the order the fix expects. The lines do not tell me what your eyes saw: nothing, a short flash, or a window that stays.
-- **Steps:** loot a mob with nothing on it, as before. No line to paste.
-- **Send me:** one of: "no window", "flashes for a moment", or "stays until I close it".
+- **Why:** you saw "a short flash of the loot window". The window was closed only after the game had already shown it. Your readings show that the game tells an addon one step earlier that the list is empty, so HaploBox now closes it at that earlier step. I do not know whether the game then skips showing the window; only your eyes can tell.
+- **Steps:** `/reload`, then loot a mob with nothing on it.
+- **Send me:** "no flash" or "still flashes". Also say if a mob that had loot was left unlooted (that should not happen; if it does I take the change back).
 - **Your answer:**
 
-### N6. The game's own Lua error window stays closed (Finish 04.8)
-- **Why:** your reading "1 of 1 - error - x25" shows the count works: one entry for 25 errors. You also wrote that the game's own "Lua Error" window still opens and that you do not want it. Built: while the Error catcher is on, HaploBox now keeps that window closed (it switches the game's setting "scriptErrors" off and remembers what it was). Tested outside the game only.
-- **Steps:**
-  1. `/reload`.
-  2. Paste the same line again and wait 6 seconds:
-     `/run for i=1,25 do C_Timer.After(i*0.2, function() error("hb repeat test") end) end`
-  3. Type `/hb errors`: the entry is there, with x25.
-- **Send me:** "no game window" or "it still opens". And one thing I still miss from last time: did the chat stay calm (one line about new errors) or fill with lines?
-- **Good to know:** to get the game's window back, switch off **Hide the game's own Lua error window** in `/hb options` on the Advanced page. Switching the Error catcher off gives it back too, after a `/reload`.
-- **Your answer:**
-
-### N7. The error when you set a target icon in a fight (Roundoff 06.8, 06.9)
-- **Why:** you answered how (right-click on the target frame) and that the icon appeared, so the click itself worked. What is left is which code raised the error. I have leads only (TradeSkillMaster filters system chat messages; HaploBox does not touch chat filters), nothing proven. The stack may narrow it down.
-- **Steps:** only if it is no trouble. On the character that had the error, type `/hb errors`. If the entry is not there (a reload starts a new session), tick **All sessions**. Step with **<** to the entry with "secret string value". If it is gone, say so.
-- **Send me:** from that entry, the error line and the Stack part only. Stop before "Locals": that part can hold chat text; leave it out, and blank anything private. Also useful: does it happen again each time you set an icon in a fight, or was it once?
+### N7. A new error: "arithmetic on local 'frameLeft'" (Roundoff 01.32)
+- **Why:** you pasted an error that names HaploBox: the game was measuring a frame and the frame's position came back hidden, with the run marked as touched by HaploBox. That is all the text shows. What set it off, which frame it was and whether you were in a fight I do not know: the stack is hidden too ("(secret)"). I need to know what was on screen.
+- **Steps:** nothing special. When it happens again, note what you did in the two seconds before.
+- **Send me:** what you remember of this one: in a fight or not, and what you had just done (opened a menu with a right click, a tooltip, a window, the map, a target change). And whether it comes once or again and again (the entry's header shows it as x and a number).
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
@@ -80,15 +69,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
-### A13. Your own sounds for enemy players (Roundoff 05.22)
-- **Why:** you wrote "Horrible sounds, please use the sounds from here: D:\sounds". HaploBox has two enemy sounds, so I took the two files that fit: `detected-nearby.mp3` (an enemy player comes near) and `detected-kos.mp3` (one from your kill-on-sight list). They are copied into HaploBox's `Sounds` folder, which the game loads. They stay on this PC only: the files have no licence with them, so they do not go into the published addon, and its standard sounds stay the game's own.
-- **Steps:**
-  1. Close the game completely and start it again, once. The game only finds new sound files at start; `/reload` is not enough.
-  2. On one character type these two lines. Each plays its sound once when you set it:
-     `/hb sound enemySeen Interface\AddOns\HaploBox\Sounds\detected-nearby.mp3`
-     `/hb sound enemyKos Interface\AddOns\HaploBox\Sounds\detected-kos.mp3`
-  3. That sets it for the profile the character uses, and every character on that profile. A character on another profile needs the two lines too.
-- **Send me:** "both fine", or what is wrong (no sound, too often). If you want another of your six files for one of the two, name it and I copy it.
+### A13. The enemy sounds in the published addon (Roundoff 05.25)
+- **Why:** you wrote "good. go into the published addon version too. take the sounds along. set these as default." On your PC they are set and stay. Into the published addon I cannot put them: the two files are the Spy addon's own sound files (identical, byte for byte, to the ones in your Classic Era Spy folder), and Spy states no licence that lets others pass them on. Your wish cannot give us its author's permission, and you do not want authors contacted.
+- **The choices:**
+  - **a. Leave it (my recommendation).** You hear Spy's sounds; other users of HaploBox get the game's own two sounds and can set any file themselves, as you did.
+  - **b. Other game sounds as the standard.** Try some by name, for example `/hb sound enemySeen RAID_WARNING` (each plays when set), and tell me which two names to make standard. Afterwards set your own two files again with the lines you used.
+- **Send me:** a, or b with the two names.
 - **Your answer:**
 
 ### A14. New spell ranks on the action bars after training (Roundoff 05.24)
@@ -173,8 +159,8 @@ Play as usual. Only notice things.
 ### F2. A dungeon with every part on (Finish 02.16, Roundoff 06.4)
 - **Why:** the real test for blocked actions: everything on, in combat, with the team.
 - **Steps:** switch every part on, `/reload`, run a dungeon: whisper, open the map and windows in and out of combat. At the end type `/hb taint`.
-- **Send me:** the lines and any blocked action.
-- **Noted 2026-12-24:** "so far so good." What I still need is the `/hb taint` lines typed at the end of a dungeon run.
+- **Noted 2026-12-25:** your eight `/hb taint` lines are recorded: all clean, except the one known line about the chat box. One thing I cannot tell from them: were they typed at the end of a dungeon run?
+- **Send me:** "after a dungeon" (and which), or "not in a dungeon". And any blocked action you saw.
 - **Your answer:**
 
 ### F5. One dungeon guide with the team (Roundoff 02.8)
@@ -198,16 +184,13 @@ Play as usual. Only notice things.
 
 ---
 
-### G3. Three inputs of the route data without a clear licence (Roundoff 11.9)
-- **Why:** HaploBox is now under GPL-3.0, as you decided, and the route data can come in. Before importing I read the licence of every input the routes are built from. Polestar's data carries a GPL-3.0 statement from its publisher. Factoruide's travel links sit in two files that neither of its licence statements names (its code is MIT, its database GPL-3.0), which I still have to verify. Three direct inputs are not settled, and your wish alone cannot settle another author's rights:
-  1. **Questfarer's database** (who gives a quest, where, for which race and class). It says it comes from QuestieDB "under the GPLv3 terms it allows".
-  2. **QuestieDB's drop rates and area table.** QuestieDB's own licence file says: when in doubt, treat its older content as "all rights reserved", because not every past contributor agreed to a licence.
-  3. **The "is this quest live" filter.** It counts how many other guides use a quest, and some of those guides are paid. Only the choice of quests reaches HaploBox, no text and no count, but the choice was learned from them.
-- **The choices:**
-  - **a. Regenerate the routes without those three (my recommendation).** Your other session rebuilds the routes from Polestar's data, Factoruide's travel links and the game's own tables only, and I import that. That removes the three direct inputs. Three things remain to check after it, before I import: what Polestar's own data rests on (its notice also credits QuestieDB and one GPL-2.0 database), which terms cover Factoruide's travel files (else boats, zeppelins and portals are left out), and how many quests the routes lose. These checks are still pending.
-  - **b. Wait.** The import waits until a published licence text is found that covers the three. I do not contact authors (your rule), so this may wait long.
-- **Also yours to say, separately:** whether the plan's rule itself should change (today: proprietary, unlicensed and paid-guide sources stay out). Changing the rule would only change our plan; it would not give us anyone's permission.
-- **Send me:** a or b. For a: tell your other session "rebuild the routes from Polestar, Factoruide and client tables only; no Questfarer, no QuestieDB files, no corpus filter", and tell me when it is done.
+### G3. HaploLeveling in the game (Roundoff 11.11)
+- **Why:** you decided: HaploLeveling stays its own addon and HaploBox reads its routes while the game runs. For that it must be installed, and I do not put it there (you told me not to copy it). Its interface for other addons has not run in the game yet.
+- **Steps:**
+  1. Install HaploLeveling yourself, or let your other session do it: the folder `D:\repos\ForeverLeveling\addon\HaploLeveling` into the game's `Interface\AddOns`.
+  2. Start the game, log in, and paste:
+     `/run local h=HaploLeveling print(h and h.API, h and h.DefaultRoute and h.DefaultRoute(false), h and h.Routes and #(h.Routes() or {}))`
+- **Send me:** the line it prints (I expect "1", a route name and a number), or the error.
 - **Your answer:**
 
 ## Later (nothing to do now)
