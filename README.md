@@ -551,6 +551,15 @@ To check changes outside the game, run `python tests/run.py` (needs `pip install
 
 ---
 
+## Licence
+
+HaploBox as a package is distributed under the GNU General Public License, version 3 only (`LICENSE`). That is this package's own choice; it says nothing about what the licences of the works named under Credits grant.
+
+- **Files written for HaploBox by its author** are also available under the MIT License (`Licenses/HaploBox-MIT.txt`). Versions released before 2026-12-25 were MIT and stay so.
+- **Third-party files and tables keep their own notices** (Credits below, and the texts in `Licenses/`).
+- **Not covered by the MIT statement:** generated or mixed material, which follows its sources: `GuideFacts.lua`, `FlightData.lua`, `ProfessionRecipes.lua`, `Training/`, `Glow/Effects.lua`, the item tables in `Supplies.lua`, and the fonts in `Media/Fonts/`.
+- **GPL-3.0-only parts:** none yet. Data that comes in under GPL-3.0 is listed here by path when it is added.
+
 ## Credits
 
 - **JCDR**: the visual concepts for the team frame (layout, status box, focus display), plus brainstorming and many of the ideas behind HaploBox.
