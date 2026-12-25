@@ -107,6 +107,12 @@ local function savedGuide()
 	return table.concat(out, " ")
 end
 
+test("a route's shown name: its key with a space before the last word", function()
+	start()
+	eq(HB.RouteGuide.Name("HumanSolo"), "Human Solo", "solo")
+	eq(HB.RouteGuide.Name("NightElfTeam"), "NightElf Team", "only the last word is set apart")
+end)
+
 test("routes are read only from a HaploLeveling of API 1 that answers, with the part on", function()
 	start({ pick = false })
 	eq(#HB.RouteGuide.Routes(), 2, "both routes")

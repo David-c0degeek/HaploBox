@@ -212,7 +212,7 @@ local function drawPage()
 		return a.key < b.key
 	end)
 	for _, r in ipairs(page.routes) do
-		r.name = r.key:gsub("(%u%l+)$", " %1") .. (r.hours and (" (about " .. r.hours .. " hours)") or "")
+		r.name = HB.RouteGuide.Name(r.key) .. (r.hours and (" (about " .. r.hours .. " hours)") or "")
 		zoneText["r" .. r.key] = r.name
 	end
 	page.zone.choiceText = zoneText

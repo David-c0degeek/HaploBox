@@ -58,6 +58,11 @@ test("the whole way: recipes worth a visit, ranks where they open, the book's ve
 	start()
 	eq(ids(), "craft:11:40 train:13 craft:13:50 train:rank150 craft:13:90 train:14 craft:14:125 buy:rank225 craft:14:130 buy:21 craft:21:200 train:rank300 craft:21:300", "the way")
 	eq(step("craft:197:11:40").title, "Make recipe 11 to 40 (about 39)", "the count is said to be about")
+	local silver = HB.FormatMoney(500, nil, 2)
+	assert(silver ~= HB.FormatMoney(500), "the test's premise: a whole-silver cost has a zero copper part")
+	eq(step("train:197:rank150").title, "Learn Tailoring up to 150 (" .. silver .. ")", "a cost without its zero parts")
+	eq(step("train:197:rank150").why, "At 50 of 75 Tailoring: this lifts the limit to 150", "why the trip, at the skill the way has then")
+	eq(step("buy:197:rank225").why, "At 125 of 150 Tailoring: this lifts the limit to 225", "also for a book")
 	eq(step("buy:197:21").vendors[1], 71, "its seller")
 	eq(step("buy:197:rank225").title, "Buy and read item 160 for Tailoring up to 225", "the book")
 	local info = HB.ItemInfo
@@ -73,6 +78,7 @@ test("progress never passes the most the toon's rank gives: too low a level stop
 	start({ level = 15 })
 	assert(ids():find("craft:21:150 wait:rank225$"), "to the cap, then the level it needs: " .. ids())
 	eq(step("wait:197:rank225").title, "Reach level 20 to learn Tailoring up to 225", "why")
+	eq(step("wait:197:rank225").why, nil, "a step that only waits has no trip to explain")
 	eq(HB.Guide.CanSkip(step("wait:197:rank225")), false, "nothing to skip to")
 end)
 
@@ -256,7 +262,7 @@ test("the window and the tracker take every kind of step", function()
 		local win = HB.Test.GuideWindow()
 		if not win:IsShown() then SlashCmdList.HAPLOBOX("guide window") end
 		win.scripts.OnShow(win)
-		local text = {}
+		local text = { (win.nav.text:match("^%a+") or "") .. ": " .. win.head.text }
 		for _, fs in ipairs(win.lines) do if fs:IsShown() then text[#text + 1] = fs.text end end
 		assert(table.concat(text, "|"):find(c[1], 1, true), kind .. " in the window: " .. table.concat(text, "|"))
 		HB.Test.UpdateQuestTracker()
@@ -286,4 +292,51 @@ test("off by default; a stored profession pick then means the quest guide", func
 	start({ modules = { guides = true } })
 	eq(HB.GetModule("professionguide").enabled, false, "off")
 	eq(HB.Guide.Pick(), nil, "no pick")
+end)
+
+-- trainers of the profession at places west of the player (at 50, 50), by title
+local function trainers(rows)
+	local titles, places = {}, {}
+	for i, r in ipairs(rows) do
+		titles[i] = r[2]
+		places[i] = { map = 1429, x = r[1], y = 0.5, kind = "npc", id = i }
+	end
+	HB.TownServices.Places = function() return places end
+	HB.QuestDB.Services = function(id) return 1, titles[id] end
+	HB.Notify("ProfessionPathChanged")
+	advance(1)
+	return places
+end
+
+test("a trainer step goes to a trainer whose title reaches it, not to the nearest of the trade", function()
+	-- at 50 of 75: the rank to 150 is the current step
+	start({ known = { 11, 13 }, profs = { { TAILORING, "Tailoring", 50, 75 } } })
+	local listed = trainers({ { 0.49, "Apprentice Tailor" }, { 0.45, "Journeyman Tailor" }, { 0.40, "Master Tailor" } })
+	local s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. s.place.id, "train:197:rank150 2", "the nearest that reaches 150, past the nearer Apprentice")
+	eq(#listed, 3, "the list the places came in is not changed")
+	assert(HB.ProfessionGuide.Lines(s)[1]:find("^Picked by the trainer's title"), "the note says how it was picked")
+	-- the rank to 300 by a trainer: only a Master's title reaches it
+	HB.PROFESSIONS[TAILORING] = { ranks = { { skill = 50, cap = 150, level = 10, cost = 500 }, { skill = 125, cap = 225, level = 20, cost = 5000 },
+		{ skill = 200, cap = 300, level = 35, cost = 50000 } }, trainer = { 11, 1, 10 }, vendor = {}, other = {} }
+	W.profs = { { TAILORING, "Tailoring", 200, 225 } }
+	trainers({ { 0.49, "Expert Tailor" }, { 0.45, "Artisan Tailor" }, { 0.10, "Master Tailor" }, { 0.48, "Tailoring Trainer" } })
+	s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. s.place.id, "train:197:rank300 3", "the far Master, not the nearer Expert, Artisan or untitled trainer")
+	-- no title reaches it: the untitled ones, nearest first, and the note says so; a title known to be too low never
+	trainers({ { 0.49, "Expert Tailor" }, { 0.30, "Tailoring Trainer" }, { 0.45, "Master Shadoweave Tailor" } })
+	s = HB.Guide.Steps()[1]
+	eq(s.place.id, 3, "a title of more words has no grade: it counts as untitled")
+	eq(HB.ProfessionGuide.Lines(s)[1], "The nearest trainer: it may not teach this, then try another", "the note for a guess")
+	trainers({ { 0.49, "Expert Tailor" } })
+	eq(HB.Guide.Steps()[1].place, nil, "only trainers known to be too low: no place")
+	HB.PROFESSIONS[TAILORING] = RECIPES
+end)
+
+test("a recipe to learn goes to a trainer whose title is past the recipe's skill", function()
+	-- recipe 14 is learned at 90: a Journeyman's 150 is past it, an Apprentice's 75 is not
+	start({ known = { 11, 13 }, profs = { { TAILORING, "Tailoring", 90, 150 } } })
+	trainers({ { 0.49, "Apprentice Tailor" }, { 0.40, "Journeyman Tailor" } })
+	local s = HB.Guide.Steps()[1]
+	eq(s.id .. " " .. s.place.id, "train:197:14 2", "past the nearer Apprentice")
 end)

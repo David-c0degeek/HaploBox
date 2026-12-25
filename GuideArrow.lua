@@ -68,6 +68,7 @@ local route   -- the way to the current place: { key, x, y, r, walked, pruned (t
               -- (unwalked legs before and after it), entered (a point of it passed), straight }
 local move    -- the next move the arrow shows ("to <zone>", "<node> - fly to <node>", "straight"), with
               -- " (no known way)" when no known way leads on; nil when it leads to the place on a known way
+local bare    -- move names no hop, flight or zone to cross: only "straight" with its remark
 local hop     -- the way to another continent the arrow takes now (see crossing); nil on the place's continent
 
 local function yardsBetween(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
@@ -398,7 +399,7 @@ local function update()
 	local c, gx, gy, ax, ay, into, noWay, flying, atPlace, off = aim(place, pc, px, py, zone)
 	local name = place.id and HB.QuestDB.Name(place.kind, place.id) or HB.Guide.MapName(place.map)
 	if c == "teleport" then
-		move = hop.text
+		move, bare = hop.text, false
 		arrow.where:SetText(name)
 		HB.UI.PaintArrow(arrow, hop.text)
 		return
@@ -412,6 +413,7 @@ local function update()
 	elseif hop then
 		move = hop.text
 	end
+	bare = move == nil
 	if flying then
 		name, move = "flying", nil
 	elseif noWay then
@@ -471,9 +473,12 @@ end
 
 function HB.Test.GuideArrow() return arrow, ticker, sampler end
 
--- the arrow's next move for the guide window (see move); nil while the arrow is hidden or
--- leads to the place on a known way
-HB.GuideArrow = { NextMove = function() return arrow and arrow:IsShown() and move or nil end }
+-- the arrow's next move for the guide window (see move), and whether it names no hop, flight or
+-- zone to cross (only "straight" with its remark); nil while the arrow is hidden or leads to
+-- the place on a known way
+HB.GuideArrow = { NextMove = function()
+	if arrow and arrow:IsShown() and move then return move, bare end
+end }
 
 -- Hides or shows the arrow (the saved guideArrowShown), at once
 function HB.GuideArrow.Toggle()

@@ -77,6 +77,9 @@ function R.Valid(key)
 	return false
 end
 
+-- a route's name to show: its key with a space before the last word ("HumanSolo": "Human Solo")
+function R.Name(key) return (key:gsub("(%u%l+)$", " %1")) end
+
 -- this character's route as HaploLeveling names it (team: its team form), nil when it has none
 function R.Default(team)
 	local key = read("DefaultRoute", team == true)

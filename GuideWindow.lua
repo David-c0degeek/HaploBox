@@ -1,7 +1,7 @@
 -- The guide window (setting part "guidewindow"): HaploBox's own movable window with the
--- guide's current step as directions: whom to talk to, what to take, do or hand in with
--- this toon's progress, and where (zone, coordinates, the distance while on that map),
--- then the steps after it. It reads the same steps as the quest log's Guide page and the
+-- guide's current step as directions: what to do as a headline, where (zone, coordinates,
+-- and while on that map the distance and the compass direction), the way when the guide
+-- arrow names one, the quests with this toon's progress, then the steps after it, numbered. It reads the same steps as the quest log's Guide page and the
 -- tracker (HB.Guide) and keeps none of its own. On the leader with the guide's team mode,
 -- each team toon's answer about the current step follows (a follower shows only its own).
 -- Under each quest of the current step its objective text and its tip (GuideTips.lua),
@@ -17,6 +17,8 @@ local M = HB.NewModule("guidewindow", {
 
 local W, PAD, LINE = 300, HB.Style.INSET, 14
 local NAV_H, ICON_W, BAR_H = 20, 18, 6
+local HEAD_SIZE, HEAD_H = 13, 18   -- the headline's font and its least height
+local NEAR = 5   -- within this many yards the place line names no direction
 local ITEMS, ITEM_SIZE = 3, 24   -- item buttons at most, and their size
 local NEXT = 3   -- the steps shown after the current one
 local GREY, WHITE, BLUE = HB.Style.COLORS.textDim, HB.Style.COLORS.text, HB.Style.COLORS.info
@@ -38,21 +40,32 @@ local function whom(s)
 	return (place.kind == "object" and "Use " or "Talk to ") .. name
 end
 
--- "<zone> x, y", and the distance in yards while the player is on the step's map
-local function whereText(place)
+-- "<zone> x, y", with named in front the place's NPC or object when its name is known; while
+-- the player is on the step's map also the distance in yards and, past NEAR, the compass
+-- direction (a map's x grows east, its y south)
+local COMPASS = { [0] = "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
+local function whereText(place, named)
 	if not place then return nil end
-	local text = string.format("%s %.1f, %.1f", HB.Guide.MapName(place.map), place.x * 100, place.y * 100)
+	local text = string.format("%s %d, %d", HB.Guide.MapName(place.map), math.floor(place.x * 100 + 0.5), math.floor(place.y * 100 + 0.5))
+	local name = named and place.id and HB.QuestDB.Name(place.kind, place.id)
+	if name then text = name .. " - " .. text end
 	local map, x, y = HB.MinimapMath.PlayerMapPosition()
 	if map ~= place.map then return text end
 	local w, h = HB.MinimapMath.MapSize(map)
 	if not w then return text end
-	return text .. string.format("  (%d yd)", math.floor(math.sqrt(((place.x - x) * w) ^ 2 + ((place.y - y) * h) ^ 2) + 0.5))
+	local east, south = (place.x - x) * w, (place.y - y) * h
+	local yards = math.sqrt(east ^ 2 + south ^ 2)
+	text = text .. string.format(" - %d yd", math.floor(yards + 0.5))
+	if yards <= NEAR then return text end
+	return text .. " " .. COMPASS[math.floor(math.deg(math.atan2(east, -south)) / 45 + 0.5) % 8]
 end
 
--- the guide arrow's next move on the way, when the arrow part runs and shows one
-local function nextMove()
-	local move = HB.GuideArrow and HB.GuideArrow.NextMove()
-	return move and ("Next: " .. move)
+-- the guide arrow's next move on the way, when the arrow part runs and names a hop, a flight
+-- or a zone to cross; its bare "straight" adds nothing to the place line
+local function wayText()
+	if not HB.GuideArrow then return nil end
+	local move, bare = HB.GuideArrow.NextMove()
+	return move and not bare and ("Way: " .. move) or nil
 end
 
 -- a quest's objective text: the game's for a quest in the log, else the quest facts'; {} for none
@@ -75,26 +88,38 @@ local function aboutQuest(add, id)
 	if tip then add("Tip: " .. tip, HB.Style.COLORS.gold, true) end
 end
 
--- the direction lines of a step: { text, colour, indented }
 local VERB = { accept = "Accept: ", turnin = "Hand in: " }
-local function directions(s)
+local function questLine(s, i)
+	if s.kind == "do" then return HB.Guide.QuestTitle(s, i) end
+	return VERB[s.kind] .. HB.Guide.QuestTitle(s, i) .. (s.escort and " (escort)" or "")
+end
+
+-- a step's headline, what to do there: a profession's or a route's own step by its title;
+-- else whom to talk to or what to use; else its one quest, or how many quests wait there.
+-- Second: the headline does not name the place's NPC or object. Third: it is the one quest's line.
+local function headline(s)
+	if s.profession or #s.quests == 0 then return s.title or HB.Guide.Text(s), true end
+	local talk = whom(s)
+	if talk then return talk, false end
+	if #s.quests > 1 then return #s.quests .. " quests here", true end
+	return questLine(s, 1), true, true
+end
+
+-- the lines under a step's headline: { text, colour, indented }; single: the headline is the
+-- one quest's line already
+local function directions(s, single)
 	local out = {}
 	local function add(text, colour, indent) out[#out + 1] = { text, colour, indent } end
-	local talk = whom(s)
-	if talk then add(talk, WHITE) end
 	if s.profession then
-		add(HB.Guide.Text(s), WHITE)
-		for _, line in ipairs(HB.ProfessionGuide.Lines(s)) do add(line, GREY, true) end
-	elseif s.route and #s.quests == 0 then   -- a route's step that is not a quest's: its own line
-		add(HB.Guide.Text(s), WHITE)
+		if s.why then add(s.why, WHITE) end
+		for _, line in ipairs(HB.ProfessionGuide.Lines(s)) do add(line, GREY) end
 	end
 	for i, id in ipairs(s.quests) do
+		if not single then add(questLine(s, i), WHITE) end
 		if s.kind == "do" then
-			add(HB.Guide.QuestTitle(s, i), WHITE)
 			aboutQuest(add, id)
 			for _, o in ipairs(HB.QuestTargets.Objectives(id)) do add(o.text, o.finished and GREY or WHITE, true) end
 		else
-			add(VERB[s.kind] .. HB.Guide.QuestTitle(s, i) .. (s.escort and " (escort)" or ""), WHITE, true)
 			if s.kind == "accept" then
 				if HB.QuestDB.Native() and HB.QuestTargets.Eligible(id) == nil then
 					add("not sure this character can take it", GREY, true)
@@ -122,11 +147,12 @@ local function progress(s)
 	if all > 0 then return done / all end
 end
 
--- the navigation row's text: the current step's zone and the steps left
+-- the navigation row's text: the profession, the route or the zone of the current step, and
+-- the steps left
 local function navText(steps)
 	local s = steps[1]
 	if not s then return "" end
-	local zone = s.place and HB.Guide.MapName(s.place.map)
+	local zone = s.profession or s.route and HB.RouteGuide.Name(s.route) or s.place and HB.Guide.MapName(s.place.map)
 	local count = #steps == 1 and "1 step" or (#steps .. " steps")
 	return zone and (zone .. "  (" .. count .. ")") or count
 end
@@ -253,22 +279,32 @@ local function draw()
 	win.band:Hide()
 	win.icon:Hide()
 	win.bar:Hide()
+	win.head:Hide()
+	win.rule:Hide()
 	if HB.QuestDB.Native() and not (s and (s.profession or s.route)) then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
 	if not s then
 		add(HB.Guide.Off() and "Guide off: /hb guide on" or "No guide steps", GREY, 0)
 	else
-		-- the current step: a band with its kind's icon, where, then whom and what
-		local where = whereText(s.place)
+		-- the current step: a band with its kind's icon and its headline, then where, the way
+		-- and the details
+		local top = text.y
+		local head, unnamed, single = headline(s)
+		win.head:SetWidth(width - ICON_W)
+		win.head:SetText(head)
+		win.head:SetPoint("TOPLEFT", ICON_W, -top)
+		win.head:Show()
+		text.y = top + math.max(HEAD_H, math.ceil(win.head:GetStringHeight() or 0) + 2)
+		local where = whereText(s.place, unnamed)
 		if where then win.where = add(where, BLUE, ICON_W) end
-		local moveText = nextMove()
-		if moveText then win.move = add(moveText, BLUE, ICON_W) end
-		local dirs = directions(s)
-		for _, d in ipairs(dirs) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
-		if not where and #dirs == 0 then add(HB.Guide.Text(s), WHITE, ICON_W) end
+		local way = wayText()
+		if way then win.move = add(way, BLUE, ICON_W) end
+		for _, d in ipairs(directions(s, single)) do add(d[1], d[2], ICON_W + (d[3] and 10 or 0)) end
 		win.icon:SetAtlas(ICON[s.kind] or ICON["do"])   -- a profession's step has no icon of its own
+		win.icon:SetPoint("TOPLEFT", 0, -top)
 		win.icon:Show()
 		win.band:SetColorTexture(HB.Style.Color("accent"))   -- the accent can change: set on each draw
-		win.band:SetHeight(text.y + 2)
+		win.band:SetPoint("TOPLEFT", 0, 2 - top)
+		win.band:SetHeight(text.y - top + 2)
 		win.band:Show()
 		text.y = text.y + 4
 		local share = progress(s)
@@ -286,8 +322,20 @@ local function draw()
 		elseif waiting then
 			add("Asking the team", GREY, 0)
 		end
-		if steps[2] then add("Then:", GREY, 0) end
-		for i = 2, math.min(#steps, 1 + NEXT) do add(HB.Guide.Text(steps[i]), GREY, 10) end
+		if steps[2] then
+			text.y = text.y + 2
+			win.rule:SetPoint("TOPLEFT", 0, -text.y)
+			win.rule:Show()
+			text.y = text.y + 4
+			add("Next", GREY, 0)
+		end
+		for i = 2, math.min(#steps, 1 + NEXT) do
+			local n = steps[i]
+			-- under a profession's header its own steps need no name in front
+			local what = n.profession and n.profession == s.profession and n.title or HB.Guide.Text(n)
+			add(i .. "  " .. what, GREY, 4)
+			text.y = text.y + 3
+		end
 	end
 	win.content:SetHeight(text:End())
 	win.scroll:UpdateBar()
@@ -300,10 +348,16 @@ local update = HB.NextFrame(draw)
 -- the distance changes as the player moves: the place line only, while the window shows
 local function tick()
 	local s = HB.Guide.Steps()[1]
-	if win.where and s then win.where:SetText(whereText(s.place) or "") end
-	local moveText = nextMove()
-	if (moveText ~= nil) ~= (win.move ~= nil) then update()   -- a move line comes or goes: lay out again
-	elseif moveText then win.move:SetText(moveText) end
+	-- a line's new text in place; one that now wraps otherwise moves the lines under it: lay out again
+	local function set(fs, text)
+		local was = fs:GetStringHeight()
+		fs:SetText(text)
+		if fs:GetStringHeight() ~= was then update() end
+	end
+	if win.where and s then set(win.where, whereText(s.place, (select(2, headline(s)))) or "") end
+	local way = wayText()
+	if (way ~= nil) ~= (win.move ~= nil) then update()   -- a way line comes or goes: lay out again
+	elseif way then set(win.move, way) end
 	-- the window may have been dragged or moved in unlock mode: the item buttons follow
 	if not InCombatLockdown() then syncItems() end
 end
@@ -352,14 +406,20 @@ local function build()
 	win.lines = win.text.lines
 	win.content:SetSize(W - 2 * PAD - 12, 1)
 	win.scroll:SetScrollChild(win.content)
-	-- the current step's band, its kind's icon and its objectives' bar
+	-- the current step's band, its kind's icon, its headline and its objectives' bar; the rule
+	-- over the next steps
 	win.band = win.content:CreateTexture(nil, "BACKGROUND")
-	win.band:SetPoint("TOPLEFT", 0, 2)
 	win.band:SetPoint("RIGHT")
 	win.band:SetAlpha(0.15)
 	win.icon = win.content:CreateTexture(nil, "ARTWORK")
 	win.icon:SetSize(ICON_W - 2, ICON_W - 2)
-	win.icon:SetPoint("TOPLEFT", 0, 0)
+	win.head = HB.Style.Text(win.content, HEAD_SIZE, nil, true)
+	win.head:SetJustifyH("LEFT")
+	win.rule = win.content:CreateTexture(nil, "ARTWORK")
+	win.rule:SetColorTexture(unpack(GREY))
+	win.rule:SetAlpha(0.3)
+	win.rule:SetPoint("RIGHT")
+	win.rule:SetHeight(1)
 	win.bar = CreateFrame("StatusBar", nil, win.content)
 	win.bar:SetSize(W - 2 * PAD - 12, BAR_H)
 	win.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")

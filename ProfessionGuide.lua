@@ -27,6 +27,9 @@ local TRAINER = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leather
 	[185] = "Cooking", [MINING] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [FISHING] = "Fishing",
 	[SKINNING] = "Skinning" }
 local MOST_NODES = 3   -- node names in one gathering step
+-- The skill limit a trainer is taken to teach up to, by the first word of a title of two words
+-- ("Expert Alchemist"). Estimates from the titles: nothing here says what a trainer teaches.
+local GRADE = { Apprentice = 75, Journeyman = 150, Expert = 225, Artisan = 225, Master = 300 }
 
 -- This toon's professions the guide knows, as the game lists them: { line, name, skill (without
 -- bonuses), max }; nil when one cannot be read
@@ -121,9 +124,16 @@ end
 
 local book   -- the last rank book named by its number, its name not loaded yet
 
--- a rank's step, for a toon of this level
-local function rankStep(p, rank, level)
+-- a cost without its zero parts at the end: whole gold as gold, whole silver without copper
+local function price(copper)
+	copper = copper or 0
+	return HB.FormatMoney(copper, nil, copper % 10000 == 0 and 1 or copper % 100 == 0 and 2 or 3)
+end
+
+-- a rank's step, for a toon of this level at skill of max on the way
+local function rankStep(p, rank, level, skill, max)
 	local what = p.name .. " up to " .. rank.cap
+	local why = ("At %d of %d %s: this lifts the limit to %d"):format(skill, max, p.name, rank.cap)
 	if level < rank.level then
 		return step(p, "wait", "rank" .. rank.cap, ("Reach level %d to learn %s"):format(rank.level, what), { stop = true })
 	end
@@ -134,11 +144,11 @@ local function rankStep(p, rank, level)
 		if rank.vendors then
 			local name = HB.ItemInfo(rank.item)
 			if not name then book = rank.item end
-			return step(p, "buy", "rank" .. rank.cap, ("Buy and read %s for %s"):format(name or "item " .. rank.item, what), { vendors = list })
+			return step(p, "buy", "rank" .. rank.cap, ("Buy and read %s for %s"):format(name or "item " .. rank.item, what), { vendors = list, why = why })
 		end
-		return step(p, "train", "rank" .. rank.cap, ("Do the quest %s for %s"):format(HB.QuestTargets.Title(list[1]), what), { quest = list[1] })
+		return step(p, "train", "rank" .. rank.cap, ("Do the quest %s for %s"):format(HB.QuestTargets.Title(list[1]), what), { quest = list[1], why = why })
 	end
-	return step(p, "train", "rank" .. rank.cap, "Learn " .. what .. " (" .. HB.FormatMoney(rank.cost) .. ")", { trainer = true })
+	return step(p, "train", "rank" .. rank.cap, "Learn " .. what .. " (" .. price(rank.cost) .. ")", { trainer = rank.cap, why = why })
 end
 
 -- the way from the toon's skill to TOP for a crafting profession; none when its recipes cannot be read
@@ -152,7 +162,7 @@ local function crafting(p, level, skips, pause)
 		local cur = best(known, s)
 		local rank = nextRank(p.line, max)
 		if rank and s >= rank.skill and (level >= rank.level or s >= max) then
-			out[#out + 1] = rankStep(p, rank, level)
+			out[#out + 1] = rankStep(p, rank, level, s, max)
 			if out[#out].stop then return out end
 			max = rank.cap
 			rank = nextRank(p.line, max)
@@ -163,8 +173,8 @@ local function crafting(p, level, skips, pause)
 			if new.how == "vendor" then
 				out[#out + 1] = step(p, "buy", new.spell, "Buy the recipe " .. name, { vendors = new.vendors, spell = new.spell, skip = "craft:" .. new.spell })
 			else
-				out[#out + 1] = step(p, "train", new.spell, "Learn " .. name .. " (" .. HB.FormatMoney(new.cost) .. ")",
-					{ trainer = true, spell = new.spell, skip = "craft:" .. new.spell })
+				out[#out + 1] = step(p, "train", new.spell, "Learn " .. name .. " (" .. price(new.cost) .. ")",
+					{ trainer = new.skill + 1, spell = new.spell, skip = "craft:" .. new.spell })
 			end
 			known[#known + 1] = new
 			cur = new
@@ -219,7 +229,7 @@ local function gathering(p, level, pause)
 		pause()
 		local rank = nextRank(p.line, max)
 		if rank and s >= rank.skill and (level >= rank.level or s >= max) then
-			out[#out + 1] = rankStep(p, rank, level)
+			out[#out + 1] = rankStep(p, rank, level, s, max)
 			if out[#out].stop then return out end
 			max = rank.cap
 			rank = nextRank(p.line, max)
@@ -288,11 +298,26 @@ end
 
 local function changed() HB.Notify("ProfessionPathChanged") end
 
+-- Of a trade's trainer places, as a new list: those whose title reaches limit, and true; when
+-- none does, those whose title has no grade, and false (a title known to be too low never).
+local function teachers(places, limit)
+	local graded, rest = {}, {}
+	for _, p in ipairs(places) do
+		local _, title = HB.QuestDB.Services(p.id)
+		local reach = GRADE[title and title:match("^(%a+) %a+$") or ""]
+		if not reach then rest[#rest + 1] = p
+		elseif reach >= limit then graded[#graded + 1] = p end
+	end
+	if #graded > 0 then return graded, true end
+	return rest, false
+end
+
 -- the place of the current step, nil when none is known
 local function place(s, pause)
 	local list
 	if s.trainer then
 		list = HB.TownServices.Places("trainer:" .. TRAINER[s.line], changed)
+		if list then list, s.byTitle = teachers(list, s.trainer) end
 	elseif s.vendors then
 		list = spawns("npc", s.vendors)
 	elseif s.quest then
@@ -372,7 +397,10 @@ function P.Lines(s)
 		end
 	end
 	if s.crafts then out[#out + 1] = "The count is an estimate; skip a recipe that costs too much" end
-	if s.trainer then out[#out + 1] = "The nearest trainer: it may not teach this, then try another" end
+	if s.trainer then
+		out[#out + 1] = s.byTitle and "Picked by the trainer's title; if it does not teach this, try another"
+			or "The nearest trainer: it may not teach this, then try another"
+	end
 	return out
 end
 

@@ -88,6 +88,7 @@ test("another continent: the arrow leads to the dock of a boat there, or names a
 	-- the dock's zone is another than the player's and no crossing into it is known yet
 	eq(a.where.text, "Booty Bay - boat to Ratchet (no known way)", "the dock and the boat")
 	eq(HB.GuideArrow.NextMove(), "Booty Bay - boat to Ratchet (no known way)", "the guide window's next move")
+	eq(select(2, HB.GuideArrow.NextMove()), false, "a hop is named: not the bare fallback")
 	eq(a.distance.text, "300 yd", "the distance to the dock")
 	assert(a.icon:IsShown() and near(a.icon.rotation, 0), "pointing at the dock, north")
 	W.known = { [3567] = true }
@@ -536,7 +537,7 @@ test("the guide window names the arrow's next move", function()
 	advance(1)
 	local lines = {}
 	for _, fs in ipairs(win.lines) do if fs:IsShown() then lines[#lines + 1] = fs.text end end
-	eq(lines[2], "Next: Auberdine - fly to Astranaar", "under the place line")
+	eq(lines[2], "Way: Auberdine - fly to Astranaar", "under the place line")
 end)
 
 test("a flight's measured time decides: a slow measured route is walked", function()
@@ -794,6 +795,7 @@ end)
 test("graph: a way walked while standing still is taken up at once", function()
 	local a = graphSetup({})
 	eq(HB.GuideArrow.NextMove(), "straight (no known way)", "no walked ground: straight, and it says so")
+	eq(select(2, HB.GuideArrow.NextMove()), true, "and marks it as naming no move")
 	local walked = HB.GuideRecords.Walked
 	HB.GuideRecords.Walked = function() return 1, 0 end
 	for key, v in pairs(walkedCells(L_WAY)) do HaploBoxDB.guideRecords.cells[0][key] = v + 256 + 65536 * DAY end

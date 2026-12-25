@@ -454,7 +454,7 @@ local function windowLines()
 	local win = HB.Test.GuideWindow()
 	if not win:IsShown() then SlashCmdList.HAPLOBOX("guide window") end
 	win.scripts.OnShow(win)
-	local out = {}
+	local out = { win.head:IsShown() and win.head.text or nil }
 	for _, fs in ipairs(win.lines) do if fs:IsShown() then out[#out + 1] = fs.text end end
 	return out
 end
