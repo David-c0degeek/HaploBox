@@ -29,12 +29,6 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "no flash" or "still flashes". Also say if a mob that had loot was left unlooted (that should not happen; if it does I take the change back).
 - **Your answer:** still flashes.
 
-### N7. A new error: "arithmetic on local 'frameLeft'" (Roundoff 01.32)
-- **Why:** you pasted an error that names HaploBox: the game was measuring a frame and the frame's position came back hidden, with the run marked as touched by HaploBox. That is all the text shows. What set it off, which frame it was and whether you were in a fight I do not know: the stack is hidden too ("(secret)"). I need to know what was on screen.
-- **Steps:** nothing special. When it happens again, note what you did in the two seconds before.
-- **Send me:** what you remember of this one: in a fight or not, and what you had just done (opened a menu with a right click, a tooltip, a window, the map, a target change). And whether it comes once or again and again (the entry's header shows it as x and a number).
-- **Your answer:**
-
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
@@ -65,6 +59,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
      then `/hb rares probe`.
   2. `/hb profdump` exists only while the **Professions** part is on; with it off, HaploBox lists its commands instead, which is what you saw. Type `/hb`, find **Professions** in the settings window, switch it on, `/reload`. Then on each character: open every profession window once and type `/hb profdump`.
 - **Send me:** the printed line and the probe's lines; the profdump lines, and whether unlearned recipes have a colour in the profession window.
+- **Done so far:** Alchemy on one character ("46 learned ... 0 not learned"): recorded. Still open: step 1 (the rare), and `/hb profdump` for your other professions and characters, whenever you have their windows open anyway.
 - **Your answer:**
 
 ---
@@ -139,18 +134,18 @@ Play as usual. Only notice things.
 - **Send me:** "done", which quest facts you ended on, and what you noticed. From then on I may read your saved file.
 - **Your answer:**
 
-### E3. The guide window's new layout, and the right alchemy trainer (Roundoff 02.5, 04.6)
-- **Why:** you wrote of the guide window: "this, is not very useful. Neither visually, nor context. No idea where to look, what to see, where to go, and why." and that the step sent you to the wrong trainer. Both are rebuilt; I could not see the game draw it.
-- **What changed:**
-  - First line, larger: what to do ("Learn Alchemy up to 300 (5 gold)", "Talk to ...", or the quest).
-  - Second line: who and where, the distance and the direction ("Rogvar - Swamp of Sorrows 49, 56 - 236 yd north-east"; distance and direction only while you are in that zone).
-  - "Way: ..." only when the guide arrow knows a flight, a boat or a zone to cross. The line "Next: straight (no known way)" is gone.
-  - On a step that learns a rank: why ("At 225 of 225 Alchemy: this lifts the limit to 300").
-  - The next steps under a thin line, numbered, without the repeated "Alchemy:".
-  - The header says "Alchemy (6 steps)", not the zone.
-  - The trainer is now picked by its title: for 300 a "Master Alchemist" (Rogvar for the Horde, Kylanna Windwhisper for the Alliance), not the nearest alchemist.
-- **Steps:** `/reload` on the alchemist. Open the guide window (`/hb guide window`) with Alchemy picked, as in your screenshot.
-- **Send me:** a screenshot. Then: does the step now name the right trainer; is it clear what to do and where to go; what is still hard to read or missing.
+### E3. The guide window as a step card (Roundoff 02.5, 04.6)
+- **Why:** you wrote "Guide window still looks horrid. please take examples from other guides and how they sort it." with three example screenshots. I took their order and grouping, in HaploBox's own colours; I could not see the game draw it.
+- **What it is now, top to bottom:**
+  - Top row: what you follow at the left ("Alchemy", a zone, or the route's name); at the right `<`, the steps left or "Step 12 of 55" on a route, `>`.
+  - A small teal label: ACCEPT QUEST, HAND IN, OBJECTIVES, LEARN, MAKE, TRAVEL and so on.
+  - A large headline: the NPC to see, the quest, or the profession's step.
+  - Dim, under it: where, the distance and the direction.
+  - The quests in teal; each objective on its own row with the count at the right ("3/10"); a finished one dim with a tick.
+  - One thin line, then the next steps, numbered, with the NPC at the right.
+  - The teal-tinted block behind the step is gone.
+- **Steps:** `/reload`. Open the guide window (`/hb guide window`) once on a quest step with objectives and once on the Alchemy step.
+- **Send me:** a screenshot of each. Then what still looks wrong: sizes, spacing, colours, order, something missing. Also: does the Alchemy step now name the right trainer?
 - **Your answer:**
 
 ### E2. Recorder probe (Roundoff 02.3)
@@ -190,15 +185,16 @@ Play as usual. Only notice things.
 
 ---
 
-### G3. Follow a levelling route in HaploBox (Roundoff 11.7)
-- **Why:** your line printed "1 NightElfSolo 20": HaploLeveling answers in the game, with 20 routes. You keep HaploLeveling active with its own settings off so you do not see it: that is fine, HaploBox can still read the routes. The route list sits on HaploBox's own Guide page, and that page needs three HaploBox parts on.
+### G3. Follow a levelling route in HaploBox; HaploLeveling's own window hidden (Roundoff 11.7)
+- **Why:** your line printed "1 NightElfSolo 20": HaploLeveling answers in the game, with 20 routes. And you wrote: "when haplobox is installed with the HaploLeveling addon, i don't want to see the HaploLeveling addon's own guide screens etc". That is built: while HaploBox's part **Levelling routes** is on, HaploLeveling shows nothing of its own, whatever HaploBox's guide shows. The part is off until you switch it on; the switch is kept per WoW account, so each of your accounts needs step 1 once.
+- **Good to know:** while it stands by, HaploLeveling also stops taking quests by itself and stops its own team messages. HaploBox's own quest automation is not changed.
 - **Steps:**
-  1. On one character: type `/hb options modules` and switch on **Team in the quest log**, **Guides** and **Levelling routes**. Then `/reload`.
+  1. On each account (one character of it is enough): type `/hb options modules` and switch on **Team in the quest log**, **Guides** and **Levelling routes**. Then `/reload`. HaploLeveling's window (the one in your screenshot, "Use your hearthstone") must be gone.
   2. Type `/hb guide on` (in case the guide was switched off on this character).
-  3. Open the quest log (beside the world map). On its right edge are two side tabs: pick the lower one, **Guide**. Open the zone list there. It has a submenu **Levelling routes**. Pick its first entry (your character's own; for the night elf it reads "NightElf Solo", with the hours).
-  4. Follow it for a few steps. A step like "Travel on", "Learn the flight path" or "Make this inn your home" does not move on by itself yet: press **Skip** when you have done it.
-  5. To go back to the usual guide: the same list, pick **Current zone** or a zone.
-- **Send me:** did "Levelling routes" show in the list; did the steps make sense; did they move on when you took, did and handed in a quest. Name each poor step: where and what. If there is no Guide tab or no "Levelling routes": say which is missing, and paste what `/run print(HaploLeveling and HaploLeveling.API, HaploBox.RouteGuide and #HaploBox.RouteGuide.Routes())` prints.
+  3. Open the quest log (beside the world map). On its right edge are two side tabs: pick the lower one, **Guide**. Open the zone list there. It has a submenu **Levelling routes**. Pick its first entry (your character's own, with the hours).
+  4. Follow it for a few steps. A step like "Travel on", "Learn the flight path" or "Make this inn your home" does not move on by itself yet: press **Skip** (`>`) when you have done it.
+  5. To go back to the usual guide: the same list, pick **Current zone** or a zone. HaploLeveling stays hidden.
+- **Send me:** is HaploLeveling's own window gone on every character after step 1; did "Levelling routes" show in the list; did the steps make sense; did they move on when you took, did and handed in a quest. Name each poor step: where and what. If there is no Guide tab or no "Levelling routes": say which is missing, and paste what `/run print(HaploLeveling and HaploLeveling.API, HaploBox.RouteGuide and #HaploBox.RouteGuide.Routes())` prints.
 - **Your answer:**
 
 ## Later (nothing to do now)
@@ -206,6 +202,7 @@ Play as usual. Only notice things.
 | What | Why it waits |
 |---|---|
 | Gatherer map (Roundoff 06.3) | it exists only in the Follower view, and you use the Main view on every character. Tell me if that changes; the steps come then. |
+| The error "arithmetic on local 'frameLeft'" (Roundoff 01.32) | you do not remember what set it off, and I found no path to it. When it comes again: what you did in the two seconds before, and in a fight or not |
 | A blocked action on a follower showing on the leader's `/hb errors` under the follower's name | nothing to force; say so when you see one |
 | A window switch on the Desk that feels stuck (Roundoff 01.15) | when it happens: note the time, which window, and what it was doing (loading, busy city, logging out) |
 | The wing line in Dire Maul, Stratholme and Blackrock Spire (Roundoff 02.8): `/run print(C_Map.GetBestMapForUnit("player"), select(8, GetInstanceInfo()))` in each wing | when you run them; another dungeon may report a map where Scarlet Monastery did not |
