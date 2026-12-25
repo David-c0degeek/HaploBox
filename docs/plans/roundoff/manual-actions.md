@@ -85,7 +85,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **02.11** With `/hb questfacts haplobox`: one zone band per faction with the team on the generated guide. Note each poor step: where and what.
 - **02.13** After my fixes: the same zones again. Then three answers: does this trial replace the older Questing guide and arrow checks, may QuestieDB go, may Zygor go?
 - **11.9** Answered 2026-12-25: "neither a nor b. Nothing gets imported, so no rebuild is needed." (D010).
-- **11.11** HaploLeveling installed in the game by the owner, and one pasted line showing its API answers (Your-Checks.md G3).
+- **11.11** HaploLeveling installed in the game by the owner, and one pasted line showing its API answers (Your-Checks.md G3). The same item now also asks for the first steps of a route alone (11.7, alone).
 - **05.25** The enemy sounds in the published addon: Spy's files cannot go in; leave the standard, or name two game sounds (Your-Checks.md A13).
 - **01.20** again (N5): after the earlier close, "no flash" or "still flashes". **01.32** (N7): what was on screen when the frameLeft error came.
 - **11.7** (not yet: alone waits for 11.4, with the team for 11.5) Follow a route in HaploBox's guide for a stretch alone, then with the team. Note each poor step: where and what.

@@ -190,7 +190,9 @@ Play as usual. Only notice things.
   1. Install HaploLeveling yourself, or let your other session do it: the folder `D:\repos\ForeverLeveling\addon\HaploLeveling` into the game's `Interface\AddOns`.
   2. Start the game, log in, and paste:
      `/run local h=HaploLeveling print(h and h.API, h and h.DefaultRoute and h.DefaultRoute(false), h and h.Routes and #(h.Routes() or {}))`
-- **Send me:** the line it prints (I expect "1", a route name and a number), or the error.
+  3. If that line is fine: type `/hb options modules`, switch on **Guides** and **Levelling routes**, `/reload`. Open the quest log, the **Guide** page, the zone list, **Levelling routes**, and pick your character's route (it is listed first).
+  4. Follow it for a few steps. A step like "Travel on", "Learn the flight path" or "Make this inn your home" does not move on by itself yet: press **Skip** when you have done it.
+- **Send me:** the line it prints (I expect "1", a route name and a number), or the error. Then: did the route show in the list, did the steps make sense, did they move on when you took, did and handed in a quest, and did HaploLeveling's own window go away while HaploBox showed the route? Name each poor step: where and what.
 - **Your answer:**
 
 ## Later (nothing to do now)
