@@ -32,7 +32,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **05.1** Which Darkmoon Faire site is up this month? After Winter Veil, with no event running: `/hb holidays`.
 
 - **New 2026-12-24, in Your Checks as N4:** the right-click menu and the group manager panel in our look (06.8, 06.9): a look, Set Focus from the menu in a fight, a raid marker from the panel in a fight, and whether the panel's tabs and marker buttons should be restyled too.
-- **New 2026-12-24, in Your Checks as N5:** the loot window at a mob with nothing on it (01.20): with Fast loot on it should no longer stay. And G2: the owner's word on removing the bag click probe (01.6).
+- **New 2026-12-24, in Your Checks as N5:** the loot window at a mob with nothing on it (01.20): with Fast loot on it should no longer stay. **2026-12-25: the event lines came, without what was seen; N5 asks "no window", "flashes" or "stays".** **05.20 answered 2026-12-25. 05.22 (A13): the owner's own two sound files to set and hear.** And G2: the owner's word on removing the bag click probe (01.6).
 - **Eighth batch, 2026-12-24:** 03.1 in part: the probe in a town and next to a named mob (0 vignettes, 0 rare units each); one line with the target's classification asked.
 - **Seventh batch, 2026-12-24:** 06.9 the menu's look accepted ("amazing."); the clicks in a fight never named, moved to Later; the panel's kept parts stay as recommended.
 - **Sixth batch, 2026-12-24:** 01.27 answered (fourth reading; 01.26 closed with no change: no test the client evaluates turns true before the form report); 06.9: the owner wants the tooltip's edge effect and less padding, built, asked again as N4 with the clicks in a fight and leave-or-restyle.
