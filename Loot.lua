@@ -192,7 +192,66 @@ local lastCall, lastRoll       -- the last finished call and its question
 -- Is a loot window open (or a fast pass about to open one): the loot prompts answer
 -- only then. Closing the window ends the loot session (the prompts belong to one).
 local lootOpen = false
+-- ---------------------------------------------------------------- the loot window reading (temporary)
+-- /hb lootprobe prints each loot event and what the game's loot window does around it:
+-- shown, alpha, and whether its opening or closing animation plays. Reads only.
+local probing, probeBase, probeUntil, probeTicker, probeLast
+local PROBE_WATCH = 0.6   -- the window's animations last 0.1 s each; watched well past them
+
+local function probeValue(obj, method, fmt)
+	if type(obj) ~= "table" or type(obj[method]) ~= "function" then return "?" end
+	local v = HB.Call(obj[method], obj)
+	if v == nil then return "?" end
+	return fmt and type(v) == "number" and fmt:format(v) or tostring(v)
+end
+
+-- blizzard: loot-clicks
+local function probeWindow()
+	local f = rawget(_G, "LootFrame")
+	if not f then return "none" end
+	return ("shown=%s alpha=%s opening=%s closing=%s"):format(probeValue(f, "IsShown"),
+		probeValue(f, "GetAlpha", "%.2f"), probeValue(f.ShowAnim, "IsPlaying"), probeValue(f.HideAnim, "IsPlaying"))
+end
+
+-- what: the event part of the line, empty for a change between events
+local function probeLine(what)
+	HB.print(("lootprobe +%.0fms %swindow: %s"):format((GetTime() - probeBase) * 1000, what, probeLast))
+end
+
+local function probeStop()
+	if probeTicker then probeTicker:Cancel() end
+	probeTicker = nil
+end
+
+-- Times count from the last LOOT_READY. After each event the window is read every frame
+-- for PROBE_WATCH and printed when it changed.
+local function probeEvent(event, autoLoot)
+	if not probing then return end
+	local now = GetTime()
+	if event == "LOOT_READY" or not probeBase then probeBase = now end
+	probeLast = probeWindow()
+	probeLine(("%s auto=%s items=%s "):format(event, HB.secret(autoLoot) and "secret" or tostring(autoLoot),
+		tostring(HB.Read("number", GetNumLootItems))))
+	probeUntil = now + PROBE_WATCH
+	probeTicker = probeTicker or C_Timer.NewTicker(0, function()
+		if GetTime() > probeUntil then return probeStop() end
+		local state = probeWindow()
+		if state ~= probeLast then
+			probeLast = state
+			probeLine("")
+		end
+	end)
+end
+
+local function probeToggle()
+	probing = not probing
+	probeBase = nil
+	if not probing then probeStop() end
+	HB.print("The loot window reading is " .. (probing and "on: loot three mobs with nothing on them, then type it again" or "off"))
+end
+
 local function onLootClosed()
+	probeEvent("LOOT_CLOSED")
 	lootOpen = false
 	lootSession = lootSession + 1
 	prompts = {}
@@ -221,6 +280,7 @@ local function closeEmpty(autoLoot)
 end
 
 local function onLootOpened(autoLoot)
+	probeEvent("LOOT_OPENED", autoLoot)
 	lootOpen = true   -- before the close: its LOOT_CLOSED may come at once
 	closeEmpty(autoLoot)
 end
@@ -228,6 +288,7 @@ end
 local lastPass = -math.huge
 local FAST_GAP = 0.3   -- LOOT_READY can come twice for one window
 local function onLootReady(autoLoot)
+	probeEvent("LOOT_READY", autoLoot)
 	if not HB.db.fasterLoot or autoLootNow() ~= true then return end
 	-- LOOT_READY comes before LOOT_OPENED, on which the game's window shows itself: an
 	-- empty list is closed here so that window does not show first. Before the gap below
@@ -331,6 +392,7 @@ function M:OnEnable()
 	self:RegisterEvent("LOOT_OPENED", onLootOpened)
 	self:RegisterEvent("LOOT_CLOSED", onLootClosed)
 	watchClicks()
+	self:RegisterSlash("lootprobe", probeToggle, "- print what the game's loot window does at each loot (temporary)")
 	self:RegisterSlash("ffa", function() setFFA(false) end, "- set free-for-all loot (group leader only); HaploBox then leaves it alone")
 	self:RegisterEvent("PARTY_LOOT_METHOD_CHANGED", onLootChange)
 	-- the crown moved (for example handed over with the HaploBox lead): the new party

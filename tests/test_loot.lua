@@ -334,6 +334,79 @@ test("an empty auto-loot window is closed at once; one opened by hand, or with a
 	CloseLoot = nil
 end)
 
+-- ---------------------------------------------------------------- the loot window reading (temporary)
+local function reading(fn)
+	W.printed = {}
+	fn()
+	local out = {}
+	for _, m in ipairs(W.printed) do out[#out + 1] = (m:gsub("^|c%x+HaploBox|r ", "")) end
+	return out
+end
+
+-- the game's loot frame as far as the reading looks at it
+local function lootFrame(shown, alpha, showing, hiding)
+	local f = { shown = shown, alpha = alpha }
+	function f:IsShown() return self.shown end
+	function f:GetAlpha() return self.alpha end
+	f.ShowAnim = { playing = showing, IsPlaying = function(self) return self.playing end }
+	f.HideAnim = { playing = hiding, IsPlaying = function(self) return self.playing end }
+	return f
+end
+
+test("the loot window reading: off prints nothing; on prints each loot event with the game's window as it is", function()
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	W.lootSlots = {}
+	CloseLoot = function() end
+	LootFrame = lootFrame(false, 1, false, false)
+	eq(#reading(function() fire("LOOT_READY", true) fire("LOOT_OPENED", true, false) fire("LOOT_CLOSED") end), 0, "off: silent")
+	local on = reading(function() SlashCmdList.HAPLOBOX("lootprobe") end)
+	eq(on[1]:find("is on:", 1, true) ~= nil, true, "says it is on")
+	W.now = W.now + 1
+	local watches = #(W.tickers or {})
+	local lines = reading(function()
+		fire("LOOT_READY", true)
+		W.now = W.now + 0.05
+		LootFrame.shown, LootFrame.ShowAnim.playing = true, true
+		fire("LOOT_OPENED", true, false)
+		LootFrame.ShowAnim.playing, LootFrame.HideAnim.playing = false, true
+		fire("LOOT_CLOSED")
+	end)
+	eq(lines[1], "lootprobe +0ms LOOT_READY auto=true items=0 window: shown=false alpha=1.00 opening=false closing=false", "ready")
+	eq(lines[2], "lootprobe +50ms LOOT_OPENED auto=true items=0 window: shown=true alpha=1.00 opening=true closing=false", "opened")
+	eq(lines[3], "lootprobe +50ms LOOT_CLOSED auto=nil items=0 window: shown=true alpha=1.00 opening=false closing=true", "closed")
+	eq(#lines, 3, "one line an event")
+	eq(#W.tickers, watches + 1, "one watch for the three events")
+	-- between events: one line each time the window's state changes, for 0.6 s after the last event
+	local tick = W.tickers[#W.tickers]
+	eq(#reading(function() W.now = W.now + 0.02 tick.fn() end), 0, "nothing changed: silent")
+	LootFrame.alpha = 0.5
+	W.now = W.now + 0.03
+	eq(reading(function() tick.fn() end)[1], "lootprobe +100ms window: shown=true alpha=0.50 opening=false closing=true", "a change between events")
+	LootFrame.shown, LootFrame.HideAnim.playing = false, false
+	W.now = W.now + 0.05
+	eq(reading(function() tick.fn() end)[1], "lootprobe +150ms window: shown=false alpha=0.50 opening=false closing=false", "hidden")
+	eq(tick.cancelled, nil, "still watching inside the time")
+	W.now = W.now + 0.6
+	LootFrame.alpha = 1
+	eq(#reading(function() tick.fn() end), 0, "past the time: silent")
+	eq(tick.cancelled, true, "and the watch ends by itself")
+	-- no loot frame, a value that cannot be read, off again
+	LootFrame = nil
+	W.now = W.now + 1
+	eq(reading(function() fire("LOOT_READY", true) end)[1], "lootprobe +0ms LOOT_READY auto=true items=0 window: none", "no frame")
+	LootFrame = lootFrame(true, 1, false, false)
+	LootFrame.GetAlpha = function() error("no") end
+	LootFrame.ShowAnim = nil
+	W.now = W.now + 1
+	eq(reading(function() fire("LOOT_READY", true) end)[1], "lootprobe +0ms LOOT_READY auto=true items=0 window: shown=true alpha=? opening=? closing=false", "unreadable")
+	local off = reading(function() SlashCmdList.HAPLOBOX("lootprobe") end)
+	eq(off[1]:find("is off", 1, true) ~= nil, true, "says it is off")
+	eq(W.tickers[#W.tickers].cancelled, true, "off ends the watch")
+	eq(#reading(function() fire("LOOT_READY", true) fire("LOOT_CLOSED") end), 0, "off again: silent")
+	LootFrame, CloseLoot = nil, nil
+end)
+
 test("faster loot follows the auto loot setting and its key, both ways", function()
 	local cases = {
 		{ true, false, "3,1", "setting on" },

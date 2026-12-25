@@ -317,6 +317,7 @@ PROBES = [
     ("the bag click probe", "Bags.lua", "local function probeSlot("),
     ("/hb recorder probe", "GuideRecorder.lua", 'rest == "probe"'),
     ("/hb rares probe", "Rares.lua", "/hb rares probe"),
+    ("/hb lootprobe", "Loot.lua", '"lootprobe"'),
 ]
 
 

@@ -789,7 +789,7 @@
   },
 
   "loot-clicks": {
-   "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read. The game's loot frame shows itself on LOOT_OPENED for an empty list too (LootFrameMixin:Open) and closes loot from Lua with CloseLoot; LOOT_OPENED carries autoLoot and isFromItem. An empty list the game says was auto looted is closed with CloseLoot, at LOOT_READY (which carries autoLoot and comes before LOOT_OPENED) and at LOOT_OPENED.",
+   "why": "A loot or roll the player clicks is told apart from one HaploBox answered: the loot and roll calls are hooked, the loot frame's selected slot and the group loot frames' roll buttons read. The game's loot frame shows itself on LOOT_OPENED for an empty list too (LootFrameMixin:Open) and closes loot from Lua with CloseLoot; LOOT_OPENED carries autoLoot and isFromItem. An empty list the game says was auto looted is closed with CloseLoot, at LOOT_READY (which carries autoLoot and comes before LOOT_OPENED) and at LOOT_OPENED. The temporary reading /hb lootprobe reads the frame's IsShown and GetAlpha and whether its ShowAnim and HideAnim groups play (ScrollingFlatPanel.xml); it sets nothing.",
    "symbols": [
     "LootFrame",
     "GroupLootFrame1",
