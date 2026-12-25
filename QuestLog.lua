@@ -204,9 +204,20 @@ local function drawPage()
 	page.professions = on("professionguide") and HB.ProfessionGuide.Mine() or {}
 	zoneText.p0 = "My professions"
 	if pick.profession and pick.profession ~= 0 then zoneText["p" .. pick.profession] = HB.ProfessionGuide.Name(pick.profession) end
+	-- a route's value is "r" and its key; the toon's own route first
+	page.routes = on("routeguide") and HB.RouteGuide.Routes() or {}
+	local mine = on("routeguide") and HB.RouteGuide.Default(false)
+	table.sort(page.routes, function(a, b)
+		if (a.key == mine) ~= (b.key == mine) then return a.key == mine end
+		return a.key < b.key
+	end)
+	for _, r in ipairs(page.routes) do
+		r.name = r.key:gsub("(%u%l+)$", " %1") .. (r.hours and (" (about " .. r.hours .. " hours)") or "")
+		zoneText["r" .. r.key] = r.name
+	end
 	page.zone.choiceText = zoneText
 	-- a picked dungeon the quest facts do not know shows as the zone the guide then uses
-	page.zone:SetValue(pick.profession and "p" .. pick.profession or pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
+	page.zone:SetValue(pick.route and "r" .. pick.route or pick.profession and "p" .. pick.profession or pick.dungeon and zoneText[-pick.dungeon] and -pick.dungeon or pick.map or 0)
 	page.levels:SetValue(pick.any and ANY or pick.min or 0)
 	page.off:SetText(HB.Guide.Off() and "On" or "Off")
 	page.skip:Hide()
@@ -279,8 +290,10 @@ local function buildGuide()
 	local function pickWith(field)
 		return function(v)
 			local p = HB.Guide.Pick() or {}
-			p.profession = nil   -- a zone or a level range: the quest guide again
-			if type(v) == "string" then
+			p.profession, p.route = nil, nil   -- a zone or a level range: the quest guide again
+			if type(v) == "string" and v:sub(1, 1) == "r" then
+				p = { route = v:sub(2) }
+			elseif type(v) == "string" then
 				p = { profession = tonumber(v:sub(2)) }
 			elseif field == "map" then   -- a zone, a dungeon (its id negated) or the current zone
 				p.map, p.dungeon = v > 0 and v or nil, v < 0 and -v or nil
@@ -321,6 +334,11 @@ local function buildGuide()
 			local mine = { item("p0", "My professions") }
 			for _, p in ipairs(page.professions) do mine[#mine + 1] = item("p" .. p.line, p.name) end
 			items[#items + 1] = { text = "Professions", submenu = mine }
+		end
+		if #(page.routes or {}) > 0 then
+			local routes = {}
+			for _, r in ipairs(page.routes) do routes[#routes + 1] = item("r" .. r.key, r.name) end
+			items[#items + 1] = { text = "Levelling routes", submenu = routes }
 		end
 		HB.UI.ShowMenu(self, items, { width = self:GetWidth() or 160 })
 	end)

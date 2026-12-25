@@ -85,6 +85,8 @@ local function directions(s)
 	if s.profession then
 		add(HB.Guide.Text(s), WHITE)
 		for _, line in ipairs(HB.ProfessionGuide.Lines(s)) do add(line, GREY, true) end
+	elseif s.route and #s.quests == 0 then   -- a route's step that is not a quest's: its own line
+		add(HB.Guide.Text(s), WHITE)
 	end
 	for i, id in ipairs(s.quests) do
 		if s.kind == "do" then
@@ -251,7 +253,7 @@ local function draw()
 	win.band:Hide()
 	win.icon:Hide()
 	win.bar:Hide()
-	if HB.QuestDB.Native() and not (s and s.profession) then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
+	if HB.QuestDB.Native() and not (s and (s.profession or s.route)) then add("HaploBox facts: class limits and quest gates are not known yet", GREY, 0) end
 	if not s then
 		add(HB.Guide.Off() and "Guide off: /hb guide on" or "No guide steps", GREY, 0)
 	else

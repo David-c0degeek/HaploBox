@@ -49,7 +49,7 @@ GAME = {"camelot", "mainline"}
 # frames whose public use is the documented API (a parent, the tooltip); naming them is no touch point
 EXEMPT = {"UIParent", "GameTooltip"}
 # other addons' globals, read through _G
-OTHER_ADDONS = {"LibQuestieDB", "LibStub"}
+OTHER_ADDONS = {"LibQuestieDB", "LibStub", "HaploLeveling"}
 # shared helpers that act on a game frame they are given: every call names its contract
 HELPERS = {("Kit", "ParkBlizzard"), ("Kit", "HideBlizzard")}
 # what changes a frame (a read such as GetPoint or IsShown is no touch point)

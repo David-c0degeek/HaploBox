@@ -7,7 +7,7 @@
 ## SavedVariables: HaploBoxDB, HaploBoxTeam, HaploBoxItems
 ## SavedVariablesPerCharacter: HaploBoxCharDB
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
-## OptionalDeps: QuestieDB
+## OptionalDeps: QuestieDB, HaploLeveling
 
 Core.lua
 Team.lua
@@ -92,6 +92,7 @@ QuestPins.lua
 QuestPins.xml
 ProfessionRecipes.lua
 ProfessionGuide.lua
+RouteGuide.lua
 Guide.lua
 GuideTips.lua
 GuideWindow.lua

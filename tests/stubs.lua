@@ -184,7 +184,7 @@ C_QuestLog = {
 	GetQuestObjectives = function(id)
 		local i, list = questIndex(id), {}
 		for _, o in ipairs(i and W.quests[i].objs or {}) do
-			list[#list + 1] = { text = "", type = "monster", finished = o[1] >= o[2], numFulfilled = o[1], numRequired = o[2] }
+			list[#list + 1] = { text = o.text or "", type = "monster", finished = o[1] >= o[2], numFulfilled = o[1], numRequired = o[2] }
 		end
 		return list
 	end,

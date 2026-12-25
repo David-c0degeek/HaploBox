@@ -321,7 +321,8 @@ local function skipped(kind, id) return skips()[kind .. ":" .. id] == true end
 -- The player's choice of zone or dungeon and level range, per character: { map, min, max,
 -- any (true: every quest the toon can take, no min or max), dungeon (the id of a dungeon or
 -- wing the quest facts list; then no map), profession (a skill line, or 0 for all of the
--- toon's professions; then nothing else) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
+-- toon's professions; then nothing else), route (the key of a levelling route, RouteGuide.lua;
+-- then nothing else) }, each nil for the default (the toon's map; two levels under to three over). A stored value the
 -- client does not take is left out.
 local whole = HB.QuestDB.IsID   -- a whole positive number
 
@@ -341,6 +342,8 @@ end
 
 local function cleanPick(p)
 	if type(p) ~= "table" then return nil end
+	-- a route that cannot be read now (HaploLeveling missing, or not answering yet): the default
+	if p.route ~= nil then return HB.RouteGuide.Valid(p.route) and { route = p.route } or nil end
 	if p.profession ~= nil and HB.ProfessionGuide.Valid(p.profession) then return { profession = p.profession } end
 	local known = knownDungeon(p.dungeon)
 	local dungeon = known and known.id
@@ -483,6 +486,7 @@ local function workOut(team, pause)
 	local level = HB.Read("number", UnitLevel, "player")
 	if not level then return {} end
 	local pick = G.Pick() or {}
+	if pick.route then return HB.RouteGuide.Steps(pick.route, pause) end
 	if pick.profession then return HB.ProfessionGuide.Steps(pick.profession, skips(), pause) end
 	local here, x, y = HB.MinimapMath.PlayerMapPosition()
 	local map = pick.map or here
@@ -561,11 +565,52 @@ local lastQuests = {}                -- the quests of that step: the game picks 
 local toldZygor = false
 
 -- where the guide put the user waypoint last ({ map, x, y }) and the quest it pointed the
--- arrow at last, kept per character so a reload still knows its own
-local function pinned() return HaploBoxCharDB.guidePoint end
-local function pin(p) HaploBoxCharDB.guidePoint = p end
-local function tracked() return HaploBoxCharDB.guideQuest end
-local function track(id) HaploBoxCharDB.guideQuest = id end
+-- arrow at last, kept per character so a reload still knows its own.
+-- On a route nothing of a step is saved (RouteGuide.lua), so there both are kept for the
+-- session only. At the session's start the guide takes what it would have set for the saved
+-- step, read again from the route, to be its own: the step's quest when the arrow points at
+-- a quest in the log, else its place; nothing when the game's arrow is not the guide's to set.
+local onRoute   -- { point, quest } while a route is the pick
+local function routeArrow()
+	local pick = G.Pick()
+	if not (pick and pick.route) then
+		onRoute = nil
+		return nil
+	end
+	if not onRoute then
+		local s, ready = HB.RouteGuide.Current(pick.route)
+		if not ready then return {} end
+		onRoute = {}
+		local arrowPart = HB.GetModule("guidearrow")
+		if s and not (arrowPart and arrowPart.enabled and not HB.db.guideArrowGameWaypoint) then
+			local p = s.place
+			if s.questID and s.kind ~= "accept" and HB.QuestTargets.InLog(s.questID) then
+				onRoute.quest = s.questID
+			elseif p then
+				onRoute.point = { map = p.map, x = p.x, y = p.y }
+			end
+		end
+	end
+	return onRoute
+end
+local function pinned()
+	local r = routeArrow()
+	if r then return r.point end
+	return HaploBoxCharDB.guidePoint
+end
+local function pin(p)
+	local r = routeArrow()
+	if r then r.point = p else HaploBoxCharDB.guidePoint = p end
+end
+local function tracked()
+	local r = routeArrow()
+	if r then return r.quest end
+	return HaploBoxCharDB.guideQuest
+end
+local function track(id)
+	local r = routeArrow()
+	if r then r.quest = id else HaploBoxCharDB.guideQuest = id end
+end
 
 -- the user waypoint on the map: "none", "ours" (where the guide put it last) or "other";
 -- one the game cannot tell is someone else's
@@ -702,10 +747,10 @@ local waiting        -- the names the head waits for, or nil while the team is b
 local waitingGroup   -- the group (HB.LeadingKey) those names were for
 local rebuild, askTeam, job
 
--- a profession picked: each toon follows its own, with no team queue and no leader's step
+-- a profession or a route picked: each toon follows its own, with no team queue and no leader's step
 local function alone()
 	local pick = G.Pick()
-	return pick ~= nil and pick.profession ~= nil
+	return pick ~= nil and (pick.profession ~= nil or pick.route ~= nil)
 end
 
 local function teamMode()
@@ -1064,6 +1109,8 @@ local function run(j)
 end
 
 function rebuild()
+	local pick = G.Pick()
+	HB.RouteGuide.StandBy(not off() and pick ~= nil and pick.route ~= nil)
 	if off() then
 		job = nil
 		apply(nil)
@@ -1109,6 +1156,7 @@ end
 -- a step as one line: "Take: A, B (escort)"
 function G.Text(s)
 	if s.profession then return s.profession .. ": " .. s.title end
+	if not STEP_TEXT[s.kind] then return s.title end   -- a route's step that is not a quest's
 	local titles = {}
 	for i in ipairs(s.titles) do titles[i] = G.QuestTitle(s, i) end
 	return STEP_TEXT[s.kind] .. ": " .. table.concat(titles, ", ") .. (s.escort and " (escort)" or "")
@@ -1129,11 +1177,23 @@ function G.WaitingText()
 	if names and #names > 0 then return "Waiting for: " .. table.concat(names, ", ") end
 end
 
+-- this session's skips, newest last: the keys each one added (a key skipped already is not
+-- its own, so undoing it cannot bring back an earlier skip); a route's skip is { route, step }:
+-- the position it moved on from
+local undo = {}
+
 -- Saves the pick (nil: the default) and works the steps out from it; a new pick starts the
 -- team's queue again, and the guide's arrow moves to the new current step unless the player
 -- picked another target.
 function G.SetPick(p)
-	HaploBoxCharDB.guidePick = cleanPick(p)
+	local was, new = G.Pick(), cleanPick(p)
+	if (was and was.route) ~= (new and new.route) then
+		release()   -- a route keeps what the guide set apart: let go of it under the pick that set it
+		for i = #undo, 1, -1 do
+			if undo[i].route then table.remove(undo, i) end
+		end
+	end
+	HaploBoxCharDB.guidePick = new
 	queue, waiting, lastStep = {}, nil, REPOINT
 	rebuild()
 end
@@ -1147,10 +1207,6 @@ function G.SetOff(v)
 	rebuild()
 end
 
--- this session's skips, newest last: the keys each one added (a key skipped already is not
--- its own, so undoing it cannot bring back an earlier skip)
-local undo = {}
-
 -- whether this toon can skip a step: not the leader's (only the leader moves it on), nor a
 -- profession's step nothing can take the place of
 function G.CanSkip(s) return not s.leader and (s.profession == nil or s.skip ~= nil) end
@@ -1159,6 +1215,12 @@ function G.CanSkip(s) return not s.leader and (s.profession == nil or s.skip ~= 
 -- recipe is left out from then on
 function G.Skip(s)
 	if not G.CanSkip(s) then return end
+	if s.route then   -- a route has no skip keys: its position moves on
+		local before = HB.RouteGuide.Skip(s)
+		if before then undo[#undo + 1] = { route = s.route, step = before } end
+		rebuild()
+		return
+	end
 	local added, keys = {}, { s.skip }   -- a profession's step has one key, or none when it cannot be skipped
 	for _, id in ipairs(s.quests) do keys[#keys + 1] = s.kind .. ":" .. id end
 	for _, key in ipairs(keys) do
@@ -1178,6 +1240,11 @@ function G.CanUndo() return #undo > 0 end
 function G.UndoSkip()
 	local keys = table.remove(undo)
 	if not keys then return end
+	if keys.route then
+		HB.RouteGuide.GoTo(keys.route, keys.step)
+		rebuild()
+		return
+	end
 	restored = {}
 	for _, key in ipairs(keys) do
 		skips()[key] = nil
@@ -1200,6 +1267,10 @@ function M:OnEnable()
 	self:RegisterComm("O", onStep)
 	self:RegisterCallback("TeamQuestsChanged", function() if not job then askTeam() end end)
 	self:RegisterCallback("ProfessionPathChanged", function() if alone() then rebuild() end end)
+	self:RegisterCallback("RoutesChanged", function()   -- a saved route may be readable only now
+		local saved = HaploBoxCharDB.guidePick
+		if type(saved) == "table" and saved.route ~= nil then rebuild() end
+	end)
 	self:RegisterCallback("SettingChanged", function(key)
 		if key == "guideTeam" then rebuild() end
 		if key == "guideArrowGameWaypoint" then   -- the game's waypoint on or off: point again
@@ -1218,10 +1289,16 @@ function M:OnEnable()
 			HB.print("|cffffff00/hb guide window|r opens the guide window; |cffffff00/hb guide off|r and |cffffff00on|r switch it for this character; |cffffff00/hb guide unskip|r brings back every step you skipped")
 			return
 		end
+		for _, u in ipairs(undo) do   -- a route: back to where this session's first skip on it was
+			if u.route then
+				HB.RouteGuide.GoTo(u.route, u.step)
+				break
+			end
+		end
 		HaploBoxCharDB.guideSkips = nil
 		undo = {}
 		rebuild()
 		HB.print("guide: every skipped step is back")
-	end, "window | off | on | unskip - open the guide window; switch the guide off or on for this character; bring back the guide steps you skipped")
+	end, "window | off | on | unskip - open the guide window; switch the guide off or on for this character; bring back the guide steps you skipped (on a levelling route: those skipped since the last reload)")
 	HB.QuestTargets.Use(questsChanged)
 end
