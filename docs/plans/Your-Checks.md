@@ -39,7 +39,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Steps:**
   1. Open `/hb errors`. If it lists anything other than Style.lua:320 and Style.lua:233, paste that text here.
   2. `/reload`, then play as usual.
-- **Send me:** any other error text from step 1, or "only those two". Later: whether Style.lua:320 or :233 came back after the reload.
+- **Send me:** any other error text from step 1, or "only those two". Later: whether any Style.lua error with "forbidden object" (ClearAllPoints or SetFont, whatever the line number) came back after the reload.
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
