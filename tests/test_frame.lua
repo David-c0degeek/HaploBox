@@ -237,57 +237,74 @@ test("a row whose unit name cannot be read shows no name, also when the team nam
 	W.secrets, W.me = nil, "Haplo"
 end)
 
-test("a member someone is resurrecting has the game's resurrection icon in place of the health text", function()
-	local REZ = "|A:RaidFrame-Icon-Rez:0:0:0:0|a"
+test("a member someone is resurrecting has the game's resurrection icon large on the middle of the health bar", function()
 	party("Elya", "Nyra")
 	login({}, standardTeam("Haplo"))
 	local elya, nyra = rowOf("Elya"), rowOf("Nyra")
 	local usual = elya.pctText.text
+	local function on(r) return r.rez:IsShown() end
+	eq(on(elya), false, "hidden with no resurrection")
 	W.rez = { party1 = true }
 	fire("INCOMING_RESURRECT_CHANGED", "party1")
-	eq(elya.pctText.text, REZ, "the icon on the member the game names")
-	eq(nyra.pctText.text, usual, "and on no other")
+	eq(on(elya), true, "on the member the game names")
+	eq(on(nyra), false, "and on no other")
+	eq(elya.rez.atlas, "RaidFrame-Icon-Rez", "the game's icon")
+	eq(elya.rez.point[1] .. " " .. tostring(elya.rez.point[2] == elya.health), "CENTER true", "on the middle of the health bar")
+	eq(elya.pctText.text, usual, "the health text stays")
 	fire("UNIT_HEALTH", "party1")
-	eq(elya.pctText.text, REZ, "a health event keeps it")
-	HB.SetOption("teamShowHealthText", false)
-	eq(elya.pctText.text, REZ, "also without the health percent")
-	eq(nyra.pctText.text, "", "which stays empty on the others")
-	HB.SetOption("teamShowHealthText", true)
+	eq(on(elya), true, "a health event keeps it")
 	HB.SetOption("teamShowRez", false)
-	eq(elya.pctText.text, usual, "off with its switch")
+	eq(on(elya), false, "off with its switch")
 	HB.SetOption("teamShowRez", true)
-	eq(elya.pctText.text, REZ, "and back")
+	eq(on(elya), true, "and back")
 	for _, view in ipairs({ "mini", "simple", "main" }) do
 		HB.SetOption("teamFrameView", view)
-		eq(rowOf("Elya").pctText.text, REZ, "in the " .. view .. " view")
+		eq(on(rowOf("Elya")), true, "in the " .. view .. " view")
 	end
 	W.rez.party1 = false
 	fire("INCOMING_RESURRECT_CHANGED", "party1")
-	eq(elya.pctText.text, usual, "the usual text when it ended")
-	W.rez.party1 = W.secret()
-	fire("INCOMING_RESURRECT_CHANGED", "party1")
-	eq(elya.pctText.text, usual, "nothing for an answer the game hides")
-	W.rez.party1 = "error"
-	fire("INCOMING_RESURRECT_CHANGED", "party1")
-	eq(elya.pctText.text, usual, "nor for a call that fails")
-	W.rez.party1 = 1
-	fire("INCOMING_RESURRECT_CHANGED", "party1")
-	eq(elya.pctText.text, usual, "nor for an answer that is not true")
+	eq(on(elya), false, "hidden when it ended")
+	for what, answer in pairs({ ["an answer the game hides"] = W.secret(), ["a call that fails"] = "error", ["an answer that is not true"] = 1 }) do
+		W.rez.party1 = answer
+		fire("INCOMING_RESURRECT_CHANGED", "party1")
+		eq(on(elya), false, "nothing for " .. what)
+	end
 	W.rez, W.secrets = nil, nil
 end)
 
-test("the resurrection icon stands in for the dead text and gives it back", function()
+test("the resurrection icon is as large as the row allows and never leaves it", function()
+	party("Elya")
+	login({}, standardTeam("Haplo"))
+	HB.SetOption("teamFrameView", "main")
+	local r = rowOf("Elya")
+	-- main view, the row 38 high: the bar's middle is 25.5 from the top, 12.5 from the row's lower edge
+	eq(r.rez.width .. " " .. r.rez.height, "25 25", "twice the nearer edge's distance")
+	HB.layout.teamRowH = 28
+	HB.LayoutPartyFrame()
+	eq(r.rez.width, 12, "the lowest row: the bar 6 high, its middle 22 from the top")
+	HB.layout.teamRowH = nil
+	HB.SetOption("teamFrameView", "mini")
+	r = rowOf("Elya")
+	eq(r.rez.width .. " " .. r.rez.height, "46 46", "a tile: the whole height")
+	HB.layout.teamMiniW, HB.layout.teamMiniH = 90, 150
+	HB.LayoutPartyFrame()
+	eq(r.rez.width .. " " .. r.rez.height, "88 88", "a tall narrow tile: no wider than the bar")
+	HB.layout.teamMiniW, HB.layout.teamMiniH = nil, nil
+	HB.SetOption("teamFrameView", "main")
+end)
+
+test("the resurrection icon leaves the dead text in place", function()
 	party("Elya")
 	W.dead = true
 	login({}, standardTeam("Haplo"))
 	local me = rowOf("Haplo")
-	eq(me.pctText.text, HB.Kit.DEAD, "dead")
 	W.rez = { player = true }
 	fire("INCOMING_RESURRECT_CHANGED", "player")
-	eq(me.pctText.text, "|A:RaidFrame-Icon-Rez:0:0:0:0|a", "the icon while someone resurrects")
+	eq(me.rez:IsShown(), true, "the icon while someone resurrects")
+	eq(me.pctText.text, HB.Kit.DEAD, "beside the dead text")
 	W.rez = nil
 	fire("INCOMING_RESURRECT_CHANGED", "player")
-	eq(me.pctText.text, HB.Kit.DEAD, "dead again when it ended")
+	eq(me.rez:IsShown(), false, "gone when it ended")
 	W.dead = nil
 end)
 

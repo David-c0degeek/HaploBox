@@ -25,7 +25,7 @@ local M = HB.NewModule("teamframe", {
 		teamShowHealthText  = true,   -- team frame: health percent in the health bar (main rows)
 		teamShowPower       = true,   -- team frame: power bar
 		teamShowPartyLead   = true,   -- team frame: the game's party leader crown
-		teamShowRez         = true,   -- team frame: the game's resurrection icon in place of the health text
+		teamShowRez         = true,   -- team frame: the game's resurrection icon on the health bar
 		teamHealPrediction  = true,   -- team frame: incoming heals on the health bars (the client's)
 		teamCastBars        = true,   -- team frame: slim cast and channel bar on the health bars
 		teamHeader          = true,   -- party rows from the game's secure group header
@@ -87,7 +87,7 @@ local M = HB.NewModule("teamframe", {
 			{ "teamShowPower", "toggle", "Power bar" },
 			{ "teamShowPartyLead", "toggle", "The game's party leader crown" },
 			{ "teamShowRez", "toggle", "Resurrection icon on a member someone is resurrecting",
-				help = "In place of the health text, in every view. It shows what the game reports for a group member: not who casts it, and not a soulstone or a spirit healer." },
+				help = "Large, on the middle of the health bar, in every view; the health text stays. It shows what the game reports for a group member: not who casts it, and not a soulstone or a spirit healer." },
 			{ heading = "Health bars", "teamHealPrediction", "toggle", "Incoming heals on the health bars",
 				help = "The game's own numbers: heals on their way from anyone, also in combat." },
 			{ "teamCastBars", "toggle", "Cast and channel bar on the health bars" },
@@ -390,6 +390,11 @@ local function sizeRow(r)
 	r.box:SetShown(boxW() > 0)
 	local barH = math.max(6, H - 25)
 	if not small then r.health:SetSize(W - 12, barH) end
+	-- the resurrection icon: a square on the bar's middle, as large as stays inside the row
+	-- (the info strip below it not counted) and no wider than the bar
+	local middle = small and H / 2 or 19 + barH / 2
+	local side = math.floor(math.min(small and W - 2 or W - 12, 2 * math.min(middle, H - middle)))
+	r.rez:SetSize(side, side)
 	r.power:SetSize(W - 12, math.max(3, math.floor(barH / 3)))
 	r.rested:SetSize(W - 12, XP_H)
 	r.rested:SetShown(not small and HB.db.teamShowXP and true or false)
@@ -441,6 +446,12 @@ local function createRow(i, existing, plain)
 	r.health:SetPoint("TOPLEFT", 6, -19)
 	r.focusText:SetPoint("BOTTOMRIGHT", r.health, "TOPRIGHT", 0, 3)
 	r.focusIcon:SetPoint("RIGHT", r.focusText, "LEFT", -3, 0)
+
+	-- someone is resurrecting this member: the game's icon over the middle of the bar (sizeRow sizes it)
+	r.rez = r.health:CreateTexture(nil, "OVERLAY")
+	r.rez:SetAtlas("RaidFrame-Icon-Rez")
+	r.rez:SetPoint("CENTER", r.health, "CENTER")
+	r.rez:Hide()
 
 	-- health percent sits inside the health bar, right side
 	r.pctText = r.health:CreateFontString(nil, "OVERLAY", "HaploBoxGameFontHighlightSmall")
@@ -552,6 +563,7 @@ end
 -- else is shown as stale (dim, "?", no bars) until the layout runs after combat.
 -- Every update below leaves a stale row alone, so the warning stays up.
 local function showStale(r)
+	r.rez:Hide()
 	r.nameText:SetText(HB.Style.DimText("?"))
 	r.health:SetMinMaxValues(0, 1) r.health:SetValue(0)
 	r.pctText:SetText("")
@@ -584,16 +596,15 @@ local function markStaleRows()
 end
 
 -- ---------------------------------------------------------------- updates
-local REZ_ICON = "|A:RaidFrame-Icon-Rez:0:0:0:0|a"  -- at the height of the text it stands in for
 local function updateHealth(r)
 	if r.stale then return end
 	-- switched off: the text stays empty, so the pet mark left of it sits at the bar's end
 	local text = (mini() or HB.db.teamShowHealthText) and r.pctText or nil
 	if not text then r.pctText:SetText("") end
 	Kit.PaintHealth(r.health, text, r.unit, mini() and HB.db.teamMiniDeficit)
-	-- the icon takes the text's place; the next paint without a resurrection writes the text again
-	if HB.db.teamShowRez and r.unit and HB.Call(UnitHasIncomingResurrection, r.unit) == true then  -- blizzard: incoming-resurrection
-		r.pctText:SetText(REZ_ICON)
+	if r.rez then   -- a member's row; a pet's tile has none
+		-- blizzard: incoming-resurrection
+		r.rez:SetShown(HB.db.teamShowRez and r.unit ~= nil and HB.Call(UnitHasIncomingResurrection, r.unit) == true)
 	end
 end
 
