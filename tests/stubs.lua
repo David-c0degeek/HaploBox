@@ -693,6 +693,7 @@ local frameMethods = {
 	SetText = function(self, t) self.text = t end,
 	SetFormattedText = function(self, fmt, ...) self.text = string.format(fmt, ...) end,
 	SetWordWrap = function(self, on) self.wordWrap = on end,
+	SetJustifyH = function(self, j) self.justifyH = j end,
 	SetShadowOffset = function(self, x, y) self.shadowOffset = { x, y } end,
 	SetShadowColor = function(self, r, g, b, a) self.shadowColor = { r, g, b, a } end,
 	SetColorTexture = function(self, r, g, b, a) self.color, self.atlas = { r, g, b, a }, nil end,   -- a colour replaces the art

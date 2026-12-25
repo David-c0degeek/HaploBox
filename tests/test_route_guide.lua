@@ -110,6 +110,8 @@ end
 test("a route's shown name: its key with a space before the last word", function()
 	start()
 	eq(HB.RouteGuide.Name("HumanSolo"), "Human Solo", "solo")
+	local steps = HB.Guide.Steps()
+	eq(steps[1].total .. " " .. steps[#steps].total .. " " .. tostring(steps[1].total > #steps), #madeUp() .. " " .. #madeUp() .. " true", "each step knows the route's whole length, more than the list holds")
 	eq(HB.RouteGuide.Name("NightElfTeam"), "NightElf Team", "only the last word is set apart")
 end)
 
@@ -269,16 +271,13 @@ test("a listed route whose steps cannot be read is not followed: the default gui
 		HB.Guide.SetPick({ route = "HumanSolo" })
 		advance(1)
 		eq(HB.Guide.Pick(), nil, what .. ": the default guide")
-		eq(#L.standby, 0, what .. ": no stand-by")
 		eq(HB.RouteGuide.Valid("HumanSolo"), false, what .. ": not a route to follow")
 	end
-	-- a route already saved, whose steps stop answering: the saved pick stays, the stand-by ends
+	-- a route already saved, whose steps stop answering: the saved pick stays
 	start()
-	eq(tostring(L.standby[1]), "true", "followed")
 	HaploLeveling = { API = 1, Routes = HaploLeveling.Routes, Route = function() return nil end, StandBy = HaploLeveling.StandBy }
 	changed()
 	eq(HB.Guide.Pick(), nil, "the default guide meanwhile")
-	eq(tostring(L.standby[2]), "false", "HaploLeveling shows its own again")
 	eq(HaploBoxCharDB.guidePick.route, "HumanSolo", "the saved pick stays")
 end)
 
@@ -330,20 +329,24 @@ test("without the addon a saved route gives the default guide and the pick list 
 	eq(HaploBoxCharDB.guidePick.route, "HumanSolo", "the saved pick stays for when it is back")
 end)
 
-test("HaploLeveling stands by while a route is shown, told once per change", function()
+test("with the part on HaploLeveling stands by for the whole session, whatever the guide shows", function()
+	-- start logs in and reloads once: the part starts twice
+	local function told() return table.concat({ tostring(L.standby[1]), tostring(L.standby[2]), #L.standby }, " ") end
 	start()
-	eq(table.concat({ tostring(L.standby[1]), #L.standby }, " "), "true 1", "on with the pick, once")
+	eq(told(), "true true 2", "told as the part starts, again after a reload")
 	changed()
-	eq(#L.standby, 1, "not told again")
 	HB.Guide.SetOff(true)
 	advance(1)
-	eq(tostring(L.standby[2]), "false", "the guide off: no longer")
 	HB.Guide.SetOff(false)
-	advance(1)
-	eq(tostring(L.standby[3]), "true", "on again")
 	HB.Guide.SetPick(nil)
 	advance(1)
-	eq(tostring(L.standby[4]) .. " " .. #L.standby, "false 4", "another pick: no longer")
+	eq(told(), "true true 2", "the guide off, on, or on another pick: not told again, and never told to show itself")
+	start({ pick = false })
+	eq(told(), "true true 2", "no route picked: it stands by all the same")
+	start({ modules = { guides = true, guidewindow = true, questlog = true } })
+	eq(#L.standby, 0, "the part off: HaploLeveling is left alone")
+	start({ api = 2 })
+	eq(#L.standby, 0, "another API number: not called")
 end)
 
 test("the route is asked for once per key, not at every working out", function()

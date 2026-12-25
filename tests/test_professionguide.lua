@@ -262,7 +262,7 @@ test("the window and the tracker take every kind of step", function()
 		local win = HB.Test.GuideWindow()
 		if not win:IsShown() then SlashCmdList.HAPLOBOX("guide window") end
 		win.scripts.OnShow(win)
-		local text = { (win.nav.text:match("^%a+") or "") .. ": " .. win.head.text }
+		local text = { win.nav.text .. ": " .. win.head.text }
 		for _, fs in ipairs(win.lines) do if fs:IsShown() then text[#text + 1] = fs.text end end
 		assert(table.concat(text, "|"):find(c[1], 1, true), kind .. " in the window: " .. table.concat(text, "|"))
 		HB.Test.UpdateQuestTracker()

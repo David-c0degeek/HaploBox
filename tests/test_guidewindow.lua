@@ -8,12 +8,20 @@ local function open()
 end
 
 local function texts(win)
-	local out = { win.head:IsShown() and win.head.text or nil }
+	local out = { win.head:IsShown() and (win.label.text .. ": " .. win.head.text) or nil }
 	for _, fs in ipairs(win.lines) do if fs:IsShown() then out[#out + 1] = fs.text end end
 	return table.concat(out, "|")
 end
 
 -- the player at 50, 50 on map 1429, 3000 by 2000 yards
+-- the right column, top to bottom: "text@top"
+local function rights(win)
+	local out = {}
+	for _, fs in ipairs(win.right.lines) do if fs:IsShown() then out[#out + 1] = fs.text .. "@" .. -fs.point[3] end end
+	return table.concat(out, "|")
+end
+local DONE = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t "
+
 local function setup(opts)
 	opts = opts or {}
 	W.map = { id = 1429, x = 0.5, y = 0.5, w = 3000, h = 2000 }
@@ -34,11 +42,16 @@ test("an accept step: whom to talk to, each quest to take, where with the distan
 	local win = open()
 	assert(win and win:IsShown(), "open")
 	-- 0.03 of 3000 yards across and 0.04 of 2000 down: 90 and 80 yards, 120 apart
-	eq(texts(win), "Talk to Marshal Dughan|Map 1429 53, 54 - 120 yd south-east|Accept: Kobold Camp|Accept: Wolves"
-		.. "|Next|2  Do: Bear Hides|3  Hand in: The Letter", "what, where and which way, the quests, then the next steps numbered")
-	eq(win.head.fontSize, 13, "the headline is larger than the lines")
+	eq(texts(win), "ACCEPT QUEST: Marshal Dughan|Map 1429 53, 54 - 120 yd south-east|Kobold Camp|Wolves"
+		.. "|2  Do: Bear Hides|3  Hand in: The Letter", "the kind, whom, where and which way, the quests, then the next steps numbered")
+	eq(win.head.fontSize .. " " .. win.label.fontSize, "15 10", "a large headline under a small label")
+	local accent = { HB.Style.Color("accent") }
+	eq(win.label.textColor[2], accent[2], "the label in the accent colour")
+	eq(win.lines[2].textColor[2], accent[2], "a quest to take too")
+	eq(win.lines[1].textColor[1], HB.Style.COLORS.textDim[1], "the place line dim")
 	eq(win.rule:IsShown(), true, "a rule over the next steps")
-	eq(win.nav.text, "Map 1429  (3 steps)", "the step's zone and the steps left")
+	eq(win.count.text, "3 left", "the steps left beside the skip buttons")
+	eq(win.nav.text, "Map 1429", "the step's zone")
 	eq(win.nav.fontFlags, "", "plain on the window's own background")
 	eq(win.lines[1].fontFlags, "", "its lines too")
 	eq(win.icon.atlas, "QuestNormal", "the accept icon")
@@ -52,10 +65,12 @@ end)
 test("a do step: each objective with this toon's progress; another map: no distance", function()
 	setup({ steps = { { kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } } } })
 	local win = open()
-	eq(texts(win), "Bear Hides|Map 1431 20, 30|3/10|5/5", "the quest as headline, the place without yards, the objectives")
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|3/10|" .. DONE .. "5/5", "the quest as headline, the place without yards, the objectives, the finished one marked")
+	eq(win.lines[3].textColor[1], HB.Style.COLORS.textDim[1], "and dim")
+	eq(rights(win), "", "a line that is only a count stays whole")
 	eq(win.icon.atlas, "bonusobjectives-title-icon", "the do icon")
 	eq(win.bar:IsShown() and win.bar.value, 0.5, "one of two objectives finished")
-	eq(win.bar.point[3], -(18 + 3 * 14 + 4), "the bar under the headline and the step's three lines")
+	eq(win.bar.point[3], -(16 + 22 + 16 + 6 + 2 * 16 + 4), "the bar under the label, the headline, the place and the two rows")
 end)
 
 test("objectives the client keeps secret: an unreadable count is left out, a readable one shown", function()
@@ -63,7 +78,7 @@ test("objectives the client keeps secret: an unreadable count is left out, a rea
 	W.quests[1].objs = { { 333, 888 }, { 2, 4 } }
 	W.secrets = { [333] = true }
 	local win = open()
-	eq(texts(win), "Bear Hides|Map 1431 20, 30|2/4", "only the readable row")
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|2/4", "only the readable row")
 	eq(win.bar:IsShown(), false, "a row left out: no bar")
 end)
 
@@ -77,7 +92,7 @@ test("the objectives' bar: full when every objective is finished; hidden when a 
 	setup({ steps = step })
 	W.secrets = { [true] = true }   -- every finished flag that reads true is secret
 	win = open()
-	eq(texts(win), "Bear Hides|Map 1431 20, 30|3/10|5/5", "the rows still shown")
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|3/10|5/5", "the rows still shown")
 	eq(win.bar:IsShown(), false, "no bar")
 end)
 
@@ -109,15 +124,14 @@ test("a hand-in at an object; a place whose NPC is not known has no talk line", 
 		{ kind = "turnin", titles = { "Old Bones" }, quests = { 37 }, place = { map = 1429, x = 0.5, y = 0.5, kind = "npc", id = 8 } },
 	} })
 	local win = open()
-	eq(texts(win), "Use Wanted Poster|Map 1429 50, 50 - 0 yd|Hand in: The Letter|Next|2  Hand in: Old Bones", "the object; at the place: no direction")
+	eq(texts(win), "HAND IN: Wanted Poster|Map 1429 50, 50 - 0 yd|The Letter|2  Hand in: Old Bones", "the object; at the place: no direction")
 	eq(win.icon.atlas, "QuestTurnin", "the hand-in icon")
 	HB.Guide.Steps = function() return { { kind = "turnin", titles = { "Old Bones" }, quests = { 37 }, place = { map = 1429, x = 0.5, y = 0.5, kind = "npc", id = 8 } } } end
 	HB.Notify("GuideChanged")
 	advance(1)
-	eq(texts(win), "Hand in: Old Bones|Map 1429 50, 50 - 0 yd", "redrawn on a guide change; no name: the quest is the headline, once")
+	eq(texts(win), "HAND IN: Old Bones|Map 1429 50, 50 - 0 yd", "redrawn on a guide change; no name: the quest is the headline, once")
 	eq(win.lines[2]:IsShown(), false, "the lines the shorter layout did not use are hidden")
 	eq(win.rule:IsShown(), false, "no rule without next steps")
-	eq(win.band.height, 18 + 14 + 2, "the band covers the headline and the step's line")
 end)
 
 test("no steps; the distance ticks only while the window shows", function()
@@ -125,7 +139,8 @@ test("no steps; the distance ticks only while the window shows", function()
 	local win = open()
 	eq(texts(win), "No guide steps", "nothing to do")
 	eq(win.forward:IsEnabled(), false, "nothing to skip")
-	eq(win.nav.text, "", "no zone, no count")
+	eq(win.nav.text .. win.count.text, "", "no zone, no count")
+	eq(win.label:IsShown() or win.head:IsShown() or win.icon:IsShown(), false, "no card")
 	local _, ticker = HB.Test.GuideWindow()
 	assert(ticker and not ticker.cancelled, "ticking while shown")
 	win:Hide()
@@ -161,7 +176,7 @@ test("a quest in the log: the game's objective text under its title", function()
 	setup({ steps = DO_STEP })
 	GetQuestLogQuestText = function(index) if index == 1 then return "A long story.", "Bring 10 bear hides to Marshal Dughan." end end
 	local win = open()
-	eq(texts(win), "Bear Hides|Map 1431 20, 30|Bring 10 bear hides to Marshal Dughan.|3/10|5/5", "the log's text under the title")
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|Bring 10 bear hides to Marshal Dughan.|3/10|" .. DONE .. "5/5", "the log's text under the title")
 	GetQuestLogQuestText = nil
 end)
 
@@ -169,15 +184,15 @@ test("a quest to take: QuestieDB's objective text under it", function()
 	setup()
 	HB.QuestDB.Details = function(id) return id == 33 and { text = { "Kill 10 kobolds." } } or nil end
 	local win = open()
-	eq(texts(win), "Talk to Marshal Dughan|Map 1429 53, 54 - 120 yd south-east|Accept: Kobold Camp|Kill 10 kobolds.|Accept: Wolves"
-		.. "|Next|2  Do: Bear Hides|3  Hand in: The Letter", "QuestieDB's text under a quest to take")
+	eq(texts(win), "ACCEPT QUEST: Marshal Dughan|Map 1429 53, 54 - 120 yd south-east|Kobold Camp|Kill 10 kobolds.|Wolves"
+		.. "|2  Do: Bear Hides|3  Hand in: The Letter", "QuestieDB's text under a quest to take")
 end)
 
 test("a quest's tip under its text, in gold; none for a quest without one", function()
 	setup({ steps = DO_STEP })
 	HB.GuideTips[35] = "Skin the bears by the river."
 	local win = open()
-	eq(texts(win), "Bear Hides|Map 1431 20, 30|Tip: Skin the bears by the river.|3/10|5/5", "the tip under the title")
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|Tip: Skin the bears by the river.|3/10|" .. DONE .. "5/5", "the tip under the title")
 	local tipLine = win.lines[2]
 	eq(tipLine.textColor and tipLine.textColor[1], HB.Style.COLORS.gold[1], "in gold")
 	HB.GuideTips[35] = nil
@@ -249,12 +264,10 @@ end)
 test("HaploBox's own quest facts: a line says what they do not know, and each quest to take is marked not sure", function()
 	setup({ facts = "haplobox" })
 	local win = open()
-	eq(texts(win), "Talk to Marshal Dughan|HaploBox facts: class limits and quest gates are not known yet"
-		.. "|Map 1429 53, 54 - 120 yd south-east|Accept: Kobold Camp|not sure this character can take it"
-		.. "|Accept: Wolves|not sure this character can take it|Next|2  Do: Bear Hides|3  Hand in: The Letter", "the directions")
-	eq(win.head.point[3], -14, "the headline under the facts line")
-	eq(win.icon.point[3], -14, "and the icon beside it")
-	eq(win.band.height, 18 + 5 * 14 + 2, "the band covers the step only, not the facts line")
+	eq(texts(win), "ACCEPT QUEST: Marshal Dughan|HaploBox facts: class limits and quest gates are not known yet"
+		.. "|Map 1429 53, 54 - 120 yd south-east|Kobold Camp|not sure this character can take it"
+		.. "|Wolves|not sure this character can take it|2  Do: Bear Hides|3  Hand in: The Letter", "the directions")
+	eq(win.icon.point[3] .. " " .. win.label.point[3] .. " " .. win.head.point[3], "-16 -18 -32", "the card under the facts line")
 end)
 
 test("which way: a compass word from the player to the place, none within five yards", function()
@@ -288,7 +301,7 @@ end)
 
 test("several quests to do at one place: a count as headline, each quest under it", function()
 	setup({ steps = { { kind = "do", titles = { "Bear Hides", "Wolves" }, quests = { 35, 34 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } } } })
-	eq(texts(open()), "2 quests here|Map 1431 20, 30|Bear Hides|3/10|5/5|Wolves", "each title kept")
+	eq(texts(open()), "OBJECTIVES: 2 quests here|Map 1431 20, 30|Bear Hides|3/10|" .. DONE .. "5/5|Wolves", "each title kept")
 end)
 
 test("a profession's step: its header, what to do as headline, the trainer on the place line, why, and next steps without the repeated name", function()
@@ -300,10 +313,10 @@ test("a profession's step: its header, what to do as headline, the trainer on th
 	} })
 	HB.ProfessionGuide = { Lines = function(s) return s.trainer and { "The nearest trainer: it may not teach this, then try another" } or {} end }
 	local win = open()
-	eq(texts(win), "Learn Alchemy up to 300 (5g)|Jaxin Chong - Map 1429 50, 40 - 200 yd north|At 225 of 225 Alchemy: this lifts the limit to 300"
-		.. "|The nearest trainer: it may not teach this, then try another|Next|2  Make Wildvine Potion to 250 (about 25)|3  Herbalism: Gather herbs to 260",
+	eq(texts(win), "LEARN: Learn Alchemy up to 300 (5g)|Jaxin Chong - Map 1429 50, 40 - 200 yd north|At 225 of 225 Alchemy: this lifts the limit to 300"
+		.. "|The nearest trainer: it may not teach this, then try another|2  Make Wildvine Potion to 250 (about 25)|3  Herbalism: Gather herbs to 260",
 		"the step")
-	eq(win.nav.text, "Alchemy  (3 steps)", "the profession in the header, not the zone")
+	eq(win.nav.text, "Alchemy", "the profession in the header, not the zone")
 end)
 
 test("a place line that wraps or unwraps as the player moves lays the window out again", function()
@@ -311,14 +324,62 @@ test("a place line that wraps or unwraps as the player moves lays the window out
 	W.textHeight = function(text) return text:find("south-east", 1, true) and 26 or 12 end
 	local win = open()
 	local _, ticker = HB.Test.GuideWindow()
-	eq(win.lines[2].point[3], -(18 + 28), "the quest line under the place line's two rows")
+	eq(win.lines[2].point[3], -(38 + 28 + 6), "the quest line under the place line's two rows")
 	W.map.x, W.map.y = 0.53, 0.54
 	ticker.fn()
 	advance(1)
-	eq(win.lines[2].point[3], -(18 + 14), "one row: the lines move up")
+	eq(win.lines[2].point[3], -(38 + 16 + 6), "one row: the lines move up")
 	W.map.x, W.map.y = 0.5, 0.5
 	ticker.fn()
 	advance(1)
-	eq(win.lines[2].point[3], -(18 + 28), "two rows again: they move down")
+	eq(win.lines[2].point[3], -(38 + 28 + 6), "two rows again: they move down")
 	W.textHeight = nil
+end)
+
+test("an objective's count stands in a column at the right; a next step names whom at the right", function()
+	setup({ steps = {
+		{ kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } },
+		{ kind = "turnin", titles = { "The Letter" }, quests = { 36 }, place = { map = 1429, x = 0.4, y = 0.4, kind = "npc", id = 7 } },
+		{ kind = "do", titles = { "Wolves" }, quests = { 34 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } },
+	} })
+	HB.QuestTargets.Objectives = function() return { { text = "Bear Hide: 3/10", finished = false }, { text = "Claws 5/5", finished = true },
+		{ text = "Find the den", finished = false } }, true end
+	local win = open()
+	eq(texts(win), "OBJECTIVES: Bear Hides|Map 1431 20, 30|Bear Hide|" .. DONE .. "Claws|Find the den|2  Hand in: The Letter|3  Do: Wolves",
+		"the count taken out of the line, with or without a colon; a line without a count whole")
+	-- label 16, headline 22, place 16, gap 6: the rows start at 60
+	eq(rights(win), "3/10@60|5/5@76|Marshal Dughan@" .. (60 + 3 * 16 + 4 + 6 + 4 + 2 + 6), "each at its row's top: the counts, then the next step's NPC")
+	eq(win.right.lines[1].justifyH, "RIGHT", "right-aligned")
+	eq(win.lines[2].width < win.lines[4].width, true, "a row with a count leaves the column free")
+	HB.Guide.Steps = function() return {} end
+	HB.Notify("GuideChanged")
+	advance(1)
+	eq(rights(win), "", "the column's texts go with their rows")
+end)
+
+test("a row is as high as the taller of its two columns", function()
+	setup({ steps = {
+		{ kind = "do", titles = { "Bear Hides" }, quests = { 35 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } },
+		{ kind = "turnin", titles = { "The Letter" }, quests = { 36 }, place = { map = 1429, x = 0.4, y = 0.4, kind = "npc", id = 7 } },
+		{ kind = "do", titles = { "Wolves" }, quests = { 34 }, place = { map = 1431, x = 0.2, y = 0.3, kind = "area" } },
+	} })
+	W.textHeight = function(text) return text == "Marshal Dughan" and 30 or 12 end
+	local win = open()
+	eq(win.lines[5].point[3] - win.lines[4].point[3], -32, "the line after a wrapped name starts under it")
+	W.textHeight = nil
+end)
+
+test("a route's step: its name in the header and its number of the whole route", function()
+	setup({ steps = {
+		{ kind = "hearth", route = "HumanSolo", index = 12, total = 55, title = "Use your hearthstone", titles = {}, quests = {} },
+		{ kind = "sail", route = "HumanSolo", index = 13, total = 55, title = "Something new", titles = {}, quests = {} },
+	} })
+	HB.RouteGuide = { Name = function(key) return key == "HumanSolo" and "Human Solo" end }
+	local win = open()
+	eq(texts(win), "HEARTH: Use your hearthstone|13  Something new", "the kind's label; the next step by its number in the route")
+	eq(win.nav.text .. " / " .. win.count.text, "Human Solo / Step 12 of 55", "not the six steps the list holds")
+	HB.Guide.Steps = function() return { { kind = "sail", route = "HumanSolo", index = 13, total = 55, title = "Something new", titles = {}, quests = {} } } end
+	HB.Notify("GuideChanged")
+	advance(1)
+	eq(win.label.text, "STEP", "a kind the window does not know")
 end)

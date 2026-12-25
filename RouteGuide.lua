@@ -16,7 +16,7 @@ local HB = HaploBox
 local M = HB.NewModule("routeguide", {
 	home = "quests",
 	title = "Levelling routes",
-	help = "With the HaploLeveling addon installed, the guide can follow one of its levelling routes: pick it on the quest log's Guide page. HaploBox shows the steps and HaploLeveling's own window stands by meanwhile. Needs the Guides part.",
+	help = "With the HaploLeveling addon installed, the guide can follow one of its levelling routes: pick it on the quest log's Guide page. While this part is on, HaploLeveling's own window, waypoint, quest taking and team messages stand by. Needs the Guides part.",
 	default = false,
 })
 
@@ -265,6 +265,7 @@ function R.Steps(key, pause)
 	local out = {}
 	for i = at, math.min(n, at + AHEAD - 1) do
 		out[#out + 1] = i == at and s or guideStep(key, i, r.steps[i])
+		out[#out].total = n   -- the list holds AHEAD steps at most: the window says "Step 12 of 55"
 		pause()
 	end
 	return out
@@ -292,17 +293,12 @@ function R.GoTo(key, step)
 	if type(key) == "string" and whole(step) then HaploBoxCharDB.guideRoute = { key = key, step = step } end
 end
 
--- While HaploBox shows a route HaploLeveling stands by: its window, waypoint, quest taking
--- and team messages stop. Told only on a change; its stand-by ends with a reload by itself.
-local standing = false
-function R.StandBy(on)
-	on = on == true
-	if on == standing then return end
-	local lib = M.enabled and library()
-	if lib and HB.PCall(lib.StandBy, on) then standing = on end
-end
-
 function M:OnEnable()
+	-- With this part on HaploLeveling stands by for the session: its window, waypoint, quest
+	-- taking and team messages stop, whatever the guide shows. Asked here, before it first
+	-- shows its window; its stand-by ends with a reload by itself.
+	local lib = library()
+	if lib then HB.PCall(lib.StandBy, true) end
 	-- HaploLeveling learns the character on this event too; a frame later each of its
 	-- handlers has run and its reads answer
 	self:RegisterEvent("PLAYER_ENTERING_WORLD", function()

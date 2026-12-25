@@ -1109,8 +1109,6 @@ local function run(j)
 end
 
 function rebuild()
-	local pick = G.Pick()
-	HB.RouteGuide.StandBy(not off() and pick ~= nil and pick.route ~= nil)
 	if off() then
 		job = nil
 		apply(nil)
