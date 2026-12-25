@@ -23,11 +23,15 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
-### N5. The loot window at a mob with nothing on it (Roundoff 01.20)
-- **Why:** you saw "a short flash of the loot window". The window was closed only after the game had already shown it. Your readings show that the game tells an addon one step earlier that the list is empty, so HaploBox now closes it at that earlier step. I do not know whether the game then skips showing the window; only your eyes can tell.
-- **Steps:** `/reload`, then loot a mob with nothing on it.
-- **Send me:** "no flash" or "still flashes". Also say if a mob that had loot was left unlooted (that should not happen; if it does I take the change back).
-- **Your answer:** still flashes.
+### N5. The loot window still flashes at an empty mob: accept it? (Roundoff 01.20)
+- **Why:** you wrote "still flashes." I changed nothing more, on purpose. From the game's own code, what you still see is most likely its closing animation: the game shows the loot window the moment loot opens, and when loot closes it fades the window out over a tenth of a second. HaploBox closes the empty loot at once, but it cannot stop the game from drawing that fade. I read this from the source; I did not measure it.
+- **The choices:**
+  - **a. Accept the short flash (my recommendation).** Loot handling stays exactly as it is now. The slow window you first reported (it stayed open until closed) is gone.
+  - **b. Hide it by keeping the game's loot window from hearing about an empty loot.** Risk: if a mob ever reports "empty" first and has items a moment later, no window shows for it; with full bags you would have to click the corpse again. Your seven readings never showed that, but they cannot rule it out.
+  - **c. Look further first.** I add a temporary command that prints what the loot window does at an empty mob; you loot three and paste the lines. That shows whether the fade is what you see as the flash.
+- **Not offered:** hiding the window from the addon directly. It may stop the game from opening the loot window during a fight.
+- **Send me:** a, b or c.
+- **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
