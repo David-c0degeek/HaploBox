@@ -34,6 +34,12 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Good to know:** the reading changes nothing about looting. It is off again after a `/reload`. I take the command out once the answer is in.
 - **Your answer:**
 
+### N8. The 7 errors HaploBox caught (Roundoff 01.33)
+- **Why:** you wrote "i also seem to have 7x errors caught in haplobox". I looked in the saved files of all five accounts: they do not hold these errors, so the session is most likely not saved yet. The game writes them to disk only at a `/reload` or a logout. (The counter adds up repeats, so 7 may be fewer different errors.)
+- **Steps:** on the character that shows the 7, type `/reload`. Nothing else.
+- **Send me:** "reloaded" and the character's name. I then read the errors from the file myself. If you remember what you were doing when the counter went up, add that.
+- **Your answer:**
+
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
 - **Why:** you asked that such quests are picked for you. First I must know whether the game lists them as quests you have (to hand in) or as new quests (to take); your screenshot shows the mark of new quests, and HaploBox only picks new quests it knows are safe. The line prints both lists with what the game says about each.
 - **Steps:**
