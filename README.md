@@ -558,7 +558,7 @@ HaploBox as a package is distributed under the GNU General Public License, versi
 - **Files written for HaploBox by its author** are also available under the MIT License (`Licenses/HaploBox-MIT.txt`). Versions released before 2026-12-25 were MIT and stay so.
 - **Third-party files and tables keep their own notices** (Credits below, and the texts in `Licenses/`).
 - **Not covered by the MIT statement:** generated or mixed material, which follows its sources: `GuideFacts.lua`, `FlightData.lua`, `ProfessionRecipes.lua`, `Training/`, `Glow/Effects.lua`, the item tables in `Supplies.lua`, and the fonts in `Media/Fonts/`.
-- **GPL-3.0-only parts:** none yet. Data that comes in under GPL-3.0 is listed here by path when it is added.
+- **GPL-3.0-only parts:** none. Anything that comes in under GPL-3.0 only is listed here by path when it is added.
 
 ## Credits
 

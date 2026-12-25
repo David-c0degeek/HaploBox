@@ -306,7 +306,25 @@ test("an empty auto-loot window is closed at once; one opened by hand, or with a
 		fire("LOOT_OPENED", c[2], false)
 		eq(closed, c[6], c[7])
 		fire("LOOT_CLOSED")
+		-- the same at LOOT_READY, which comes before the game's window is asked to show
+		W.now = (W.now or 0) + 1
+		closed = 0
+		fire("LOOT_READY", c[2])
+		eq(closed, c[6], c[7] .. ", at LOOT_READY")
+		fire("LOOT_CLOSED")
 	end
+	-- an empty one right after another window, inside the gap a repeated LOOT_READY is dropped in
+	fastStubs(true, false)
+	leaderIn("Elya", "Nyra")
+	W.lootSlots, W.looted, closed = { {} }, {}, 0
+	W.now = (W.now or 0) + 1
+	fire("LOOT_READY", true)
+	eq(closed, 0, "something in it: looted, not closed")
+	eq(#W.looted, 1, "its slot taken")
+	fire("LOOT_CLOSED")
+	W.lootSlots = {}
+	fire("LOOT_READY", true)
+	eq(closed, 1, "the empty one closes within the gap too")
 	fastStubs(true, false)
 	leaderIn("Elya", "Nyra")
 	GetNumLootItems = function() return nil end
@@ -443,6 +461,11 @@ test("loot prompts: an empty auto-loot window closed at once counts as closed, s
 	clickItem(2)
 	advance(0)
 	eq(#W.confirmed, 0, "the window is closed")
+	W.now = W.now + 1
+	fire("LOOT_READY", true)
+	clickItem(2)
+	advance(0)
+	eq(#W.confirmed, 0, "closed at LOOT_READY: closed as well")
 	CloseLoot = nil
 end)
 

@@ -210,20 +210,29 @@ end
 
 -- An auto-loot window with nothing in it would stay until closed by hand: the game shows its
 -- loot window for an empty list too. Closed only when the game says this window was auto
--- looted, so one opened by hand to look stays.
+-- looted, so one opened by hand to look stays. True when it closed.
 -- blizzard: loot-clicks
-local function onLootOpened(autoLoot)
-	lootOpen = true   -- before the close: its LOOT_CLOSED may come at once
+local function closeEmpty(autoLoot)
 	if autoLoot == true and HB.db.fasterLoot and autoLootNow() == true
 		and HB.Read("number", GetNumLootItems) == 0 then
 		CloseLoot()
+		return true
 	end
+end
+
+local function onLootOpened(autoLoot)
+	lootOpen = true   -- before the close: its LOOT_CLOSED may come at once
+	closeEmpty(autoLoot)
 end
 
 local lastPass = -math.huge
 local FAST_GAP = 0.3   -- LOOT_READY can come twice for one window
-local function onLootReady()
+local function onLootReady(autoLoot)
 	if not HB.db.fasterLoot or autoLootNow() ~= true then return end
+	-- LOOT_READY comes before LOOT_OPENED, on which the game's window shows itself: an
+	-- empty list is closed here so that window does not show first. Before the gap below
+	-- and before lootOpen: its LOOT_CLOSED may come inside the call.
+	if closeEmpty(autoLoot) then return end
 	local now = GetTime()
 	if now - lastPass < FAST_GAP then return end
 	lastPass = now
