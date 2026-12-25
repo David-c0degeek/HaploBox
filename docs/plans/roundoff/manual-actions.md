@@ -87,7 +87,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **11.9** Answered 2026-12-25: "neither a nor b. Nothing gets imported, so no rebuild is needed." (D010).
 - **11.11** Done 2026-12-25: the line printed "1 NightElfSolo 20".
 - **05.25** Answered 2026-12-25: "a" (the published standard stays).
-- **01.20** (N5): answered "still flashes." 2026-12-25; now a choice: accept the flash, hold back the game's event, or a reading first. **01.32** (N7): what was on screen when the frameLeft error came.
+- **01.20** (N5): the owner chose a reading first ("c", 2026-12-25); /hb lootprobe at three empty mobs, the lines pasted. **01.32** (N7): what was on screen when the frameLeft error came.
 - **11.7** (alone: now, Your-Checks.md G3; with the team: waits for 11.5) Follow a route in HaploBox's guide for a stretch alone, then with the team. Note each poor step: where and what.
 
 ## When I ask, or when the chance comes

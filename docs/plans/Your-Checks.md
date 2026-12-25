@@ -23,14 +23,15 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ## First: readings and looks
 
-### N5. The loot window still flashes at an empty mob: accept it? (Roundoff 01.20)
-- **Why:** you wrote "still flashes." I changed nothing more, on purpose. From the game's own code, what you still see is most likely its closing animation: the game shows the loot window the moment loot opens, and when loot closes it fades the window out over a tenth of a second. HaploBox closes the empty loot at once, but it cannot stop the game from drawing that fade. I read this from the source; I did not measure it.
-- **The choices:**
-  - **a. Accept the short flash (my recommendation).** Loot handling stays exactly as it is now. The slow window you first reported (it stayed open until closed) is gone.
-  - **b. Hide it by keeping the game's loot window from hearing about an empty loot.** Risk: if a mob ever reports "empty" first and has items a moment later, no window shows for it; with full bags you would have to click the corpse again. Your seven readings never showed that, but they cannot rule it out.
-  - **c. Look further first.** I add a temporary command that prints what the loot window does at an empty mob; you loot three and paste the lines. That shows whether the fade is what you see as the flash.
-- **Not offered:** hiding the window from the addon directly. It may stop the game from opening the loot window during a fight.
-- **Send me:** a, b or c.
+### N5. What the loot window does at an empty mob: a reading (Roundoff 01.20)
+- **Why:** the loot window still flashes at a mob with nothing on it. You chose to look first ("c"). I think the flash is the game's own closing fade, but I only read that in the game's code. This reading shows what the window really does, so the next step is not a guess.
+- **Steps:**
+  1. `/reload`.
+  2. Type `/hb lootprobe`. The chat says the reading is on.
+  3. Loot three mobs that have nothing on them. Each prints a few lines starting with "lootprobe".
+  4. Type `/hb lootprobe` again. The chat says it is off.
+- **Send me:** the "lootprobe" lines, pasted as they are. Also one word: did you see the flash on those three, yes or no.
+- **Good to know:** the reading changes nothing about looting. It is off again after a `/reload`. I take the command out once the answer is in.
 - **Your answer:**
 
 ### N2. Hand-ins in a list like Marcy Baker's (Roundoff 01.29)
