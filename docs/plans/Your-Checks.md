@@ -98,18 +98,6 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "works", or what is wrong: nothing listed, a wrong spell listed, the chat says "not confirmed" or "left as before", or the offer does not come after a trainer. The chat line helps.
 - **Your answer:**
 
-### A15. HaploLeveling's routes in the game (Roundoff 02.15)
-- **Why:** you want one addon and said "I guess we go GPL". The advice you pasted from your other session puts a test of the routes first, and I follow that order unless you say otherwise: no play of these routes has been reported yet, and if they are poor we know before any licence is changed. I copied HaploLeveling into the game's AddOns folder today; it is its own addon for this test.
-- **Steps:**
-  1. Quit the game completely and start it again (a new addon is only found at start). On the character list, open **AddOns** and tick **Haplo Leveling**.
-  2. For this test switch HaploBox's own **Guide window** off (Settings), so only one step window is on screen. The Guide recorder can stay on.
-  3. `/hl` opens the guides window. Pick the route for your race. `/hl show`, `/hl hide`, `/hl skip` and `/hl back` control the step window.
-  4. Alone, with **team mode** off (`/hl`, Settings): follow the route for half an hour or so.
-  5. Later, when you play the team (this step belongs with Part D): turn **team mode** on on every character, group up, and follow the leader's route. Every character should show the step of the one furthest behind.
-  6. Note each poor step: where you were, what it said, and what was wrong (quest not there, wrong place, wrong order, something missing, a quest the team cannot do together).
-- **Send me:** "routes are good enough", or the list of poor steps. Any red error with what you just did. If your other session changes HaploLeveling meanwhile, tell me and I copy it again.
-- **Your answer:**
-
 ## Part D: with the team (two or more characters)
 
 ### D2. Two single actions, each read on its own (Finish 02.10)

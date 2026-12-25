@@ -84,7 +84,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 
 - **02.11** With `/hb questfacts haplobox`: one zone band per faction with the team on the generated guide. Note each poor step: where and what.
 - **02.13** After my fixes: the same zones again. Then three answers: does this trial replace the older Questing guide and arrow checks, may QuestieDB go, may Zygor go?
-- **02.15** Restart the game, switch Haplo Leveling on in the addon list, `/hl`. Follow a route for a stretch alone, then with the team in team mode. Note each poor step: where and what.
+- **11.7** (not yet: alone waits for 11.4, with the team for 11.5) Follow a route in HaploBox's guide for a stretch alone, then with the team. Note each poor step: where and what.
 
 ## When I ask, or when the chance comes
 

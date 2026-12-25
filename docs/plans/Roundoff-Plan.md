@@ -85,7 +85,8 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | 07 | `docs/plans/roundoff/07-settings-and-look.md` | Settings window, look options, tracker comfort | 06 |
 | 08 | `docs/plans/roundoff/08-styling-pass.md` | The big styling pass | 06 |
 | 09 | `docs/plans/roundoff/09-dungeon-navigation.md` | An arrow inside dungeons | 02 |
-| 10 | `docs/plans/roundoff/10-program-close.md` | Clean-up, gate, merge, sign-off | 01-09 |
+| 10 | `docs/plans/roundoff/10-program-close.md` | Clean-up, gate, merge, sign-off | 01-09, 11 |
+| 11 | `docs/plans/roundoff/11-routes.md` | Levelling routes: licence, data, reader, guide | 00 |
 
 ## 4. Decision log
 
@@ -99,6 +100,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | D006 | 2026-12-23 | The styling pass moved | Subject 08 closes as moved to the Finish plan (docs/plans/Finish-Plan.md, its D007): 08.2 is its 07.1, 08.3 is built in its subjects 06 to 08, 08.4 is its 11.1 and 11.3. This plan's in-game checks still come first | Owner: "Move to Finish"; "Roundoff first" | 08 |
 | D007 | 2026-12-24 | No arrow inside dungeons | Subject 09 is dropped. The guide arrow keeps stopping at the instance door; the dungeon guide says what to do inside | The client gave no position and no map inside the one instance read (UnitPosition "nil nil nil 189"); owner: "drop it." | 09 |
 | D008 | 2026-12-25 | One addon, the package under GPL-3.0 | HaploBox takes in the levelling routes of the owner's HaploLeveling project (D:/repos/ForeverLeveling), whose facts come from GPL-3.0 databases. The package is then released under GPL-3.0; HaploBox's own files keep their MIT notice, and the route data and anything taken from GPL addons is marked GPL-3.0, so the GPL parts can be swapped out later. Order: (1) HaploLeveling is tested in the game as its own addon; (2) the package licence and credits are switched; (3) only the route data, the dungeon and chain lists and the team grading move in, shown by HaploBox's own guide window, arrow, team sync and quest automation; (4) the planner stays in its own repository as the build tool, and its Guides folder is never shipped. Nothing is switched before (1) | Owner: "nah i want 1 addon to rule them all. I guess we go GPL."; then the owner pasted their other session's advice, ending "go GPL for the package, keep our own files MIT, test the routes in game first", without adding words of their own: taken as the decision, the owner can correct it. That session reports, not re-measured here: of the 1,974 quests the 20 routes use, open data alone knows giver, turn-in, objectives and a place for 1,231 and the pre-quest links too for 988. Replaces the owner's decision of 2026-12-20 (own guides, MIT, no GPL facts) from step (2) on | 02.15-02.17 |
+| D009 | 2026-12-25 | No separate addon, the data comes in directly | Step (1) of D008 is withdrawn: HaploLeveling is not installed or tested as its own addon. The route data comes into HaploBox directly (subject 11): first the licence switch, since the data is GPL-3.0, then the data and its reader, then the guide shows the routes. The routes are first played inside HaploBox | Owner: "i don't want the addon copied. Just take the data into HaploBox." and "Haplobox stays the only addon" | 11; 02.15 |
 
 ## 5. Master progress tracker
 
@@ -115,6 +117,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [x] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); 08.1 closed 2026-12-23 (Captain Hindsight: CLOSE) | agent |
 | [x] | 09 | Dungeon navigation | DROPPED 2026-12-24 (D007): no position inside an instance; the owner: "drop it." | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
+| [ ] | 11 | Levelling routes from HaploLeveling's data | OPEN 2026-12-25 (D008, D009) | agent and owner |
 
 ## 6. Cross-cutting principles
 
@@ -123,7 +126,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 3. Every part can be switched off and is off by default in code; on the owner's PC new parts are switched on.
 4. WoW Forever only. Check every game API on the Forever UI source or in game.
 5. Secure frames, bindings and attributes change only out of combat. One click or key is one action across toons.
-6. HaploBox stays MIT. Facts come only from ForeverQuestDB, EG Link, the client and our own recordings; GPL, proprietary and unlicensed sources give ideas at most. Polestar data and Zygor-derived guides are not opened, and guide sites are not scraped. From the licence switch of D008 on (02.16) this principle is replaced: GPL-3.0 sources may then be used and are marked as such; proprietary and unlicensed sources, Zygor-derived guides and paid guides stay out.
+6. HaploBox stays MIT. Facts come only from ForeverQuestDB, EG Link, the client and our own recordings; GPL, proprietary and unlicensed sources give ideas at most. Polestar data and Zygor-derived guides are not opened, and guide sites are not scraped. From the licence switch of D008 and D009 on (11.2) this principle is replaced: GPL-3.0 sources may then be used and are marked as such; proprietary and unlicensed sources, Zygor-derived guides and paid guides stay out.
 7. The owner uninstalls a replaced addon only after checking HaploBox's version.
 8. Integration analysis before new code. Work with real risk gets a pre-mortem first (03, 04, 09).
 9. Findings are fixed in the unit that finds them. Lessons go to lessons.md as they happen.
