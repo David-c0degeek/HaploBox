@@ -27,7 +27,7 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Why:** you saw "a short flash of the loot window". The window was closed only after the game had already shown it. Your readings show that the game tells an addon one step earlier that the list is empty, so HaploBox now closes it at that earlier step. I do not know whether the game then skips showing the window; only your eyes can tell.
 - **Steps:** `/reload`, then loot a mob with nothing on it.
 - **Send me:** "no flash" or "still flashes". Also say if a mob that had loot was left unlooted (that should not happen; if it does I take the change back).
-- **Your answer:**
+- **Your answer:** still flashes.
 
 ### N7. A new error: "arithmetic on local 'frameLeft'" (Roundoff 01.32)
 - **Why:** you pasted an error that names HaploBox: the game was measuring a frame and the frame's position came back hidden, with the run marked as touched by HaploBox. That is all the text shows. What set it off, which frame it was and whether you were in a fight I do not know: the stack is hidden too ("(secret)"). I need to know what was on screen.
@@ -121,10 +121,10 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
-### D6. The resurrection icon on the team frame (Roundoff 05.18)
-- **Why:** you asked for it and it is built: while someone resurrects a group member, that member's row shows the game's resurrection icon where the health text is. Tests pass, but I could not see the game draw it.
-- **Steps:** `/reload` on the characters. When one of the team is dead, resurrect it with another and watch the dead one's row on the team frame while the cast runs. No need to die on purpose: the next death will do.
-- **Send me:** "icon shows" or "no icon"; whether "dead" is back after a cancelled cast; and if it looks too small, too big or odd, a screenshot. If you see one cast in a fight (a druid's rebirth), say what showed.
+### D6. The resurrection icon on the team frame, now large (Roundoff 05.18)
+- **Why:** you wrote "Way too small. can be big, in the middle of the bar. large, very visible." It is rebuilt: the icon now stands on the middle of the health bar, as large as the row allows, and the "dead" text stays beside it. I could not see the game draw it.
+- **Steps:** `/reload` on the characters. At the next death, resurrect the dead one with another and watch its row while the cast runs.
+- **Send me:** "good", or what is wrong (still too small, covers something you need, wrong place). A screenshot helps. If you want it bigger than the row, say so.
 - **Your answer:**
 
 ## Part E: a normal evening of play
