@@ -118,7 +118,7 @@ Not coming: boss timers (BigWigs and LittleWigs stay) and a loot browser or dung
 | [x] | 08 | Styling pass | MOVED 2026-12-23 to the Finish plan (D006); 08.1 closed 2026-12-23 (Captain Hindsight: CLOSE) | agent |
 | [x] | 09 | Dungeon navigation | DROPPED 2026-12-24 (D007): no position inside an instance; the owner: "drop it." | agent and owner |
 | [ ] | 10 | Program close | TODO | agent and owner |
-| [ ] | 11 | Levelling routes read from HaploLeveling | 11.1, 11.2 done 2026-12-25. D010 (2026-12-25): no import; 11.3 and 11.9 abandoned. 11.10 built and 11.4 in part 2026-12-25 (tests only). WAITS on the owner's 11.11 (HaploLeveling installed, its API seen), then 11.7 alone; NEXT for the agent: the rest of 11.4, then 11.5 | agent and owner |
+| [ ] | 11 | Levelling routes read from HaploLeveling | 11.1, 11.2 done 2026-12-25. D010 (2026-12-25): no import; 11.3 and 11.9 abandoned. 11.10 built and 11.4 in part 2026-12-25 (tests only). 11.11 done 2026-12-25 (the API answered in the game). WAITS on the owner's 11.7 alone (three parts to switch on); NEXT for the agent: the rest of 11.4, then 11.5 | agent and owner |
 
 ## 6. Cross-cutting principles
 

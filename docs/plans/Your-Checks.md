@@ -69,14 +69,6 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 
 ---
 
-### A13. The enemy sounds in the published addon (Roundoff 05.25)
-- **Why:** you wrote "good. go into the published addon version too. take the sounds along. set these as default." On your PC they are set and stay. Into the published addon I cannot put them: the two files are the Spy addon's own sound files (identical, byte for byte, to the ones in your Classic Era Spy folder), and Spy states no licence that lets others pass them on. Your wish cannot give us its author's permission, and you do not want authors contacted.
-- **The choices:**
-  - **a. Leave it (my recommendation).** You hear Spy's sounds; other users of HaploBox get the game's own two sounds and can set any file themselves, as you did.
-  - **b. Other game sounds as the standard.** Try some by name, for example `/hb sound enemySeen RAID_WARNING` (each plays when set), and tell me which two names to make standard. Afterwards set your own two files again with the lines you used.
-- **Send me:** a, or b with the two names.
-- **Your answer:**
-
 ### A14. New spell ranks on the action bars after training (Roundoff 05.24)
 - **Why:** you asked for it and it is built: when you close a trainer, a "New spell ranks" window lists the spells on your bars that you now know a higher rank of, each with a switch. Tests pass, but I could not see the game do it. Two things only the game can show: whether a button tells an addon which rank it holds, and whether the spellbook names ranks as "Rank 2".
 - **Steps:**
@@ -184,15 +176,15 @@ Play as usual. Only notice things.
 
 ---
 
-### G3. HaploLeveling in the game (Roundoff 11.11)
-- **Why:** you decided: HaploLeveling stays its own addon and HaploBox reads its routes while the game runs. For that it must be installed, and I do not put it there (you told me not to copy it). Its interface for other addons has not run in the game yet.
+### G3. Follow a levelling route in HaploBox (Roundoff 11.7)
+- **Why:** your line printed "1 NightElfSolo 20": HaploLeveling answers in the game, with 20 routes. You keep HaploLeveling active with its own settings off so you do not see it: that is fine, HaploBox can still read the routes. The route list sits on HaploBox's own Guide page, and that page needs three HaploBox parts on.
 - **Steps:**
-  1. Install HaploLeveling yourself, or let your other session do it: the folder `D:\repos\ForeverLeveling\addon\HaploLeveling` into the game's `Interface\AddOns`.
-  2. Start the game, log in, and paste:
-     `/run local h=HaploLeveling print(h and h.API, h and h.DefaultRoute and h.DefaultRoute(false), h and h.Routes and #(h.Routes() or {}))`
-  3. If that line is fine: type `/hb options modules`, switch on **Guides** and **Levelling routes**, `/reload`. Open the quest log, the **Guide** page, the zone list, **Levelling routes**, and pick your character's route (it is listed first).
+  1. On one character: type `/hb options modules` and switch on **Team in the quest log**, **Guides** and **Levelling routes**. Then `/reload`.
+  2. Type `/hb guide on` (in case the guide was switched off on this character).
+  3. Open the quest log (beside the world map). On its right edge are two side tabs: pick the lower one, **Guide**. Open the zone list there. It has a submenu **Levelling routes**. Pick its first entry (your character's own; for the night elf it reads "NightElf Solo", with the hours).
   4. Follow it for a few steps. A step like "Travel on", "Learn the flight path" or "Make this inn your home" does not move on by itself yet: press **Skip** when you have done it.
-- **Send me:** the line it prints (I expect "1", a route name and a number), or the error. Then: did the route show in the list, did the steps make sense, did they move on when you took, did and handed in a quest, and did HaploLeveling's own window go away while HaploBox showed the route? Name each poor step: where and what.
+  5. To go back to the usual guide: the same list, pick **Current zone** or a zone.
+- **Send me:** did "Levelling routes" show in the list; did the steps make sense; did they move on when you took, did and handed in a quest. Name each poor step: where and what. If there is no Guide tab or no "Levelling routes": say which is missing, and paste what `/run print(HaploLeveling and HaploLeveling.API, HaploBox.RouteGuide and #HaploBox.RouteGuide.Routes())` prints.
 - **Your answer:**
 
 ## Later (nothing to do now)
