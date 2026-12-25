@@ -94,6 +94,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 
 - **02.7** Yes or no to removing the arrow's old saved walks, once my facts build has read them. The learned zone crossings stay.
 - **03.6** Rare alert, button, pins and sharing; then uninstall RareScanner.
+- **02.5, 04.6** (Your-Checks.md E3) The guide window's new layout and the trainer for Alchemy 300: a screenshot, and what is still unclear.
 - **04.6, 04.8** Switch the Profession guide part on, `/reload`. Quest log, Guide page, zone list, Professions: pick one. Play along its path and note each poor step. Look whether the guide window lists the reagents while the profession window is closed. Then check the others and "My professions".
 - **06.2** A socketed item, dual spec, a vehicle.
 - **08.2, 08.4** Moved on 2026-12-23 to the Finish plan: see [its list](../finish/manual-actions.md).

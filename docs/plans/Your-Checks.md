@@ -139,6 +139,20 @@ Play as usual. Only notice things.
 - **Send me:** "done", which quest facts you ended on, and what you noticed. From then on I may read your saved file.
 - **Your answer:**
 
+### E3. The guide window's new layout, and the right alchemy trainer (Roundoff 02.5, 04.6)
+- **Why:** you wrote of the guide window: "this, is not very useful. Neither visually, nor context. No idea where to look, what to see, where to go, and why." and that the step sent you to the wrong trainer. Both are rebuilt; I could not see the game draw it.
+- **What changed:**
+  - First line, larger: what to do ("Learn Alchemy up to 300 (5 gold)", "Talk to ...", or the quest).
+  - Second line: who and where, the distance and the direction ("Rogvar - Swamp of Sorrows 49, 56 - 236 yd north-east"; distance and direction only while you are in that zone).
+  - "Way: ..." only when the guide arrow knows a flight, a boat or a zone to cross. The line "Next: straight (no known way)" is gone.
+  - On a step that learns a rank: why ("At 225 of 225 Alchemy: this lifts the limit to 300").
+  - The next steps under a thin line, numbered, without the repeated "Alchemy:".
+  - The header says "Alchemy (6 steps)", not the zone.
+  - The trainer is now picked by its title: for 300 a "Master Alchemist" (Rogvar for the Horde, Kylanna Windwhisper for the Alliance), not the nearest alchemist.
+- **Steps:** `/reload` on the alchemist. Open the guide window (`/hb guide window`) with Alchemy picked, as in your screenshot.
+- **Send me:** a screenshot. Then: does the step now name the right trainer; is it clear what to do and where to go; what is still hard to read or missing.
+- **Your answer:**
+
 ### E2. Recorder probe (Roundoff 02.3)
 - **Steps:** type `/hb recorder probe`. Take and hand in a quest outside and in a dungeon; ride a boat, a zeppelin, a lift and the Deeprun Tram; use a hearthstone and a portal. Type it again to stop.
 - **Send me:** the lines that start with "probe:". (No mount needed; do the rides you can reach and name the ones you skipped.)
