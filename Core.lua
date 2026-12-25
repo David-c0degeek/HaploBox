@@ -1902,7 +1902,8 @@ end
 
 -- RegisterSlash help: what follows the word in /hb help, e.g. "<text> - reply".
 -- def: title, default (true unless false), defaults (settings, merged into the
--- saved settings like the core ones), OnEnable.
+-- saved settings like the core ones), OnEnable, and OnOff: runs at ADDON_LOADED instead
+-- when the module is off, to give back what it holds outside HaploBox (a game setting).
 -- The values a setting may take come from its settings item: a "cycle" item
 -- ({ key, "cycle", label, choices = { ... } }) takes one of its choices, and with
 -- range = { min, max } also any whole number in that range (max left out: no upper
@@ -1987,6 +1988,9 @@ function enableModules()
 			else
 				print_("module " .. m.id .. " did not start: " .. tostring(err))
 			end
+		elseif m.OnOff then
+			local ok, err = HB.PCall(m.OnOff, m)
+			if not ok then print_("module " .. m.id .. " did not release: " .. tostring(err)) end
 		end
 	end
 end

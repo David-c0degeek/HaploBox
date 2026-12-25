@@ -48,6 +48,19 @@ test("a module that is off registers no events or slash words", function()
 	eq(m.enabled, false, "marked off")
 end)
 
+test("a module that is off runs its OnOff, and a failure in it is reported", function()
+	local ran = 0
+	HB.NewModule("probe", { home = "advanced", default = false, OnOff = function() ran = ran + 1 end })
+	HB.NewModule("probe2", { home = "advanced", default = false, OnOff = function() error("boom") end })
+	local on = 0
+	HB.NewModule("probe3", { home = "advanced", OnOff = function() on = on + 1 end })
+	HaploBoxDB, HaploBoxTeam = {}, standardTeam()
+	fire("ADDON_LOADED", "HaploBox")
+	eq(ran, 1, "ran once")
+	eq(on, 0, "not for a module that is on")
+	assert(printedMatch("probe2 did not release"), "the failure is reported")
+end)
+
 test("a module that fails to start leaves no handlers, and the next module can take its word", function()
 	local m, calls = declare("probe", { fail = true })
 	local next = { slash = 0 }

@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+# a player's own sound files (Sounds/README.txt)
+Sounds/*
+!Sounds/README.txt

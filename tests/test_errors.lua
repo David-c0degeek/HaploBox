@@ -666,19 +666,83 @@ test("a follower's report never merges with the leader's own entry that reads th
 	eq(list[4].from, "Elya", "the report")
 end)
 
-test("the game's own error window on at start: said once, its setting left as it is", function()
-	local said, print = {}, HB.print
-	HB.print = function(m) said[#said + 1] = m end   -- login clears the chat lines it printed
-	W.cvars = { scriptErrors = true }
+-- the game's setting as the client keeps it; a write lands where the next read finds it
+local function gameWindow(value)
+	W.cvarSaved = { scriptErrors = value }
+	local set = C_CVar.SetCVar
+	C_CVar.SetCVar = function(k, v) W.cvarSaved[k] = v end
+	return function() C_CVar.SetCVar, W.cvarSaved, W.addonsLoaded = set, nil, nil end
+end
+
+test("the game's own error window is held off while the catcher runs, and comes back with the part off", function()
+	local done = gameWindow("1")
+	local db = {}
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "0", "held off")
+	eq(HaploBoxDB.errors.gameWindowWas, "1", "what it was is kept")
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "0", "still off at the next login")
+	eq(HaploBoxDB.errors.gameWindowWas, "1", "the first value stays the kept one")
+	db.modules.errors = false
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "1", "the part off: back as it was")
+	eq(HaploBoxDB.errors.gameWindowWas, nil, "nothing held")
+	done()
+end)
+
+test("the game's own error window: the setting switched off gives it back at once, on holds it again", function()
+	local done = gameWindow("1")
 	start()
-	eq(#said, 1, "said once")
-	assert(said[1]:find("the game's own Lua error window is on too"), said[1])
-	eq(W.cvars.scriptErrors, true, "left on")
-	said = {}
-	W.cvars = { scriptErrors = false }
+	HB.db.errorsHideGameWindow = false
+	HB.OptionEffects("errorsHideGameWindow", false)
+	eq(W.cvarSaved.scriptErrors, "1", "back")
+	eq(HaploBoxDB.errors.gameWindowWas, nil, "nothing held")
+	HB.OptionEffects("trainingTab", true)
+	eq(W.cvarSaved.scriptErrors, "1", "another setting changes nothing")
+	HB.db.errorsHideGameWindow = true
+	HB.OptionEffects("errorsHideGameWindow", true)
+	eq(W.cvarSaved.scriptErrors, "0", "held again")
+	done()
+end)
+
+test("the game's own error window: a part that is off, or a setting that is off, touches nothing", function()
+	local done = gameWindow("1")
+	start({ modules = { errors = false } })
+	eq(W.cvarSaved.scriptErrors, "1", "part off")
+	eq(HaploBoxDB.errors, nil, "nothing made for a part that is off")
+	start({ errorsHideGameWindow = false })
+	eq(W.cvarSaved.scriptErrors, "1", "setting off")
+	eq(HaploBoxDB.errors.gameWindowWas, nil, "nothing held")
+	done()
+end)
+
+test("the game's own error window: off before stays off after, and a setting that cannot be read is left alone", function()
+	local done = gameWindow("0")
+	local db = {}
+	start(db)
+	eq(HaploBoxDB.errors.gameWindowWas, "0", "kept")
+	db.modules.errors = false
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "0", "as it was")
+	done()
+	done = gameWindow(nil)
 	start()
-	eq(#said, 0, "off: nothing said")
-	HB.print, W.cvars = print, nil
+	eq(W.cvarSaved.scriptErrors, nil, "not written")
+	eq(HaploBoxDB.errors.gameWindowWas, nil, "nothing held")
+	done()
+end)
+
+test("the game's own error window comes back when BugGrabber takes over", function()
+	local done = gameWindow("1")
+	local db = {}
+	start(db)
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "0", "held over two logins")
+	W.addonsLoaded = { ["!BugGrabber"] = true }
+	start(db)
+	eq(W.cvarSaved.scriptErrors, "1", "back as it was")
+	eq(HaploBoxDB.errors.gameWindowWas, nil, "nothing held")
+	done()
 end)
 
 local function taintLines()

@@ -9,6 +9,15 @@ local M = HB.NewModule("errors", {
 	title = "Error catcher",
 	help = "Keeps the Lua errors, blocked actions and warnings of each session, with a count, in a window; /hb errors.",
 	default = false,
+	defaults = {
+		errorsHideGameWindow = true,   -- the game's own Lua error window held off while the catcher runs
+	},
+	options = {
+		advanced = {
+			{ "errorsHideGameWindow", "toggle", "Hide the game's own Lua error window",
+				help = "While the Error catcher runs, the game's own error window stays closed (its scriptErrors setting is held off); errors are in /hb errors. Switch this or the Error catcher off and the setting goes back to what it was." },
+		},
+	},
 })
 
 HB.Profiles.AccountKey("errors")   -- this client's history, the same in every profile
@@ -20,6 +29,7 @@ local NOTICE_GAP = 10   -- seconds between chat lines about new errors
 local LINK = "addon:HaploBox:errors"   -- the chat line's link: a click opens the window
 local RELAY_WAITING, RELAY_GAP = 5, 10   -- a follower's reports to the leader: at most waiting, seconds apart
 local FIELD_MAX = 64
+local GAME_WINDOW = "scriptErrors"   -- blizzard: error-window-cvar
 local KINDS = { error = true, blocked = true, forbidden = true, warning = true }
 
 local db, byKey, keyOf, busy, forwarding
@@ -427,10 +437,30 @@ end
 function HB.Test.ErrorWindow() return win, counter end
 function HB.Test.ErrorSession() return thisSession() end
 
+-- The game shows its own error window only while its setting is on. hold: the setting is
+-- switched off and the value it had is kept in saved data; otherwise a kept value is
+-- written back. A setting that cannot be read is left alone.
+local function holdGameWindow(hold)
+	local saved = HaploBoxDB.errors
+	if type(saved) ~= "table" then return end
+	if hold then
+		local now = HB.CVar(GAME_WINDOW)
+		if not now then return end
+		if saved.gameWindowWas == nil then saved.gameWindowWas = now end
+		if now ~= "0" then C_CVar.SetCVar(GAME_WINDOW, "0") end
+	else
+		if type(saved.gameWindowWas) == "string" then C_CVar.SetCVar(GAME_WINDOW, saved.gameWindowWas) end
+		saved.gameWindowWas = nil
+	end
+end
+
+function M:OnOff() holdGameWindow(false) end
+
 function M:OnEnable()
 	self:RegisterSlash("taint", taintReport, "- which of a few game values (bank, bags, cached settings, panels, windows) an addon wrote last")
 	if C_AddOns.IsAddOnLoaded("!BugGrabber") then
 		HB.print("Error catcher: BugGrabber is loaded, so HaploBox's catcher stays off until BugGrabber is disabled.")
+		holdGameWindow(false)
 		return
 	end
 	-- the registrations that can refuse come before anything is made
@@ -449,11 +479,10 @@ function M:OnEnable()
 	self:RegisterEvent("LUA_WARNING", onWarning)
 	build()
 	buildCounter()
-	-- the game's own error window is the player's choice: said once, never switched
-	-- blizzard: error-window-cvar
-	if HB.CVarBool("scriptErrors") == true then
-		HB.print("Error catcher: the game's own Lua error window is on too; type /console scriptErrors 0 to switch it off.")
-	end
+	holdGameWindow(HB.db.errorsHideGameWindow)
+	self:RegisterCallback("SettingChanged", function(key, value)
+		if key == "errorsHideGameWindow" then holdGameWindow(value) end
+	end)
 	self:RegisterCallback("ProfileChanged", function()
 		HB.Unlock.PlaceWindow(win)
 		HB.Unlock.PlaceWindow(counter)

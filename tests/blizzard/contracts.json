@@ -666,9 +666,10 @@
    "unchecked": []
   },
   "error-window-cvar": {
-   "why": "The game's Lua error window shows only while the CVar scriptErrors is on (Blizzard_ScriptErrorsFrame.lua ShouldHideErrorFrame reads GetCVarBool); the error catcher reads it with C_CVar.GetCVarBool at start and says so, and never sets it.",
+   "why": "The game's Lua error window shows only while the CVar scriptErrors is on (Blizzard_ScriptErrorsFrame.lua:25-30 ShouldHideErrorFrame reads GetCVarBool). While the error catcher runs with its setting on, it reads the value with C_CVar.GetCVar, keeps it in saved data and sets \"0\" with C_CVar.SetCVar; the kept value is set again when the setting or the part is off, or BugGrabber is loaded.",
    "symbols": [
-    "C_CVar.GetCVarBool"
+    "C_CVar.GetCVar",
+    "C_CVar.SetCVar"
    ],
    "unchecked": []
   },
