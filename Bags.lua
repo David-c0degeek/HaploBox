@@ -222,41 +222,6 @@ local function dressLive(w, b, bag, slot)
 	dress(w, b, bag, link, name, quality, inSet)
 end
 
--- Probe: a right-click on a bag slot that the game never handled (pressed, released, no
--- OnClick) is reported in chat with the redraws between press and release. Temporary.
-local probe, probeRedraws, probeWatch = nil, 0, nil
-local function probeRelease(self, _, button)
-	if button ~= "RightButton" then return end
-	self:UnregisterEvent("GLOBAL_MOUSE_UP")
-	local p = probe
-	probe = nil
-	if not p then return end
-	-- what the release saw; the verdict waits a frame for the slot's OnClick to mark it
-	local between, over = probeRedraws - p.redraws, p.b:IsMouseOver()
-	C_Timer.After(0, function()
-		if p.clicked then return end
-		local link = HB.Call(CC().GetContainerItemLink, p.b:GetBagID(), p.b:GetID())
-		HB.print("|cffff8800bag probe: a right-click on " .. tostring(link or "a slot") .. " was not handled ("
-			.. between .. " redraws between press and release; mouse "
-			.. (over and "still over" or "no longer over") .. " the slot)|r")
-	end)
-end
-local function probeSlot(b)
-	if not probeWatch then
-		probeWatch = CreateFrame("Frame")
-		probeWatch:SetScript("OnEvent", probeRelease)
-	end
-	b:HookScript("OnMouseDown", function(self, button)
-		if button ~= "RightButton" then return end
-		probe = { b = self, redraws = probeRedraws }
-		self.hbProbe = probe
-		probeWatch:RegisterEvent("GLOBAL_MOUSE_UP")
-	end)
-	b:HookScript("OnClick", function(self, button)
-		if button == "RightButton" and self.hbProbe then self.hbProbe.clicked = true end
-	end)
-end
-
 -- live slot buttons, made once per window, bag and slot (never in combat)
 local function liveButton(w, bag, slot)
 	w.live[bag] = w.live[bag] or {}
@@ -281,7 +246,6 @@ local function liveButton(w, bag, slot)
 		b = CreateFrame("ItemButton", name, holder, "ContainerFrameItemButtonTemplate")  -- blizzard: item-button-templates
 		b:SetBagID(bag)
 		b:SetID(slot)
-		probeSlot(b)
 	end
 	w.live[bag][slot] = b
 	return b
@@ -483,7 +447,6 @@ end
 
 local function redraw(w)
 	if not w or not w:IsShown() then return end
-	probeRedraws = probeRedraws + 1
 	local me = myKey()
 	w.viewing = w.viewing or me
 	w.who:SetValue(w.viewing)

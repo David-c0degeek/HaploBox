@@ -1195,32 +1195,3 @@ test("open at a trade switched off: not at a trade, still at a vendor as the gam
 	advance(0)
 	eq(w:IsShown(), false, "closed with it")
 end)
-
-test("probe: a right-click pressed on a bag slot and never handled is reported once; a handled one is not", function()
-	W.sizes = { [0] = 1 }
-	W.items = { ["0:1"] = { itemID = 2589, stackCount = 1, iconFileID = 1, itemName = "Pattern", hyperlink = "item:2589" } }
-	forever()
-	OpenAllBags()
-	advance(0)
-	local b = slot(0, 1)
-	local function hook(k, ...) for _, fn in ipairs(b.hooks[k]) do fn(b, ...) end end
-	hook("OnMouseDown", "RightButton")
-	fire("GLOBAL_MOUSE_UP", "RightButton")
-	hook("OnClick", "RightButton")   -- after the release, in the same frame
-	advance(0)
-	eq(printedMatching("bag probe"), 0, "handled: nothing said")
-	hook("OnMouseDown", "RightButton")
-	hook("OnClick", "LeftButton")
-	fire("GLOBAL_MOUSE_UP", "RightButton")
-	advance(0)
-	eq(printedMatching("bag probe.*0 redraws"), 1, "a left click does not hide a lost right-click")
-	hook("OnMouseDown", "RightButton")
-	fire("BAG_UPDATE_DELAYED")
-	advance(0)
-	fire("GLOBAL_MOUSE_UP", "RightButton")
-	advance(0)
-	eq(printedMatching("bag probe: a right%-click on .* was not handled %([1-9]%d* redraws"), 1, "lost: said, with the redraw between")
-	fire("GLOBAL_MOUSE_UP", "RightButton")
-	advance(0)
-	eq(printedMatching("bag probe"), 2, "once each")
-end)
