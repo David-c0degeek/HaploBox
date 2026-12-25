@@ -87,6 +87,17 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "both fine", or what is wrong: no sound, too often, or a sound you do not like. To pick another: **Settings > Sounds**, or `/hb sound enemySeen off` to silence it. That changes the profile the character uses, and every character on that profile with it. My recommendation: leave it on. If every window beeping at once annoys you, switch it off only on followers that use a profile of their own, so the leader still hears it.
 - **Your answer:**
 
+### A14. New spell ranks on the action bars after training (Roundoff 05.24)
+- **Why:** you asked for it and it is built: when you close a trainer, a "New spell ranks" window lists the spells on your bars that you now know a higher rank of, each with a switch. Tests pass, but I could not see the game do it. Two things only the game can show: whether a button tells an addon which rank it holds, and whether the spellbook names ranks as "Rank 2".
+- **Steps:**
+  1. `/reload`.
+  2. On a character that has an old rank on a bar: type `/hb training ranks`. A window should list it ("Shadow Bolt: Rank 2 > Rank 3 (1 button)"). If the chat says "no higher rank found" although a bar holds an old rank, tell me that.
+  3. Leave one row switched on and, if there is a second, switch it off. Click **Update**. The chat says how many buttons changed.
+  4. Look at the bar: the switched-on spell is the new rank (hover it), the switched-off one is unchanged.
+  5. Next time you train a new rank at a trainer and close the window, the offer should come by itself, without the rank you switched off. It comes only when the setting is on (Settings, Training: "After training, offer new spell ranks for the action bars") and a bar still holds a lower rank, placed directly as a spell, that you have not switched off. After you updated or kept everything, no window is the right result.
+- **Send me:** "works", or what is wrong: nothing listed, a wrong spell listed, the chat says "not confirmed" or "left as before", or the offer does not come after a trainer. The chat line helps.
+- **Your answer:**
+
 ## Part D: with the team (two or more characters)
 
 ### D2. Two single actions, each read on its own (Finish 02.10)
@@ -188,6 +199,16 @@ Play as usual. Only notice things.
 - **Your answer:**
 
 ---
+
+### G3. HaploLeveling and HaploBox's guides (Roundoff 02)
+- **Why:** you wrote: "Instead of all our guesswork for the guides on HaploBox," and the sentence ended there. I read D:\repos\ForeverLeveling. It is a complete addon of its own (`/hl`, routes 1 to 60 per race, solo and team). Its own docs say its facts come from Polestar, Questfarer, QuestieDB and Factoruide, most of that under GPL-3.0 and some under other or unclear terms, and that the project is GPL-3.0 for that reason. HaploBox is MIT, and your decision of 2026-12-20 was: no GPL facts in HaploBox. So the two cannot simply be merged without changing one of those.
+- **The choices:**
+  - **a. Two addons side by side (my recommendation).** HaploLeveling stays its own GPL addon and does the leveling routes. HaploBox stays MIT and stops building its own leveling routes; its guide window, recorder and arrow work for leveling stops, and the open guide checks (E1, E2, F5 and the trial) fall away or shrink. None of those facts come into HaploBox, so your MIT rule for HaploBox holds. Least work. Like TSM or Questie beside HaploBox. (What HaploLeveling itself may publish is its own question; its docs already say the Guides folder must stay out.)
+  - **b. HaploBox shows HaploLeveling's routes when it is installed.** One window and arrow (HaploBox's), data from the other addon. Looks nicer, but HaploBox then depends on a GPL addon's data format; whether that keeps HaploBox MIT is a legal grey area I cannot settle for you.
+  - **c. Move the routes into HaploBox and make HaploBox GPL-3.0.** One addon, everything inside. It reverses your MIT decision.
+  - **d. Keep HaploBox's own guides as they are.** Nothing changes; HaploLeveling is a separate project.
+- **Send me:** the letter, and how your sentence was meant to end.
+- **Your answer:**
 
 ## Later (nothing to do now)
 
