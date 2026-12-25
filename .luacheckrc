@@ -156,6 +156,7 @@ files["Options.lua"] = { read_globals = { "BINDING_NAME_HAPLOBOX_STREAMER", "BIN
 files["QuestPins.lua"] = { globals = { "HaploBoxQuestMapPinMixin" } }
 files["Team.lua"] = { globals = { "HaploBoxTeam.roles", "HaploBoxTeam.order", "HaploBoxTeam.sentWire" } }
 files["Training.lua"] = { globals = { "HaploBoxCharDB.trainers" } }
+files["TrainingRanks.lua"] = { globals = { "HaploBoxCharDB.ranksKept" } }
 files["UnitKit.lua"] = { globals = { "ClickCastFrames" } }
 -- the tests: the stubs set the game's API as globals that every test file reads, so the
 -- global checks are off there; every other check applies

@@ -53,6 +53,7 @@ Vendor.lua
 SpellbookPages.lua
 Training.lua
 TrainingTab.lua
+TrainingRanks.lua
 Training\Druid.lua
 Training\Hunter.lua
 Training\Mage.lua

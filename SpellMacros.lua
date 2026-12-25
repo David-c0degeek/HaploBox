@@ -37,21 +37,7 @@ local function learnedSpells()
 		seen[name] = true
 		spells[#spells + 1] = { name = name, icon = not HB.secret(icon) and icon or nil }
 	end
-	local book = C_SpellBook
-	if book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo and book.GetSpellBookItemInfo then
-		local bank = Enum.SpellBookSpellBank.Player
-		for i = 1, book.GetNumSpellBookSkillLines() do
-			local line = book.GetSpellBookSkillLineInfo(i)
-			if line and not line.shouldHide and not line.isOffSpec then
-				for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
-					local info = book.GetSpellBookItemInfo(slot, bank)
-					if info and info.itemType == Enum.SpellBookItemType.Spell and not info.isPassive and not info.isOffSpec then
-						add(info.name, info.iconID)
-					end
-				end
-			end
-		end
-	end
+	for _, info in ipairs(HB.BookSpells()) do add(info.name, info.iconID) end
 	table.sort(spells, function(a, b) return a.name:lower() < b.name:lower() end)
 	return spells
 end

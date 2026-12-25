@@ -344,7 +344,7 @@ local LAYOUT = {
 	cbPlayerPos = corner, cbTargetPos = corner, cbFocusPos = corner,
 	abPosmain = corner, abPosbottomleft = corner, abPosbottomright = corner, abPosright = corner, abPosleft = corner, abPosbar5 = corner, abPosbar6 = corner, abPosbar7 = corner, abPosstance = corner, abPospet = corner, abPosvehicle = corner,
 	minimapPos = corner, minimapSize = function(v) return finite(v, P.MINIMAP.min, P.MINIMAP.max) end,
-	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, chatCopyPos = corner, errorsPos = corner, errorsCounterPos = corner, flightBarPos = corner, wmPos = corner, nodeCompassPos = corner, nodeArrowPos = corner,
+	decursePos = corner, meterPos1 = corner, meterPos2 = corner, meterPos3 = corner, bagsPos = corner, bankPos = corner, itemSearchPos = corner, cheapestPos = corner, loadoutPos = corner, trainingRanksPos = corner, chatCopyPos = corner, errorsPos = corner, errorsCounterPos = corner, flightBarPos = corner, wmPos = corner, nodeCompassPos = corner, nodeArrowPos = corner,
 	teamBuffsPos = corner, teamDebuffsPos = corner, bagBarPos = corner, questTrackerPos = corner, guideWindowPos = corner, guideArrowPos = corner,
 	enemiesPos = corner, enemiesSize = sizeIn(P.ENEMIES), enemiesSmallSize = sizeIn(P.ENEMIES_SMALL),
 	enemiesShown = function(v) if type(v) == "boolean" then return v end end,

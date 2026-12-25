@@ -1039,6 +1039,27 @@ function HB.SpellName(id)
 	return nil
 end
 
+-- The spells of the player's spellbook a macro or a bar button can use: the game's item
+-- tables of kind Spell that are not passive and not of another spec, hidden lines left out.
+function HB.BookSpells()
+	local out = {}
+	local book = C_SpellBook
+	if not (book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo and book.GetSpellBookItemInfo) then return out end
+	local bank = Enum.SpellBookSpellBank.Player
+	for i = 1, book.GetNumSpellBookSkillLines() do
+		local line = book.GetSpellBookSkillLineInfo(i)
+		if line and not line.shouldHide and not line.isOffSpec then
+			for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
+				local info = book.GetSpellBookItemInfo(slot, bank)
+				if info and info.itemType == Enum.SpellBookItemType.Spell and not info.isPassive and not info.isOffSpec then
+					out[#out + 1] = info
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Does this character know a spell. mode nil: known; "book": known or in the
 -- spellbook (no overrides); "pet": the pet knows it. false when it cannot be read.
 function HB.SpellKnown(id, mode)

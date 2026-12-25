@@ -12,11 +12,14 @@ local M = HB.NewModule("training", {
 	defaults = {
 		trainingNotice = true,   -- a chat line on level up: spells to learn now and their cost
 		trainingTab = true,      -- the Training tab on the spellbook (TrainingTab.lua)
+		trainingRanks = true,    -- after training, offer the new spell ranks for the action bars (TrainingRanks.lua)
 	},
 	options = {
 		vendor = {
 			{ "trainingNotice", "toggle", "Say on level up how many class spells I can train, and their cost" },
 			{ "trainingTab", "toggle", "Training tab on the spellbook", help = "A tab beside the spellbook opens the class spells and recipes you can train, with their cost." },
+			{ "trainingRanks", "toggle", "After training, offer new spell ranks for the action bars",
+				help = "When you close a trainer, a window lists the action bar spells you now know a higher rank of. Update puts the higher rank on the ones switched on; a rank switched off stays and is not offered again. /hb training ranks opens it at any time." },
 		},
 	},
 })
@@ -325,7 +328,8 @@ end
 
 local function spellText(s) return s.name .. (s.rank and (" (" .. s.rank .. ")") or "") .. " " .. HB.FormatMoney(s.cost) end
 
-local function command()
+local function command(rest)
+	if HB.Trim(rest or ""):lower() == "ranks" then HB.Training.ShowRanks() return end
 	local mine = HB.Training.Mine()
 	if not mine then
 		HB.print("training: this class, faction, race or level cannot be read")
@@ -377,7 +381,10 @@ function M:OnEnable()
 		changed()
 	end)
 	self:RegisterEvent("TRAINER_UPDATE", changed)
-	self:RegisterEvent("TRAINER_CLOSED", function() session, open = session + 1, false end)
+	self:RegisterEvent("TRAINER_CLOSED", function()
+		session, open = session + 1, false
+		HB.Training.OfferRanks()
+	end)
 	self:RegisterEvent("PLAYER_LEVEL_UP", onLevelUp)
 	local recountSoon = HB.NextFrame(function() recount() end)
 	for _, e in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do self:RegisterEvent(e, recountSoon) end
@@ -388,8 +395,9 @@ function M:OnEnable()
 	if types and types.Unit and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
 		TooltipDataProcessor.AddTooltipPostCall(types.Unit, onUnitTooltip)
 	end
-	self:RegisterSlash("training", command, "- class spells and recipes this character can train")
+	self:RegisterSlash("training", command, "[ranks] - class spells and recipes this character can train; ranks: the action bar spells it knows a higher rank of")
 	HB.Training.AttachTab()
+	HB.Training.EnableRanks(self)
 	self:RegisterEvent("ADDON_LOADED", function(name)
 		if name == "Blizzard_PlayerSpells" then HB.Training.AttachTab() end
 	end)

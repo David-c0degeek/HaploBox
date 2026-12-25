@@ -60,6 +60,7 @@ checks the ones a tool can check; the review checks the rest.
 | A spell's name (secret, empty or failing answers give nil) | `HB.SpellName(id)` | Core.lua |
 | A gear set's name (nil for an ID that names no set: the game's lookup errors on one) | `HB.EquipmentSetName(id)` | Core.lua |
 | Does this character know a spell (nil: known; "book": known or in the spellbook; "pet": the pet's); false when unreadable | `HB.SpellKnown(id, mode)` | Core.lua |
+| The player's spellbook spells a macro or a bar button can use (kind Spell, not passive, not of another spec, hidden lines left out): the game's item tables | `HB.BookSpells()` | Core.lua; SpellMacros, TrainingRanks |
 | A game setting (CVar) as text or true/false; nil when unreadable | `HB.CVar(name)`, `HB.CVarBool(name)` | Core.lua |
 | Is a unit token me or in my group; this character's class file; the server clock in seconds (one clock for anything sent between toons) | `HB.FromGroup(src)`, `HB.MyClass()`, `HB.ServerTime()` | Core.lua |
 | A unit's buffs or debuffs with every field checked for secrets: a list sorted by time left, or nil when the client does not say | `HB.ReadAuras(unit, filter)` | Auras.lua |
