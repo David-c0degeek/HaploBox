@@ -152,6 +152,81 @@ test("in combat borders, shadows and insets follow a window size change at once,
 	W.screenH = nil
 end)
 
+-- An object the client forbids to addon code: every setter named raises while it is forbidden.
+local function forbid(o, ...)
+	o.forbidden = true
+	o.IsForbidden = function(self) return self.forbidden end
+	for _, method in ipairs({ ... }) do
+		local was = o[method]
+		o[method] = function(self, ...)
+			if self.forbidden then error("forbidden object") end
+			return was(self, ...)
+		end
+	end
+	return o
+end
+local TEXTURE = { "ClearAllPoints", "SetPoint", "SetHeight", "SetWidth", "SetAlpha", "SetShown", "SetColorTexture" }
+
+test("a forbidden object is left alone by a pixel change and a style change, and follows once the client allows it again", function()
+	login({}, standardTeam("Haplo"))
+	W.screenH = 1440
+	local function frame() return CreateFrame("Frame", nil, UIParent) end
+	local whole, edge, shade, ring, holder, host = frame(), frame(), frame(), frame(), frame(), frame()
+	for _, f in ipairs({ whole, edge, shade, ring }) do HB.Style.Border(f) end
+	HB.Style.Shadow(shade, 4)
+	HB.Style.Shadow(ring, 4)
+	local inRegion, inFrame = holder:CreateTexture(), host:CreateTexture()
+	HB.Style.Inset(inRegion, holder)
+	HB.Style.Inset(inFrame, host)
+	local text = HB.Style.Text(holder, 12)
+	local title = HB.Style.Title(holder)
+	-- the frame itself; one edge of an allowed frame; one shadow texture of an allowed frame;
+	-- a frame with a shadow; an inset region; an inset's frame; a text and a title
+	forbid(whole)
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do forbid(whole.hbBorder[side], unpack(TEXTURE)) end
+	forbid(edge.hbBorder.left, unpack(TEXTURE))
+	forbid(shade.hbShadow[#shade.hbShadow].right, unpack(TEXTURE))
+	forbid(ring)
+	for _, r in ipairs(ring.hbShadow) do for _, t in pairs(r) do forbid(t, unpack(TEXTURE)) end end
+	forbid(inRegion, unpack(TEXTURE))
+	forbid(host)   -- its inset region stays allowed: the frame it is laid in is not
+	forbid(text, "SetFont")
+	forbid(title, "SetTextColor")
+	local was = 768 / 1440
+	W.screenH = 720
+	fire("DISPLAY_SIZE_CHANGED")
+	HB.Style.Apply()
+	near(whole.hbBorder.top.height, was, "a forbidden frame: its border left")
+	near(edge.hbBorder.top.height, was, "one forbidden edge: no edge of that border written")
+	near(shade.hbShadow[1].top.height, was, "one forbidden shadow texture: no ring written")
+	near(inRegion.point[5], was, "a forbidden inset region left")
+	near(inFrame.point[5], was, "an inset in a forbidden frame left")
+	-- an answer that is secret, or a failing call, counts as forbidden
+	local secret, failing = frame(), frame()
+	HB.Style.Border(secret)
+	HB.Style.Border(failing)
+	W.secrets = { hidden = true }
+	secret.IsForbidden = function() return "hidden" end
+	failing.IsForbidden = function() error("no") end
+	W.screenH = 1440
+	fire("DISPLAY_SIZE_CHANGED")
+	near(secret.hbBorder.top.height, 768 / 720, "a secret answer: left")
+	near(failing.hbBorder.top.height, 768 / 720, "a failing answer: left")
+	W.secrets = {}
+	-- allowed again: the next pass sizes them
+	for _, o in ipairs({ whole, edge.hbBorder.left, shade.hbShadow[#shade.hbShadow].right, inRegion, host, inFrame, text, title }) do o.forbidden = false end
+	for _, side in ipairs({ "top", "bottom", "left", "right" }) do whole.hbBorder[side].forbidden = false end
+	W.screenH = 720
+	fire("UI_SCALE_CHANGED")
+	HB.Style.Apply()
+	near(whole.hbBorder.top.height, 768 / 720, "allowed again: the border follows")
+	near(edge.hbBorder.top.height, 768 / 720, "the border with the one edge too")
+	near(shade.hbShadow[1].top.height, 768 / 720, "the shadow too")
+	near(inRegion.point[5], 768 / 720, "the inset too")
+	near(inFrame.point[5], 768 / 720, "and the inset in the frame")
+	W.screenH = nil
+end)
+
 test("a window size change sizes every border and inset again; a guarded border is skipped while its guard says no", function()
 	login({}, standardTeam("Haplo"))
 	W.screenH = 1440

@@ -174,10 +174,31 @@ end
 local bordered = setmetatable({}, { __mode = "k" })
 local shadowed = setmetatable({}, { __mode = "k" })
 
+-- Whether addon code may not touch o now: the client forbids some objects (seen on the
+-- children of the aura buttons it makes), and every call on one but IsForbidden raises an
+-- error. A secret answer or a failing call counts as forbidden.
+local function forbidden(o)
+	if o.IsForbidden == nil then return false end
+	local ok, v = HB.PCall(o.IsForbidden, o)
+	return not ok or HB.secret(v) or v == true
+end
+
+-- frame, or one of the regions in the table (its other values are skipped), is forbidden
+local function anyForbidden(frame, regions)
+	if forbidden(frame) then return true end
+	for _, r in pairs(regions) do
+		if type(r) == "table" and forbidden(r) then return true end
+	end
+	return false
+end
+
 -- lays a frame's shadow rings for the pixels now: as many as lines asks (made when
 -- needed, the others hidden), together S.Thick wide, fading out
 local function layShadow(frame)
 	local rings, n = frame.hbShadow, lines(frame.hbShadowSize)
+	for _, ring in ipairs(rings) do
+		if anyForbidden(frame, ring) then return end
+	end
 	local spread, strength = S.Thick(frame, frame.hbShadowSize)
 	local px = spread / n
 	for i = 1, n do
@@ -291,7 +312,9 @@ end
 -- Runs once the settings are loaded and after a style setting changes.
 -- blizzard: game-font-objects
 function S.Apply()
-	for fs in pairs(titles) do fs:SetTextColor(S.Color("accent")) end
+	for fs in pairs(titles) do
+		if not forbidden(fs) then fs:SetTextColor(S.Color("accent")) end
+	end
 	for name, o in pairs(objects) do
 		local base = _G[name]
 		local basePath, size, flags
@@ -301,8 +324,10 @@ function S.Apply()
 	end
 	for fs, t in pairs(tracked) do
 		local o = t.object and _G[t.object]
-		if o then fs:SetFont(o:GetFont())
-		elseif not t.object then setFace(fs, S.Font(t[3]), t[1], t[2]) end
+		if not forbidden(fs) then
+			if o then fs:SetFont(o:GetFont())
+			elseif not t.object then setFace(fs, S.Font(t[3]), t[1], t[2]) end
+		end
 	end
 end
 
@@ -310,6 +335,7 @@ end
 -- the edges of a border for the pixels now
 local function sizeBorder(frame)
 	local b = frame.hbBorder
+	if anyForbidden(frame, b) then return end
 	local px = S.Pixel(frame)
 	if b.thick or b.strength then
 		local strength = 1
@@ -350,6 +376,7 @@ end
 -- Match a border's thickness on resize, defaulting to one screen pixel.
 local insets = setmetatable({}, { __mode = "k" })
 local function inset(region, frame, thick)
+	if forbidden(region) or forbidden(frame) then return end
 	local px = thick and S.Thick(frame, thick) or S.Pixel(frame)
 	region:ClearAllPoints()
 	region:SetPoint("TOPLEFT", frame, "TOPLEFT", px, -px)
@@ -372,10 +399,7 @@ end
 -- the pass after combat. A frame with a secret aspect is sized at once: its border's
 -- textures are not secret, and a refusal leaves it for that pass.
 local function touchable(frame)
-	if frame.IsForbidden ~= nil then
-		local ok, v = HB.PCall(frame.IsForbidden, frame)
-		if not ok or HB.secret(v) or v == true then return false end
-	end
+	if forbidden(frame) then return false end
 	if known[frame] then return true end
 	local scale = HB.Read("number", frame.GetEffectiveScale, frame)
 	return scale ~= nil and scale > 0
