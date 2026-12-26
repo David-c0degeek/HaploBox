@@ -813,7 +813,8 @@ end
 -- Rises when HaploBox's facts gain what this account's toons recorded (0 for QuestieDB):
 -- caches compare it with SourceKey, the team's guide queue only SourceKey.
 function D.Revision() return native() and HB.QuestFacts.Revision() or 0 end
--- One source's own calls ("questie" or "haplobox"), whichever is picked; only the parity
--- report (QuestParity.lua) reads both side by side.
+-- One source's own calls ("questie" or "haplobox"), whichever is picked: the parity report
+-- (QuestParity.lua) reads both side by side, and the delivery pick (Quests.lua) reads the
+-- own facts' amounts under either source.
 function D.Backend(name) return name == "haplobox" and HB.QuestFacts or Q end
 HB.QuestDB = D

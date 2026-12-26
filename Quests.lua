@@ -4,7 +4,8 @@
 -- (setting pickupQuests; Shift skips).
 -- Hand-in: a finished quest is handed in at an NPC, only when it gives one reward or
 -- none and asks no money; a choice of rewards is left to the player (setting
--- turnInQuests; Shift skips).
+-- turnInQuests; Shift skips). An offered delivery whose items the bags hold is opened
+-- at the NPC that takes it, under the same setting.
 -- Sharing: quests this toon accepts are shared with the group (setting autoShareQuests),
 -- quests the leader shares are accepted, and a failed share plays a sound. Both leave out
 -- a quest QuestieDB knows starts for the whole group (an escort); a quest it cannot
@@ -40,7 +41,7 @@ local M = HB.NewModule("quests", {
 			{ "pickupQuests", "toggle", "Accept quests from NPCs and objects",
 				help = "Also quests an object you click or an item you open offers. Only quests the QuestieDB addon knows do not start for the whole group, such as escorts, and quests QuestieDB has no flags for that hand you an item (not shared: followers accept those from the NPC themselves). Hold Shift to skip. Works with Zygor loaded too." },
 			{ "turnInQuests", "toggle", "Hand in finished quests at NPCs",
-				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. Hold Shift to skip. Works with Zygor loaded too." },
+				help = "Only when the quest gives one reward or none and costs no money: a choice of rewards waits for you to pick. A delivery an NPC offers is opened too when the bags hold all it asks and it is handed in there. Hold Shift to skip. Works with Zygor loaded too." },
 			{ "autoAcceptShared", "toggle", "Accept quests the leader shares", who = "followers",
 				help = "Every quest the leader shares, except one QuestieDB knows starts for the whole group (an escort): that one waits for you." },
 			{ "autoShareQuests", "cycle", "Share quests I accept", choices = { "leader", "all", "off" },
@@ -294,7 +295,7 @@ function Q.NotShared(id) return itemQuest(id) or HB.QuestDB.StartsForGroup(id) =
 -- Under HaploBox's own quest facts a quest is taken, opened or confirmed for the player only
 -- when the facts say this character may take it (race, class and gates) and whether it
 -- starts for the whole group. They state class limits and gates for no quest yet, so every
--- quest is left to the player.
+-- quest is left to the player. (An offered delivery is opened under either source: delivery.)
 local function judged(id)
 	if not HB.QuestDB.Native() then return true end
 	return HB.QuestTargets.CannotTake(id) == false and HB.QuestDB.StartsForGroup(id) ~= nil
@@ -390,6 +391,44 @@ local function gossipHandIn()
 	return false
 end
 
+-- True when the offered quest is a delivery that can be handed in here at once: its
+-- objectives are stated, each an item in a stated amount the bags hold, and the NPC talked
+-- to is one of its turn-ins. Anything not stated or not readable is no. Read from
+-- HaploBox's own quest facts whichever source is picked, since only they state amounts;
+-- with QuestieDB picked the first call of a session builds those tables. This opens an
+-- offer only: taking a quest stays with the picked source's rules.
+local NPC_GUIDS = { Creature = true, Vehicle = true }
+local function delivery(id)
+	local own = HB.QuestDB.Backend("haplobox")
+	local objectives, turnIns = own.Objectives(id), own.TurnIns(id)
+	if not (objectives and #objectives > 0 and turnIns) then return false end
+	local guid = HB.Read("string", UnitGUID, "npc")
+	local npc, here = guid and HB.NpcIDFromGUID(guid, NPC_GUIDS), false
+	for _, id2 in ipairs(turnIns.npcs or {}) do here = here or id2 == npc end
+	if not (npc and here) then return false end
+	for _, o in ipairs(objectives) do
+		local item = o.kind == "item" and o.ids[1]
+		local have = item and o.amount and HB.Read("number", C_Item.GetItemCount, item)
+		if not (have and have >= o.amount) then return false end
+	end
+	return true
+end
+
+-- an offered delivery the bags already hold, picked like a finished quest: once a visit
+local function gossipDeliver()
+	if not (autoOn("turnInQuests") and HB.UnitIsNpc("npc") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return false end
+	for _, q in ipairs(HB.Read("table", C_GossipInfo.GetAvailableQuests) or {}) do
+		local id = positiveID(HB.ReadField(q, "questID", "number"))
+		-- marked as opened, so the ordinary pickup does not open it a second time this visit
+		if id and not opened[id] and delivery(id) then
+			opened[id] = true
+			C_GossipInfo.SelectAvailableQuest(id)
+			return true
+		end
+	end
+	return false
+end
+
 -- the quest's item check: the game's Continue, when it says the quest can be completed
 local function onQuestProgress()
 	if not (autoOn("turnInQuests") and HB.UnitIsNpc("questnpc")) then return end
@@ -420,7 +459,7 @@ end
 
 -- true when it picked a quest (a claim on GOSSIP_SHOW: nothing else answers it then)
 local function onGossipShow()
-	if gossipHandIn() then return true end
+	if gossipHandIn() or gossipDeliver() then return true end
 	if not (autoOn("pickupQuests") and C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return false end
 	for _, q in ipairs(HB.Read("table", C_GossipInfo.GetAvailableQuests) or {}) do
 		local id = positiveID(HB.ReadField(q, "questID", "number"))

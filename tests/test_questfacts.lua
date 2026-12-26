@@ -176,6 +176,133 @@ test("own facts: objectives as stated; places only on the objective the build ma
 	eq(#q.turnIns, 1, "turned in at the recorded giver")
 end)
 
+-- ---------------------------------------------------------------- a delivery from the bags
+
+local CRATE, MIXED, NO_AMOUNT, ELSEWHERE, TALK, CRATE_ITEM, RECEIVER, STARTER = 710, 711, 712, 713, 714, 5100, 9400, 9401
+
+-- One login for a test (a second one would load the shipped facts again). With the own
+-- facts picked the pickup switch is off, so a pick can only be the delivery's; with
+-- QuestieDB picked (questie: its quest flags, { [id] = flags }) pickup is on.
+local function deliveries(questie)
+	local item = { type = "item", objectId = CRATE_ITEM, amount = 2 }
+	local both = { npcs = { RECEIVER, STARTER } }
+	local quests = {
+		[CRATE] = { level = 60, minLevel = 1, starts = both, ends = { npcs = { RECEIVER } }, objectives = { item } },
+		[MIXED] = { level = 60, minLevel = 1, starts = both, ends = both,
+			objectives = { item, { type = "monster", objectId = 60, amount = 1 } } },
+		[NO_AMOUNT] = { level = 60, minLevel = 1, starts = both, ends = both,
+			objectives = { { type = "item", objectId = CRATE_ITEM } } },
+		[ELSEWHERE] = { level = 60, minLevel = 1, starts = both, ends = { npcs = { 9999 } }, objectives = { item } },
+		[TALK] = { level = 60, minLevel = 1, starts = both, ends = both, objectives = {} },
+	}
+	if not questie then return native({ turnInQuests = true, pickupQuests = false }, nil, quests) end
+	facts(quests)
+	questieDB(questie)
+	login({ questFacts = "questie", turnInQuests = true, pickupQuests = true }, standardTeam("Haplo"))
+end
+
+-- Talking to npcID (nil: an identity that cannot be read) with these offered quests and this
+-- many crates in the bags; returns what was picked from the list, and a function that puts
+-- the stubs back.
+local function atList(npcID, offered, crates, shift)
+	W.units.npc, W.gossipFromNpc = "Marcy", true
+	local guidWas, countWas = UnitGUID, C_Item.GetItemCount
+	UnitGUID = function(u)
+		if u == "npc" then return npcID and ("Creature-0-1-2-3-" .. npcID .. "-0000000001") or nil end
+		return guidWas(u)
+	end
+	C_Item.GetItemCount = function() return crates end   -- of whatever is asked: a creature's ID too
+	local picked = {}
+	local list = {}
+	for _, id in ipairs(offered) do list[#list + 1] = { questID = id } end
+	C_GossipInfo = {
+		GetActiveQuests = function() return W.gossipActive or {} end,
+		SelectActiveQuest = function(id) picked[#picked + 1] = "held " .. id end,
+		GetAvailableQuests = function() return list end,
+		SelectAvailableQuest = function(id) picked[#picked + 1] = id end,
+	}
+	fire("QUEST_FINISHED")   -- a new visit: nothing of an earlier case counts as tried
+	W.shift = shift
+	fire("GOSSIP_SHOW")
+	return picked, function() UnitGUID, C_Item.GetItemCount, C_GossipInfo, W.gossipActive, W.shift = guidWas, countWas, nil, nil, nil end
+end
+
+test("a delivery the bags hold is picked from the list where it is handed in; anything not stated or not readable is not", function()
+	deliveries()
+	eq(HB.QuestDB.Objectives(CRATE)[1].amount, 2, "the facts state the amount")
+	local picked, done = atList(RECEIVER, { CRATE }, 2)
+	eq(table.concat(picked, ","), tostring(CRATE), "every item held, at its turn-in: picked")
+	fire("GOSSIP_SHOW")
+	eq(#picked, 1, "once a visit")
+	fire("QUEST_FINISHED")
+	fire("GOSSIP_SHOW")
+	eq(#picked, 2, "the quest window closed: the next one is picked")
+	done()
+	local cases = {
+		{ RECEIVER, { CRATE }, 1, "one crate short" },
+		{ STARTER, { CRATE }, 2, "an NPC that gives it but does not take it" },
+		{ nil, { CRATE }, 2, "an NPC whose identity cannot be read" },
+		{ RECEIVER, { MIXED }, 2, "an objective that is not an item" },
+		{ RECEIVER, { NO_AMOUNT }, 2, "an amount the facts do not state" },
+		{ RECEIVER, { ELSEWHERE }, 2, "handed in elsewhere" },
+		{ RECEIVER, { TALK }, 2, "no objective stated" },
+		{ RECEIVER, { 799 }, 2, "a quest the facts do not know" },
+	}
+	for _, c in ipairs(cases) do
+		picked, done = atList(c[1], c[2], c[3])
+		eq(#picked, 0, c[4] .. ": not picked")
+		done()
+	end
+	HB.SetOption("turnInQuests", false)
+	picked, done = atList(RECEIVER, { CRATE }, 2)
+	eq(#picked, 0, "the hand-in switch off: not picked")
+	done()
+	HB.SetOption("turnInQuests", true)
+	picked, done = atList(RECEIVER, { CRATE }, 2, true)
+	eq(#picked, 0, "Shift held: not picked")
+	done()
+	picked, done = atList(RECEIVER, { MIXED, CRATE }, 2)
+	eq(table.concat(picked, ","), tostring(CRATE), "the delivery among others: the delivery")
+	done()
+	W.gossipActive = { { questID = 600, isComplete = true } }
+	picked, done = atList(RECEIVER, { CRATE }, 2)
+	eq(table.concat(picked, ","), "held 600", "a finished quest held goes first")
+	done()
+	picked, done = atList(RECEIVER, { CRATE }, 2)
+	C_Item.GetItemCount = function() error("no") end
+	fire("QUEST_FINISHED")
+	fire("GOSSIP_SHOW")
+	eq(#picked, 1, "a count that cannot be read: not picked again")
+	done()
+	W.units.npc, W.gossipFromNpc = nil, nil
+end)
+
+test("the delivery pick reads HaploBox's own facts with QuestieDB picked too; taking the quest stays with QuestieDB's rules", function()
+	deliveries({})
+	eq(HB.QuestDB.Objectives(CRATE), nil, "QuestieDB does not know the quest")
+	local picked, done = atList(RECEIVER, { 799, CRATE }, 2)
+	eq(table.concat(picked, ","), tostring(CRATE), "the delivery is opened; a quest neither source knows is not")
+	W.questnpc, W.questFromNpc, W.questID, W.questAccepted = "Marcy", true, CRATE, 0
+	fire("QUEST_DETAIL")
+	eq(W.questAccepted, 0, "its offer is not accepted: QuestieDB says nothing about it")
+	W.questID = nil
+	done()
+	W.units.npc, W.gossipFromNpc = nil, nil
+end)
+
+test("a delivery opened once is not opened again by the pickup in the same visit", function()
+	deliveries({ [CRATE] = 8 })   -- QuestieDB calls it safe to take, so pickup would open it too
+	local picked, done = atList(RECEIVER, { CRATE }, 2)
+	eq(#picked, 1, "opened as a delivery")
+	fire("GOSSIP_SHOW")
+	eq(#picked, 1, "the list again in the same visit: left alone")
+	fire("QUEST_FINISHED")
+	fire("GOSSIP_SHOW")
+	eq(#picked, 2, "the next visit: opened again")
+	done()
+	W.units.npc, W.gossipFromNpc = nil, nil
+end)
+
 -- ---------------------------------------------------------------- this account's records
 
 local NEW_GIVER, PLACE_NPC = 9200, 9300

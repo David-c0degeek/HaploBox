@@ -235,7 +235,7 @@ end
 -- creature, item and object entries; any other as kind "unknown". index is the objective's
 -- place in the game's list only where the build matched it to what players saw there (nil
 -- otherwise: QuestTargets then matches by type and name); the places where players' counts
--- went up come with that index only.
+-- went up come with that index only. amount is how many the objective asks, when stated.
 function F.Objectives(questID)
 	local q = quest(questID)
 	if not (q and q.objectives) then return nil end
@@ -247,7 +247,8 @@ function F.Objectives(questID)
 		local mine = recordedPlaces(goals and OBSERVED[o.type] and whole(o.amount)
 			and field(goals, i .. ":" .. OBSERVED[o.type] .. ":" .. o.amount))
 		local index = whole(o.index) and o.index or #mine > 0 and i or nil
-		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index }
+		local e = { kind = kind, ids = (kind ~= "unknown" and whole(o.objectId)) and { o.objectId } or {}, index = index,
+			amount = whole(o.amount) and o.amount or nil }
 		e.spawns = placesOf(mine, index and q.places and q.places[index] or nil)
 		out[#out + 1] = e
 	end
