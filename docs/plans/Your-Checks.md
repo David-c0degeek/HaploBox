@@ -40,6 +40,14 @@ The one file for everything in the Finish plan and the Roundoff plan that waits 
 - **Send me:** "no errors", or the text of whatever is listed. A Style.lua error with "forbidden object" means the fix did not hold.
 - **Your answer:**
 
+### N2. Crates handed in without a click (Roundoff 01.28)
+- **Why:** you asked that deliveries like "A Sealed Crate" are picked from the list for you. Your reading showed the game lists them as new quests and marks nothing as "a delivery". So HaploBox now decides from its own quest facts: it picks such a quest when your bags hold everything it asks and the NPC you talk to is the one that takes it. It runs under your existing switch **Hand in finished quests at NPCs**; holding Shift skips it, as before. I recommended that switch and you did not say no; say so if you want a separate switch.
+- **Steps:**
+  1. `/reload`.
+  2. With two or more crates in your bags, talk to Marcy Baker. Do not click a quest.
+- **Send me:** what happened: did the first crate get handed in by itself, did the next ones follow, and did it stop when the crates were gone? If a quest window stayed open waiting for you, say which button it showed.
+- **Your answer:**
+
 ---
 
 ## Part A: one character, anywhere

@@ -53,7 +53,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
   - **Arrow with the team:** two toons starting in different zones, or with different picks, both point at the leader's step, each by its own way. In and out of combat. Inside an instance: no arrow is right.
   - **Stutter:** no hitch when the quest log changes, and none after walking new ground.
   - **Own facts:** missing givers, wrong places, steps that make no sense. Also the recorder's size (`/hb recorder`) and anything odd about it.
-- **01.5** Right-click items in the bags after a bank visit. Any blocked action or "bag probe" line?
+- **01.5** Answered 2026-12-24 ("all seems okay now"); the probe is removed (01.6). Right-click items in the bags after a bank visit. Any blocked action or "bag probe" line?
 - **01.9** Bear macro from cat form shows the bear page; borders right after a Desk swap in combat; flight timer right on a route you flew before; no cursor jump on a swap.
 - **01.15** With the updated Desk: when a window switch feels stuck, note the time, which WoW window, and what it was doing (loading, busy city, logging out).
 - **05.3** Event quest givers during the event, none after.
@@ -90,6 +90,7 @@ Everything that needs you, in the order that unblocks the most work. Answer by n
 - **01.33** (N8): "Only style errors." 2026-12-26; after the next dungeon run, /hb errors: whether the two came back.
 - **01.6** (G2): answered "remove" 2026-12-26; done.
 - **01.29** (N2): answered 2026-12-26 with three lines.
+- **01.28** (N2, new): at Marcy Baker with crates: are they picked and handed in one after another, and does it stop?
 - **01.20** (N5): the owner chose a reading first ("c", 2026-12-25); /hb lootprobe at three empty mobs, the lines pasted. **01.32** (N7): what was on screen when the frameLeft error came.
 - **11.7** (alone: now, Your-Checks.md G3; with the team: waits for 11.5) Follow a route in HaploBox's guide for a stretch alone, then with the team. Note each poor step: where and what.
 
